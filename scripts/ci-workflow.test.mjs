@@ -19,5 +19,6 @@ test('CI refuses lockfile drift and runs tests, typecheck, and production build'
   assert.match(workflow, /pnpm test:static/);
   assert.match(workflow, /pnpm test/);
   assert.match(workflow, /pnpm check/);
+  assert.match(workflow, /pnpm lint/);
   assert.match(workflow, /pnpm build/);
 });

@@ -178,7 +178,7 @@ export default function EconomyControl() {
         <div className="grid grid-cols-2 gap-3">
           {[
             { label: "Token Tokenomics", path: "/token-economy",    icon: Zap },
-            { label: "Investor Room",    path: "/investor-room",    icon: TrendingUp },
+            { label: "Project briefing", path: "/investor",    icon: TrendingUp },
             { label: "Yield Farming",    path: "/yield-farming",    icon: RefreshCw },
             { label: "Staking",          path: "/staking",          icon: BarChart2 },
           ].map(link => {

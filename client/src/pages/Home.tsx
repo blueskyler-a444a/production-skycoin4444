@@ -333,7 +333,7 @@ export default function Home() {
             <Link href="/investor">
               <Button size="lg" variant="outline" className="border-[oklch(0.72_0.28_340)]/50 text-[oklch(0.72_0.28_340)] hover:bg-[oklch(0.72_0.28_340)]/10 gap-2 h-12 px-6">
                 <TrendingUp className="w-5 h-5" />
-                Investor Access
+                Project briefing
               </Button>
             </Link>
             <Link href="/proof-vault">
@@ -464,7 +464,7 @@ export default function Home() {
                   </a>
                   <Link href="/investor">
                     <button className="flex items-center gap-2 px-4 py-2 rounded-xl border border-[oklch(0.72_0.28_340)]/50 hover:bg-[oklch(0.72_0.28_340)]/10 transition-all text-sm text-[oklch(0.72_0.28_340)]">
-                      <TrendingUp className="w-4 h-4" /> Investor
+                      <TrendingUp className="w-4 h-4" /> Project briefing
                     </button>
                   </Link>
                 </div>

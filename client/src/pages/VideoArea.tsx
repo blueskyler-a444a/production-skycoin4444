@@ -11,6 +11,7 @@ import {
   TrendingUp, Radio, ChevronUp, ChevronDown, Volume2, VolumeX,
   Bookmark, MoreHorizontal, Plus, Eye, Clock
 } from "lucide-react";
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 
 // Mock video data for demo
 const MOCK_REELS = [
@@ -171,6 +172,7 @@ export default function VideoArea() {
 
   return (
     <div className="min-h-screen bg-[#07050f] text-white">
+      <SimulatedPreviewBanner feature="Video catalog and reels" />
       {/* Header */}
       <div className="sticky top-0 z-30 bg-[#07050f]/95 backdrop-blur-xl border-b border-white/5 px-4 py-3">
         <div className="max-w-6xl mx-auto flex items-center gap-3">

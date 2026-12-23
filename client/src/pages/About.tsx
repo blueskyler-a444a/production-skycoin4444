@@ -27,11 +27,11 @@ const FEATURES = [
 
 const TIMELINE = [
   { year: "2023", event: "SkyCoin4444 concept born — one platform for social, crypto, and impact" },
-  { year: "2024 Q1", event: "Core team assembled. Backend architecture designed. First 100 beta users." },
-  { year: "2024 Q3", event: "Hope AI integrated. Watch-to-Earn and mining launched. 10K users." },
-  { year: "2025 Q1", event: "Sky School opens. Gaming for Charity raises $50K. 30K users." },
-  { year: "2025 Q4", event: "Marketplace launches. 44 AI agents deployed. 48K+ active users." },
-  { year: "2026", event: "ICO launch. Token listed. Full DeFi suite. Global expansion." },
+  { year: "2024 Q1", event: "Backend architecture designed. Early evaluation build started." },
+  { year: "2024 Q3", event: "Hope AI prototype integrated. Mining and earn features remain disabled." },
+  { year: "2025 Q1", event: "Sky School outlines published. Charity flows stay fail-closed." },
+  { year: "2025 Q4", event: "Marketplace and agent modules exist in code and still need verification." },
+  { year: "2026", event: "No ICO, token listing, or public sale is open. Independent review is still required." },
 ];
 
 export default function About() {

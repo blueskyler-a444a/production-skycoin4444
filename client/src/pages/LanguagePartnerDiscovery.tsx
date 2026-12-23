@@ -9,6 +9,7 @@ import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 
 interface Partner {
   id: string;
@@ -341,6 +342,7 @@ export default function LanguagePartnerDiscovery() {
 
   return (
     <>
+      <SimulatedPreviewBanner feature="Language partner discovery" />
       <div className="min-h-screen bg-gradient-to-br from-slate-950 via-purple-900 to-slate-950 p-4 md:p-8">
         {/* Hero Section */}
         <div className="mb-8 text-center animate-fade-in">

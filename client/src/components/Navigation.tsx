@@ -90,10 +90,10 @@ const NAV_GROUPS = [
 const ALL_ROUTES = NAV_GROUPS.flatMap(g => g.items).concat([
   { label: "Dashboard",    href: "/dashboard",    icon: BarChart3,    desc: "Your main dashboard"       },
   { label: "Ecosystem",    href: "/ecosystem",    icon: Globe,        desc: "Ecosystem overview"        },
-  { label: "Investor Room",href: "/investor",     icon: Building2,    desc: "Investor information"      },
-  { label: "Token Metrics",href: "/token-metrics",icon: PieChart,     desc: "SKY444 metrics"            },
+  { label: "Project briefing",href: "/investor",     icon: Building2,    desc: "No token sale is open"      },
+  { label: "Token Metrics",href: "/token-metrics",icon: PieChart,     desc: "Preview metrics only"            },
   { label: "Unhidden Mode",href: "/unhidden",     icon: Zap,          desc: "Power user control panel"  },
-  { label: "Crypto Hub",   href: "/crypto-hub",   icon: Coins,        desc: "Mine, swap, stake, burn"   },
+  { label: "Crypto Hub",   href: "/crypto-hub",   icon: Coins,        desc: "Financial features disabled"   },
 ]);
 
 // ─── Bold CTA Buttons shown in the nav bar ────────────────────────────────────

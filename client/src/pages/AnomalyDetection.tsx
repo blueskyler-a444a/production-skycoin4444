@@ -569,7 +569,7 @@ export default function AnomalyDetection() {
                 </Button>
                 <Link href="/investor">
                   <Button variant="outline" className="border-slate-700 text-slate-300 text-sm">
-                    View Investor Pitch <ArrowRight className="h-4 w-4 ml-2" />
+                    View project briefing <ArrowRight className="h-4 w-4 ml-2" />
                   </Button>
                 </Link>
               </div>

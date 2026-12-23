@@ -31,6 +31,7 @@ import {
   Activity,
   Download,
 } from "lucide-react";
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 
 interface DashboardStats {
   totalUsers: number;
@@ -95,6 +96,7 @@ export function UnifiedPlatformDashboard() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
+      <SimulatedPreviewBanner feature="Platform dashboard totals" />
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="mb-8 flex justify-between items-center">

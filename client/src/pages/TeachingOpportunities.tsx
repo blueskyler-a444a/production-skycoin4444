@@ -17,6 +17,7 @@ import {
   Video,
 } from "lucide-react";
 import { toast } from "sonner";
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 
 interface TeachingProfile {
   id: string;
@@ -116,6 +117,7 @@ export function TeachingOpportunities() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
+      <SimulatedPreviewBanner feature="Teaching opportunities" />
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="mb-8">

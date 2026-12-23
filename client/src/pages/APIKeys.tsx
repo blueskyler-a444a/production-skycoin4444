@@ -2,6 +2,7 @@ import { useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { Key, Plus, Copy, Eye, EyeOff, Trash2, Shield, Clock } from "lucide-react";
 import { toast } from "sonner";
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 
 const MOCK_KEYS = [
   { id: 1, name: "Production API", key: "sky_live_4444xxxxxxxxxxxxxxxxxxxx", created: "Jun 1, 2026", lastUsed: "2 min ago", permissions: ["read", "write"], status: "active" },
@@ -13,6 +14,7 @@ export default function APIKeys() {
   const [visible, setVisible] = useState<number | null>(null);
   return (
     <div className="container py-8 max-w-3xl animate-page-in">
+      <SimulatedPreviewBanner feature="API keys" />
       <PageHeader backHref="/security" icon={Key} title="API Keys" subtitle="Manage developer API keys for programmatic platform access" />
       <div className="card p-4 mb-6 flex items-start gap-3 bg-warning/5 border-warning/20">
         <Shield className="w-4 h-4 text-warning shrink-0 mt-0.5" />

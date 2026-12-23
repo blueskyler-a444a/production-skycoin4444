@@ -299,7 +299,7 @@ export default function LegendaryStatus() {
             </Link>
             <Link href="/investor">
               <Button size="sm" variant="outline" className="border-white/20 text-white/70 gap-1">
-                <TrendingUp className="w-3.5 h-3.5" /> Investor Room <ExternalLink className="w-3 h-3" />
+                <TrendingUp className="w-3.5 h-3.5" /> Project briefing <ExternalLink className="w-3 h-3" />
               </Button>
             </Link>
           </div>

@@ -8,7 +8,7 @@ ALTER TABLE `charity_campaigns`
   ADD COLUMN `reviewedBy` int NULL,
   ADD COLUMN `reviewedAt` timestamp NULL,
   ADD COLUMN `reviewNotes` text NULL;
-
+--> statement-breakpoint
 CREATE TABLE `charity_campaign_reviews` (
   `id` int NOT NULL AUTO_INCREMENT,
   `campaignId` int NOT NULL,
@@ -19,7 +19,7 @@ CREATE TABLE `charity_campaign_reviews` (
   PRIMARY KEY (`id`),
   KEY `charity_campaign_reviews_campaign_idx` (`campaignId`)
 );
-
+--> statement-breakpoint
 -- Preserve campaigns already marked verified before this workflow; all other
 -- existing records remain pending and cannot appear in the public campaign list.
 UPDATE `charity_campaigns` SET `reviewStatus` = 'approved' WHERE `isVerified` = true;

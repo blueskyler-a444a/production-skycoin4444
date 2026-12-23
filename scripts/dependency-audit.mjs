@@ -16,7 +16,7 @@ export function auditDependencyMetadata(packageText, lockText) {
     failures.push('pnpm-lock.yaml must use lockfileVersion 9.0');
   }
 
-  const importer = lockText.match(/^  \.:\n([\s\S]*?)(?=^packages:)/m)?.[1] ?? '';
+  const importer = lockText.match(/^ {2}\.:\n([\s\S]*?)(?=^packages:)/m)?.[1] ?? '';
   for (const [section, deps] of Object.entries({
     dependencies: pkg.dependencies ?? {},
     devDependencies: pkg.devDependencies ?? {},

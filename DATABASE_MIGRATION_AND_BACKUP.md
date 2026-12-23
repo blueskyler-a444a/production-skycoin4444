@@ -1,15 +1,30 @@
-# Database migration and backup guidance (Sprint 47)
+# Database migration and backup guidance
 
 ## Before any migration
-1. Take a full logical backup (`mysqldump` or equivalent) of the production/staging database.
+1. Take a full logical backup (`mysqldump` / `mariadb-dump`) of the production/staging database.
 2. Test the backup by restoring it to a separate instance.
 3. Run migrations against a staging copy first.
 4. Keep `ENABLE_FINANCIAL_FEATURES=false`.
 
 ## Running migrations
-- Use Drizzle: `pnpm db:migrate` (or `drizzle-kit migrate`) after reviewing generated SQL.
+- Use Drizzle: `pnpm db:migrate` after reviewing generated SQL.
 - Prefer additive changes. Avoid destructive drops without a rollback plan.
 - Schema lives in `drizzle/schema.ts`; migration history is in `drizzle/`.
+- Multi-statement migrations must include Drizzle `--> statement-breakpoint` markers so mysql2 can apply them.
+
+## Verification scripts
+These require a live MySQL/MariaDB instance and `DATABASE_URL`:
+
+```bash
+export DATABASE_URL='mysql://USER:PASSWORD@127.0.0.1:3306/skycoin4444'
+pnpm db:verify
+pnpm db:backup-drill
+```
+
+- `scripts/db-verify.sh` applies migrations and checks that every `drizzle/schema.ts` table exists.
+- `scripts/db-backup-restore-drill.sh` dumps the source database, restores it into a disposable copy, compares table counts, then drops the copy.
+
+Docker is optional. If Docker is unavailable, a local MariaDB/MySQL server is sufficient.
 
 ## After migration
 - Verify critical tables: users, posts, user_blocks, direct_messages, content_reports, moderation_appeals, sky_school_courses, charity_campaigns.
@@ -23,3 +38,7 @@
 
 ## Restore drill
 Perform a restore drill at least quarterly and document the time-to-recover.
+
+## Honest remaining gaps
+- `drizzle/schema-extended.ts` is not part of `drizzle.config.ts` and is not covered by the current journal.
+- Production backup encryption, off-host retention, and provider PITR are operator responsibilities and are not configured in this repository.

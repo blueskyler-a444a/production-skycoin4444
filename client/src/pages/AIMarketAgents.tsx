@@ -1,7 +1,7 @@
 /**
  * AI Agent Market Dashboard
  * Live feed of the 5 AI market agents — Axiom, Vega, Pulse, Oracle, Cipher —
- * driving ICO momentum, market signals, and investor stats.
+ * Preview dashboard. ICO, investor, and live market claims are disabled.
  */
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
@@ -47,125 +47,9 @@ const AGENT_EMOJIS: Record<string, string> = {
 
 // ─── ICO Stats Banner ─────────────────────────────────────────────────────────
 function IcoStatsBanner() {
-  const { data: stats, refetch } = trpc.aiMarket.getIcoStats.useQuery(undefined, {
-    refetchInterval: 30_000,
-  });
-
-  if (!stats) return (
-    <div className="h-24 bg-slate-900/60 rounded-2xl animate-pulse border border-slate-700/40" />
-  );
-
-  const rarity = RARITY_CONFIG[stats.rarityStatus as keyof typeof RARITY_CONFIG] ?? RARITY_CONFIG.rare;
-  const pct = Math.min(100, stats.percentRaised);
-
   return (
-    <div className={`relative overflow-hidden rounded-2xl border ${rarity.border} ${rarity.bg} shadow-xl ${rarity.glow} p-5`}>
-      {/* Animated background gradient */}
-      <div className="absolute inset-0 opacity-10"
-        style={{ background: "linear-gradient(135deg, oklch(0.72 0.28 305), oklch(0.72 0.28 200), oklch(0.80 0.20 55))", backgroundSize: "300% 300%", animation: "rainbow-shift 8s linear infinite" }} />
-
-      {/* Top row: round + rarity */}
-      <div className="relative flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
-            🚀 {stats.currentRound}
-          </span>
-          <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-green-500/20 text-green-300 border border-green-500/30">
-            +{stats.roundBonus}% Bonus
-          </span>
-          <span className={`text-xs font-bold px-2.5 py-1 rounded-full border ${rarity.border} ${rarity.color}`}>
-            ✦ {stats.rarityLabel}
-          </span>
-        </div>
-        <div className="flex items-center gap-1.5 text-xs text-slate-400">
-          <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-          Updated by AI Agents
-        </div>
-      </div>
-
-      {/* Stats grid */}
-      <div className="relative grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
-        <div>
-          <div className="text-2xl font-black text-rainbow">${(stats.totalRaisedUsd / 1000).toFixed(0)}K</div>
-          <div className="text-xs text-slate-400">Total Raised</div>
-          <div className="text-xs text-green-400 flex items-center gap-0.5 mt-0.5">
-            <TrendingUp className="w-3 h-3" /> Soft cap reached ✓
-          </div>
-        </div>
-        <div>
-          <div className="text-2xl font-black text-white">{stats.totalInvestors.toLocaleString()}</div>
-          <div className="text-xs text-slate-400">Investors</div>
-          <div className="text-xs text-blue-400 mt-0.5">+{Math.floor(Math.random() * 12) + 3} today</div>
-        </div>
-        <div>
-          <div className="text-2xl font-black text-amber-400">${parseFloat(stats.tokenPriceUsd.toString()).toFixed(5)}</div>
-          <div className="text-xs text-slate-400">SKY444 Price</div>
-          <div className={`text-xs mt-0.5 flex items-center gap-0.5 ${stats.trendDirection === "up" ? "text-green-400" : "text-red-400"}`}>
-            {stats.trendDirection === "up" ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-            {stats.trendDirection === "up" ? "+" : ""}{stats.priceChange24h}% 24h
-          </div>
-        </div>
-        <div>
-          <div className="text-2xl font-black text-purple-400">{stats.rewardApy}% APY</div>
-          <div className="text-xs text-slate-400">Staking Rewards</div>
-          <div className="text-xs text-purple-400 mt-0.5">{(stats.rewardPoolSky / 1_000_000).toFixed(0)}M SKY pool</div>
-        </div>
-      </div>
-
-      {/* Progress bar */}
-      <div className="relative">
-        <div className="flex justify-between text-xs text-slate-400 mb-1">
-          <span>Raise Progress</span>
-          <span className="font-bold text-white">{pct.toFixed(1)}% of ${(stats.hardCapUsd / 1_000_000).toFixed(1)}M hard cap</span>
-        </div>
-        <div className="h-3 bg-slate-800 rounded-full overflow-hidden">
-          <div
-            className="h-full rounded-full transition-all duration-1000"
-            style={{
-              width: `${pct}%`,
-              background: "linear-gradient(90deg, oklch(0.72 0.28 305), oklch(0.80 0.20 200), oklch(0.80 0.20 55))",
-              backgroundSize: "300% 100%",
-              animation: "rainbow-shift 4s linear infinite",
-            }}
-          />
-        </div>
-      </div>
-
-      {/* Momentum + Sentiment scores */}
-      <div className="relative flex items-center gap-4 mt-4 pt-3 border-t border-slate-700/40">
-        <div className="flex items-center gap-2">
-          <Activity className="w-3.5 h-3.5 text-cyan-400" />
-          <span className="text-xs text-slate-400">Momentum</span>
-          <div className="flex items-center gap-1">
-            <div className="w-16 h-1.5 bg-slate-800 rounded-full overflow-hidden">
-              <div className="h-full bg-cyan-400 rounded-full transition-all" style={{ width: `${stats.momentumScore}%` }} />
-            </div>
-            <span className="text-xs font-bold text-cyan-400">{stats.momentumScore}</span>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Brain className="w-3.5 h-3.5 text-fuchsia-400" />
-          <span className="text-xs text-slate-400">Sentiment</span>
-          <div className="flex items-center gap-1">
-            <div className="w-16 h-1.5 bg-slate-800 rounded-full overflow-hidden">
-              <div className="h-full bg-fuchsia-400 rounded-full transition-all" style={{ width: `${stats.sentimentScore}%` }} />
-            </div>
-            <span className="text-xs font-bold text-fuchsia-400">{stats.sentimentScore}</span>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Shield className="w-3.5 h-3.5 text-green-400" />
-          <span className="text-xs text-slate-400">Rarity Score</span>
-          <span className={`text-xs font-bold ${rarity.color}`}>{stats.rarityScore}/100</span>
-        </div>
-        <div className="ml-auto">
-          <Link href="/investor-portal">
-            <Button size="sm" className="text-xs h-7 px-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white border-0">
-              Invest Now <ChevronRight className="w-3 h-3 ml-1" />
-            </Button>
-          </Link>
-        </div>
-      </div>
+    <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-5 text-sm text-amber-100">
+      ICO, investor, and live SKY444 market statistics are disabled. No sale is open, and this preview does not publish verified prices, raises, or returns.
     </div>
   );
 }
@@ -314,7 +198,7 @@ export default function AIMarketAgents() {
                 AI Market Agents
               </h1>
               <p className="text-slate-400 text-lg max-w-2xl">
-                Five specialized AI agents continuously analyze market conditions, generate signals, and drive the ICO momentum dashboard — giving investors real-time intelligence on SKY444.
+                Agent cards below are a development preview. They do not provide investment advice, live market intelligence, or an open token sale.
               </p>
             </div>
             <div className="shrink-0 hidden sm:block">
@@ -424,10 +308,10 @@ export default function AIMarketAgents() {
 
         {/* CTA */}
         <div className="text-center py-8 border-t border-slate-800/50">
-          <p className="text-slate-400 mb-4">Ready to invest based on AI agent intelligence?</p>
+          <p className="text-slate-400 mb-4">No investment offer is open. Read the project briefing for current status.</p>
           <Link href="/investor-portal">
             <Button className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white border-0 px-8 py-3 text-base font-bold">
-              🚀 Open Investor Portal <ChevronRight className="w-4 h-4 ml-1" />
+              Open project briefing <ChevronRight className="w-4 h-4 ml-1" />
             </Button>
           </Link>
         </div>

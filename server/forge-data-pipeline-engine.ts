@@ -249,7 +249,11 @@ class DataTransformer {
       switch (params.aggType) {
         case 'sum': aggregatedValue = group.reduce((acc, curr) => acc + (curr[params.aggField] || 0), 0); break;
         case 'count': aggregatedValue = group.length; break;
-        case 'avg': const sum = group.reduce((acc, curr) => acc + (curr[params.aggField] || 0), 0); aggregatedValue = sum / group.length; break;
+        case 'avg': {
+          const sum = group.reduce((acc, curr) => acc + (curr[params.aggField] || 0), 0);
+          aggregatedValue = sum / group.length;
+          break;
+        }
       }
       aggregatedResults.push({ [params.groupBy]: groupKey, [params.aggField]: aggregatedValue });
     }
@@ -499,19 +503,20 @@ class PipelineOrchestrator {
     for (const stage of config.stages) {
       this.log('INFO', `Executing stage '${stage.name}' (${stage.type}) for pipeline '${config.name}'.`);
       switch (stage.type) {
-        case 'extract':
+        case 'extract': {
           if (!stage.sourceId) throw new Error(`Extract stage '${stage.name}' requires a sourceId.`);
           const sourceConfig = this.forgeEngine.getDataSourceConfig(stage.sourceId);
           if (!sourceConfig) throw new Error(`Data source ${stage.sourceId} not found.`);
           currentData = await new DataExtractor(sourceConfig, this.log).extract();
           this.forgeEngine.dataLineage.recordLineage({ source: sourceConfig.id, transformation: 'N/A', destination: 'Internal Buffer', recordCount: currentData.length, metadata: { stage: stage.id } });
           break;
+        }
         case 'transform':
           if (!stage.transformationConfig) throw new Error(`Transform stage '${stage.name}' requires transformationConfig.`);
           currentData = await new DataTransformer(stage.transformationConfig, this.log).transform(currentData);
           this.forgeEngine.dataLineage.recordLineage({ source: 'Internal Buffer', transformation: stage.id, destination: 'Internal Buffer', recordCount: currentData.length, metadata: { stage: stage.id } });
           break;
-        case 'validate':
+        case 'validate': {
           if (!stage.validationRules) throw new Error(`Validate stage '${stage.name}' requires validationRules.`);
           const validationResults = new DataValidator(stage.validationRules, this.log).validateData(currentData);
           const qualityScores = this.forgeEngine.dataQuality.calculateQualityScores(validationResults);
@@ -522,13 +527,15 @@ class PipelineOrchestrator {
           currentData = validationResults.filter(res => res.isValid).map(res => res.record);
           this.forgeEngine.dataLineage.recordLineage({ source: 'Internal Buffer', transformation: stage.id, destination: 'Internal Buffer (Validated)', recordCount: currentData.length, metadata: { stage: stage.id, qualityScores } });
           break;
-        case 'load':
+        }
+        case 'load': {
           if (!stage.sinkId) throw new Error(`Load stage '${stage.name}' requires a sinkId.`);
           const sinkConfig = this.forgeEngine.getDataSinkConfig(stage.sinkId);
           if (!sinkConfig) throw new Error(`Data sink ${stage.sinkId} not found.`);
           await new DataLoader(sinkConfig, this.log).load(currentData);
           this.forgeEngine.dataLineage.recordLineage({ source: 'Internal Buffer', transformation: 'N/A', destination: sinkConfig.id, recordCount: currentData.length, metadata: { stage: stage.id } });
           break;
+        }
         case 'enrich':
           if (!stage.transformationConfig) throw new Error(`Enrich stage '${stage.name}' requires transformationConfig.`);
           currentData = await new DataTransformer(stage.transformationConfig, this.log).transform(currentData);
@@ -631,11 +638,12 @@ export class ForgeDataPipelineEngine {
         if (!stage.transformationConfig) throw new Error(`Stream transform stage '${stage.name}' requires transformationConfig.`);
         processedData = await new DataTransformer(stage.transformationConfig, this.log).transform(processedData);
         break;
-      case 'validate':
+      case 'validate': {
         if (!stage.validationRules) throw new Error(`Stream validate stage '${stage.name}' requires validationRules.`);
         const validationResults = new DataValidator(stage.validationRules, this.log).validateData(processedData);
         processedData = validationResults.filter(res => res.isValid).map(res => res.record);
         break;
+      }
       case 'enrich':
         if (!stage.transformationConfig) throw new Error(`Stream enrich stage '${stage.name}' requires transformationConfig.`);
         processedData = await new DataTransformer(stage.transformationConfig, this.log).transform(processedData);

@@ -31,6 +31,7 @@ test('oauth sessions use the seven-day TTL', () => {
 test('operational endpoints avoid leaking internals and fail closed on payments', () => {
   assert.match(index, /requireAdmin/);
   assert.match(index, /\/api\/cache-stats/);
+  assert.match(index, /\/api\/metrics/);
   assert.doesNotMatch(index, /pid: process\.pid/);
   assert.match(index, /Payment webhooks are disabled/);
   assert.match(index, /Webhook verification failed/);

@@ -21,14 +21,6 @@ interface HealthData {
   };
 }
 
-interface MetricsData {
-  uptime: number;
-  memory: { heapUsedMB: number; heapTotalMB: number; rssMB: number };
-  cpu: { userMs: number; systemMs: number };
-  nodeVersion: string;
-  pid?: number;
-}
-
 interface HistoryPoint {
   time: string;
   latency: number;
@@ -64,7 +56,6 @@ function formatUptime(seconds: number): string {
 
 export default function SystemStatus() {
   const [health, setHealth] = useState<HealthData | null>(null);
-  const [metrics, setMetrics] = useState<MetricsData | null>(null);
   const [history, setHistory] = useState<HistoryPoint[]>([]);
   const [loading, setLoading] = useState(true);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
@@ -72,21 +63,16 @@ export default function SystemStatus() {
 
   const fetchStatus = useCallback(async () => {
     try {
-      const [healthRes, metricsRes] = await Promise.all([
-        fetch("/api/health"),
-        fetch("/api/metrics"),
-      ]);
+      const healthRes = await fetch("/api/health");
       const healthData: HealthData = await healthRes.json();
-      const metricsData: MetricsData = await metricsRes.json();
       setHealth(healthData);
-      setMetrics(metricsData);
       setLastUpdated(new Date());
       // Add to history (keep last 20 points)
       setHistory(prev => {
         const point: HistoryPoint = {
           time: new Date().toLocaleTimeString(),
           latency: healthData.services.database.latencyMs,
-          memory: metricsData.memory.heapUsedMB,
+          memory: healthData.services.server.memoryMB,
           status: healthData.status === "ok" ? 1 : 0,
         };
         return [...prev.slice(-19), point];
@@ -109,7 +95,7 @@ export default function SystemStatus() {
   }, [autoRefresh, fetchStatus]);
 
   const services = [
-    { name: "API Server", icon: <Server className="w-4 h-4" />, status: health?.services.server.status || "unknown", detail: metrics ? `Heap ${metrics.memory.heapUsedMB} MB` : "Metrics unavailable" },
+    { name: "API Server", icon: <Server className="w-4 h-4" />, status: health?.services.server.status || "unknown", detail: health ? `Heap ${health.services.server.memoryMB} MB` : "Health unavailable" },
     { name: "Database", icon: <Database className="w-4 h-4" />, status: health?.services.database.status || "unknown", detail: `${health?.services.database.latencyMs || 0}ms latency` },
     { name: "tRPC Layer", icon: <Zap className="w-4 h-4" />, status: health?.status === "ok" ? "healthy" : "unknown", detail: "Checked only through /api/health" },
     { name: "Auth System", icon: <Shield className="w-4 h-4" />, status: "unknown", detail: "Not independently verified" },
@@ -117,7 +103,9 @@ export default function SystemStatus() {
     { name: "Rate Limiter", icon: <Activity className="w-4 h-4" />, status: "unknown", detail: "Configured in process; not probed here" },
   ];
 
-  const memPercent = metrics ? Math.round((metrics.memory.heapUsedMB / metrics.memory.heapTotalMB) * 100) : 0;
+  const heapUsed = health?.services.server.memoryMB ?? 0;
+  const rssUsed = health?.services.server.rssMB ?? 0;
+  const memPercent = rssUsed > 0 ? Math.min(100, Math.round((heapUsed / rssUsed) * 100)) : 0;
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
@@ -201,11 +189,11 @@ export default function SystemStatus() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-purple-400">
-                {metrics?.memory.heapUsedMB || 0} <span className="text-sm font-normal text-muted-foreground">MB</span>
+                {heapUsed} <span className="text-sm font-normal text-muted-foreground">MB</span>
               </div>
               <Progress value={memPercent} className="mt-2 h-1.5" />
               <div className="text-xs text-muted-foreground mt-1">
-                {memPercent}% of {metrics?.memory.heapTotalMB || 0}MB heap · RSS {metrics?.memory.rssMB || 0}MB
+                Heap {heapUsed}MB · RSS {rssUsed}MB from /api/health
               </div>
             </CardContent>
           </Card>
@@ -243,7 +231,7 @@ export default function SystemStatus() {
                 {health ? formatUptime(health.uptime) : "—"}
               </div>
               <div className="text-xs text-muted-foreground mt-2">
-                Node {metrics?.nodeVersion || "—"}
+                Public health only; process metrics require admin
               </div>
             </CardContent>
           </Card>

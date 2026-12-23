@@ -570,7 +570,7 @@ export class RewardPoolService {
             ? Math.floor((recipient.contribution / totalContribution) * pool.remainingFunds * 0.9)
             : 0;
           break;
-        case "top_n":
+        case "top_n": {
           // Only top 10 get rewards
           const rank = recipients
             .sort((a, b) => b.contribution - a.contribution)
@@ -579,6 +579,7 @@ export class RewardPoolService {
             amount = Math.floor(pool.remainingFunds / Math.min(10, recipients.length));
           }
           break;
+        }
         case "threshold":
           if (recipient.contribution >= (pool.eligibilityCriteria.minXP || 0)) {
             amount = Math.floor(pool.remainingFunds / recipients.length);

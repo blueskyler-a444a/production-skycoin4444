@@ -262,7 +262,7 @@ export default function Enterprise() {
               <Link href="/signup">Start Free Trial <ArrowRight className="ml-2 h-4 w-4" /></Link>
             </Button>
             <Button size="lg" variant="outline" className="border-border/50 px-8 h-12 text-base" asChild>
-              <Link href="/investor">View Investor Deck</Link>
+              <Link href="/investor">View project briefing</Link>
             </Button>
           </div>
           {/* Key metrics */}

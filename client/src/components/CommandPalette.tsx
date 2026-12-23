@@ -17,7 +17,7 @@ const COMMANDS = [
   { id: "wallet",       label: "My Wallet",          icon: Coins,         route: "/wallet",          category: "Crypto",      shortcut: "" },
   { id: "staking",      label: "Staking Portal",     icon: Coins,         route: "/staking",         category: "Crypto",      shortcut: "" },
   { id: "swap",         label: "Token Swap",         icon: Coins,         route: "/token-swap",      category: "Crypto",      shortcut: "" },
-  { id: "ico",          label: "ICO / Investors",    icon: Zap,           route: "/investor-portal", category: "Investors",   shortcut: "I" },
+  { id: "ico",          label: "Project briefing",    icon: Zap,           route: "/investor-portal", category: "Briefing",    shortcut: "I" },
   // Gaming
   { id: "gaming",       label: "Gaming Hub",         icon: Gamepad2,      route: "/gaming",          category: "Gaming",      shortcut: "G" },
   { id: "arcade",       label: "Arcade",             icon: Gamepad2,      route: "/arcade",          category: "Gaming",      shortcut: "" },
@@ -56,7 +56,7 @@ const CATEGORY_COLORS: Record<string, string> = {
   Navigate:     "text-blue-400",
   Social:       "text-cyan-400",
   Crypto:       "text-yellow-400",
-  Investors:    "text-amber-400",
+  Briefing:     "text-amber-400",
   Gaming:       "text-green-400",
   AI:           "text-fuchsia-400",
   Charity:      "text-rose-400",

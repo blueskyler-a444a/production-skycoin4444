@@ -48,14 +48,14 @@ const RARITY_CONFIG: Record<Rarity, { label: string; color: string; bg: string }
 const PLATFORM_GROUPS: FeatureGroup[] = [
   {
     id: "investors",
-    label: "Investors / ICO",
+    label: "Project briefing",
     icon: Rocket,
     gradient: "from-amber-500 to-orange-600",
     accentText: "text-amber-400",
     features: [
-      { label: "Investor Portal",    href: "/investor-portal",   icon: Rocket,     desc: "Full ICO hub — raise meter, tiers, Stripe checkout", value: 10, rarity: "legendary", live: true },
-      { label: "ICO Launchpad",      href: "/ico",               icon: Coins,      desc: "Token sale entry point",                             value: 10, rarity: "legendary", live: true },
-      { label: "Token Metrics",      href: "/token-metrics",     icon: BarChart3,  desc: "SKY444 live price, supply, burn stats",              value: 9,  rarity: "epic",      live: true },
+      { label: "Project briefing",   href: "/investor-portal",   icon: Rocket,     desc: "No token sale is open",                              value: 10, rarity: "legendary", live: false },
+      { label: "Asset preview",      href: "/ico",               icon: Coins,      desc: "No ICO or public offering is open",                  value: 10, rarity: "legendary", live: false },
+      { label: "Token Metrics",      href: "/token-metrics",     icon: BarChart3,  desc: "No verified price, supply, or burn stats",           value: 9,  rarity: "epic",      live: false },
       { label: "Whitepaper",         href: "/whitepaper",        icon: BookOpen,   desc: "SKY444 technical white paper v2.0",                  value: 8,  rarity: "epic",      live: true },
       { label: "Vesting Schedule",   href: "/vesting",           icon: CalendarDays,desc: "Token unlock timeline",                             value: 7,  rarity: "rare",      live: true },
       { label: "Governance",         href: "/governance",        icon: Building2,  desc: "Vote on proposals with SKY444",                      value: 8,  rarity: "rare",      live: true },

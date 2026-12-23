@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import { TrendingUp, Target, Award, Flame, BookOpen, Volume2, PenTool } from "lucide-react";
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 
 interface LanguageProgress {
   language: string;
@@ -195,6 +196,7 @@ export function ProgressTracking() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
+      <SimulatedPreviewBanner feature="Language progress tracking" />
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="mb-8">

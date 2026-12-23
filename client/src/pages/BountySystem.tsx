@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Zap, Clock, CheckCircle, Award, TrendingUp, Users, Target } from "lucide-react";
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 
 interface Bounty {
   id: string;
@@ -239,6 +240,7 @@ export function BountySystem() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
       <div className="max-w-7xl mx-auto">
+        <SimulatedPreviewBanner feature="Translation bounties and reward totals" />
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-4xl font-bold text-white mb-2 flex items-center gap-3">

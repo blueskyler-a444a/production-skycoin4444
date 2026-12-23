@@ -1,0 +1,10 @@
+{
+  "name": "SKYCOIN4444",
+  "short_name": "SKYCOIN4444",
+  "description": "Early-access community for learning, games, language exchange, creators, live experiences, and HOPE AI.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050308",
+  "theme_color": "#7c3aed",
+  "lang": "en"
+}

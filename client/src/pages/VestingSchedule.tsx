@@ -228,7 +228,7 @@ export default function VestingSchedule() {
               <div className="text-center py-8" style={{ background: 'oklch(0.11 0.025 270)', borderRadius: '16px', border: '1px solid oklch(0.18 0.025 270)' }}>
                 <Lock className="w-8 h-8 mx-auto mb-2 opacity-20" style={{ color: 'oklch(0.72 0.28 305)' }} />
                 <p className="text-sm text-white mb-1">No vesting positions</p>
-                <p className="text-xs" style={{ color: 'oklch(0.45 0.020 275)' }}>Participate in token sales or earn through staking to get vesting positions.</p>
+                <p className="text-xs" style={{ color: 'oklch(0.45 0.020 275)' }}>Token sales, staking, and vesting positions are disabled in this preview.</p>
               </div>
             )}
           </section>

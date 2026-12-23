@@ -206,7 +206,7 @@ const sectors = [
     subLinks: [
       { label: "Governance", href: "/governance" },
       { label: "Charity", href: "/charity" },
-      { label: "Investor Room", href: "/investor" },
+      { label: "Project briefing", href: "/investor" },
       { label: "Economics", href: "/economics" },
     ],
     features: [

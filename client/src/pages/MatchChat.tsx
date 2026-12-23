@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Link } from "wouter";
 import { toast } from "sonner";
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 
 const ICEBREAKERS = [
   "What's the most interesting thing you've learned this week?",
@@ -56,6 +57,7 @@ export default function MatchChat() {
 
   return (
     <div className="h-screen bg-background flex flex-col max-w-lg mx-auto">
+      <SimulatedPreviewBanner feature="Match chat messages" />
       {/* Header */}
       <div className="p-3 border-b flex items-center gap-3 shrink-0">
         <Link href="/dating/matches">

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Search, Users, FileText, Coins, Gamepad2, ShoppingBag, Trophy, Heart, Vote, Zap, Star, TrendingUp, Hash, X, ArrowRight } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useDebounce } from "@/hooks/useDebounce";
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 
 const CATEGORIES = [
   { id: "all", label: "All", icon: Search },
@@ -59,6 +60,7 @@ export default function UniversalSearch() {
 
   return (
     <div className="min-h-screen bg-[#0a0a0f] text-slate-100">
+      <SimulatedPreviewBanner feature="Search fallback results" />
       <div className="border-b border-slate-800/60 bg-[#0d0d14]/90 backdrop-blur sticky top-0 z-20">
         <div className="max-w-4xl mx-auto px-4 py-4">
           <div className="relative">

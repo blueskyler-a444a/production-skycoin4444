@@ -25,6 +25,7 @@ import {
   Archive,
   Settings,
 } from "lucide-react";
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 
 interface Message {
   id: string;
@@ -224,6 +225,7 @@ export function UnifiedMessaging() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-4">
+      <SimulatedPreviewBanner feature="Unified messaging threads" />
       <div className="max-w-7xl mx-auto h-screen flex flex-col">
         {/* Header */}
         <div className="mb-4">

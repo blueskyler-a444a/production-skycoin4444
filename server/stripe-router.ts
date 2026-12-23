@@ -162,11 +162,12 @@ export const stripeRouter = router({
       const event = input.event;
 
       switch (event.type) {
-        case "payment_intent.succeeded":
+        case "payment_intent.succeeded": {
           // Payment succeeded - update booking
           const paymentIntent = event.data.object;
           console.log("[Stripe] Payment succeeded:", paymentIntent.id);
           break;
+        }
 
         case "payment_intent.payment_failed":
           // Payment failed

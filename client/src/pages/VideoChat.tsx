@@ -25,6 +25,7 @@ import {
   StopCircle,
   Copy,
 } from "lucide-react";
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 
 interface CallSession {
   id: string;
@@ -173,6 +174,7 @@ export function VideoChat() {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
         <div className="max-w-4xl mx-auto">
+          <SimulatedPreviewBanner feature="Video chat partner matching" />
           {/* Header */}
           <div className="mb-8">
             <h1 className="text-4xl font-bold text-white mb-2 flex items-center gap-3">
@@ -253,6 +255,7 @@ export function VideoChat() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-4">
       <div className="max-w-6xl mx-auto">
+        <SimulatedPreviewBanner feature="Video chat partner matching" />
         {/* Call Header */}
         <div className="flex justify-between items-center mb-6 bg-slate-800/50 border border-slate-700 rounded-lg p-4">
           <div className="flex items-center gap-4">

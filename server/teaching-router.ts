@@ -229,20 +229,12 @@ export const teachingRouter = router({
         status: z.enum(["pending", "confirmed", "completed", "cancelled"]).optional(),
       })
     )
-    .query(async ({ input, ctx }) => {
-      try {
-        // Mock data - replace with DB query
-        return {
-          bookings: [],
-          total: 0,
-        };
-      } catch (error) {
-        console.error("Error fetching bookings:", error);
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to fetch bookings",
-        });
-      }
+    .query(async () => {
+      // Mock data - replace with DB query
+      return {
+        bookings: [],
+        total: 0,
+      };
     }),
 
   // Get earnings
@@ -252,22 +244,14 @@ export const teachingRouter = router({
         period: z.enum(["week", "month", "year", "all"]).default("month"),
       })
     )
-    .query(async ({ input, ctx }) => {
-      try {
-        // Mock data - replace with DB query
-        return {
-          totalEarnings: 0,
-          thisMonth: 0,
-          pending: 0,
-          history: [],
-        };
-      } catch (error) {
-        console.error("Error fetching earnings:", error);
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to fetch earnings",
-        });
-      }
+    .query(async () => {
+      // Mock data - replace with DB query
+      return {
+        totalEarnings: 0,
+        thisMonth: 0,
+        pending: 0,
+        history: [],
+      };
     }),
 
   // Leave a review
@@ -318,21 +302,13 @@ export const teachingRouter = router({
         offset: z.number().default(0),
       })
     )
-    .query(async ({ input }) => {
-      try {
-        // Mock data - replace with DB query
-        return {
-          reviews: [],
-          total: 0,
-          averageRating: 0,
-        };
-      } catch (error) {
-        console.error("Error fetching reviews:", error);
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to fetch reviews",
-        });
-      }
+    .query(async () => {
+      // Mock data - replace with DB query
+      return {
+        reviews: [],
+        total: 0,
+        averageRating: 0,
+      };
     }),
 
   // Search teachers
@@ -345,20 +321,12 @@ export const teachingRouter = router({
         maxRate: z.number().optional(),
       })
     )
-    .query(async ({ input }) => {
-      try {
-        // Mock data - replace with DB query
-        return {
-          results: [],
-          total: 0,
-        };
-      } catch (error) {
-        console.error("Error searching teachers:", error);
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to search teachers",
-        });
-      }
+    .query(async () => {
+      // Mock data - replace with DB query
+      return {
+        results: [],
+        total: 0,
+      };
     }),
 });
 

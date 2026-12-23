@@ -547,27 +547,30 @@ class MonitoringAndAlerting {
       let isViolated = false;
 
       switch (sla.metric) {
-        case 'uptime':
+        case 'uptime': {
           const uptime = Math.random() * 10 + 90; 
           currentValue = parseFloat(uptime.toFixed(2));
           if (currentValue < sla.threshold) {
             isViolated = true;
           }
           break;
-        case 'response_time':
+        }
+        case 'response_time': {
           const responseTime = Math.random() * 1000; 
           currentValue = parseFloat(responseTime.toFixed(2));
           if (currentValue > sla.threshold) {
             isViolated = true;
           }
           break;
-        case 'error_rate':
+        }
+        case 'error_rate': {
           const errorRate = Math.random() * 5; 
           currentValue = parseFloat(errorRate.toFixed(2));
           if (currentValue > sla.threshold) {
             isViolated = true;
           }
           break;
+        }
       }
 
       sla.currentValue = currentValue;

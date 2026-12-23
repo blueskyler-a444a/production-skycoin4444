@@ -9,9 +9,9 @@ CREATE TABLE IF NOT EXISTS `pgp_identities` (
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `pgp_identities_user_id_unique` (`user_id`),
-  UNIQUE KEY `pgp_identities_fingerprint_unique` (`fingerprint`)
+  UNIQUE   KEY `pgp_identities_fingerprint_unique` (`fingerprint`)
 );
-
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS `pgp_login_challenges` (
   `id` varchar(64) NOT NULL,
   `user_id` int NOT NULL,

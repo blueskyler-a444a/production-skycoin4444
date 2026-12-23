@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 
 // Ambient particle system — purely CSS-driven
 const AMBIENT_PARTICLES = Array.from({ length: 20 }, (_, i) => ({
@@ -278,6 +279,7 @@ export default function AmbientFeed() {
 
   return (
     <div className="min-h-screen bg-background relative overflow-hidden">
+      <SimulatedPreviewBanner feature="Ambient feed posts" />
       {/* Ambient particle background */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
         {AMBIENT_PARTICLES.map(p => (

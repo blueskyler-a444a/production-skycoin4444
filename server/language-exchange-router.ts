@@ -26,31 +26,15 @@ export const languageExchangeRouter = router({
   // Save a favorite partner
   saveFavorite: protectedProcedure
     .input(z.object({ partnerId: z.string() }))
-    .mutation(async ({ ctx, input }) => {
-      try {
-        return { success: true, message: "Partner added to favorites" };
-      } catch (error) {
-        console.error("[Language Exchange] Save favorite error:", error);
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to save favorite",
-        });
-      }
+    .mutation(async () => {
+      return { success: true, message: "Partner added to favorites" };
     }),
 
   // Remove a favorite partner
   removeFavorite: protectedProcedure
     .input(z.object({ partnerId: z.string() }))
-    .mutation(async ({ ctx, input }) => {
-      try {
-        return { success: true, message: "Partner removed from favorites" };
-      } catch (error) {
-        console.error("[Language Exchange] Remove favorite error:", error);
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to remove favorite",
-        });
-      }
+    .mutation(async () => {
+      return { success: true, message: "Partner removed from favorites" };
     }),
 
   // Get available language partners
@@ -303,27 +287,19 @@ export const languageExchangeRouter = router({
     }),
 
   // Get user's exchange stats
-  getStats: protectedProcedure.query(async ({ ctx }) => {
-    try {
-      return {
-        totalSessions: 47,
-        totalHours: 234,
-        languagesLearning: 3,
-        languagesTeaching: 2,
-        currentStreak: 23,
-        totalXP: 12450,
-        totalSKYEarned: 1245,
-        averageRating: 4.87,
-        partnersConnected: 12,
-        nextMilestone: { sessions: 50, xp: 15000, reward: "Gold Badge" },
-      };
-    } catch (error) {
-      console.error("[Language Exchange] Get stats error:", error);
-      throw new TRPCError({
-        code: "INTERNAL_SERVER_ERROR",
-        message: "Failed to fetch stats",
-      });
-    }
+  getStats: protectedProcedure.query(async () => {
+    return {
+      totalSessions: 0,
+      totalHours: 0,
+      languagesLearning: 0,
+      languagesTeaching: 0,
+      currentStreak: 0,
+      totalXP: 0,
+      totalSKYEarned: 0,
+      averageRating: 0,
+      partnersConnected: 0,
+      nextMilestone: { sessions: 50, xp: 15000, reward: "Gold Badge" },
+    };
   }),
 
   // Get translation bounties (earn by translating)

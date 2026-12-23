@@ -47,7 +47,7 @@ const COMMAND_REGISTRY = [
     { phrase: "governance", example: "open governance", label: "Governance", route: "/governance" },
     { phrase: "whale / whale watch", example: "show whale watch", label: "Whale Watch", route: "/whale-monitor" },
     { phrase: "mine / mining", example: "start mining", label: "Mining", route: "/mining" },
-    { phrase: "ICO / launchpad", example: "open ICO", label: "ICO Launchpad", route: "/ico" },
+    { phrase: "ICO / launchpad", example: "open asset preview", label: "Asset preview", route: "/ico" },
   ]},
   // Gaming
   { category: "Gaming", icon: Gamepad2, color: "text-green-400", commands: [
@@ -99,7 +99,7 @@ const COMMAND_REGISTRY = [
     { phrase: "search / find", example: "open search", label: "Search", route: "/search" },
     { phrase: "dashboard", example: "open dashboard", label: "Dashboard", route: "/dashboard" },
     { phrase: "ecosystem", example: "show ecosystem", label: "Ecosystem", route: "/ecosystem" },
-    { phrase: "investor / invest", example: "open investor room", label: "Investor Room", route: "/investor" },
+    { phrase: "investor / invest", example: "open project briefing", label: "Project briefing", route: "/investor" },
   ]},
   // Account
   { category: "Account", icon: User, color: "text-pink-400", commands: [

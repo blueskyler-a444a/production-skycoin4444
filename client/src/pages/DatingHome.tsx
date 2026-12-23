@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "wouter";
 import { toast } from "sonner";
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 
 const MOCK_PROFILES = [
   {
@@ -88,6 +89,7 @@ export default function DatingHome() {
 
   return (
     <div className="min-h-screen bg-background p-4 max-w-md mx-auto space-y-4">
+      <SimulatedPreviewBanner feature="Dating matches and compatibility scores" />
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>

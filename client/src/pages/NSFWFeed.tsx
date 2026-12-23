@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 
 const MOCK_CONTENT = [
   { id: 1, creator: "ShadowCreator", handle: "@shadow_x", tier: "Premium", type: "photo", title: "Exclusive Set #44", likes: 2840, comments: 156, price: 9.99, locked: true, tags: ["exclusive", "premium"] },
@@ -70,6 +71,7 @@ export default function NSFWFeed() {
 
   return (
     <div className="min-h-screen bg-[#050308] text-white">
+      <SimulatedPreviewBanner feature="Adult creator feed" />
       {/* Header */}
       <div className="sticky top-0 z-40 bg-[#050308]/95 backdrop-blur border-b border-red-900/20 px-4 py-3">
         <div className="max-w-5xl mx-auto flex items-center justify-between gap-4">

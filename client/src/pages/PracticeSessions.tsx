@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Clock, Users, Star, Zap, BookOpen, Play, Plus } from "lucide-react";
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 
 interface PracticeSession {
   id: string;
@@ -228,6 +229,7 @@ export function PracticeSessions() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
+      <SimulatedPreviewBanner feature="Practice session history" />
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="mb-8">

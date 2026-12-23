@@ -40,12 +40,12 @@ const VIDEOS = [
 ];
 
 const FAQS = [
-  { q: "What is SKYCOIN4444?", a: "SKYCOIN4444 is a fully integrated AI-powered Web3 social ecosystem combining social media, DeFi, gaming, marketplace, governance, and privacy tools into one platform." },
-  { q: "When is the SKY444 ICO?", a: "The public ICO launches on April 24, 2027. Early access and whitelist spots are available through the ICO Launchpad page." },
-  { q: "How does Hope AI work?", a: "Hope AI reads your behavioral signals (typing cadence, scroll depth, session time) to infer your emotional state and respond with the appropriate tone. It can also execute platform actions from natural language commands." },
-  { q: "Is my data private?", a: "Yes. You can activate Ghost Mode to mask your identity, use Shadow Relay for anonymous routing, or connect through Tor Bridge. All privacy tools are built-in and require no external software." },
-  { q: "How do I earn on the platform?", a: "You can earn through staking SKY444 tokens, creating content and receiving tips, selling in the marketplace, participating in tournaments, completing AI tasks, and through the DHgate affiliate program." },
-  { q: "What wallets are supported?", a: "MetaMask, WalletConnect, Coinbase Wallet, and any EVM-compatible wallet. The platform also has a built-in custodial wallet for new users." },
+  { q: "What is SKYCOIN4444?", a: "SKYCOIN4444 is an early-access product for learning, language practice, casual games, social communities, creator tools, and HOPE AI. Many modules are still previews." },
+  { q: "When is the SKY444 ICO?", a: "No ICO, presale, whitelist, or public token offering is open. Financial features stay disabled until an independent security review." },
+  { q: "How does Hope AI work?", a: "HOPE AI is a bounded assistant for tutoring, explanations, brainstorming, and project planning. It does not read hidden behavioral biometrics, and consequential actions stay behind human review." },
+  { q: "Is my data private?", a: "Privacy tools in this preview are incomplete. Do not treat Ghost Mode, Shadow Relay, or Tor Bridge claims as independently verified protections." },
+  { q: "How do I earn on the platform?", a: "Earning, staking, tips, marketplace payouts, and affiliate programs are disabled in this preview. No yield or cash rewards are offered." },
+  { q: "What wallets are supported?", a: "Wallet connections and custody are disabled while financial features are off. This preview does not hold funds or issue a custodial wallet." },
 ];
 
 export default function KnowledgeBase() {

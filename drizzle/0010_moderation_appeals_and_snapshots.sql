@@ -13,7 +13,7 @@ CREATE TABLE `moderation_snapshots` (
   UNIQUE KEY `moderation_snapshots_report_unique` (`reportId`),
   KEY `moderation_snapshots_author_idx` (`authorId`)
 );
-
+--> statement-breakpoint
 CREATE TABLE `moderation_appeals` (
   `id` int NOT NULL AUTO_INCREMENT,
   `reportId` int NOT NULL,

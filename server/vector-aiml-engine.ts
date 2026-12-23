@@ -530,7 +530,7 @@ export class VectorAIMLEngine {
     }
 
     let assignments: ClusterResult[] = [];
-    for (let iter = 0; iter = maxIterations; iter++) {
+    for (let iter = 0; iter < maxIterations; iter++) {
       // Assign data points to the closest centroid
       const newAssignments: ClusterResult[] = [];
       const clusters: Map<string, VectorEmbedding[]> = new Map();

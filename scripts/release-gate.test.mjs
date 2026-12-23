@@ -19,7 +19,7 @@ const env = [
 const pkg = {
   dependencies: { openpgp: '^6.2.2' },
   devDependencies: {},
-  scripts: { build: 'vite build', check: 'tsc --noEmit', test: 'vitest run', preflight: 'node scripts/preflight.mjs', 'release:gate': 'node scripts/release-gate.mjs' },
+  scripts: { build: 'vite build', check: 'tsc --noEmit', test: 'vitest run', lint: 'eslint . --max-warnings=0', preflight: 'node scripts/preflight.mjs', 'release:gate': 'node scripts/release-gate.mjs' },
 };
 
 function fixture({ includeLockEntry = true, pgpEnabled = false, includeEnv = true } = {}) {

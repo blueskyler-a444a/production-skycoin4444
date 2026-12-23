@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Link, useParams } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 
 const MOCK_CREATOR = {
   name: "ShadowCreator",
@@ -95,6 +96,7 @@ export default function CreatorProfile() {
 
   return (
     <div className="min-h-screen bg-[#050308] text-white">
+      <SimulatedPreviewBanner feature="Creator profile, subscriber counts, and paid tiers" />
       {/* Cover */}
       <div className={`h-40 md:h-56 bg-gradient-to-br ${creator.coverGradient} relative`}>
         <div className="absolute inset-0 bg-black/30" />

@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Webhook, Plus, Trash2, Play, CheckCircle, XCircle, Clock, Copy, RefreshCw, Zap } from "lucide-react";
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 
 const WEBHOOK_EVENTS = [
   "post.created", "post.liked", "post.commented",
@@ -100,6 +101,7 @@ export default function WebhookManager() {
 
   return (
     <div className="min-h-screen bg-zinc-950 text-white">
+      <SimulatedPreviewBanner feature="Webhook manager entries" />
       <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
         <PageHeader
           title="Webhook Manager"

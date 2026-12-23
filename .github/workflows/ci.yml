@@ -44,5 +44,7 @@ jobs:
         run: pnpm test
       - name: Type-check
         run: pnpm check
+      - name: Lint
+        run: pnpm lint
       - name: Build production artifacts
         run: pnpm build

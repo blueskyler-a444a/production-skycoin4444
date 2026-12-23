@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { TranslationLayer } from "@/components/TranslationLayer";
 import { Heart, MessageCircle, Share2, Globe, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 
 interface Post {
   id: string;
@@ -101,6 +102,7 @@ export function TranslationEnabledSocialFeed() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
+      <SimulatedPreviewBanner feature="Translation social feed" />
       <div className="max-w-2xl mx-auto">
         {/* Header */}
         <div className="mb-8">

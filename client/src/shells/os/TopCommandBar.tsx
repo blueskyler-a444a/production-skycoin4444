@@ -25,7 +25,7 @@ import { getLoginUrl } from "@/const";
 const NAV_GROUPS = [
   {
     id: "investors",
-    label: "Investors / ICO",
+    label: "Project briefing",
     icon: Rocket,
     accent: "from-amber-500 to-orange-500",
     accentText: "text-amber-400",
@@ -33,11 +33,11 @@ const NAV_GROUPS = [
     accentBorder: "border-amber-500/20",
     sections: [
       {
-        title: "Token Sale",
+        title: "Project status",
         items: [
-          { label: "Investor Portal",  href: "/investor-portal",  icon: Rocket,     desc: "Full ICO hub — buy SKY444" },
-          { label: "ICO Launchpad",    href: "/ico",              icon: Coins,      desc: "Token sale entry point" },
-          { label: "Token Metrics",    href: "/token-metrics",    icon: BarChart3,  desc: "Live price, supply, burn" },
+          { label: "Project briefing", href: "/investor-portal",  icon: Rocket,     desc: "No token sale is open" },
+          { label: "Asset preview",    href: "/ico",              icon: Coins,      desc: "No ICO or public offering is open" },
+          { label: "Token Metrics",    href: "/token-metrics",    icon: BarChart3,  desc: "No verified price or supply" },
           { label: "Whitepaper",       href: "/whitepaper",       icon: BookOpen,   desc: "SKY444 technical paper v2.0" },
         ],
       },
@@ -248,8 +248,8 @@ const NAV_GROUPS = [
           { label: "Ecosystem",   href: "/ecosystem",      icon: Globe,         desc: "Ecosystem overview" },
           { label: "The Book",    href: "/book",           icon: BookOpen,      desc: "The Chosen One" },
           { label: "Server Health",href: "/server-health", icon: Activity,      desc: "Live system status" },
-          { label: "Investor",    href: "/investor",       icon: Building2,     desc: "Investor room" },
-          { label: "ICO",         href: "/ico",            icon: Coins,         desc: "ICO launchpad" },
+          { label: "Briefing",    href: "/investor",       icon: Building2,     desc: "Project briefing" },
+          { label: "Assets",      href: "/ico",            icon: Coins,         desc: "No token sale is open" },
         ],
       },
       {

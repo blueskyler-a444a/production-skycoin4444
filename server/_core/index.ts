@@ -2,7 +2,6 @@ import "dotenv/config";
 import express, { Request, Response, NextFunction } from "express";
 import { createServer } from "http";
 import net from "net";
-import helmet from "helmet";
 import compression from "compression";
 import morgan from "morgan";
 import rateLimit from "express-rate-limit";
@@ -15,6 +14,7 @@ import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import { log } from "./structured-log";
+import { securityHeaders } from "./security-headers";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -75,7 +75,7 @@ async function startServer() {
   const server = createServer(app);
   const isDev = process.env.NODE_ENV === "development";
 
-  app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false, crossOriginResourcePolicy: { policy: "cross-origin" } }));
+  app.use(securityHeaders());
   app.use(compression({ level: 6, threshold: 1024 }) as any);
   app.use(isDev ? morgan("dev") : morgan("combined", { skip: (req) => req.path === "/api/health" }));
   app.use(globalLimiter);
@@ -111,7 +111,8 @@ async function startServer() {
     res.json({ cache: cacheStats(), slowQueries: getSlowQueryLog().slice(-20) });
   });
 
-  app.get("/api/metrics", (_req: Request, res: Response) => {
+  app.get("/api/metrics", async (req: Request, res: Response) => {
+    if (!(await requireAdmin(req, res))) return;
     const mem = process.memoryUsage(); const cpu = process.cpuUsage();
     res.json({
       uptime: process.uptime(),

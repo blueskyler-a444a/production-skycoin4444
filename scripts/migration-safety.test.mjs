@@ -15,4 +15,6 @@ test('safety check script verifies critical tables', () => {
   assert.match(check, /userBlocks/);
   assert.match(check, /directMessages/);
   assert.match(check, /moderationAppeals/);
+  assert.match(check, /0011_schema_gap_after_0010/);
+  assert.match(check, /statement-breakpoint/);
 });

@@ -22,14 +22,14 @@ try {
 }
 
 if (pkg) {
-  for (const script of ['build', 'check', 'test', 'preflight', 'release:gate']) {
+  for (const script of ['build', 'check', 'test', 'lint', 'preflight', 'release:gate']) {
     if (!pkg.scripts?.[script]) failures.push(`required package script is missing: ${script}`);
   }
 
   // Check direct dependency declarations against the lockfile importer without
   // attempting to resolve packages or silently fabricating lockfile entries.
   if (lockText) {
-    const importer = lockText.match(/^  \.:\n([\s\S]*?)(?=^packages:)/m)?.[1] ?? '';
+    const importer = lockText.match(/^ {2}\.:\n([\s\S]*?)(?=^packages:)/m)?.[1] ?? '';
     for (const [section, deps] of Object.entries({
       dependencies: pkg.dependencies ?? {},
       devDependencies: pkg.devDependencies ?? {},

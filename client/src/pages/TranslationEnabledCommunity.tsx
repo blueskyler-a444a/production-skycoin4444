@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Globe, Users, MessageSquare, TrendingUp, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 
 interface CommunityPost {
   id: string;
@@ -128,6 +129,7 @@ export function TranslationEnabledCommunity() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
+      <SimulatedPreviewBanner feature="Translation community posts" />
       <div className="max-w-6xl mx-auto">
         {/* Header */}
         <div className="mb-8">

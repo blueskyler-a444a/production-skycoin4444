@@ -71,6 +71,20 @@
       "when": 1797961200000,
       "tag": "0009_charity_campaign_review_workflow",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "5",
+      "when": 1797962400000,
+      "tag": "0010_moderation_appeals_and_snapshots",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "5",
+      "when": 1797963600000,
+      "tag": "0011_schema_gap_after_0010",
+      "breakpoints": true
     }
   ]
 }

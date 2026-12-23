@@ -10,27 +10,11 @@ import { toast } from "sonner";
 import { Link } from "wouter";
 import {
   ArrowLeft, Wallet, TrendingUp, DollarSign, Zap, Star,
-  Copy, ExternalLink, Shield, CheckCircle, Clock, ArrowUpRight,
-  ArrowDownLeft, Bot, ShoppingBag, Heart, Users, MessageSquare,
+  Copy, Shield, CheckCircle, ArrowUpRight,
+  ArrowDownLeft, Bot, ShoppingBag, Users, MessageSquare,
   Settings, ChevronRight, Edit3, Camera
 } from "lucide-react";
-
-const ACTIVITY_TYPES = {
-  tip_sent: { icon: ArrowUpRight, color: "text-red-400", label: "Tip Sent" },
-  tip_received: { icon: ArrowDownLeft, color: "text-green-400", label: "Tip Received" },
-  service: { icon: ShoppingBag, color: "text-blue-400", label: "Service" },
-  ai_action: { icon: Bot, color: "text-purple-400", label: "AI Action" },
-  subscription: { icon: Star, color: "text-yellow-400", label: "Subscription" },
-};
-
-const MOCK_ACTIVITY = [
-  { type: "tip_received", desc: "Tip from Alex Chen", amount: "+25 SKY", time: "2m ago" },
-  { type: "ai_action", desc: "AI found designer", amount: "0 SKY", time: "1h ago" },
-  { type: "tip_sent", desc: "Tip to PixelPro", amount: "-45 SKY", time: "2h ago" },
-  { type: "service", desc: "Logo design delivered", amount: "-45 SKY", time: "1d ago" },
-  { type: "subscription", desc: "Premium subscription", amount: "-10 SKY", time: "3d ago" },
-  { type: "tip_received", desc: "Tip from Sarah K.", amount: "+10 SKY", time: "5d ago" },
-];
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 
 export default function ProfileWallet() {
   const { user } = useAuth();
@@ -39,10 +23,9 @@ export default function ProfileWallet() {
 
   const { data: profile } = trpc.user.profile.useQuery({ userId: user?.id ?? 0 }, { enabled: !!user });
   const { data: walletData } = trpc.wallet.getBalance.useQuery(undefined, { enabled: !!user });
-  const { data: transactions } = trpc.wallet.getTransactions.useQuery(undefined, { enabled: !!user });
 
-  const balance = (walletData as any)?.balance ?? 1247;
-  const walletAddress = (walletData as any)?.address ?? "0x1a2b...9f3e";
+  const balance = (walletData as any)?.balance ?? null;
+  const walletAddress = (walletData as any)?.address ?? "Wallet unavailable";
   const profileData = profile as any;
 
   const copyAddress = () => {
@@ -52,14 +35,17 @@ export default function ProfileWallet() {
   };
 
   const stats = [
-    { label: "Followers", value: profileData?.followersCount ?? 342, icon: Users },
-    { label: "Posts", value: profileData?.postsCount ?? 28, icon: MessageSquare },
-    { label: "Tips Received", value: "1.2K SKY", icon: DollarSign },
-    { label: "AI Actions", value: 47, icon: Bot },
+    { label: "Followers", value: profileData?.followersCount ?? "—", icon: Users },
+    { label: "Posts", value: profileData?.postsCount ?? "—", icon: MessageSquare },
+    { label: "Tips Received", value: "Disabled", icon: DollarSign },
+    { label: "AI Actions", value: "—", icon: Bot },
   ];
 
   return (
     <div className="min-h-screen bg-background">
+      <div className="px-4 pt-4">
+        <SimulatedPreviewBanner feature="Profile wallet balances and activity" />
+      </div>
       {/* Header */}
       <div className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm border-b border-border/50 px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -134,8 +120,8 @@ export default function ProfileWallet() {
             </div>
           </div>
           <div className="mb-3">
-            <div className="text-3xl font-bold">{balance.toLocaleString()} <span className="text-lg text-muted-foreground">SKY</span></div>
-            <div className="text-sm text-muted-foreground">≈ ${(balance * 0.042).toFixed(2)} USD</div>
+            <div className="text-3xl font-bold">{balance == null ? "—" : balance.toLocaleString()} <span className="text-lg text-muted-foreground">SKY</span></div>
+            <div className="text-sm text-muted-foreground">USD value unavailable — financial features are disabled</div>
           </div>
           <div className="flex items-center gap-2 bg-black/20 rounded-xl px-3 py-2 mb-3">
             <span className="text-xs font-mono text-muted-foreground flex-1 truncate">{walletAddress}</span>
@@ -180,24 +166,7 @@ export default function ProfileWallet() {
             <div className="space-y-3">
               <div className="card p-4">
                 <h3 className="font-semibold mb-3 flex items-center gap-2"><TrendingUp className="w-4 h-4 text-green-400" /> This Week</h3>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="bg-green-500/10 rounded-xl p-3">
-                    <div className="text-xs text-muted-foreground mb-1">Earned</div>
-                    <div className="font-bold text-green-400">+142 SKY</div>
-                  </div>
-                  <div className="bg-red-500/10 rounded-xl p-3">
-                    <div className="text-xs text-muted-foreground mb-1">Spent</div>
-                    <div className="font-bold text-red-400">-67 SKY</div>
-                  </div>
-                  <div className="bg-blue-500/10 rounded-xl p-3">
-                    <div className="text-xs text-muted-foreground mb-1">AI Actions</div>
-                    <div className="font-bold text-blue-400">12 tasks</div>
-                  </div>
-                  <div className="bg-purple-500/10 rounded-xl p-3">
-                    <div className="text-xs text-muted-foreground mb-1">Messages</div>
-                    <div className="font-bold text-purple-400">284 sent</div>
-                  </div>
-                </div>
+                <p className="text-sm text-muted-foreground">Weekly earnings, spend, and activity totals are unavailable while financial features are disabled.</p>
               </div>
               <div className="card p-4">
                 <h3 className="font-semibold mb-3">Quick Links</h3>
@@ -222,50 +191,16 @@ export default function ProfileWallet() {
           )}
 
           {activeTab === "activity" && (
-            <div className="space-y-2">
-              {MOCK_ACTIVITY.map((item, i) => {
-                const typeInfo = ACTIVITY_TYPES[item.type as keyof typeof ACTIVITY_TYPES];
-                return (
-                  <div key={i} className="card p-3 flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-secondary/50 flex items-center justify-center shrink-0">
-                      <typeInfo.icon className={`w-4 h-4 ${typeInfo.color}`} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium">{item.desc}</div>
-                      <div className="text-xs text-muted-foreground flex items-center gap-1">
-                        <Clock className="w-3 h-3" />
-                        {item.time}
-                      </div>
-                    </div>
-                    <div className={`text-sm font-bold ${item.amount.startsWith("+") ? "text-green-400" : item.amount.startsWith("-") ? "text-red-400" : "text-muted-foreground"}`}>
-                      {item.amount}
-                    </div>
-                  </div>
-                );
-              })}
+            <div className="card p-4 text-sm text-muted-foreground">
+              No verified wallet activity is available. Fabricated tips, subscriptions, and service payments are not shown.
             </div>
           )}
 
           {activeTab === "earn" && (
             <div className="space-y-3">
               <div className="card p-4 border border-primary/30 bg-primary/5">
-                <h3 className="font-bold mb-1 flex items-center gap-2"><Zap className="w-4 h-4 text-yellow-400" /> Start Earning Now</h3>
-                <p className="text-sm text-muted-foreground mb-3">Turn your conversations into income. Every action creates value.</p>
-                <div className="space-y-2">
-                  {[
-                    { label: "Enable Tips on your profile", reward: "+5 SKY bonus", done: true },
-                    { label: "Complete your first AI task", reward: "+10 SKY", done: false },
-                    { label: "Get 10 followers", reward: "+20 SKY", done: false },
-                    { label: "Make your first sale", reward: "+50 SKY", done: false },
-                    { label: "Subscribe to a creator", reward: "+2 SKY cashback", done: false },
-                  ].map((task, i) => (
-                    <div key={i} className={`flex items-center gap-3 p-2.5 rounded-xl ${task.done ? "bg-green-500/10" : "bg-secondary/30"}`}>
-                      <CheckCircle className={`w-4 h-4 shrink-0 ${task.done ? "text-green-400" : "text-muted-foreground/30"}`} />
-                      <span className={`text-sm flex-1 ${task.done ? "line-through text-muted-foreground" : ""}`}>{task.label}</span>
-                      <span className="text-xs text-primary font-medium">{task.reward}</span>
-                    </div>
-                  ))}
-                </div>
+                <h3 className="font-bold mb-1 flex items-center gap-2"><Zap className="w-4 h-4 text-yellow-400" /> Earning is disabled</h3>
+                <p className="text-sm text-muted-foreground">Tips, sales, staking yield, and cashback are unavailable until financial features complete an independent review.</p>
               </div>
               <div className="card p-4">
                 <h3 className="font-semibold mb-3">Monetization Options</h3>

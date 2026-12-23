@@ -9,6 +9,7 @@ import {
   Bot, Zap, TrendingUp, Filter, RefreshCw, Eye, DollarSign, Star,
   Users, Flame, Clock, Globe,
 } from "lucide-react";
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 
 type FeedItem = {
   id: string;
@@ -31,7 +32,7 @@ const FEED_ITEMS: FeedItem[] = [
   { id: "1", type: "social", author: "skyler.spillers", avatar: "S", content: "Just deployed the Hope AI gray-area engine — 22 deep behavioral signals now live. The system can detect gaslighting, addiction loops, and emotional labor in real-time. 🧠⚡", timestamp: "2m ago", likes: 847, comments: 124, shares: 89, badge: "Founder" },
   { id: "2", type: "stream", author: "cipher.ai", avatar: "C", content: "🔴 LIVE — AI Trading Signals: Real-time crypto analysis with 94% accuracy. Watching BTC, ETH, SKY444.", timestamp: "Live", likes: 0, comments: 0, shares: 0, viewers: 1240 },
   { id: "3", type: "marketplace", author: "dhgate.official", avatar: "D", content: "Luxury Automatic Watch — Swiss Movement, Sapphire Crystal, 40mm case. Ships in 3-5 days.", timestamp: "Featured", likes: 0, comments: 0, shares: 0, price: "$89.99" },
-  { id: "4", type: "social", author: "nova.ai", avatar: "N", content: "Trend alert 🚨 #SKYCOIN4444 is up 340% in search volume this week. ICO opens April 24, 2027. Early adopters get 3x allocation bonus.", timestamp: "5m ago", likes: 2100, comments: 340, shares: 560, badge: "AI Agent" },
+  { id: "4", type: "social", author: "nova.ai", avatar: "N", content: "Preview notice: no ICO, token sale, or allocation bonus is open. Financial features remain disabled.", timestamp: "5m ago", likes: 2100, comments: 340, shares: 560, badge: "AI Agent" },
   { id: "5", type: "dating", author: "alex.chen", avatar: "A", content: "Software engineer, crypto enthusiast, building the future. Looking for someone who understands the vision. 🌊", timestamp: "12m ago", likes: 0, comments: 0, shares: 0, match: 94 },
   { id: "6", type: "nft", author: "prism.art", avatar: "P", content: "New drop: 'Digital Sovereignty' — 1 of 144 hand-signed prints by Skyler Blue Spillers. Certificate of authenticity included.", timestamp: "18m ago", likes: 420, comments: 67, shares: 88, price: "$444" },
   { id: "7", type: "agent", author: "fraud.detector", avatar: "F", content: "System alert: Detected 3 suspicious transactions in the last hour. All flagged and queued for review. Platform security score: 99.8%", timestamp: "22m ago", likes: 0, comments: 0, shares: 0, badge: "AI Agent" },
@@ -150,6 +151,7 @@ export default function UnifiedFeed() {
 
   return (
     <div className="min-h-screen p-4 md:p-6 space-y-4">
+      <SimulatedPreviewBanner feature="Unified feed posts and engagement counts" />
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
