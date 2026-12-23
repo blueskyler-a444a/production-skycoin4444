@@ -78,12 +78,16 @@ test('dropship token store AI metering migration follows 0021 and is MySQL-compa
   assert.match(dropship, /--> statement-breakpoint/);
 });
 
-test('growth sprint migration is journaled as 0023 and stays MySQL-compatible', () => {
-  const sql = readFileSync(new URL('../drizzle/0023_referrals_notifications_zaps.sql', import.meta.url), 'utf8');
+test('growth sprint migration is journaled as 0034 after 0032 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0034_referrals_notifications_zaps.sql', import.meta.url), 'utf8');
   const tags = journal.entries.map(entry => entry.tag);
-  assert.equal(tags.includes('0022_dropship_token_store_ai_metering'), true);
-  assert.equal(tags.includes('0023_referrals_notifications_zaps'), true);
-  assert.ok(tags.indexOf('0022_dropship_token_store_ai_metering') < tags.indexOf('0023_referrals_notifications_zaps'));
+  const growth = journal.entries.find(entry => entry.tag === '0034_referrals_notifications_zaps');
+  const sprint80 = journal.entries.find(entry => entry.tag === '0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs');
+  assert.equal(tags.includes('0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs'), true);
+  assert.equal(tags.includes('0034_referrals_notifications_zaps'), true);
+  assert.equal(tags.at(-1), '0034_referrals_notifications_zaps');
+  assert.ok(tags.indexOf('0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs') < tags.indexOf('0034_referrals_notifications_zaps'));
+  assert.ok(growth.when > sprint80.when);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `growth_referral_profiles`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `growth_notifications`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `growth_zaps`/);
@@ -95,9 +99,8 @@ test('universal tips dating calling migration is journaled as 0024 and stays MyS
   const sql = readFileSync(new URL('../drizzle/0024_universal_tips_dating_calling.sql', import.meta.url), 'utf8');
   const tags = journal.entries.map(entry => entry.tag);
   assert.equal(tags.includes('0022_dropship_token_store_ai_metering'), true);
-  assert.equal(tags.includes('0023_referrals_notifications_zaps'), true);
   assert.equal(tags.includes('0024_universal_tips_dating_calling'), true);
-  assert.ok(tags.indexOf('0023_referrals_notifications_zaps') < tags.indexOf('0024_universal_tips_dating_calling'));
+  assert.ok(tags.indexOf('0022_dropship_token_store_ai_metering') < tags.indexOf('0024_universal_tips_dating_calling'));
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `universal_tips`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `private_inbox_threads`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `webrtc_call_sessions`/);

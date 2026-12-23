@@ -49,16 +49,16 @@ describe("journaled migration integrity", () => {
     expect(journal.entries[20]?.tag).toBe("0020_engagement_fun_sprint");
     expect(journal.entries[21]?.tag).toBe("0021_pgp_decrypt_darkweb_admin");
     expect(journal.entries[22]?.tag).toBe("0022_dropship_token_store_ai_metering");
-    expect(journal.entries[23]?.tag).toBe("0023_referrals_notifications_zaps");
-    expect(journal.entries[24]?.tag).toBe("0024_universal_tips_dating_calling");
-    expect(journal.entries[25]?.tag).toBe("0025_skypulse_autopost_engine");
-    expect(journal.entries[26]?.tag).toBe("0026_litty_smokers_lounge_board");
-    expect(journal.entries[27]?.tag).toBe("0027_sprint75_pwa_push_starter_quests");
-    expect(journal.entries[28]?.tag).toBe("0028_sprint76_habit_loops_leaderboards");
-    expect(journal.entries[29]?.tag).toBe("0029_sprint77_good_karma_mistake_jar");
-    expect(journal.entries[30]?.tag).toBe("0030_sprint81_arcade_messaging2_skyschool_viral");
-    expect(journal.entries[31]?.tag).toBe("0031_sprint79_hangouts_reels_jukebox_vip");
-    expect(journal.entries[32]?.tag).toBe("0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs");
+    expect(journal.entries[23]?.tag).toBe("0024_universal_tips_dating_calling");
+    expect(journal.entries[24]?.tag).toBe("0025_skypulse_autopost_engine");
+    expect(journal.entries[25]?.tag).toBe("0026_litty_smokers_lounge_board");
+    expect(journal.entries[26]?.tag).toBe("0027_sprint75_pwa_push_starter_quests");
+    expect(journal.entries[27]?.tag).toBe("0028_sprint76_habit_loops_leaderboards");
+    expect(journal.entries[28]?.tag).toBe("0029_sprint77_good_karma_mistake_jar");
+    expect(journal.entries[29]?.tag).toBe("0030_sprint81_arcade_messaging2_skyschool_viral");
+    expect(journal.entries[30]?.tag).toBe("0031_sprint79_hangouts_reels_jukebox_vip");
+    expect(journal.entries[31]?.tag).toBe("0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs");
+    expect(journal.entries[32]?.tag).toBe("0034_referrals_notifications_zaps");
   });
 
   it.each(journal.entries)("keeps $tag journaled with a non-destructive SQL file", (entry) => {

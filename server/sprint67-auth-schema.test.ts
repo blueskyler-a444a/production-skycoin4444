@@ -62,7 +62,6 @@ describe("Sprint 67 PGP login, fail-closed registration, and schema 0015-0019", 
       "0020_engagement_fun_sprint",
       "0021_pgp_decrypt_darkweb_admin",
       "0022_dropship_token_store_ai_metering",
-      "0023_referrals_notifications_zaps",
       "0024_universal_tips_dating_calling",
       "0025_skypulse_autopost_engine",
       "0026_litty_smokers_lounge_board",
@@ -72,6 +71,7 @@ describe("Sprint 67 PGP login, fail-closed registration, and schema 0015-0019", 
       "0030_sprint81_arcade_messaging2_skyschool_viral",
       "0031_sprint79_hangouts_reels_jukebox_vip",
       "0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs",
+      "0034_referrals_notifications_zaps",
     ]);
   });
 
