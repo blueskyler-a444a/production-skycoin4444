@@ -47,4 +47,7 @@ test('PGP registration remains env-gated and private keys stay on the client', (
   assert.match(flow, /STEP \{step\} \/ 2|STEP 1 \/ 2|Continue to challenge/);
   assert.match(flow, /PgpWalkthrough/);
   assert.match(read('client/src/components/PgpWalkthrough.tsx'), /New to PGP\? Step-by-step walkthrough/);
+  assert.match(read('client/src/components/PgpWalkthrough.tsx'), /useState<ToolTab>\("pgpony"\)/);
+  assert.match(read('client/src/components/PgpWalkthrough.tsx'), /Copy armored block/);
+  assert.match(read('client/src/components/PgpWalkthrough.tsx'), /Export Private Key/);
 });

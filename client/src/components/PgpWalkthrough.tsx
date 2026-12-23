@@ -11,9 +11,12 @@ export const PGP_CLI_COMMANDS = {
   clearsignFile: "gpg --clearsign challenge.txt",
 } as const;
 
-type ToolTab = "browser" | "kleopatra" | "gpg-suite" | "cli";
+type ToolTab = "pgpony" | "browser" | "kleopatra" | "gpg-suite" | "cli";
+
+export const PGPONY_URL = "https://pgpony.app";
 
 const TOOL_TABS: { id: ToolTab; label: string }[] = [
+  { id: "pgpony", label: "PGPony" },
   { id: "browser", label: "In-Browser Quickstart" },
   { id: "kleopatra", label: "Kleopatra" },
   { id: "gpg-suite", label: "GPG Suite" },
@@ -97,7 +100,7 @@ export function PgpWalkthrough({
   onSignLocally,
 }: PgpWalkthroughProps) {
   const [open, setOpen] = useState(defaultOpen);
-  const [tab, setTab] = useState<ToolTab>("browser");
+  const [tab, setTab] = useState<ToolTab>("pgpony");
   const actionLabel = mode === "register" ? "create the account" : "sign in";
 
   const syncedHint = useMemo(() => {
@@ -181,7 +184,11 @@ SKYCOIN4444 ...
           <StepCard number={3} title="Backup and safety" active={false} testId="pgp-walkthrough-step-3">
             <p>
               Save the private key and its passphrase offline, such as on an encrypted USB drive or in a password manager
-              you control. If you lose both, there is no server-side recovery.
+              you control. If you lose both, there is no server-side recovery and no password reset.
+            </p>
+            <p>
+              In PGPony, open <strong>Keyring</strong>, tap your key, then tap <strong>Export Private Key</strong> to save
+              an ASCII-armored <span className="font-mono text-xs">.asc</span> backup. Store that file offline.
             </p>
             <p>
               After you paste a public key, compare the fingerprint shown on the auth card with the fingerprint in your
@@ -196,6 +203,9 @@ SKYCOIN4444 ...
 
         <div className="space-y-3" data-testid="pgp-walkthrough-tools">
           <h3 className="font-mono text-sm text-[#00ff9d]">Choose a tool</h3>
+          <p className="text-xs text-zinc-400">
+            Start with PGPony if you want the same clicks on iPhone, Android, Windows, macOS, and Linux.
+          </p>
           <div className="flex flex-wrap gap-2" role="tablist" aria-label="PGP tools">
             {TOOL_TABS.map(item => (
               <button
@@ -211,9 +221,61 @@ SKYCOIN4444 ...
                     : "border-white/15 text-zinc-300 hover:border-[#00ff9d]/40"
                 }`}
               >
-                {item.label}
+                {item.id === "pgpony" ? "PGPony · recommended" : item.label}
               </button>
             ))}
+          </div>
+
+          <div
+            role="tabpanel"
+            hidden={tab !== "pgpony"}
+            className={tab === "pgpony" ? "space-y-3" : "hidden"}
+            data-testid="pgp-tool-panel-pgpony"
+          >
+            <p className="text-sm text-zinc-300">
+              PGPony is the featured beginner path. It is free, keeps keys on your device, and works with the same
+              OpenPGP blocks Skycoin4444 expects. Download it from{" "}
+              <a href={PGPONY_URL} className="text-[#00ff9d] underline" target="_blank" rel="noreferrer">
+                pgpony.app
+              </a>
+              .
+            </p>
+            <ol className="list-decimal space-y-3 pl-5 text-sm text-zinc-300" data-testid="pgp-pgpony-steps">
+              <li>
+                <strong className="text-[#e8fff4]">Install PGPony.</strong> Use the iPhone app, Android from F-Droid or
+                the site APK, or PGPony Desktop for Windows, macOS, and Linux at{" "}
+                <a href={PGPONY_URL} className="text-[#00ff9d] underline" target="_blank" rel="noreferrer">
+                  pgpony.app
+                </a>
+                .
+              </li>
+              <li>
+                <strong className="text-[#e8fff4]">Generate your key pair</strong> (about 30 seconds). Open the{" "}
+                <strong>Keyring</strong> tab, tap <strong>+</strong> (<strong>Generate Key Pair</strong>), enter a{" "}
+                <strong>Name</strong> and <strong>Email</strong> (a handle or your real name), keep{" "}
+                <strong>Ed25519 + Cv25519</strong> (choose classic v4 for the broadest compatibility, or RSA 4096 if you
+                need older tools), set a strong <strong>Passphrase</strong>, then tap <strong>Generate</strong>.
+              </li>
+              <li>
+                <strong className="text-[#e8fff4]">Copy your public key for Skycoin4444 Step 1.</strong> Open the{" "}
+                <strong>Exchange</strong> tab, tap your key, then tap <strong>Copy armored block</strong>. The text starts
+                with <span className="font-mono text-xs">-----BEGIN PGP PUBLIC KEY BLOCK-----</span>. Paste that into
+                Step 1 on /login or /signup. Never paste your private key.
+              </li>
+              <li>
+                <strong className="text-[#e8fff4]">Sign the challenge for Skycoin4444 Step 2.</strong> Copy the
+                single-use challenge from Skycoin4444, open PGPony&apos;s <strong>Sign</strong> surface, choose
+                clear-signed text, paste the challenge, select your key, and unlock with your passphrase or biometric.
+                Copy the full <span className="font-mono text-xs">-----BEGIN PGP SIGNED MESSAGE-----</span> block and
+                paste it into Step 2 to finish.
+              </li>
+              <li>
+                <strong className="text-[#e8fff4]">Back up your private key offline.</strong> Open{" "}
+                <strong>Keyring</strong>, tap your key, then tap <strong>Export Private Key</strong>. Save the
+                ASCII-armored <span className="font-mono text-xs">.asc</span> file somewhere safe and offline. There is no
+                password reset if the key or passphrase is lost.
+              </li>
+            </ol>
           </div>
 
           <div

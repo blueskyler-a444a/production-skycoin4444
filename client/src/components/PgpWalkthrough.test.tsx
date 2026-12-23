@@ -7,6 +7,7 @@ import { PgpAuthFlow } from "./PgpAuthFlow";
 import {
   PGP_CLI_COMMANDS,
   PGP_WALKTHROUGH_TOGGLE,
+  PGPONY_URL,
   PgpWalkthrough,
 } from "./PgpWalkthrough";
 
@@ -37,6 +38,18 @@ function expectWalkthroughMarkup(html: string) {
   expect(html).toContain("BEGIN PGP PUBLIC KEY BLOCK");
   expect(html).toContain("BEGIN PGP SIGNED MESSAGE");
   expect(html).toContain("Never paste a private key");
+  expect(html).toContain("PGPony");
+  expect(html).toContain("PGPony · recommended");
+  expect(html).toContain(PGPONY_URL);
+  expect(html).toContain("Generate Key Pair");
+  expect(html).toContain("Ed25519 + Cv25519");
+  expect(html).toContain("Copy armored block");
+  expect(html).toContain("Export Private Key");
+  expect(html).toContain("Keyring");
+  expect(html).toContain("Exchange");
+  expect(html).toContain("F-Droid");
+  expect(html.indexOf('data-testid="pgp-tool-tab-pgpony"')).toBeGreaterThan(-1);
+  expect(html.indexOf('data-testid="pgp-tool-tab-pgpony"')).toBeLessThan(html.indexOf('data-testid="pgp-tool-tab-browser"'));
   expect(html).toContain("In-Browser Quickstart");
   expect(html).toContain("Kleopatra");
   expect(html).toContain("GPG Suite");
