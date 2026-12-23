@@ -229,9 +229,16 @@ export default function Boards() {
           </section>
         )}
 
+        {slug && !threadId && !boardMeta && (
+          <section className="cyber-card p-4" data-testid="boards-missing-fallback">
+            <p className="text-sm text-zinc-300">That board is not published yet. Showing the lawful boards index instead.</p>
+            <Link href="/boards" className="mt-2 inline-block font-mono text-xs text-[#00ff9d]">Back to /boards</Link>
+          </section>
+        )}
+
         {litty && !ageGate.verified && <LittyAgeGate onEnter={ageGate.enter} />}
 
-        {slug && !threadId && (!litty || ageGate.verified) && (
+        {slug && !threadId && boardMeta && (!litty || ageGate.verified) && (
           <section className="space-y-4" data-testid="boards-catalog">
             {litty && <LittyLoungeHeader flair={flair} onFlair={setFlair} />}
             <div className="flex flex-wrap items-end justify-between gap-2">

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Gift, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
@@ -18,6 +18,7 @@ export function TipModal({
   surface,
   targetId,
   onTipped,
+  initialAmount = 5,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -26,10 +27,11 @@ export function TipModal({
   surface: TipSurface;
   targetId?: string;
   onTipped?: () => void;
+  initialAmount?: number;
 }) {
   const { isAuthenticated } = useAuth();
   useModalLock(open);
-  const [amount, setAmount] = useState<number>(5);
+  const [amount, setAmount] = useState<number>(initialAmount);
   const [custom, setCustom] = useState("");
   const [gift, setGift] = useState<TipGiftBadge | "">("");
   const [note, setNote] = useState("");
@@ -46,6 +48,12 @@ export function TipModal({
     onError: (error) => toast.error(error.message),
   });
   const credits = trpc.universalTips.ensureCredits.useMutation();
+
+  useEffect(() => {
+    if (!open) return;
+    setAmount(initialAmount);
+    setCustom("");
+  }, [open, initialAmount]);
 
   const chosen = custom ? Number(custom) : amount;
 

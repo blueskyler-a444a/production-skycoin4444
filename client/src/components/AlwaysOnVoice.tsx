@@ -13,6 +13,10 @@ import { useGlobalVoiceEngine } from "@/hooks/useGlobalVoiceEngine";
 let _muted = true; // starts muted
 
 function dispatchMute(next: boolean) {
+  if ((window as any).__skyVoiceA11y) {
+    window.dispatchEvent(new CustomEvent("voice-a11y-toggle"));
+    return;
+  }
   const engineModule = (window as any).__voiceEngine;
   if (engineModule) {
     if (next) engineModule.pause();
