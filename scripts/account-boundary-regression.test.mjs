@@ -53,7 +53,7 @@ test('settings load and persist privacy and notification preferences', () => {
   const settings = readFileSync(new URL('../client/src/pages/Settings.tsx', import.meta.url), 'utf8');
   assert.match(settings, /trpc\.user\.getPreferences\.useQuery/);
   assert.match(settings, /trpc\.user\.updatePreferences\.useMutation/);
-  for (const key of ['notifyTips', 'notifyFollows', 'notifyMessages', 'notifySystem', 'privacyMode', 'showOnlineStatus', 'allowDMs']) {
+  for (const key of ['notifyTips', 'notifyActivity', 'notifyFollows', 'notifyMessages', 'notifySystem', 'privacyMode', 'showOnlineStatus', 'allowDMs']) {
     assert.match(settings, new RegExp('changePreference\\("' + key + '"'));
   }
 });
@@ -95,4 +95,17 @@ test('realtime presence does not globally broadcast identifiable user events', (
   assert.doesNotMatch(realtime, /publish\("presence:(?:online|offline|status_change)",\s*"global",\s*\{\s*userId/);
   assert.match(realtime, /Global offline broadcasts are disabled until recipient visibility is enforced/);
   assert.match(realtime, /Global status broadcasts are disabled until recipient visibility is enforced/);
+});
+test('notification inserts enforce recipient category preferences', () => {
+  const start = db.indexOf('export async function createNotification');
+  const end = db.indexOf('// MODERATION & AI', start);
+  const notificationCode = db.slice(start, end);
+  for (const required of ['getUserPreferences(data.userId)', 'preferences.notifyFollows', 'preferences.notifyTips', 'preferences.notifyActivity', 'preferences.notifySystem', 'if (!preferenceEnabled) return null']) assert.ok(notificationCode.includes(required), required);
+});
+
+test('activity notification preference exists in schema and migration', () => {
+  const schema = readFileSync(new URL('../drizzle/schema.ts', import.meta.url), 'utf8');
+  const migration = readFileSync(new URL('../drizzle/0013_user_preferences.sql', import.meta.url), 'utf8');
+  assert.ok(schema.includes('notifyActivity: boolean("notifyActivity")'));
+  assert.ok(migration.includes('`notifyActivity` boolean NOT NULL DEFAULT true'));
 });
