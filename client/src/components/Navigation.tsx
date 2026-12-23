@@ -71,7 +71,7 @@ const NAV_GROUPS = [
       { label: "Activity",    href: "/activity",       icon: Activity,     desc: "Notification inbox and Pro"     },
       { label: "Leaderboards",href: "/leaderboards",   icon: Crown,        desc: "Preview rankings only"          },
       { label: "Charity",     href: "/charity",        icon: Heart,        desc: "Donations are disabled"         },
-      { label: "Affiliate",   href: "/affiliate",      icon: Target,       desc: "Affiliate payouts are disabled" },
+      { label: "Affiliate",   href: "/affiliate",      icon: Target,       desc: "Cash payouts disabled; sandbox loop on Referrals" },
     ],
   },
   {

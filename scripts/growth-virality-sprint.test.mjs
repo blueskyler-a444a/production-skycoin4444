@@ -18,6 +18,11 @@ test("growth sprint wires referrals, activity inbox, zaps, and charity milestone
   assert.match(nav, /NotificationBell/);
   assert.match(referrals, /\/signup\?ref=/);
   assert.match(referrals, /Copy link/);
+  assert.match(referrals, /community rewards pool/);
+  assert.match(referrals, /Self-referrals are blocked/);
+  assert.doesNotMatch(referrals, /Referral rewards are disabled|No bonus is issued/);
+  assert.match(social, /SKY444T sandbox credits/);
+  assert.doesNotMatch(social, /Tips off/);
   assert.match(activity, /Mark all read/);
   assert.match(activity, /Stripe test checkout/);
   assert.match(charity, /Top Charity Champions/);

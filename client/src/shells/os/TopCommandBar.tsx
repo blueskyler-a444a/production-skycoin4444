@@ -169,7 +169,7 @@ const NAV_GROUPS = [
           { label: "Subscriptions",href: "/subscriptions", icon: Star,          desc: "Creator subscriptions" },
           { label: "Payout Hub",   href: "/payout",         icon: Coins,         desc: "Creator payouts are disabled" },
           { label: "Affiliate",   href: "/affiliate",      icon: Gift,          desc: "Affiliate commissions are disabled" },
-          { label: "Referrals",   href: "/referrals",      icon: Users,         desc: "Referral rewards are disabled" },
+          { label: "Referrals",   href: "/referrals",      icon: Users,         desc: "PGP referral and sandbox SKY444T bonuses" },
         ],
       },
       {

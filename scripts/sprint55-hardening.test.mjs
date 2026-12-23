@@ -66,7 +66,9 @@ test('high-visibility leftover modules present honest disabled or unpublished st
   assert.doesNotMatch(read('client/src/pages/Marketplace.tsx'), /\$2\.4M|1,247|Order placed/);
   assert.match(read('client/src/pages/Arcade.tsx'), /Wagering disabled/);
   assert.doesNotMatch(read('client/src/pages/Arcade.tsx'), /earn tokens|SKY444 Wagering/);
-  assert.match(read('client/src/pages/Referrals.tsx'), /Referral rewards are disabled/);
+  assert.match(read('client/src/pages/Referrals.tsx'), /PGP Referral/);
+  assert.match(read('client/src/pages/Referrals.tsx'), /community rewards pool/);
+  assert.doesNotMatch(read('client/src/pages/Referrals.tsx'), /Referral rewards are disabled/);
   assert.match(read('client/src/pages/CryptoMine.tsx'), /SimulatedPreviewBanner|HonestPreviewPage/);
   assert.match(read('server/dhgate-router.ts'), /Checkout is unavailable: supplier ordering, payment authorization, and fulfillment are not connected and verified|Marketplace orders are disabled/);
   assert.match(read('server/dhgate-router.ts'), /\/media\/photo-placeholder\.svg/);
