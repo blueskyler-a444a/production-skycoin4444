@@ -348,6 +348,8 @@ This repository does not connect a monitor. After a host is reachable, create tw
 
 Local rehearsal: `SMOKE_BASE_URL=http://127.0.0.1:3000 node scripts/smoke-verify.mjs`
 
+The smoke script also checks that rewritten honest unpublished catalog shells such as `/dating`, `/nsfw-feed`, `/sentiment`, and `/devops` return HTTP 200 with CSP. Those pages must keep financial features and PGP registration disabled.
+
 Starter Prometheus/blackbox files live in `deploy/monitoring/`. They are templates only. No external monitor is connected from this repository. See `deploy/monitoring/README.md` for probe intervals, TLS checks, and how to wire an uptime monitor.
 
 ## Go-live cutover

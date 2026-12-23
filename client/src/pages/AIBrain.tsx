@@ -15,14 +15,14 @@ import {
 import { useState, useRef, useEffect, useCallback } from "react";
 
 const AI_MODULES = [
-  { name: "Feed Ranking", status: "active", accuracy: 94, icon: TrendingUp, color: "#4ade80", description: "Personalized content ranking using engagement signals" },
-  { name: "Content Moderation", status: "active", accuracy: 97, icon: Shield, color: "#60a5fa", description: "Automated toxicity detection and content filtering" },
-  { name: "Fraud Detection", status: "active", accuracy: 99, icon: AlertTriangle, color: "#f87171", description: "Real-time fraud and manipulation detection" },
-  { name: "Recommendation Engine", status: "active", accuracy: 91, icon: Sparkles, color: "#c084fc", description: "User-to-content and user-to-user recommendations" },
-  { name: "Sentiment Analysis", status: "active", accuracy: 88, icon: Activity, color: "#facc15", description: "Real-time community sentiment tracking" },
-  { name: "Trend Forecasting", status: "active", accuracy: 85, icon: BarChart3, color: "#22d3ee", description: "Predictive trend and viral content detection" },
-  { name: "Creator Growth AI", status: "active", accuracy: 92, icon: Target, color: "#fb923c", description: "Personalized growth strategies for creators" },
-  { name: "Social Graph", status: "active", accuracy: 96, icon: Network, color: "#818cf8", description: "Relationship mapping and community clustering" },
+  { name: "Feed Ranking", icon: TrendingUp, color: "#4ade80", description: "Personalized content ranking using engagement signals" },
+  { name: "Content Moderation", icon: Shield, color: "#60a5fa", description: "Automated toxicity detection and content filtering" },
+  { name: "Fraud Detection", icon: AlertTriangle, color: "#f87171", description: "Fraud and manipulation review" },
+  { name: "Recommendation Engine", icon: Sparkles, color: "#c084fc", description: "User-to-content and user-to-user recommendations" },
+  { name: "Sentiment Analysis", icon: Activity, color: "#facc15", description: "Community sentiment review" },
+  { name: "Trend Forecasting", icon: BarChart3, color: "#22d3ee", description: "Trend and viral-content review" },
+  { name: "Creator Growth AI", icon: Target, color: "#fb923c", description: "Growth suggestions for creators" },
+  { name: "Social Graph", icon: Network, color: "#818cf8", description: "Relationship mapping and community clustering" },
 ];
 
 interface ChatMsg { role: "user" | "assistant"; content: string; timestamp: Date; model?: string; }
@@ -39,7 +39,7 @@ function CopyBtn({ text }: { text: string }) {
 
 function LiveChatPanel() {
   const [msgs, setMsgs] = useState<ChatMsg[]>([
-    { role: "assistant", content: "Hello! I'm SKYCOIN4444 AI — smarter than ChatGPT, Grok, and Manus. I specialize in Web3, DeFi, crypto trading, smart contracts, and full-stack development. What can I help you with today?", timestamp: new Date() }
+    { role: "assistant", content: "Hello! I'm the signed-in SKYCOIN4444 assistant. Ask about the platform, code, or a topic you want explained. What can I help you with today?", timestamp: new Date() }
   ]);
   const [input, setInput] = useState("");
   const [model, setModel] = useState("default");
@@ -86,7 +86,7 @@ function LiveChatPanel() {
           className="ml-auto text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1">
           <Cpu className="w-3 h-3" />System Prompt
         </button>
-        <Badge variant="outline" className="text-[10px] border-purple-500/30 text-purple-400 shrink-0">LIVE AI</Badge>
+        <Badge variant="outline" className="text-[10px] border-purple-500/30 text-purple-400 shrink-0">Signed-in chat</Badge>
       </div>
       {showSystem && (
         <div className="px-3 py-2 border-b border-border/40 bg-secondary/10 shrink-0">
@@ -319,10 +319,8 @@ function ModulesPanel() {
     <div className="p-4 overflow-y-auto h-full">
       <div className="grid grid-cols-2 gap-3 mb-6">
         {[
-          { label: "AI Models Active", value: "3", sub: "GPT-4o · Claude · Gemini", color: "text-primary" },
-          { label: "Total Users Served", value: totalUsers.toLocaleString(), sub: "Platform-wide", color: "text-purple-400" },
-          { label: "Moderation Actions", value: (modStats?.totalActions || 0).toLocaleString(), sub: "Auto-flagged", color: "text-yellow-400" },
-          { label: "Avg Response Time", value: "<200ms", sub: "Edge inference", color: "text-cyan-400" },
+          { label: "Stored users", value: totalUsers.toLocaleString(), sub: "From platform stats", color: "text-purple-400" },
+          { label: "Moderation actions", value: (modStats?.totalActions || 0).toLocaleString(), sub: "Stored moderation records", color: "text-yellow-400" },
         ].map((stat, i) => (
           <div key={i} className="p-4 rounded-xl bg-secondary/30 border border-border/40">
             <div className={`text-2xl font-bold font-mono mb-1 ${stat.color}`}>{stat.value}</div>
@@ -335,7 +333,9 @@ function ModulesPanel() {
       <div className="grid grid-cols-1 gap-3">
         {AI_MODULES.map((mod, i) => {
           const Icon = mod.icon;
-          const realAccuracy = mod.name === "Content Moderation" && modStats?.accuracy ? Math.round(modStats.accuracy * 100) : mod.accuracy;
+          const storedAccuracy = mod.name === "Content Moderation" && typeof modStats?.accuracy === "number"
+            ? Math.round(modStats.accuracy * 100)
+            : null;
           return (
             <div key={i} className="p-4 rounded-xl bg-secondary/20 border border-border/40 hover:border-border/60 transition-all">
               <div className="flex items-center gap-3 mb-2">
@@ -344,20 +344,18 @@ function ModulesPanel() {
                   <Icon className="w-4 h-4" style={{ color: mod.color }} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-medium">{mod.name}</span>
-                    <Badge variant="outline" className="text-[10px] border-purple-500/30 text-purple-400">ACTIVE</Badge>
+                    <Badge variant="outline" className="text-[10px] border-white/15 text-muted-foreground">Accuracy unpublished</Badge>
                   </div>
                   <p className="text-xs text-muted-foreground truncate">{mod.description}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <div className="flex-1 bg-secondary/50 rounded-full h-1.5">
-                  <div className="h-1.5 rounded-full bg-gradient-to-r from-primary to-primary/60 transition-all"
-                    style={{ width: `${realAccuracy}%` }} />
-                </div>
-                <span className="text-xs font-mono text-muted-foreground shrink-0">{realAccuracy}%</span>
-              </div>
+              {storedAccuracy !== null ? (
+                <p className="text-xs text-muted-foreground">Stored moderation accuracy: {storedAccuracy}%</p>
+              ) : (
+                <p className="text-xs text-muted-foreground">No measured accuracy is published for this module.</p>
+              )}
             </div>
           );
         })}
@@ -385,11 +383,11 @@ export default function AIBrain() {
   return (
     <div className="min-h-screen py-8">
       <div className="container">
-        <PageHeader icon={Brain} title="AI Brain" subtitle="SKYCOIN4444 AI — smarter than ChatGPT, Grok, and Manus. Real LLM-powered chat, code generation, learning, and platform intelligence." badge="LIVE AI" backHref="/dashboard" />
+        <PageHeader icon={Brain} title="AI Brain" subtitle="Signed-in chat, code tools, and learning. Module accuracy is unpublished unless a stored moderation score exists." badge="Preview" backHref="/dashboard" />
         <div style={{ height: "calc(100vh - 240px)", minHeight: "600px" }}>
           <Tabs defaultValue="chat" className="flex flex-col h-full">
             <TabsList className="shrink-0 w-full justify-start bg-secondary/30 border border-border/40 rounded-xl p-1 mb-3">
-              <TabsTrigger value="chat" className="gap-2 text-xs"><MessageSquare className="w-3.5 h-3.5" />Live Chat</TabsTrigger>
+              <TabsTrigger value="chat" className="gap-2 text-xs"><MessageSquare className="w-3.5 h-3.5" />Chat</TabsTrigger>
               <TabsTrigger value="code" className="gap-2 text-xs"><Code className="w-3.5 h-3.5" />Code Tools</TabsTrigger>
               <TabsTrigger value="learn" className="gap-2 text-xs"><BookOpen className="w-3.5 h-3.5" />Learn</TabsTrigger>
               <TabsTrigger value="modules" className="gap-2 text-xs"><Bot className="w-3.5 h-3.5" />AI Modules</TabsTrigger>

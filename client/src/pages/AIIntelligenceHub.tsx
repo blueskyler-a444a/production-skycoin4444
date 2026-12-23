@@ -132,7 +132,7 @@ export default function AIIntelligenceHub() {
             <Brain className="w-4 h-4 text-white" />
           </div>
           <span className="font-bold text-white">AI Intelligence Hub</span>
-          <Badge className="bg-fuchsia-500/10 text-fuchsia-400 border-fuchsia-500/20 text-xs">LIVE</Badge>
+          <Badge className="bg-fuchsia-500/10 text-fuchsia-400 border-fuchsia-500/20 text-xs">Stored</Badge>
         </div>
         <div className="flex-1" />
         <div className="flex items-center gap-1 text-xs text-slate-500">
@@ -464,12 +464,17 @@ export default function AIIntelligenceHub() {
         {/* HEALTH TAB */}
         {tab === "health" && (
           <div className="space-y-6">
+            {healthQuery.isLoading ? (
+              <p className="text-sm text-slate-400">Loading stored platform health…</p>
+            ) : healthQuery.isError ? (
+              <p className="text-sm text-rose-300">Stored platform health could not be loaded.</p>
+            ) : (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {[
-                { label: "Health Score", value: healthQuery.data?.healthScore ?? "...", icon: Activity, color: "text-green-400", suffix: "/100" },
-                { label: "Total Users", value: healthQuery.data?.metrics?.totalUsers ?? "...", icon: Users, color: "text-blue-400" },
-                { label: "Total Posts", value: healthQuery.data?.metrics?.totalPosts ?? "...", icon: MessageSquare, color: "text-purple-400" },
-                { label: "Active Today", value: healthQuery.data?.metrics?.activeToday ?? "...", icon: Zap, color: "text-yellow-400" },
+                { label: "Health Score", value: healthQuery.data?.healthScore ?? "Unavailable", icon: Activity, color: "text-green-400", suffix: typeof healthQuery.data?.healthScore === "number" ? "/100" : "" },
+                { label: "Total Users", value: healthQuery.data?.metrics?.totalUsers ?? "Unavailable", icon: Users, color: "text-blue-400" },
+                { label: "Total Posts", value: healthQuery.data?.metrics?.totalPosts ?? "Unavailable", icon: MessageSquare, color: "text-purple-400" },
+                { label: "Active Today", value: healthQuery.data?.metrics?.activeToday ?? "Unavailable", icon: Zap, color: "text-yellow-400" },
               ].map(stat => (
                 <div key={stat.label} className="bg-[#0e0a1a]/80 border border-white/5 rounded-2xl p-5 text-center">
                   <stat.icon className={`w-6 h-6 mx-auto mb-2 ${stat.color}`} />
@@ -478,6 +483,7 @@ export default function AIIntelligenceHub() {
                 </div>
               ))}
             </div>
+            )}
 
             <div className="bg-[#0e0a1a]/80 border border-white/5 rounded-2xl p-5">
               <div className="flex items-center justify-between mb-4">
@@ -494,37 +500,21 @@ export default function AIIntelligenceHub() {
                 </Button>
               </div>
 
-              <div className="flex items-center gap-3 p-4 bg-green-500/5 border border-green-500/20 rounded-xl">
-                <div className="w-3 h-3 rounded-full bg-green-400 animate-pulse" />
+              <div className="flex items-center gap-3 p-4 bg-white/5 border border-white/10 rounded-xl">
                 <div>
                   <p className="text-sm font-semibold text-white capitalize">
-                    Status: {healthQuery.data?.status || "Loading..."}
+                    Status: {healthQuery.isError ? "Unavailable" : healthQuery.data?.status || (healthQuery.isLoading ? "Loading…" : "Unavailable")}
                   </p>
                   <p className="text-xs text-slate-400">
-                    Posts per user: {healthQuery.data?.metrics?.postsPerUser || "0"} •
-                    Last checked: {healthQuery.data?.timestamp ? new Date(healthQuery.data.timestamp).toLocaleTimeString() : "..."}
+                    Posts per user: {healthQuery.data?.metrics?.postsPerUser ?? "Unavailable"} •
+                    Last checked: {healthQuery.data?.timestamp ? new Date(healthQuery.data.timestamp).toLocaleTimeString() : "Unavailable"}
                   </p>
                 </div>
               </div>
 
-              <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
-                {[
-                  { label: "API Response Time", value: "< 50ms", status: "healthy" },
-                  { label: "Database", value: "Connected", status: "healthy" },
-                  { label: "AI Services", value: "Online", status: "healthy" },
-                  { label: "Real-time Engine", value: "Active", status: "healthy" },
-                  { label: "Storage (S3)", value: "Available", status: "healthy" },
-                  { label: "Auth Service", value: "Operational", status: "healthy" },
-                ].map(s => (
-                  <div key={s.label} className="flex items-center gap-2 p-3 bg-white/3 rounded-xl border border-white/5">
-                    <div className="w-2 h-2 rounded-full bg-green-400" />
-                    <div>
-                      <p className="text-xs font-medium text-white">{s.label}</p>
-                      <p className="text-xs text-slate-500">{s.value}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <p className="mt-4 text-sm text-slate-400">
+                Invented API latency, storage, and AI-service badges are not shown. Open system status for live probes.
+              </p>
             </div>
           </div>
         )}

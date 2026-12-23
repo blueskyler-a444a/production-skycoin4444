@@ -413,6 +413,7 @@ function LegacyRouter() {
           <Route path="/trust-safety" component={TrustSafetyDashboard} />
           <Route path="/code-intelligence" component={CodeIntelligence} />
           <Route path="/ai-intelligence" component={AIIntelligenceHub} />
+          <Route path="/ai-intelligence-hub">{() => <Redirect to="/ai-intelligence" />}</Route>
           <Route path="/governance-wizard" component={GovernanceWizard} />
           <Route path="/tournament-bracket" component={TournamentBracketPage} />
           <Route path="/order-history" component={OrderHistory} />
