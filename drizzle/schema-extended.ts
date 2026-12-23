@@ -1069,6 +1069,103 @@ export const imageboardReactions = mysqlTable("imageboard_reactions", {
   postIdx: index("imageboard_reactions_post_idx").on(t.postId),
 }));
 
+export const growthReferralProfiles = mysqlTable("growth_referral_profiles", {
+  userId: int("user_id").primaryKey(),
+  shortFingerprint: varchar("short_fingerprint", { length: 16 }).notNull(),
+  fingerprint: varchar("fingerprint", { length: 64 }).notNull(),
+  handle: varchar("handle", { length: 50 }),
+  referredByUserId: int("referred_by_user_id"),
+  qualifyingAction: varchar("qualifying_action", { length: 32 }),
+  bonusPaidAt: timestamp("bonus_paid_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  shortIdx: uniqueIndex("growth_referral_profiles_short_uidx").on(t.shortFingerprint),
+  referrerIdx: index("growth_referral_profiles_referrer_idx").on(t.referredByUserId),
+}));
+
+export const growthReferralPayouts = mysqlTable("growth_referral_payouts", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  kind: varchar("kind", { length: 32 }).notNull(),
+  amount: int("amount").notNull(),
+  source: varchar("source", { length: 32 }).notNull(),
+  ref: varchar("ref", { length: 80 }).notNull(),
+  idempotencyKey: varchar("idempotency_key", { length: 96 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  idemIdx: uniqueIndex("growth_referral_payouts_idem_uidx").on(t.idempotencyKey),
+  userIdx: index("growth_referral_payouts_user_idx").on(t.userId),
+}));
+
+export const growthCommunityPool = mysqlTable("growth_community_pool", {
+  id: int("id").primaryKey(),
+  remaining: int("remaining").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const growthNotifications = mysqlTable("growth_notifications", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  kind: varchar("kind", { length: 32 }).notNull(),
+  title: varchar("title", { length: 120 }).notNull(),
+  body: varchar("body", { length: 280 }).notNull(),
+  href: varchar("href", { length: 160 }),
+  readAt: timestamp("read_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userIdx: index("growth_notifications_user_idx").on(t.userId, t.createdAt),
+}));
+
+export const growthPulseEvents = mysqlTable("growth_pulse_events", {
+  id: int("id").autoincrement().primaryKey(),
+  kind: varchar("kind", { length: 32 }).notNull(),
+  handle: varchar("handle", { length: 50 }).notNull(),
+  message: varchar("message", { length: 240 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  createdIdx: index("growth_pulse_events_created_idx").on(t.createdAt),
+}));
+
+export const growthZaps = mysqlTable("growth_zaps", {
+  id: int("id").autoincrement().primaryKey(),
+  fromUserId: int("from_user_id").notNull(),
+  toUserId: int("to_user_id"),
+  targetType: varchar("target_type", { length: 16 }).notNull(),
+  targetId: varchar("target_id", { length: 64 }).notNull(),
+  amount: int("amount").notNull(),
+  creatorShare: int("creator_share").notNull(),
+  charityShare: int("charity_share").notNull(),
+  platformShare: int("platform_share").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  targetIdx: index("growth_zaps_target_idx").on(t.targetType, t.targetId),
+  toIdx: index("growth_zaps_to_idx").on(t.toUserId),
+}));
+
+export const growthProMemberships = mysqlTable("growth_pro_memberships", {
+  userId: int("user_id").primaryKey(),
+  status: varchar("status", { length: 16 }).notNull().default("active"),
+  paidWith: varchar("paid_with", { length: 24 }).notNull(),
+  handleFlair: varchar("handle_flair", { length: 32 }).notNull().default("PRO"),
+  expiresAt: timestamp("expires_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const growthHopeAiCredits = mysqlTable("growth_hope_ai_credits", {
+  userId: int("user_id").primaryKey(),
+  credits: int("credits").notNull().default(0),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const growthCharityChampions = mysqlTable("growth_charity_champions", {
+  userId: int("user_id").primaryKey(),
+  handle: varchar("handle", { length: 50 }).notNull(),
+  points: int("points").notNull().default(0),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  pointsIdx: index("growth_charity_champions_points_idx").on(t.points),
+}));
+
 // ─── EXPORT ALL ──────────────────────────────────────────────────────────────
 
 export const extendedSchema = {
@@ -1155,6 +1252,15 @@ export const extendedSchema = {
   engagementQuestProgress,
   engagementActivityEvents,
   imageboardReactions,
+  growthReferralProfiles,
+  growthReferralPayouts,
+  growthCommunityPool,
+  growthNotifications,
+  growthPulseEvents,
+  growthZaps,
+  growthProMemberships,
+  growthHopeAiCredits,
+  growthCharityChampions,
 };
 
 // ─── COMMANDMENT ALIAS EXPORTS ───────────────────────────────────────────────

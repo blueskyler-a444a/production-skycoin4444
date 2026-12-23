@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { Sky444tTreasuryBanner } from "@/components/Sky444tTreasuryBanner";
 import { Link } from "wouter";
+import { GROWTH_DISCLAIMER } from "@shared/growth";
 
 export default function Charity() {
   const { isAuthenticated } = useAuth();
@@ -31,6 +32,7 @@ export default function Charity() {
   );
   const { data: charityStats } = trpc.charity.stats.useQuery();
   const { data: impactSummary } = trpc.ecosystemPillars.impact.useQuery();
+  const { data: growthCharity } = trpc.growthLoop.charityMilestones.useQuery(undefined, { refetchInterval: 8000 });
   const impactMetrics = [
     { label: "Active Campaigns", value: String(charityStats?.activeCampaigns ?? "—"), icon: Target, color: "text-primary" },
     { label: "Total Campaigns", value: String(charityStats?.totalCampaigns ?? "—"), icon: HandHeart, color: "text-purple-400" },
@@ -58,6 +60,7 @@ export default function Charity() {
               Discover community causes, review campaign verification, learn about local impact, and support giving when secure donation processing is available.
             </p>
             <div className="mt-6 max-w-3xl"><Sky444tTreasuryBanner compact /></div>
+            <p className="mt-3 max-w-3xl text-xs text-slate-400">{GROWTH_DISCLAIMER}</p>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-10">
             {impactMetrics.map((metric, i) => (
@@ -67,6 +70,38 @@ export default function Charity() {
                 </div>
                 <div className={`text-3xl font-black stat-number ${metric.color} mb-1`}>{metric.value}</div>
                 <div className="text-xs text-slate-500">{metric.label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="border-b border-slate-800/60 py-8">
+        <div className="container mx-auto grid gap-6 px-4 lg:grid-cols-2">
+          <div className="card-epic p-5">
+            <h2 className="mb-3 text-lg font-bold">Community charity milestones</h2>
+            <p className="mb-4 text-xs text-slate-400">Progress is fueled automatically by Charity Wager splits, zap splits, and Super Shop charity contributions. Points are sandbox impact records, not cash donations.</p>
+            {(growthCharity?.milestones ?? []).map((milestone) => (
+              <div key={milestone.id} className="mb-3">
+                <div className="flex justify-between text-sm">
+                  <span>{milestone.label}</span>
+                  <span>{milestone.progress}%</span>
+                </div>
+                <div className="mt-1 h-2 rounded-full bg-muted/30">
+                  <div className="h-2 rounded-full bg-primary" style={{ width: `${milestone.progress}%` }} />
+                </div>
+                <p className="mt-1 text-[11px] text-slate-500">{milestone.summary}</p>
+              </div>
+            ))}
+          </div>
+          <div className="card-epic p-5">
+            <h2 className="mb-3 text-lg font-bold">Top Charity Champions</h2>
+            <p className="mb-4 text-xs text-slate-400">Public handles ranked by sandbox charity impact from wagers, zaps, and shop contributions.</p>
+            {(growthCharity?.champions ?? []).length === 0 && <p className="text-sm text-slate-500">No champion scores yet.</p>}
+            {(growthCharity?.champions ?? []).map((row) => (
+              <div key={`${row.rank}-${row.handle}`} className="mb-2 flex justify-between text-sm">
+                <span>#{row.rank} @{row.handle}</span>
+                <span className="font-mono text-primary">{row.points} pts</span>
               </div>
             ))}
           </div>

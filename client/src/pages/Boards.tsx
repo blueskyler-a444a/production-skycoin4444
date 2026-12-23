@@ -4,6 +4,7 @@ import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { IMAGEBOARD_SEED } from "@shared/imageboards";
 import { BOARD_REACTIONS } from "@shared/engagement";
+import { ZapButton } from "@/components/ZapButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -215,7 +216,7 @@ export default function Boards() {
             {catalog.data?.threads.length === 0 && <p className="text-sm text-zinc-400">No threads yet. Start the first lawful topic.</p>}
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
               {catalog.data?.threads.map(item => (
-                <Link key={item.id} href={`/boards/${slug}/${item.id}`} className="cyber-card block overflow-hidden" data-testid="board-thread-card">
+                <Link key={item.id} href={`/boards/${slug}/${item.id}`} className={`cyber-card block overflow-hidden ${item.proMember ? "ring-1 ring-[#f59e0b]/70" : ""}`} data-testid="board-thread-card">
                   <div className="flex h-28 items-center justify-center bg-black/50">
                     {item.thumbnailUrl ? (
                       <img src={item.thumbnailUrl} alt="" className="h-full w-full object-cover" />
@@ -224,7 +225,7 @@ export default function Boards() {
                     )}
                   </div>
                   <div className="space-y-1 p-3">
-                    <div className="truncate font-mono text-sm text-[#00ff9d]">{item.subject}</div>
+                    <div className="truncate font-mono text-sm text-[#00ff9d]">{item.subject}{item.proMember ? " · PRO" : ""}</div>
                     <p className="line-clamp-3 text-xs text-zinc-400">{item.excerpt}</p>
                     <p className="font-mono text-[11px] text-[#f59e0b]">{item.replyCount} replies · {item.imageCount} images</p>
                   </div>
@@ -244,9 +245,10 @@ export default function Boards() {
               </div>
             </div>
             {thread.data?.posts.map(post => (
-              <article key={post.id} id={`post-${post.id}`} className="cyber-card space-y-2 p-4">
+              <article key={post.id} id={`post-${post.id}`} className={`cyber-card space-y-2 p-4 ${post.proMember ? "ring-1 ring-[#f59e0b]/70" : ""}`}>
                 <header className="flex flex-wrap items-center gap-2 font-mono text-xs">
                   <span className="text-[#00ff9d]">{post.displayName}</span>
+                  {post.proMember && <span className="rounded border border-[#f59e0b]/50 px-1 text-[#f59e0b]">{post.handleFlair || "PRO"}</span>}
                   {post.tripcode && <span className="text-[#f59e0b]">{post.tripcode}</span>}
                   <button type="button" className="text-zinc-400" onClick={() => insertQuote(post.id)}>No.{post.id}</button>
                   <span className="text-zinc-500">{new Date(post.createdAt).toLocaleString()}</span>
@@ -280,6 +282,7 @@ export default function Boards() {
                       {reaction} {post.reactions?.[reaction] ?? 0}
                     </button>
                   ))}
+                  <ZapButton toUserId={post.authorUserId} targetType="board" targetId={String(post.id)} compact />
                   <Button
                     type="button"
                     size="sm"

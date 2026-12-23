@@ -14,6 +14,7 @@ import { AlwaysOnVoice } from "./components/AlwaysOnVoice";
 import { HopeCompanion } from "./components/HopeCompanion";
 import { AchievementToastContainer } from "./components/AchievementToast";
 import { EngagementHud } from "./components/EngagementHud";
+import { GlobalPulse } from "./components/GlobalPulse";
 
 // Lazy-loaded pages — each becomes its own chunk, preventing OOM at build time
 // Core
@@ -103,6 +104,7 @@ const Charity = lazy(() => import("./pages/Charity"));
 const Leaderboards = lazy(() => import("./pages/Leaderboards"));
 const Leaderboard = lazy(() => import("./pages/Leaderboard"));
 const Referrals = lazy(() => import("./pages/Referrals"));
+const Activity = lazy(() => import("./pages/Activity"));
 const PlatformStatus = lazy(() => import("./pages/PlatformStatus"));
 const TwoFactorSetup = lazy(() => import("./pages/TwoFactorSetup"));
 const SecurityDashboard = lazy(() => import("./pages/SecurityDashboard"));
@@ -218,6 +220,7 @@ function LegacyRouter() {
     <div className="min-h-screen bg-background">
       <Navigation />
       <EngagementHud />
+      <GlobalPulse />
       <MarketDataNotice />
       <MaintenanceBanner />
       <main id="main-content" className="pb-20 lg:pb-0">
@@ -231,6 +234,7 @@ function LegacyRouter() {
         <Route path="/profile/:id" component={Profile} />
         <Route path="/settings" component={Settings} />
         <Route path="/notifications" component={Notifications} />
+        <Route path="/activity" component={Activity} />
         <Route path="/notifications-hub">{() => <Redirect to="/notifications" />}</Route>
         <Route path="/messages" component={Messages} />
         <Route path="/dm" component={Messages} />

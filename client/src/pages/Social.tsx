@@ -21,6 +21,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { EmptyState } from "@/components/EmptyState";
+import { ZapButton } from "@/components/ZapButton";
 
 
 function timeAgo(date: Date | string) {
@@ -39,24 +40,11 @@ const GRAD = [
   "from-[oklch(0.72_0.28_305)] to-[oklch(0.80_0.18_70)]",
 ];
 
-function TipButton({ authorName }: { authorId: number; authorName: string }) {
+function TipButton({ authorId, authorName, postId }: { authorId: number; authorName: string; postId: number }) {
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          disabled
-          aria-label={`Tips to ${authorName} are disabled`}
-          className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium text-white/25 cursor-not-allowed"
-        >
-          <Zap className="w-3.5 h-3.5" />
-          <span>Tips off</span>
-        </button>
-      </TooltipTrigger>
-      <TooltipContent side="top" className="bg-black/90 border-white/20 text-white text-xs">
-        Tips and token transfers stay disabled until financial features are independently reviewed.
-      </TooltipContent>
-    </Tooltip>
+    <div className="flex items-center gap-1" title={`Zap ${authorName} with SKY444T sandbox credits`}>
+      <ZapButton toUserId={authorId} targetType="social" targetId={String(postId)} compact />
+    </div>
   );
 }
 
@@ -255,7 +243,7 @@ function PostCard({ post, onLike, onComment, onBookmark, showNSFW }: {
             <Share2 className="w-4 h-4" />
           </button>
           <WhySeeingButton postId={post.id} />
-          <TipButton authorId={post.authorId} authorName={post.author?.displayName || post.author?.name || "Creator"} />
+          <TipButton authorId={post.authorId} authorName={post.author?.displayName || post.author?.name || "Creator"} postId={post.id} />
           <button onClick={() => { setBookmarked(p => !p); onBookmark(post.id); }}
             className={`ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 active:scale-95 ${bookmarked ? "text-yellow-400 bg-yellow-500/10" : "text-white/40 hover:text-yellow-400 hover:bg-yellow-500/10"}`}>
             <Bookmark className={`w-4 h-4 ${bookmarked ? "fill-yellow-400" : ""}`} />

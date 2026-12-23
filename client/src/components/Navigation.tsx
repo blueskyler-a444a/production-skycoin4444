@@ -19,6 +19,7 @@ import { getLoginUrl } from "@/const";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { VoiceMuteButton } from "@/components/AlwaysOnVoice";
 import { QUICK_GROUPS } from "@/shells/os/QuickLaunchBar";
+import { NotificationBell } from "@/components/NotificationBell";
 
 // ─── Mega-menu data ───────────────────────────────────────────────────────────
 const NAV_GROUPS = [
@@ -65,7 +66,8 @@ const NAV_GROUPS = [
       { label: "Economy",     href: "/economy",        icon: BarChart3,    desc: "Unit economics and take-rates" },
       { label: "Tournaments", href: "/tournaments",    icon: Trophy,       desc: "Prize payouts are disabled"     },
       { label: "Gaming",      href: "/gaming",         icon: Gamepad2,     desc: "Play-to-impact games"           },
-      { label: "Referrals",   href: "/referrals",      icon: Gift,         desc: "Referral rewards are disabled"  },
+      { label: "Referrals",   href: "/referrals",      icon: Gift,         desc: "PGP referral and affiliate loop"  },
+      { label: "Activity",    href: "/activity",       icon: Activity,     desc: "Notification inbox and Pro"     },
       { label: "Leaderboards",href: "/leaderboards",   icon: Crown,        desc: "Preview rankings only"          },
       { label: "Charity",     href: "/charity",        icon: Heart,        desc: "Donations are disabled"         },
       { label: "Affiliate",   href: "/affiliate",      icon: Target,       desc: "Affiliate payouts are disabled" },
@@ -369,6 +371,7 @@ export function Navigation() {
 
               <VoiceMuteButton />
               <ThemeSwitcher compact />
+              <NotificationBell />
 
               {/* Search */}
               <button
@@ -410,6 +413,7 @@ export function Navigation() {
             </div>
 
             <div className="ml-auto flex items-center gap-1.5 lg:hidden">
+              <NotificationBell />
               <VoiceMuteButton />
               {user ? (
                 <Button asChild size="sm" className="h-8 rounded-lg bg-cyan-500 px-3 text-xs font-semibold text-slate-950 hover:bg-cyan-400">

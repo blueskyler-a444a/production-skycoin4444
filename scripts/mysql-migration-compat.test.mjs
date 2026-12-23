@@ -65,3 +65,17 @@ test('decrypt-a-code admin migration is journaled as 0021 and stays MySQL-compat
   assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
   assert.match(sql, /--> statement-breakpoint/);
 });
+
+test('growth sprint migration is journaled as 0023 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0023_referrals_notifications_zaps.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0021_pgp_decrypt_darkweb_admin'), true);
+  assert.equal(tags.includes('0023_referrals_notifications_zaps'), true);
+  assert.equal(tags.includes('0022_dropship_token_store_ai_metering'), false);
+  assert.ok(tags.indexOf('0021_pgp_decrypt_darkweb_admin') < tags.indexOf('0023_referrals_notifications_zaps'));
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `growth_referral_profiles`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `growth_notifications`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `growth_zaps`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});

@@ -367,6 +367,25 @@ async function recordImpact(event: ImpactEvent) {
   }, false);
 }
 
+export async function recordCharityImpact(event: {
+  userId: number | null;
+  source: string;
+  sourceRef?: string;
+  causeId?: string;
+  points: number;
+}) {
+  if (!Number.isInteger(event.points) || event.points < 1) return;
+  await recordImpact({
+    userId: event.userId,
+    source: event.source,
+    sourceRef: event.sourceRef,
+    causeId: event.causeId && isCharityCauseId(event.causeId) ? event.causeId : CHARITY_CAUSES[0].id,
+    points: event.points,
+    sandbox: true,
+    createdAt: new Date(),
+  });
+}
+
 export async function checkoutSandboxCart(userId: number) {
   if (!isFinancialSandboxEnabled()) {
     return { success: false as const, message: "SKY444T sandbox checkout is fail-closed while ENABLE_FINANCIAL_FEATURES is false. No funds were moved." };
@@ -413,6 +432,24 @@ export async function checkoutSandboxCart(userId: number) {
     // Economy ledger tables may be unavailable before migration; checkout still records the sandbox order.
   }
   await noteEngagement(userId, "marketplaceShop", { charityPoints });
+  try {
+    const growth = await import("./growth-store");
+    await growth.safeGrowthHook(async () => {
+      await growth.maybeQualifyReferral(userId, "superShop");
+      await growth.notifyShopOrder(userId, cart.totalSky444t);
+      await growth.noteCharityContribution(userId, charityPoints, "shop");
+      const platformTake = Math.max(1, Math.floor(cart.totalSky444t * 0.05));
+      await growth.payAffiliateCommission({
+        spenderUserId: userId,
+        spendSky444t: cart.totalSky444t,
+        kind: "superShop",
+        ref: `shop:${userId}:${Date.now()}`,
+        platformTake,
+      });
+    });
+  } catch {
+    // Growth hooks stay best-effort after sandbox checkout.
+  }
   return {
     success: true as const,
     totalSky444t: cart.totalSky444t,
@@ -491,7 +528,7 @@ export async function getImpactSummary() {
     const points = events.filter((event) => event.causeId === cause.id).reduce((sum, event) => sum + event.points, 0);
     return { ...cause, points, progress: Math.min(100, Math.round((points / cause.goalPoints) * 100)) };
   });
-  const bySource = ["gaming", "shop", "wager", "allocation"].map((source) => ({
+  const bySource = ["gaming", "shop", "wager", "allocation", "zap"].map((source) => ({
     source,
     points: events.filter((event) => event.source === source).reduce((sum, event) => sum + event.points, 0),
   }));
@@ -678,6 +715,16 @@ export async function playCharityWager(input: {
   }, false);
 
   await noteEngagement(input.userId, "charityWager", { charityPoints: settled.charityPoints, won: resolved.won });
+  try {
+    const growth = await import("./growth-store");
+    await growth.safeGrowthHook(async () => {
+      await growth.maybeQualifyReferral(input.userId, "charityWager");
+      await growth.noteCharityContribution(input.userId, settled.charityPoints, "wager");
+      if (resolved.won) await growth.notifyWagerWin(input.userId, input.game, settled.payout);
+    });
+  } catch {
+    // Growth hooks stay best-effort after sandbox wagers.
+  }
   return {
     success: true as const,
     game: input.game,

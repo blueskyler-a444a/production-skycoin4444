@@ -29,14 +29,16 @@ export const imageboardsRouter = router({
     .query(async ({ ctx, input }) => {
       const catalog = await store.getCatalog(input.slug, await actorFromCtx(ctx), input.sort ?? "hot");
       if (!catalog) throw new TRPCError({ code: "NOT_FOUND", message: "Board not found." });
-      return catalog;
+      const { decorateBoardPosts } = await import("./growth-store");
+      return { ...catalog, threads: await decorateBoardPosts(catalog.threads) };
     }),
   thread: publicProcedure
     .input(z.object({ threadId: z.number().int().positive() }))
     .query(async ({ ctx, input }) => {
       const thread = await store.getThread(input.threadId, await actorFromCtx(ctx));
       if (!thread) throw new TRPCError({ code: "NOT_FOUND", message: "Thread not found." });
-      return thread;
+      const { decorateBoardPosts } = await import("./growth-store");
+      return { ...thread, posts: await decorateBoardPosts(thread.posts) };
     }),
   createThread: publicProcedure
     .input(z.object({

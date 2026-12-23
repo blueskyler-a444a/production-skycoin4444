@@ -9,6 +9,7 @@ import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ZapButton } from "@/components/ZapButton";
 
 const GRADIENTS = [
   "from-purple-600 to-pink-600","from-blue-600 to-cyan-600","from-green-600 to-teal-600",
@@ -125,6 +126,7 @@ export default function Reels() {
                       <button onClick={() => setSaved(prev => { const n=new Set(prev); n.has(id)?n.delete(id):n.add(id); return n; })} className="ml-auto">
                         <Bookmark className={`w-3 h-3 ${isSaved ? "fill-primary text-primary" : "text-muted-foreground"}`} />
                       </button>
+                      <ZapButton toUserId={typeof reel.creatorId === "number" ? reel.creatorId : null} targetType="video" targetId={id} compact />
                     </div>
                   </div>
                 </div>
