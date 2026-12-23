@@ -57,3 +57,17 @@ test('settings load and persist privacy and notification preferences', () => {
     assert.match(settings, new RegExp('changePreference\\("' + key + '"'));
   }
 });
+
+test('private message sending respects the recipient allow-DM preference', () => {
+  const routes = readFileSync(new URL('../server/social44-routes.ts', import.meta.url), 'utf8');
+  assert.match(routes, /import \{ getDb, areUsersBlocked, getUserPreferences \} from "\.\/db"/);
+  assert.match(routes, /input\.recipientId === ctx\.user\.id/);
+  assert.match(routes, /getUserPreferences\(input\.recipientId\)/);
+  assert.match(routes, /if \(!recipientPreferences\.allowDMs\)/);
+  assert.match(routes, /not accepting private messages/);
+});
+
+test('conversation pagination is bounded', () => {
+  const routes = readFileSync(new URL('../server/social44-routes.ts', import.meta.url), 'utf8');
+  assert.match(routes, /limit: z\.number\(\)\.int\(\)\.min\(1\)\.max\(100\), offset: z\.number\(\)\.int\(\)\.min\(0\)/);
+});
