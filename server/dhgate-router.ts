@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { router, publicProcedure, protectedProcedure } from "./_core/trpc";
+import { router, publicProcedure, adminProcedure } from "./_core/trpc";
 import { getDb } from "./db";
 import { dhgateProducts, dhgateReviews, dhgateOrders } from "../drizzle/schema";
 import { eq, like, or, and, desc, asc } from "drizzle-orm";
 
 // Admin fee: 44% of every order goes to platform treasury
-const ADMIN_FEE_PERCENT = 44;
+const ADMIN_FEE_PERCENT = 44; // Proposed split only; no settlement is performed.
 
 const LOCAL_PRODUCT_IMAGE = "/media/photo-placeholder.svg";
 
@@ -156,86 +156,21 @@ export const dhgateRouter = router({
     return rows.map(r => r.category).filter(Boolean) as string[];
   }),
 
-  // Place an order — auto-routes 44% to admin treasury
-  placeOrder: publicProcedure
+  // Orders remain disabled until a real supplier and payment integration is verified.
+  // Never create a local "order" and redirect to a supplier search page as if it were checkout.
+  placeOrder: protectedProcedure
     .input(z.object({
-      productId: z.string(),
-      quantity: z.number().min(1).max(99).default(1),
-      selectedColor: z.string().optional(),
-      selectedSize: z.string().optional(),
+      productId: z.string().trim().min(1).max(128),
+      quantity: z.number().int().min(1).max(99).default(1),
+      selectedColor: z.string().max(80).optional(),
+      selectedSize: z.string().max(80).optional(),
     }))
-    .mutation(async ({ input, ctx }) => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
-        throw new Error("Marketplace orders are disabled in this preview.");
-      }
-      if (!(ctx as { user?: { id?: number } }).user?.id) {
-        throw new Error("Sign in to place an order.");
-      }
-      const db = await getDb();
-      if (!db) throw new Error("DB unavailable");
-      const [product] = await db
-        .select()
-        .from(dhgateProducts)
-        .where(and(eq(dhgateProducts.id, input.productId), eq(dhgateProducts.isActive, true)));
-      if (!product) throw new Error("Product not found");
-
-      const unitPrice = parseFloat(product.price as unknown as string || "0");
-      const totalAmount = unitPrice * input.quantity;
-      const adminEarnings = parseFloat((totalAmount * ADMIN_FEE_PERCENT / 100).toFixed(2));
-      const supplierPayout = parseFloat((totalAmount - adminEarnings).toFixed(2));
-      const orderId = `DHG-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
-
-      await db.insert(dhgateOrders).values({
-        id: orderId,
-        userId: (ctx as any).user?.id?.toString() || null,
-        productId: input.productId,
-        productTitle: product.title,
-        quantity: input.quantity,
-        unitPrice: String(unitPrice),
-        totalPrice: String(totalAmount),
-        adminFee: String(adminEarnings),
-        supplierPayout: String(supplierPayout),
-        currency: product.currency || "USD",
-        status: "pending",
-        dhgateOrderRef: orderId,
-        createdAt: Date.now(),
-      } as any);
-
-      // Redirect URL to DHgate search for this product
-      const dhgateUrl = `https://www.dhgate.com/product/search?q=${encodeURIComponent(product.dhgateSearchQuery || product.title)}`;
-
-      // Notify owner of new order (non-blocking)
-      try {
-        const { notifyOwner } = await import("./_core/notification");
-        await notifyOwner({
-          title: `🛒 New DHgate Order — $${adminEarnings.toFixed(2)} earned`,
-          content: [
-            `Product: ${product.title}`,
-            `Qty: ${input.quantity} × $${unitPrice.toFixed(2)}`,
-            `Order Total: $${totalAmount.toFixed(2)}`,
-            `Platform Earnings (${ADMIN_FEE_PERCENT}%): $${adminEarnings.toFixed(2)}`,
-            `Supplier Payout: $${supplierPayout.toFixed(2)}`,
-            `Buyer: ${(ctx as any).user?.name || "Guest"}`,
-            `Ref: ${orderId}`,
-          ].join("\n"),
-        });
-      } catch (_e) {
-        // Non-blocking — order still succeeds if notification fails
-      }
-
-      return {
-        orderId,
-        dhgateUrl,
-        totalAmount,
-        adminEarnings,
-        supplierPayout,
-        adminFeePercent: ADMIN_FEE_PERCENT,
-        message: `Order tracked. Platform fee: $${adminEarnings.toFixed(2)} (${ADMIN_FEE_PERCENT}%). Redirecting to DHgate...`,
-      };
+    .mutation(async () => {
+      throw new Error("Checkout is unavailable: supplier ordering, payment authorization, and fulfillment are not connected and verified.");
     }),
 
   // Admin: get all orders with earnings summary
-  getAdminOrders: protectedProcedure.query(async () => {
+  getAdminOrders: adminProcedure.query(async () => {
     const db = await getDb();
     if (!db) return { orders: [], summary: { totalEarnings: 0, totalOrders: 0, pendingOrders: 0 } };
     const orders = await db
