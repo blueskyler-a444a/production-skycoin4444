@@ -574,7 +574,7 @@ export const trustSafetyRouter = router({
 
     return {
       trustScores: {
-        avgScore: parseFloat(sr[0]?.avg_score ?? "50"),
+        avgScore: sr[0]?.avg_score == null ? 0 : parseFloat(sr[0].avg_score),
         totalScored: parseInt(sr[0]?.total_scored ?? "0"),
         lowRisk: parseInt(sr[0]?.low_risk ?? "0"),
         mediumRisk: parseInt(sr[0]?.medium_risk ?? "0"),

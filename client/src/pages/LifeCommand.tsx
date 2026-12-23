@@ -5,22 +5,16 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 
 interface LifeDimension {
   key: string;
   label: string;
   icon: string;
-  score: number;
-  trend: "up" | "down" | "stable";
-  color: string;
   description: string;
 }
 
 function DimensionCard({ dim }: { dim: LifeDimension }) {
-  const trendIcon = dim.trend === "up" ? "▲" : dim.trend === "down" ? "▼" : "●";
-  const trendColor =
-    dim.trend === "up" ? "text-emerald-400" : dim.trend === "down" ? "text-red-400" : "text-yellow-400";
-
   return (
     <Card className="bg-black/60 border-white/10 hover:border-yellow-500/40 transition-all duration-300">
       <CardContent className="p-5">
@@ -31,10 +25,9 @@ function DimensionCard({ dim }: { dim: LifeDimension }) {
               {dim.label}
             </span>
           </div>
-          <span className={`text-xs font-bold ${trendColor}`}>{trendIcon}</span>
         </div>
-        <div className="text-4xl font-black text-white font-mono mb-2">{dim.score}</div>
-        <Progress value={dim.score} className="h-1.5 mb-2" />
+        <div className="text-2xl font-black text-white/70 font-mono mb-2">Unpublished</div>
+        <Progress value={0} className="h-1.5 mb-2" />
         <p className="text-xs text-white/40">{dim.description}</p>
       </CardContent>
     </Card>
@@ -47,87 +40,23 @@ export default function LifeCommand() {
 
   const { data: twin } = trpc.hopeIntelligence.twin.get.useQuery();
   const { data: today } = trpc.hopeIntelligence.missionControl.today.useQuery();
-  const { data: reputation } = trpc.hopeIntelligence.reputation.me.useQuery();
   const { data: myProfile } = trpc.enterprise.behavior.myProfile.useQuery();
-
-  // Compute life dimensions from real data
-  const repScore = reputation?.overall ?? 0;
-  const xp = (user as Record<string, unknown>)?.xp as number ?? 0;
-  const level = (user as Record<string, unknown>)?.level as number ?? 1;
-  const missionsDone = today?.activeMissions?.length ?? 0;
-  const archetype = myProfile?.archetype ?? "Explorer";
+  const archetype = myProfile?.archetype ?? "Unpublished";
 
   const dimensions: LifeDimension[] = [
-    {
-      key: "wealth",
-      label: "Wealth",
-      icon: "💰",
-      score: 0,
-      trend: "stable",
-      color: "text-yellow-400",
-      description: "Token holdings and staking rewards stay unpublished",
-    },
-    {
-      key: "knowledge",
-      label: "Knowledge",
-      icon: "🧠",
-      score: Math.min(100, Math.round(level * 5 + (today?.learning?.length ?? 0) * 10)),
-      trend: "stable",
-      color: "text-blue-400",
-      description: "Stored learning records only. Course completions stay unpublished.",
-    },
-    {
-      key: "influence",
-      label: "Influence",
-      icon: "⚡",
-      score: Math.min(100, Math.round(repScore * 0.4)),
-      trend: "stable",
-      color: "text-purple-400",
-      description: "Stored reputation only. Governance vote totals stay unpublished.",
-    },
-    {
-      key: "purpose",
-      label: "Purpose",
-      icon: "🎯",
-      score: Math.min(100, Math.round(missionsDone * 15)),
-      trend: "stable",
-      color: "text-emerald-400",
-      description: "Stored mission count only. Completion claims stay unpublished.",
-    },
-    {
-      key: "productivity",
-      label: "Productivity",
-      icon: "⚙️",
-      score: Math.min(100, Math.round(xp * 0.05 + missionsDone * 10)),
-      trend: "stable",
-      color: "text-orange-400",
-      description: "Stored XP and mission count only. Daily task claims stay unpublished.",
-    },
-    {
-      key: "connection",
-      label: "Connection",
-      icon: "🌐",
-      score: Math.min(100, Math.round(repScore * 0.2)),
-      trend: "stable",
-      color: "text-pink-400",
-      description: "Stored reputation only. Network growth claims stay unpublished.",
-    },
+    { key: "wealth", label: "Wealth", icon: "💰", description: "Token holdings and staking rewards stay unpublished" },
+    { key: "knowledge", label: "Knowledge", icon: "🧠", description: "Stored learning records only. Course completions stay unpublished." },
+    { key: "influence", label: "Influence", icon: "⚡", description: "Governance vote totals stay unpublished." },
+    { key: "purpose", label: "Purpose", icon: "🎯", description: "Mission completion claims stay unpublished." },
+    { key: "productivity", label: "Productivity", icon: "⚙️", description: "Daily task claims stay unpublished." },
+    { key: "connection", label: "Connection", icon: "🌐", description: "Network growth claims stay unpublished." },
   ];
 
-  const lifeScore = Math.round(dimensions.reduce((sum, d) => sum + d.score, 0) / dimensions.length);
-
-  const getLifeRank = (score: number) => {
-    if (score >= 90) return { rank: "LEGENDARY", color: "text-yellow-400" };
-    if (score >= 75) return { rank: "ELITE", color: "text-purple-400" };
-    if (score >= 60) return { rank: "ADVANCED", color: "text-blue-400" };
-    if (score >= 40) return { rank: "RISING", color: "text-emerald-400" };
-    return { rank: "INITIATE", color: "text-white/60" };
-  };
-
-  const { rank, color: rankColor } = getLifeRank(lifeScore);
-
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen overflow-x-hidden bg-black text-white">
+      <div className="max-w-6xl mx-auto px-6 pt-6">
+        <SimulatedPreviewBanner feature="Life Command" />
+      </div>
       {/* Header */}
       <div className="border-b border-yellow-500/20 bg-gradient-to-r from-black via-yellow-950/10 to-black">
         <div className="max-w-6xl mx-auto px-6 py-6">
@@ -142,29 +71,14 @@ export default function LifeCommand() {
             </div>
             <div className="text-right">
               <div className="text-xs text-white/40 uppercase tracking-widest">Life Score</div>
-              <div className="text-5xl font-black text-white font-mono">{lifeScore}</div>
-              <Badge className={`${rankColor} bg-transparent border border-current text-xs mt-1`}>
-                {rank}
+              <div className="text-2xl font-black text-white/70">Unpublished</div>
+              <Badge className="text-white/60 bg-transparent border border-current text-xs mt-1">
+                Rank unpublished
               </Badge>
             </div>
           </div>
 
-          {/* Life Score Bar */}
-          <div className="mt-6">
-            <div className="flex justify-between text-xs text-white/40 mb-2">
-              <span>INITIATE</span>
-              <span>RISING</span>
-              <span>ADVANCED</span>
-              <span>ELITE</span>
-              <span>LEGENDARY</span>
-            </div>
-            <div className="relative h-3 bg-white/10 rounded-full overflow-hidden">
-              <div
-                className="absolute left-0 top-0 h-full bg-gradient-to-r from-yellow-600 via-yellow-400 to-yellow-300 rounded-full transition-all duration-1000"
-                style={{ width: `${lifeScore}%` }}
-              />
-            </div>
-          </div>
+          <p className="mt-6 text-xs text-white/40">Life-score ranks stay unpublished. This page does not invent a progress ladder.</p>
         </div>
       </div>
 
@@ -209,11 +123,11 @@ export default function LifeCommand() {
                   <div className="grid md:grid-cols-3 gap-4">
                     <div className="p-4 bg-white/5 rounded-lg">
                       <div className="text-xs text-white/40 mb-1">Personality</div>
-                      <div className="text-white font-semibold">{(twin as Record<string, unknown>).personality as string ?? "Adaptive"}</div>
+                      <div className="text-white font-semibold">{(twin as Record<string, unknown>).personality as string ?? "Unpublished"}</div>
                     </div>
                     <div className="p-4 bg-white/5 rounded-lg">
                       <div className="text-xs text-white/40 mb-1">Primary Goal</div>
-                      <div className="text-white font-semibold">{(twin as Record<string, unknown>).primaryGoal as string ?? "Growth"}</div>
+                      <div className="text-white font-semibold">{(twin as Record<string, unknown>).primaryGoal as string ?? "Unpublished"}</div>
                     </div>
                     <div className="p-4 bg-white/5 rounded-lg">
                       <div className="text-xs text-white/40 mb-1">Memory Depth</div>
@@ -242,7 +156,7 @@ export default function LifeCommand() {
                     </div>
                     <span className="text-sm text-white/80">{suggestion}</span>
                     <Badge className="ml-auto bg-yellow-500/10 text-yellow-400 text-xs border-0 shrink-0">
-                      +XP
+                      XP unpublished
                     </Badge>
                   </div>
                 )) ?? (
@@ -259,12 +173,12 @@ export default function LifeCommand() {
         {activeTab === "actions" && (
           <div className="grid md:grid-cols-2 gap-4">
             {[
-              { icon: "📚", label: "Start a Course", desc: "Boost Knowledge score", href: "/sky-school", color: "blue" },
-              { icon: "🗳️", label: "Vote on Proposal", desc: "Boost Influence score", href: "/governance", color: "purple" },
-              { icon: "🚀", label: "Launch Mission", desc: "Boost Purpose score", href: "/mission-control", color: "emerald" },
+              { icon: "📚", label: "Open school outlines", desc: "Course rewards stay unpublished", href: "/school", color: "blue" },
+              { icon: "🗳️", label: "Open stored proposals", desc: "Token voting stays disabled", href: "/governance", color: "purple" },
+              { icon: "🚀", label: "Open mission control", desc: "Purpose scores stay unpublished", href: "/mission-control", color: "emerald" },
               { icon: "💎", label: "Staking disabled", desc: "Wealth scores stay unpublished", href: "/staking", color: "yellow" },
-              { icon: "🤝", label: "Join Community", desc: "Boost Connection score", href: "/community", color: "pink" },
-              { icon: "🏗️", label: "Build a Project", desc: "Boost Productivity score", href: "/venture-studio", color: "orange" },
+              { icon: "🤝", label: "Open community", desc: "Connection scores stay unpublished", href: "/community", color: "pink" },
+              { icon: "🏗️", label: "Open creator tools", desc: "Productivity scores stay unpublished", href: "/creator-studio", color: "orange" },
             ].map((action, i) => (
               <button
                 key={i}
@@ -294,10 +208,8 @@ export default function LifeCommand() {
                 <div className="absolute left-4 top-0 bottom-0 w-px bg-yellow-500/20" />
                 <div className="space-y-4 pl-10">
                   {[
-                    { date: "Today", event: "Life Command activated", icon: "⚡", type: "milestone" },
-                    { date: "This week", event: "Joined MANIUS ecosystem", icon: "🌟", type: "join" },
-                    { date: "Level " + level, event: `Reached level ${level}`, icon: "🏆", type: "level" },
-                    { date: "Reputation", event: `Earned ${repScore} reputation points`, icon: "⭐", type: "rep" },
+                    { date: "Stored account", event: user?.name ? `Signed in as ${user.name}` : "Sign in to load stored account history", icon: "⚡" },
+                    { date: "History", event: "Life-score milestones stay unpublished", icon: "🌟" },
                   ].map((item, i) => (
                     <div key={i} className="relative flex items-start gap-3">
                       <div className="absolute -left-6 w-4 h-4 rounded-full bg-yellow-500/20 border border-yellow-500/40 flex items-center justify-center text-xs">

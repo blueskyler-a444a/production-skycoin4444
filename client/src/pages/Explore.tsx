@@ -22,7 +22,7 @@ const CATEGORIES = [
   { icon: Heart,      label: "Charity",     desc: "Donations are disabled",          href: "/charity",     color: "text-rose-400",   bg: "bg-rose-500/10" },
   { icon: Code2,      label: "Dev Tools",   desc: "AI coding and developer assets",  href: "/ai-engineer", color: "text-cyan-400",   bg: "bg-cyan-500/10" },
   { icon: Users,      label: "Communities", desc: "Groups and forums",               href: "/community",   color: "text-violet-400", bg: "bg-violet-500/10" },
-  { icon: Globe,      label: "Governance",  desc: "Vote on platform decisions",      href: "/governance",  color: "text-blue-400",   bg: "bg-blue-500/10" },
+  { icon: Globe,      label: "Governance",  desc: "Stored proposals; token voting stays disabled",      href: "/governance",  color: "text-blue-400",   bg: "bg-blue-500/10" },
   { icon: Star,       label: "Marketplace", desc: "Checkout is disabled",            href: "/marketplace", color: "text-orange-400", bg: "bg-orange-500/10" },
   { icon: Zap,        label: "Asset preview", desc: "No token sale is open",         href: "/ico",         color: "text-yellow-400", bg: "bg-yellow-500/10" },
   { icon: Hash,       label: "Channels",    desc: "Creator channels & subscriptions",href: "/channels",    color: "text-green-400",  bg: "bg-green-500/10" },

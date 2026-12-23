@@ -27,13 +27,13 @@ const extended = existsSync('drizzle/schema-extended.ts') ? readFileSync('drizzl
 const extendedOk = extended.includes('mysqlTable("xp_events"') && extended.includes('mysqlTable("governance_proposals"');
 console.log(`${extendedOk ? 'PASS' : 'FAIL'} schema-extended contains actively used tables`);
 if (!extendedOk) failed++;
-for (const file of ['drizzle/0008_pgp_identity_auth.sql', 'drizzle/0009_charity_campaign_review_workflow.sql', 'drizzle/0010_moderation_appeals_and_snapshots.sql', 'drizzle/0011_schema_gap_after_0010.sql', 'drizzle/0012_schema_extended_tables.sql', 'drizzle/0013_marketplace_supplier_workflow.sql']) {
+for (const file of ['drizzle/0008_pgp_identity_auth.sql', 'drizzle/0009_charity_campaign_review_workflow.sql', 'drizzle/0010_moderation_appeals_and_snapshots.sql', 'drizzle/0011_schema_gap_after_0010.sql', 'drizzle/0012_schema_extended_tables.sql', 'drizzle/0013_marketplace_supplier_workflow.sql', 'drizzle/0014_supplier_product_submissions.sql']) {
   const ok = existsSync(file) && readFileSync(file, 'utf8').includes('--> statement-breakpoint');
   console.log(`${ok ? 'PASS' : 'FAIL'} ${file} has statement breakpoints`);
   if (!ok) failed++;
 }
 const supplierSql = existsSync('drizzle/0014_supplier_product_submissions.sql') ? readFileSync('drizzle/0014_supplier_product_submissions.sql', 'utf8') : '';
-const supplierOk = supplierSql.includes('supplier_id') && supplierSql.includes('review_status');
+const supplierOk = supplierSql.includes('supplier_id') && supplierSql.includes('review_status') && supplierSql.includes('--> statement-breakpoint');
 console.log(`${supplierOk ? 'PASS' : 'FAIL'} drizzle/0014_supplier_product_submissions.sql adds supplier review columns`);
 if (!supplierOk) failed++;
 const schemaSupplierOk = schema.includes('marketplaceSuppliers') && schema.includes('reviewStatus');

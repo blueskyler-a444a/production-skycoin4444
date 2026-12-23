@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 
 function GitHubSection() {
-  const { data: repos } = trpc.feed.github.useQuery();
+  const { data: repos, isLoading, isError } = trpc.feed.github.useQuery();
   return (
     <div className="mb-20">
       <div className="text-center mb-8">
@@ -52,13 +52,16 @@ function GitHubSection() {
             </div>
           </a>
         ))}
-        {!repos && [0,1,2].map(i => (
+        {isLoading && [0,1,2].map(i => (
           <div key={i} className="stat-card animate-pulse">
             <div className="h-4 bg-white/10 rounded mb-2 w-3/4" />
             <div className="h-3 bg-white/10 rounded mb-3" />
             <div className="h-3 bg-white/10 rounded w-1/2" />
           </div>
         ))}
+        {!isLoading && (isError || (repos || []).length === 0) && (
+          <p className="col-span-full text-center text-sm text-muted-foreground">Open-source repository stats are unpublished until GitHub returns a live listing.</p>
+        )}
       </div>
     </div>
   );

@@ -122,7 +122,7 @@ export default function TrustSafetyDashboard() {
         </div>
         <div>
           <h1 className="text-2xl font-bold">Trust & Safety</h1>
-          <p className="text-gray-400 text-sm">Moderation rules, audit logs, trust scores</p>
+          <p className="text-gray-400 text-sm">Stored moderation rules and audit logs. Trust scores are a local activity heuristic, not verified identity.</p>
         </div>
       </div>
 
@@ -134,7 +134,7 @@ export default function TrustSafetyDashboard() {
               <TrustScoreRing score={myScore.score} />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-2">
-                  <h2 className="text-lg font-bold text-white">Your Trust Score</h2>
+                  <h2 className="text-lg font-bold text-white">Local activity heuristic</h2>
                   <Badge className={SEVERITY_COLORS[riskLevel] ?? ""}>
                     {riskLevel} risk
                   </Badge>
@@ -173,7 +173,7 @@ export default function TrustSafetyDashboard() {
               <p className="text-2xl font-bold text-green-400">
                 {Math.round(safetyStats.trustScores.avgScore)}
               </p>
-              <p className="text-xs text-gray-400 mt-1">Avg Trust Score</p>
+              <p className="text-xs text-gray-400 mt-1">Avg heuristic score</p>
             </CardContent>
           </Card>
           <Card className="bg-gray-900 border-gray-800">

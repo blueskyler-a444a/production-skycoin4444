@@ -73,4 +73,18 @@ describe("Sprint 63 fail-closed APIs", () => {
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     expect(() => assertSafeCronExpression("0 0 */6 * * *")).not.toThrow();
   });
+
+  it("does not invent GitHub stars when the public listing is unavailable", async () => {
+    const caller = appRouter.createCaller(createPublicContext());
+    const repos = await caller.feed.github();
+    expect(Array.isArray(repos)).toBe(true);
+    expect(repos.some((repo) => repo.name === "skycoin4444-core" && repo.stars === 444)).toBe(false);
+  });
+
+  it("does not invent recommendation reasons for a missing post", async () => {
+    const caller = appRouter.createCaller(createAuthContext());
+    await expect(caller.feed.whySeeing({ postId: 9_999_999 })).resolves.toEqual({
+      reasons: ["No stored ranking reason is available for this post"],
+    });
+  });
 });

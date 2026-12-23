@@ -66,6 +66,7 @@ function WhySeeingButton({ postId }: { postId: number }) {
   return (
     <div className="relative">
       <button onClick={() => setOpen(p => !p)}
+        aria-label="Why you're seeing this post"
         className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs text-white/25 hover:text-purple-400 hover:bg-purple-500/10 transition-all duration-150">
         <Info className="w-3.5 h-3.5" />
       </button>
@@ -79,14 +80,14 @@ function WhySeeingButton({ postId }: { postId: number }) {
             <div className="space-y-1.5">{[0,1].map(i => <div key={i} className="h-3 bg-white/10 rounded animate-pulse" />)}</div>
           ) : (
             <ul className="space-y-1">
-              {(data?.reasons || ["Trending in your network"]).map((r: string, i: number) => (
+              {(data?.reasons || ["Recommendation reasons are unpublished"]).map((r: string, i: number) => (
                 <li key={i} className="text-xs text-white/50 flex items-start gap-1.5">
                   <span className="w-1 h-1 rounded-full bg-purple-400 mt-1.5 shrink-0" />{r}
                 </li>
               ))}
             </ul>
           )}
-          <button onClick={() => setOpen(false)} className="absolute top-2 right-2 text-white/30 hover:text-white/60">
+          <button onClick={() => setOpen(false)} aria-label="Close recommendation reasons" className="absolute top-2 right-2 text-white/30 hover:text-white/60">
             <X className="w-3 h-3" />
           </button>
         </div>

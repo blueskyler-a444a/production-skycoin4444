@@ -44,14 +44,32 @@ test('Sprint 63 leftover routes, links, and APIs stay honest', () => {
   assert.match(read('client/src/shells/os/TopCommandBar.tsx'), /href="\/platform-map"/);
   assert.match(read('client/src/shells/os/TopCommandBar.tsx'), /aria-label="Search features, pages, and actions"/);
   assert.match(read('client/src/shells/os/TopCommandBar.tsx'), /aria-label="Open notifications"/);
-  assert.match(read('client/src/shells/os/TopCommandBar.tsx'), /aria-label="Open account menu"/);
+  assert.match(read('client/src/shells/os/TopCommandBar.tsx'), /aria-label="Open identity"/);
+  assert.match(read('client/src/shells/os/TopCommandBar.tsx'), /navigate\("\/notifications"\)/);
   assert.doesNotMatch(read('client/src/shells/os/TopCommandBar.tsx'), /href: "\/whitepaper"|href="\/home"|\/legal\/token-sale-agreement/);
   assert.match(read('client/src/pages/HopeAI.tsx'), /getLoginUrl\(\)/);
+  assert.match(read('client/src/pages/HopeAI.tsx'), /overflow-x-hidden/);
   assert.doesNotMatch(read('client/src/pages/HopeAI.tsx'), /href="\/login"/);
   assert.match(read('client/src/pages/SelfHealingInfra.tsx'), /href="\/status"/);
   assert.match(read('client/src/pages/ComplianceCenter.tsx'), /No regulated KYC timeline is published/);
   assert.doesNotMatch(read('client/src/pages/ComplianceCenter.tsx'), /1-3 business days|KYC submitted|Submit KYC Application/);
   assert.match(read('client/src/pages/About.tsx'), /FOUNDER_GALLERY/);
+  assert.match(read('client/src/shells/os/modes/DiscoverMode.tsx'), /No token vote is live/);
+  assert.doesNotMatch(read('client/src/shells/os/modes/DiscoverMode.tsx'), /Vote #1 Passed|100 SKY4444|earn TRUMP|AI World — Live|Best crypto plays today/);
+  assert.match(read('client/src/shells/os/modes/IdentityMode.tsx'), /Trust unpublished/);
+  assert.doesNotMatch(read('client/src/shells/os/modes/IdentityMode.tsx'), /trustScore \?\? 87|score: 95|Send Payment/);
+  assert.doesNotMatch(read('client/src/shells/os/modes/ExecuteMode.tsx'), /Pay \$20|Confirm Payment|Send Tip/);
+  assert.doesNotMatch(read('client/src/shells/os/TopCommandBar.tsx'), /Learn & earn SKY444|Top earners|Your crypto wallet|Send tips to creators/);
+  assert.match(read('client/src/pages/DecentralizedIdentity.tsx'), /DID records and verifiable credentials are unpublished/);
+  assert.doesNotMatch(read('client/src/pages/DecentralizedIdentity.tsx'), /did:shadow:0x7f3a|KYC Level 1/);
+  assert.match(read('client/src/pages/CitizenPassport.tsx'), /Citizenship tier unpublished/);
+  assert.doesNotMatch(read('client/src/pages/CitizenPassport.tsx'), /LEGENDARY CITIZEN|UNLOCKED/);
+  assert.doesNotMatch(read('client/src/pages/AdvancedAdminPanel.tsx'), /Alice Johnson|alice@example.com|Enable Maintenance Mode/);
+  assert.doesNotMatch(read('server/routers.ts'), /stars: 444|Recommended by SKYCOIN AI|Matches your interests based on recent activity/);
+  assert.match(read('client/src/pages/TrustSafetyDashboard.tsx'), /local activity heuristic/);
+  assert.match(read('client/src/pages/Ecosystem.tsx'), /Open-source repository stats are unpublished/);
+  assert.match(read('client/src/pages/LifeCommand.tsx'), /Rank unpublished/);
+  assert.doesNotMatch(read('client/src/pages/LifeCommand.tsx'), /Joined MANIUS ecosystem|Boost Knowledge score|\+XP|LEGENDARY/);
 });
 
 test('untrusted cron cannot reach BullMQ and the lockfile stays pinned', () => {
@@ -90,7 +108,9 @@ test('rewritten leftover shells stay reachable with CSP and disabled flags', { s
     '/free-will', '/global-ops', '/power-tools', '/referrals', '/compliance-center',
     '/analytics', '/trust-system', '/behavioral-intelligence', '/product-brain',
     '/about', '/settings', '/platform-map', '/home', '/login', '/whitepaper',
-    '/videos', '/escrow', '/platform-status',
+    '/videos', '/escrow', '/platform-status', '/citizen-passport',
+    '/decentralized-identity', '/trust-safety', '/ecosystem', '/hope-ai',
+    '/admin-advanced', '/explore', '/life-command',
   ]) {
     const response = await fetch(`${base}${path}`);
     assert.equal(response.status, 200, path);

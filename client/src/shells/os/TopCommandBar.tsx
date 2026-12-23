@@ -44,8 +44,8 @@ const NAV_GROUPS = [
       {
         title: "Economics",
         items: [
-          { label: "Economic Layer",   href: "/economic-layer",   icon: Coins,      desc: "SKY444 ledger & fee schedule" },
-          { label: "Governance",       href: "/governance",       icon: Building2,  desc: "Vote on proposals" },
+          { label: "Economic Layer",   href: "/economic-layer",   icon: Coins,      desc: "Ledger figures stay unpublished" },
+          { label: "Governance",       href: "/governance",       icon: Building2,  desc: "Stored proposals; token voting stays disabled" },
           { label: "Whale Monitor",    href: "/whale-monitor",    icon: Activity,   desc: "Large tx surveillance" },
           { label: "Vesting",          href: "/vesting",          icon: CalendarDays, desc: "Token unlock timeline" },
         ],
@@ -84,9 +84,9 @@ const NAV_GROUPS = [
         items: [
           { label: "Reels",       href: "/reels",          icon: Video,         desc: "Short-form video" },
           { label: "Stories",     href: "/stories",        icon: Camera,        desc: "24-hour stories" },
-          { label: "Streaming",   href: "/streaming",      icon: Radio,         desc: "Go live now" },
+          { label: "Streaming",   href: "/streaming",      icon: Radio,         desc: "Stored streams; live ingest unpublished" },
           { label: "Creator Hub",     href: "/creator-studio",    icon: Star,          desc: "Creator tools" },
-          { label: "Tip Jar",          href: "/tip-jar",           icon: Gift,          desc: "Send tips to creators" },
+          { label: "Tip Jar",          href: "/tip-jar",           icon: Gift,          desc: "Tips stay disabled" },
           { label: "Scheduler",        href: "/content-scheduler", icon: CalendarDays,  desc: "Schedule your posts" },
         ],
       },
@@ -115,10 +115,10 @@ const NAV_GROUPS = [
       {
         title: "Assets",
         items: [
-          { label: "Wallet",      href: "/wallet",         icon: Wallet,        desc: "Your crypto wallet" },
-          { label: "Portfolio",   href: "/portfolio",      icon: PieChart,      desc: "Asset allocation" },
-          { label: "NFT Gallery", href: "/nft-gallery",    icon: Sparkles,      desc: "Your NFT collection" },
-          { label: "Token Metrics",href: "/token-metrics", icon: BarChart3,     desc: "SKY444 stats" },
+          { label: "Wallet",      href: "/wallet",         icon: Wallet,        desc: "Balances stay unpublished" },
+          { label: "Portfolio",   href: "/portfolio",      icon: PieChart,      desc: "Holdings stay unpublished" },
+          { label: "NFT Gallery", href: "/nft-gallery",    icon: Sparkles,      desc: "Listings stay unpublished" },
+          { label: "Token Metrics",href: "/token-metrics", icon: BarChart3,     desc: "No verified price or supply" },
         ],
       },
       {
@@ -135,9 +135,9 @@ const NAV_GROUPS = [
         items: [
           { label: "Trading",     href: "/trading",        icon: TrendingUp,    desc: "Terminal" },
           { label: "DeFi",        href: "/defi",           icon: Layers,        desc: "Decentralized finance" },
-          { label: "Governance",  href: "/governance",     icon: Building2,     desc: "Vote on proposals" },
+          { label: "Governance",  href: "/governance",     icon: Building2,     desc: "Stored proposals; token voting stays disabled" },
           { label: "Whale Watch", href: "/whale-monitor",  icon: Activity,      desc: "Large tx monitor" },
-          { label: "Economic Layer",href: "/economic-layer", icon: Coins,         desc: "SKY444 ledger & fees" },
+          { label: "Economic Layer",href: "/economic-layer", icon: Coins,         desc: "Ledger figures stay unpublished" },
           { label: "Global Ops",  href: "/global-ops",     icon: Globe,         desc: "Token Registry · Regions · Ambassadors" },
         ],
       },
@@ -177,8 +177,8 @@ const NAV_GROUPS = [
         items: [
           { label: "Charity",     href: "/charity",        icon: Heart,         desc: "Donate & give back" },
           { label: "Achievements",href: "/achievements",   icon: Trophy,        desc: "Unlock badges" },
-          { label: "Leaderboard", href: "/leaderboard",    icon: Crown,         desc: "Top earners" },
-          { label: "Sky School",  href: "/school",         icon: GraduationCap, desc: "Learn & earn SKY444" },
+          { label: "Leaderboard", href: "/leaderboard",    icon: Crown,         desc: "Rankings stay unpublished" },
+          { label: "Sky School",  href: "/school",         icon: GraduationCap, desc: "Curriculum outlines; rewards disabled" },
         ],
       },
     ],
@@ -270,8 +270,8 @@ const NAV_GROUPS = [
           { label: "Shadow Identity",  href: "/shadow-identity",    icon: User,          desc: "Manage your shadow persona" },
           { label: "2FA Setup",        href: "/2fa",               icon: Lock,          desc: "Two-factor auth" },
           { label: "Audit Log",        href: "/audit-log",         icon: Activity,      desc: "Platform audit log" },
-          { label: "Trust & Safety",   href: "/trust-safety",      icon: Shield,        desc: "Moderation & trust scores" },
-          { label: "Compliance",       href: "/compliance-center",  icon: Lock,          desc: "KYC & GDPR controls" },
+          { label: "Trust & Safety",   href: "/trust-safety",      icon: Shield,        desc: "Stored moderation records" },
+          { label: "Compliance",       href: "/compliance-center",  icon: Lock,          desc: "Stored review records; not regulated KYC" },
           { label: "Settings",         href: "/settings",          icon: Settings,      desc: "Account settings" },
         ],
       },
@@ -591,7 +591,7 @@ export function TopCommandBar() {
 
             {/* Notifications */}
             <button
-              onClick={clearUnread}
+              onClick={() => { clearUnread(); navigate("/notifications"); }}
               aria-label="Open notifications"
               className="relative p-2 rounded-lg hover:bg-slate-800/60 transition-colors text-slate-500 hover:text-slate-200"
             >
@@ -638,7 +638,7 @@ export function TopCommandBar() {
             {user && (
               <button
                 onClick={() => { if (shell !== "os") toggleShell(); useAppStore.getState().setMode("identity"); }}
-                aria-label="Open account menu"
+                aria-label="Open identity"
                 className="w-7 h-7 rounded-full bg-gradient-to-br from-purple-500 to-cyan-500 flex items-center justify-center text-xs font-bold text-white shrink-0 ml-0.5 hover:scale-110 transition-transform ring-1 ring-purple-500/30"
               >
                 {user.name?.[0]?.toUpperCase() ?? "U"}

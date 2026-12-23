@@ -477,11 +477,9 @@ export const appRouter = router({
           if (post) {
             if ((post as any).likeCount > 10) reasons.push(`Popular post with ${(post as any).likeCount} likes`);
             if ((post as any).commentCount > 5) reasons.push(`High engagement: ${(post as any).commentCount} comments`);
-            reasons.push("Matches your interests based on recent activity");
-            reasons.push("From a creator in your network");
           }
-          return { reasons: reasons.length ? reasons : ["Trending in your network", "Recommended by SKYCOIN AI"] };
-        } catch { return { reasons: ["Trending in your network"] }; }
+          return { reasons: reasons.length ? reasons : ["No stored ranking reason is available for this post"] };
+        } catch { return { reasons: ["Recommendation reasons are unpublished"] }; }
       }),
     github: publicProcedure.query(async () => {
       try {
@@ -490,12 +488,8 @@ export const appRouter = router({
           const repos = await res.json() as Array<{name:string;description:string|null;stargazers_count:number;forks_count:number;html_url:string;language:string|null;updated_at:string}>;
           return repos.map(r => ({ name: r.name, description: r.description || "", stars: r.stargazers_count, forks: r.forks_count, url: r.html_url, language: r.language || "TypeScript", updatedAt: r.updated_at }));
         }
-      } catch { /* fallback */ }
-      return [
-        { name: "skycoin4444-core", description: "Core platform smart contracts and DeFi engine", stars: 444, forks: 88, url: "https://github.com/skycoin4444", language: "Solidity", updatedAt: new Date().toISOString() },
-        { name: "skycoin4444-app", description: "Web3 social platform frontend", stars: 222, forks: 44, url: "https://github.com/skycoin4444", language: "TypeScript", updatedAt: new Date().toISOString() },
-        { name: "sky-ai-agents", description: "44 autonomous AI agents for the ecosystem", stars: 133, forks: 27, url: "https://github.com/skycoin4444", language: "Python", updatedAt: new Date().toISOString() },
-      ];
+      } catch { /* unpublished when GitHub is unreachable */ }
+      return [];
     }),
   }),
 
