@@ -212,24 +212,47 @@ async function getReferralProfile(userId: number): Promise<ReferralProfile | nul
   return dbRow ?? memory.profiles.get(userId) ?? null;
 }
 
+function profileFromRow(row: {
+  userId: number;
+  shortFingerprint: string;
+  fingerprint: string;
+  handle: string | null;
+  referredByUserId: number | null;
+  qualifyingAction: string | null;
+  bonusPaidAt: Date | null;
+}): ReferralProfile {
+  return {
+    userId: row.userId,
+    shortFingerprint: row.shortFingerprint,
+    fingerprint: row.fingerprint,
+    handle: row.handle,
+    referredByUserId: row.referredByUserId,
+    qualifyingAction: row.qualifyingAction,
+    bonusPaidAt: row.bonusPaidAt,
+  };
+}
+
 async function findReferrerByRef(ref: string): Promise<ReferralProfile | null> {
   const normalized = normalizeReferralRef(ref);
-  if (!normalized) return null;
-  const dbRow = await withDb(async (db) => {
-    const [row] = await db.select().from(growthReferralProfiles).where(eq(growthReferralProfiles.shortFingerprint, normalized)).limit(1);
-    if (!row) return null;
-    return {
-      userId: row.userId,
-      shortFingerprint: row.shortFingerprint,
-      fingerprint: row.fingerprint,
-      handle: row.handle,
-      referredByUserId: row.referredByUserId,
-      qualifyingAction: row.qualifyingAction,
-      bonusPaidAt: row.bonusPaidAt,
-    };
+  if (normalized) {
+    const dbRow = await withDb(async (db) => {
+      const [row] = await db.select().from(growthReferralProfiles).where(eq(growthReferralProfiles.shortFingerprint, normalized)).limit(1);
+      return row ? profileFromRow(row) : null;
+    }, null);
+    if (dbRow) return dbRow;
+    const memoryHit = [...memory.profiles.values()].find((row) => row.shortFingerprint === normalized);
+    if (memoryHit) return memoryHit;
+  }
+
+  const handle = ref.trim().replace(/^@/, "").slice(0, 50);
+  if (!handle) return null;
+  const handleKey = handle.toLowerCase();
+  const dbHandle = await withDb(async (db) => {
+    const [row] = await db.select().from(growthReferralProfiles).where(sql`LOWER(${growthReferralProfiles.handle}) = ${handleKey}`).limit(1);
+    return row ? profileFromRow(row) : null;
   }, null);
-  if (dbRow) return dbRow;
-  return [...memory.profiles.values()].find((row) => row.shortFingerprint === normalized) ?? null;
+  if (dbHandle) return dbHandle;
+  return [...memory.profiles.values()].find((row) => (row.handle ?? "").toLowerCase() === handleKey) ?? null;
 }
 
 async function payoutExists(idempotencyKey: string) {
@@ -347,12 +370,15 @@ export async function attachReferralOnRegister(input: {
 }) {
   rememberGrowthIdentity(input.userId, input.fingerprint, input.handle);
   const profile = await ensureReferralProfile(input.userId, input.fingerprint, input.handle);
-  const ref = normalizeReferralRef(input.ref);
+  const ref = typeof input.ref === "string" ? input.ref.trim() : "";
   if (!ref) return { attached: false as const, reason: "no-ref" };
   const referrer = await findReferrerByRef(ref);
   if (!referrer) return { attached: false as const, reason: "unknown-ref" };
   if (referrer.userId === input.userId) return { attached: false as const, reason: "self-referral" };
   if (referrer.fingerprint === profile.fingerprint || referrer.shortFingerprint === profile.shortFingerprint) {
+    return { attached: false as const, reason: "self-referral" };
+  }
+  if (profile.handle && referrer.handle && profile.handle.toLowerCase() === referrer.handle.toLowerCase()) {
     return { attached: false as const, reason: "self-referral" };
   }
   if (profile.referredByUserId) return { attached: false as const, reason: "already-referred" };

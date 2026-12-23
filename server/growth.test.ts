@@ -83,6 +83,23 @@ describe("referral, zap, notification, and charity growth store", () => {
     expect(dash.earnedSky444t).toBeGreaterThanOrEqual(20);
   });
 
+  it("attaches Sprint 81 viral invite handles as referral refs", async () => {
+    const handleReferrerId = referrerId + 40;
+    const handleRefereeId = referrerId + 41;
+    const handleReferrerFp = fp(handleReferrerId, "E");
+    const handleRefereeFp = fp(handleRefereeId, "F");
+    rememberGrowthIdentity(handleReferrerId, handleReferrerFp, "viralhost");
+    rememberGrowthIdentity(handleRefereeId, handleRefereeFp, "viralguest");
+    await ensureReferralProfile(handleReferrerId, handleReferrerFp, "viralhost");
+    const attached = await attachReferralOnRegister({
+      userId: handleRefereeId,
+      fingerprint: handleRefereeFp,
+      handle: "viralguest",
+      ref: "viralhost",
+    });
+    expect(attached.attached).toBe(true);
+  });
+
   it("pays a 5% affiliate commission and records inbox notices", async () => {
     rememberGrowthIdentity(affiliateReferrerId, affiliateReferrerFp, "caster");
     rememberGrowthIdentity(affiliateRefereeId, affiliateRefereeFp, "draft");

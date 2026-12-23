@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { PgpAuthFlow } from "@/components/PgpAuthFlow";
 import { Button } from "@/components/ui/button";
@@ -5,6 +6,11 @@ import { Button } from "@/components/ui/button";
 export default function SignUp() {
   const { isAuthenticated, loading } = useAuth();
   const claimGuestBonus = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("claimGuestBonus") === "1";
+  const referralHandle = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("ref") : null;
+
+  useEffect(() => {
+    if (referralHandle) window.localStorage.setItem("sky-referral-handle", referralHandle.slice(0, 50));
+  }, [referralHandle]);
 
   if (isAuthenticated) {
     return (
@@ -22,6 +28,11 @@ export default function SignUp() {
 
   return (
     <>
+      {referralHandle && (
+        <div className="mx-auto max-w-xl px-4 pt-6 text-center text-sm text-cyan-100">
+          Invite from @{referralHandle}. After PGP registration, a sandbox SKY444T referral bonus pays once a daily quest, Charity Wager, or Super Shop order completes.
+        </div>
+      )}
       {claimGuestBonus && (
         <div className="mx-auto max-w-xl px-4 pt-6 text-center text-sm text-amber-100">
           Generate your 1-Tap Browser PGP Key to claim a one-time 50 SKY444T sandbox utility credit. This is a $0-value test token, not cash, earnings, or a paid signup bonus.

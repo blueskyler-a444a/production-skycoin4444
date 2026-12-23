@@ -27,7 +27,8 @@ type VerifyMethod = "decrypt" | "browser" | "clearsign";
 
 function referralRefFromUrl() {
   if (typeof window === "undefined") return null;
-  return new URLSearchParams(window.location.search).get("ref");
+  return new URLSearchParams(window.location.search).get("ref")
+    || window.localStorage.getItem("sky-referral-handle");
 }
 
 async function postJson(path: string, body: unknown) {
