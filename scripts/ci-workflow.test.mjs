@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+const packageJson = JSON.parse(readFileSync('package.json', 'utf8'));
 
-test('CI uses the repository-pinned pnpm release', () => {
-  assert.match(workflow, /uses: pnpm\/action-setup@v4[\s\S]*?version: 10\.4\.1/);
+test('CI uses the repository-pinned pnpm release from package.json', () => {
+  assert.match(workflow, /uses: pnpm\/action-setup@v4/);
+  assert.match(workflow, /package_json_file: package\.json/);
+  assert.equal(packageJson.packageManager.split('+')[0], 'pnpm@10.4.1');
 });
 
 test('CI caches pnpm using the committed lockfile as its key', () => {
