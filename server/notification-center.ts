@@ -356,7 +356,20 @@ export class NotificationCenter {
       }
     }
 
-    // Deliver to each enabled channel
+    // Persist first: no channel may be reported as delivered when durable storage fails.
+    const persisted = await this.persistNotification(payload);
+    if (!persisted) {
+      const failure: DeliveryResult = {
+        notificationId: "",
+        channel: "in_app",
+        status: "failed",
+        failureReason: "Notification persistence failed",
+      };
+      this.deliveryLog.push(failure);
+      return [failure];
+    }
+
+    // Deliver only through enabled channels after durable persistence succeeds.
     for (const channel of payload.channels) {
       if (!prefs.channels[channel]) continue;
 
@@ -364,9 +377,6 @@ export class NotificationCenter {
       results.push(result);
       this.deliveryLog.push(result);
     }
-
-    // Always deliver in-app notification to database
-    await this.persistNotification(payload);
 
     return results;
   }
@@ -386,16 +396,10 @@ export class NotificationCenter {
         return { notificationId, channel, status: "delivered", deliveredAt: new Date() };
 
       case "push":
-        // In production, this would call a push notification service (FCM, APNs)
-        return { notificationId, channel, status: "delivered", deliveredAt: new Date() };
-
       case "email":
-        // In production, this would call an email service (SendGrid, SES)
-        return { notificationId, channel, status: "delivered", deliveredAt: new Date() };
-
       case "sms":
-        // In production, this would call an SMS service (Twilio)
-        return { notificationId, channel, status: "delivered", deliveredAt: new Date() };
+        // Provider integrations are not configured; never claim external delivery.
+        return { notificationId, channel, status: "queued", failureReason: "Delivery provider is not configured" };
 
       default:
         return { notificationId, channel, status: "failed", failureReason: "Unknown channel" };
@@ -405,9 +409,9 @@ export class NotificationCenter {
   /**
    * Persist notification to database
    */
-  private async persistNotification(payload: NotificationPayload): Promise<void> {
+  private async persistNotification(payload: NotificationPayload): Promise<boolean> {
     const db = await getDb();
-    if (!db) return;
+    if (!db) return false;
 
     try {
       await db.insert(schema.notifications).values({
@@ -418,8 +422,10 @@ export class NotificationCenter {
         isRead: false,
         createdAt: new Date(),
       });
-    } catch {
-      // Log but don't throw
+      return true;
+    } catch (error) {
+      console.error("[NotificationCenter] Failed to persist notification:", error);
+      return false;
     }
   }
 
@@ -432,11 +438,17 @@ export class NotificationCenter {
     unreadOnly?: boolean;
     category?: NotificationCategory;
   }) {
+    if (!Number.isSafeInteger(userId) || userId <= 0) return [];
+    const requestedLimit = options?.limit ?? 50;
+    const requestedOffset = options?.offset ?? 0;
+    if (!Number.isSafeInteger(requestedLimit) || requestedLimit < 1 ||
+        !Number.isSafeInteger(requestedOffset) || requestedOffset < 0) return [];
+
     const db = await getDb();
     if (!db) return [];
 
-    const limit = options?.limit || 50;
-    const offset = options?.offset || 0;
+    const limit = Math.min(requestedLimit, 100);
+    const offset = Math.min(requestedOffset, 100000);
 
     const conditions = [eq(schema.notifications.userId, userId)];
     if (options?.unreadOnly) {
@@ -458,6 +470,9 @@ export class NotificationCenter {
    * Mark notifications as read
    */
   async markAsRead(userId: number, notificationIds?: number[]): Promise<number> {
+    if (!Number.isSafeInteger(userId) || userId <= 0 ||
+        (notificationIds !== undefined && (!Array.isArray(notificationIds) ||
+          notificationIds.some(id => !Number.isSafeInteger(id) || id <= 0)))) return 0;
     const db = await getDb();
     if (!db) return 0;
 
@@ -628,12 +643,16 @@ export class NotificationCenter {
       if (notifications.length > 1) {
         // Send a summary notification
         const first = notifications[0];
-        await this.persistNotification({
+        const persisted = await this.persistNotification({
           ...first,
           title: `${notifications.length} ${first.type} notifications`,
           body: `You have ${notifications.length} new ${first.type} notifications`,
         });
-        flushed += notifications.length;
+        if (persisted) {
+          flushed += notifications.length;
+          this.groupedNotifications.delete(groupKey);
+        }
+        continue;
       }
       this.groupedNotifications.delete(groupKey);
     }
