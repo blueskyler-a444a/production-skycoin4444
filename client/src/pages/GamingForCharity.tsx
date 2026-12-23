@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -6,14 +6,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { Sky444tTreasuryBanner } from "@/components/Sky444tTreasuryBanner";
+import { DailyQuestsPanel } from "@/components/DailyQuestsPanel";
 import { CHARITY_CAUSES, IMPACT_GAMES } from "@shared/ecosystem-impact";
 import { SKY444T_TOKEN } from "@shared/sky444t-treasury";
+import { WAGER_MAX_AMOUNT, WAGER_PRESET_CHIPS } from "@shared/engagement";
 import { verifyFairRoundClient } from "@/lib/fairness";
+import { burstConfetti, playArcadeTone } from "@/lib/arcadeFx";
 
 const WAGER_GAMES = [
-  { id: "dice", title: "Charity Dice", pick: "over" },
-  { id: "wheel", title: "Charity Wheel", pick: "spin" },
+  { id: "dice", title: "Charity Dice · Dice Roll", pick: "over" },
+  { id: "wheel", title: "Charity Wheel · Spin/Multiplier", pick: "spin" },
   { id: "coinflip", title: "Charity Coin Flip", pick: "heads" },
+  { id: "highlow", title: "High-Low", pick: "high" },
   { id: "raffle", title: "Charity Raffle", pick: "ticket" },
 ] as const;
 
@@ -26,9 +30,16 @@ export default function GamingForCharity() {
   const [committedHash, setCommittedHash] = useState("");
   const [lastResult, setLastResult] = useState<any>(null);
   const [verifyNote, setVerifyNote] = useState("");
+  const [soundOn, setSoundOn] = useState(false);
+  const [boardKind, setBoardKind] = useState<"xp" | "streak" | "charity">("xp");
+  const [coinPick, setCoinPick] = useState("heads");
+  const [highLowPick, setHighLowPick] = useState("high");
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const impact = trpc.ecosystemPillars.impact.useQuery(undefined, { refetchInterval: 8000 });
   const treasury = trpc.ecosystemPillars.treasury.useQuery();
   const leaderboard = trpc.ecosystemPillars.leaderboard.useQuery({}, { refetchInterval: 5000 });
+  const engagementBoard = trpc.engagement.leaderboard.useQuery({ kind: boardKind }, { refetchInterval: 5000 });
+  const hud = trpc.engagement.hud.useQuery(undefined, { refetchInterval: 8000 });
   const history = trpc.ecosystemPillars.wagerHistory.useQuery(undefined, { enabled: isAuthenticated });
   const commit = trpc.ecosystemPillars.commitWagerSeed.useMutation({
     onSuccess: (result) => {
@@ -48,6 +59,9 @@ export default function GamingForCharity() {
         impact.refetch();
         treasury.refetch();
         history.refetch();
+        hud.refetch();
+        playArcadeTone(result.won ? "win" : "lose", soundOn);
+        if (result.won) burstConfetti(stageRef.current);
       }
     },
   });
@@ -78,6 +92,7 @@ export default function GamingForCharity() {
           </p>
         </div>
         <Sky444tTreasuryBanner />
+        <DailyQuestsPanel />
 
         <div className="grid gap-4 md:grid-cols-2">
           {IMPACT_GAMES.map((game) => (
@@ -88,8 +103,29 @@ export default function GamingForCharity() {
           ))}
         </div>
 
-        <div className="rounded-2xl border border-white/10 p-5 space-y-4">
+        <div ref={stageRef} className="relative overflow-hidden rounded-2xl border border-white/10 p-5 space-y-4">
           <h2 className="text-xl font-semibold">Charity wager games</h2>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 font-mono text-xs text-white/60">
+              <input type="checkbox" checked={soundOn} onChange={(event) => setSoundOn(event.target.checked)} />
+              Retro synth SFX (muted by default)
+            </label>
+            <div className="min-w-[180px] flex-1">
+              <p className="font-mono text-[10px] text-amber-200">Win-streak combo {hud.data?.winStreak ?? 0}</p>
+              <div className="mt-1 h-2 rounded-full bg-white/10">
+                <div className="combo-meter h-2 rounded-full" style={{ width: `${Math.min(100, (hud.data?.winStreak ?? 0) * 20)}%` }} />
+              </div>
+            </div>
+          </div>
+          <div>
+            <div className="flex justify-between text-xs text-white/50">
+              <span>Community Charity Impact Bar</span>
+              <span>{impact.data?.totalPoints ?? 0} pts</span>
+            </div>
+            <div className="mt-1 h-3 rounded-full bg-white/10">
+              <div className="h-3 rounded-full bg-pink-400" style={{ width: `${Math.min(100, Math.round(((impact.data?.totalPoints ?? 0) / 500) * 100))}%` }} />
+            </div>
+          </div>
           <p className="text-sm text-white/50">Each wager splits a platform sustainability share, a charity pool share, and a player reward pool, plus optional charity boost. Losing playable stake joins the unclaimed pool and also funds impact. Token sinks recycle SKY444T so the 1,000,000 treasury stays balanced. Commit a server seed hash, then play. Seeds are revealed after each round.</p>
           {!sandbox && <p className="text-sm text-amber-300">Wager games stay fail-closed while ENABLE_FINANCIAL_FEATURES is false.</p>}
           <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
@@ -97,6 +133,26 @@ export default function GamingForCharity() {
               {CHARITY_CAUSES.map((cause) => <option key={cause.id} value={cause.id}>{cause.name}</option>)}
             </select>
             <Input value={wager} onChange={(e) => setWager(e.target.value)} placeholder="Wager SKY444T" />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {WAGER_PRESET_CHIPS.map((chip) => (
+              <button key={chip} type="button" className="rounded-full border border-amber-300/30 px-3 py-1 font-mono text-xs text-amber-200" onClick={() => { setWager(String(chip)); playArcadeTone("click", soundOn); }}>
+                {chip}
+              </button>
+            ))}
+            <button
+              type="button"
+              className="rounded-full border border-amber-300/30 px-3 py-1 font-mono text-xs text-amber-200"
+              onClick={() => setWager(String(Math.min(WAGER_MAX_AMOUNT, Math.max(1, treasury.data?.userBalance ?? WAGER_MAX_AMOUNT))))}
+            >
+              MAX
+            </button>
+            <button type="button" className={`rounded-full border px-3 py-1 font-mono text-xs ${coinPick === "heads" ? "border-cyan-300 text-cyan-200" : "border-white/10"}`} onClick={() => setCoinPick("heads")}>Heads</button>
+            <button type="button" className={`rounded-full border px-3 py-1 font-mono text-xs ${coinPick === "tails" ? "border-cyan-300 text-cyan-200" : "border-white/10"}`} onClick={() => setCoinPick("tails")}>Tails</button>
+            <button type="button" className={`rounded-full border px-3 py-1 font-mono text-xs ${highLowPick === "high" ? "border-cyan-300 text-cyan-200" : "border-white/10"}`} onClick={() => setHighLowPick("high")}>High</button>
+            <button type="button" className={`rounded-full border px-3 py-1 font-mono text-xs ${highLowPick === "low" ? "border-cyan-300 text-cyan-200" : "border-white/10"}`} onClick={() => setHighLowPick("low")}>Low</button>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
             <Input value={boost} onChange={(e) => setBoost(e.target.value)} placeholder="Charity boost bps (0-1000)" />
             <Input value={clientSeed} onChange={(e) => setClientSeed(e.target.value)} placeholder="Client seed" />
           </div>
@@ -112,7 +168,14 @@ export default function GamingForCharity() {
                 key={game.id}
                 className="disabled:opacity-40"
                 disabled={!sandbox || !isAuthenticated || play.isPending}
-                onClick={() => play.mutate({ game: game.id, wager: Number(wager), causeId, charityBoostBps: Number(boost) || 0, pick: game.pick, clientSeed })}
+                onClick={() => play.mutate({
+                  game: game.id,
+                  wager: Number(wager),
+                  causeId,
+                  charityBoostBps: Number(boost) || 0,
+                  pick: game.id === "coinflip" ? coinPick : game.id === "highlow" ? highLowPick : game.pick,
+                  clientSeed,
+                })}
               >
                 {game.title}
               </Button>
@@ -143,9 +206,25 @@ export default function GamingForCharity() {
           </div>
           <div className="rounded-2xl border border-white/10 p-5">
             <h2 className="mb-3 font-semibold">Live leaderboard</h2>
-            {(leaderboard.data ?? []).length === 0 ? <p className="text-sm text-white/40">No scores yet.</p> : (leaderboard.data ?? []).map((row, i) => (
-              <div key={i} className="flex justify-between text-sm font-mono"><span>{row.displayName} · {row.gameId}</span><span>{row.score}</span></div>
+            <div className="mb-3 flex flex-wrap gap-2">
+              {([
+                ["xp", "Top XP"],
+                ["streak", "Longest Streak"],
+                ["charity", "Biggest Charity Contributors"],
+              ] as const).map(([kind, label]) => (
+                <button key={kind} type="button" onClick={() => setBoardKind(kind)} className={`rounded-full px-3 py-1 text-xs ${boardKind === kind ? "bg-amber-400/20 text-amber-200" : "border border-white/10"}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            {(engagementBoard.data ?? []).length === 0 ? <p className="text-sm text-white/40">No scores yet. Play a round to light up the board.</p> : (engagementBoard.data ?? []).map((row) => (
+              <div key={`${row.displayName}-${row.rank}`} className="flex justify-between text-sm font-mono"><span>{row.rank}. {row.displayName}</span><span>{row.value}</span></div>
             ))}
+            <div className="mt-4 space-y-1">
+              {(leaderboard.data ?? []).slice(0, 5).map((row, i) => (
+                <div key={i} className="flex justify-between text-xs font-mono text-white/50"><span>{row.displayName} · {row.gameId}</span><span>{row.score}</span></div>
+              ))}
+            </div>
           </div>
         </div>
 

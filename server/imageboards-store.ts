@@ -16,6 +16,8 @@ import {
   imageboards,
   pgpIdentities,
 } from "../drizzle/schema";
+import { imageboardReactions } from "../drizzle/schema-extended";
+import { BOARD_REACTIONS, isBoardReaction, type BoardReaction } from "@shared/engagement";
 
 export type BoardActor = {
   userId: number | null;
@@ -67,11 +69,55 @@ const memory = {
   threads: [] as MemoryThread[],
   posts: [] as MemoryPost[],
   reports: [] as MemoryReport[],
+  reactions: [] as Array<{ id: number; postId: number; userId: number | null; reaction: BoardReaction; createdAt: Date }>,
   nextBoard: 1,
   nextThread: 1,
   nextPost: 1,
   nextReport: 1,
+  nextReaction: 1,
 };
+
+export type CatalogSort = "hot" | "new" | "top";
+
+function hoursSince(date: Date) {
+  return Math.max(1, (Date.now() - date.getTime()) / 3_600_000);
+}
+
+function sortCatalogThreads<T extends { replyCount: number; lastBumpAt: Date; createdAt: Date }>(threads: T[], sort: CatalogSort) {
+  return [...threads].sort((a, b) => {
+    if (sort === "new") return b.createdAt.getTime() - a.createdAt.getTime();
+    if (sort === "top") return b.replyCount - a.replyCount || b.lastBumpAt.getTime() - a.lastBumpAt.getTime();
+    const hotA = a.replyCount / hoursSince(a.lastBumpAt);
+    const hotB = b.replyCount / hoursSince(b.lastBumpAt);
+    return hotB - hotA || b.lastBumpAt.getTime() - a.lastBumpAt.getTime();
+  });
+}
+
+async function noteBoardEngagement(userId: number | null | undefined, action: "boardPost" | "boardReply" | "boardReact") {
+  if (!userId) return;
+  try {
+    const engagement = await import("./engagement-store");
+    await engagement.safeRecordEngagement(userId, action);
+  } catch {
+    // Boards stay usable if engagement tables are not migrated yet.
+  }
+}
+
+async function reactionCounts(postIds: number[]) {
+  const empty = new Map<number, Record<BoardReaction, number>>();
+  for (const id of postIds) {
+    empty.set(id, { "++": 0, fire: 0, based: 0, charity: 0 });
+  }
+  if (postIds.length === 0) return empty;
+  const dbRows = await withDb(async db => db.select().from(imageboardReactions));
+  const rows = dbRows ?? memory.reactions;
+  for (const row of rows) {
+    if (!postIds.includes(row.postId) || !isBoardReaction(row.reaction)) continue;
+    const counts = empty.get(row.postId);
+    if (counts) counts[row.reaction] += 1;
+  }
+  return empty;
+}
 
 function insertId(result: unknown): number {
   return Number((result as any)?.[0]?.insertId ?? (result as any)?.insertId ?? 0);
@@ -204,16 +250,15 @@ async function getBoardBySlug(slug: string) {
   return memory.boards.find(board => board.slug === slug) ?? null;
 }
 
-export async function getCatalog(slug: string, actor?: BoardActor | null) {
+export async function getCatalog(slug: string, actor?: BoardActor | null, sort: CatalogSort = "hot") {
   if (!isImageboardSlug(slug)) return null;
   const board = await getBoardBySlug(slug);
   if (!board) return null;
   const moderator = isModerator(actor);
   const dbResult = await withDb(async db => {
-    const threads = await db.select().from(imageboardThreads)
+    const threads = sortCatalogThreads(await db.select().from(imageboardThreads)
       .where(moderator ? eq(imageboardThreads.boardId, board.id) : and(eq(imageboardThreads.boardId, board.id), eq(imageboardThreads.hidden, false)))
-      .orderBy(desc(imageboardThreads.lastBumpAt))
-      .limit(100);
+      .limit(100), sort);
     const opIds = threads.map(thread => thread.opPostId).filter((id): id is number => Boolean(id));
     const ops = opIds.length ? await db.select().from(imageboardPosts).where(inArray(imageboardPosts.id, opIds)) : [];
     const opById = new Map(ops.map(post => [post.id, post]));
@@ -233,9 +278,10 @@ export async function getCatalog(slug: string, actor?: BoardActor | null) {
   });
   if (dbResult) return dbResult;
   seedMemory();
-  const threads = memory.threads
-    .filter(thread => thread.boardId === board.id && (moderator || !thread.hidden))
-    .sort((a, b) => b.lastBumpAt.getTime() - a.lastBumpAt.getTime());
+  const threads = sortCatalogThreads(
+    memory.threads.filter(thread => thread.boardId === board.id && (moderator || !thread.hidden)),
+    sort,
+  );
   return {
     board,
     threads: threads.map(thread => {
@@ -273,7 +319,13 @@ export async function getThread(threadId: number, actor?: BoardActor | null) {
     const posts = await db.select().from(imageboardPosts)
       .where(moderator ? eq(imageboardPosts.threadId, threadId) : and(eq(imageboardPosts.threadId, threadId), eq(imageboardPosts.hidden, false)))
       .orderBy(imageboardPosts.id);
-    return { board, thread, posts: withBacklinks(posts) };
+    const linked = withBacklinks(posts);
+    const counts = await reactionCounts(linked.map(post => post.id));
+    return {
+      board,
+      thread,
+      posts: linked.map(post => ({ ...post, reactions: counts.get(post.id) ?? { "++": 0, fire: 0, based: 0, charity: 0 } })),
+    };
   });
   if (dbResult !== null) return dbResult;
   seedMemory();
@@ -281,7 +333,13 @@ export async function getThread(threadId: number, actor?: BoardActor | null) {
   if (!thread || (thread.hidden && !moderator)) return null;
   const board = memory.boards.find(item => item.id === thread.boardId) ?? null;
   const posts = memory.posts.filter(post => post.threadId === threadId && (moderator || !post.hidden));
-  return { board, thread, posts: withBacklinks(posts) };
+  const linked = withBacklinks(posts);
+  const counts = await reactionCounts(linked.map(post => post.id));
+  return {
+    board,
+    thread,
+    posts: linked.map(post => ({ ...post, reactions: counts.get(post.id) ?? { "++": 0, fire: 0, based: 0, charity: 0 } })),
+  };
 }
 
 async function resolveActorFingerprint(actor: BoardActor | null | undefined): Promise<BoardActor | null> {
@@ -333,6 +391,7 @@ export async function createThread(input: {
     });
     const postId = insertId(postInsert);
     await db.update(imageboardThreads).set({ opPostId: postId }).where(eq(imageboardThreads.id, threadId));
+    await noteBoardEngagement(identity.authorUserId, "boardPost");
     return { success: true as const, threadId, postId };
   });
   if (dbResult) return dbResult;
@@ -367,6 +426,7 @@ export async function createThread(input: {
     reportCount: 0,
     createdAt: now,
   });
+  await noteBoardEngagement(identity.authorUserId, "boardPost");
   return { success: true as const, threadId, postId };
 }
 
@@ -405,6 +465,7 @@ export async function replyToThread(input: {
       imageCount: media.mediaUrl ? sql`${imageboardThreads.imageCount} + 1` : thread.imageCount,
       lastBumpAt: input.sage ? thread.lastBumpAt : new Date(),
     }).where(eq(imageboardThreads.id, thread.id));
+    await noteBoardEngagement(identity.authorUserId, "boardReply");
     return { success: true as const, postId, threadId: thread.id };
   });
   if (dbResult) return dbResult;
@@ -431,7 +492,43 @@ export async function replyToThread(input: {
   thread.replyCount += 1;
   if (media.mediaUrl) thread.imageCount += 1;
   if (!input.sage) thread.lastBumpAt = new Date();
+  await noteBoardEngagement(identity.authorUserId, "boardReply");
   return { success: true as const, postId, threadId: thread.id };
+}
+
+export async function reactToPost(input: { postId: number; reaction: string; actor?: BoardActor | null }) {
+  if (!isBoardReaction(input.reaction)) return { success: false as const, error: "Unknown reaction." };
+  await seedImageboards();
+  const dbResult = await withDb(async db => {
+    const [post] = await db.select().from(imageboardPosts).where(eq(imageboardPosts.id, input.postId)).limit(1);
+    if (!post || post.hidden) return { success: false as const, error: "Post not found." };
+    try {
+      await db.insert(imageboardReactions).values({
+        postId: post.id,
+        userId: input.actor?.userId ?? null,
+        reaction: input.reaction,
+      });
+    } catch {
+      return { success: true as const, alreadyReacted: true, reactions: BOARD_REACTIONS };
+    }
+    await noteBoardEngagement(input.actor?.userId, "boardReact");
+    return { success: true as const, alreadyReacted: false };
+  });
+  if (dbResult) return dbResult;
+  seedMemory();
+  const post = memory.posts.find(item => item.id === input.postId);
+  if (!post || post.hidden) return { success: false as const, error: "Post not found." };
+  const duplicate = memory.reactions.some(row => row.postId === post.id && row.userId === (input.actor?.userId ?? null) && row.reaction === input.reaction);
+  if (duplicate) return { success: true as const, alreadyReacted: true };
+  memory.reactions.push({
+    id: memory.nextReaction++,
+    postId: post.id,
+    userId: input.actor?.userId ?? null,
+    reaction: input.reaction,
+    createdAt: new Date(),
+  });
+  await noteBoardEngagement(input.actor?.userId, "boardReact");
+  return { success: true as const, alreadyReacted: false };
 }
 
 export async function reportPost(input: {

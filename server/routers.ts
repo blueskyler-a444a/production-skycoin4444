@@ -140,6 +140,7 @@ import { languageExchangeRouter } from "./language-exchange-router";
 import { ecosystemPillarsRouter } from "./ecosystem-pillars-router";
 import { skySchoolAcademyRouter } from "./sky-school-academy-router";
 import { economyProfitabilityRouter } from "./economy-profitability-router";
+import { engagementRouter } from "./engagement-router";
 import { translationRouter } from "./translation-router";
 import { teachingRouter } from "./teaching-router";
 import { stripeRouter } from "./stripe-router";
@@ -171,6 +172,7 @@ export const appRouter = router({
   ecosystemPillars: ecosystemPillarsRouter,
   skySchoolAcademy: skySchoolAcademyRouter,
   economyProfitability: economyProfitabilityRouter,
+  engagement: engagementRouter,
   translation: translationRouter,
   teaching: teachingRouter,
   stripe: stripeRouter,

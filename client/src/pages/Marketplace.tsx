@@ -17,6 +17,8 @@ export default function Marketplace() {
   const [category, setCategory] = useState("all");
   const [sort, setSort] = useState<SuperShopSort>("featured");
   const [selected, setSelected] = useState<SuperShopProduct | null>(null);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [checkoutNote, setCheckoutNote] = useState("");
   const catalog = trpc.ecosystemPillars.shopCatalog.useQuery({ query, category, sort });
   const economy = trpc.economyProfitability.marketplace.useQuery();
   const cart = trpc.ecosystemPillars.cart.useQuery(undefined, { enabled: isAuthenticated });
@@ -27,6 +29,7 @@ export default function Marketplace() {
       else {
         toast.success("Added to sandbox cart");
         cart.refetch();
+        setCartOpen(true);
       }
     },
   });
@@ -34,7 +37,8 @@ export default function Marketplace() {
     onSuccess: (result) => {
       if (!result.success) toast.error(result.message);
       else {
-        toast.success(result.message);
+        toast.success(`${result.message} · +${result.xpAwarded ?? 15} XP`);
+        setCheckoutNote(`Sandbox checkout confirmed. ${result.totalSky444t} SKY444T recorded. +${result.xpAwarded ?? 15} XP.`);
         cart.refetch();
         treasury.refetch();
       }
@@ -53,6 +57,16 @@ export default function Marketplace() {
   const products = catalog.data?.products ?? [];
   const sandbox = catalog.data?.financialSandboxEnabled ?? false;
   const cartCount = useMemo(() => cart.data?.items.length ?? 0, [cart.data]);
+  const flashDrop = useMemo(() => {
+    if (products.length === 0) return null;
+    return products[Math.floor(Date.now() / 3_600_000) % products.length];
+  }, [products]);
+  const rarityFor = (product: SuperShopProduct) => {
+    if (product.tags.some((tag) => /founder/i.test(tag)) || product.featured && product.trustScore >= 95) return "FOUNDER";
+    if (product.trustScore >= 90) return "CYBER";
+    if (product.trustScore >= 80) return "RARE";
+    return "COMMON";
+  };
 
   return (
     <div className="min-h-screen bg-[#05070a] text-zinc-100">
@@ -67,6 +81,20 @@ export default function Marketplace() {
             Transparent take-rate: 5% platform fee + 2% charity allocation + 93% vendor payout. Featured slots and verified PGP vendor badge tiers are listed below. SKY444T remains a $0-value Sepolia test token with no fiat cash-out.
           </p>
           <div className="mt-6"><Sky444tTreasuryBanner /></div>
+          {flashDrop && (
+            <button
+              type="button"
+              onClick={() => setSelected(flashDrop)}
+              className="mt-6 w-full rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 text-left"
+            >
+              <p className="font-mono text-[10px] tracking-[0.25em] text-amber-200">FLASH DROPS</p>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <span className="text-lg font-semibold">{flashDrop.title}</span>
+                <Badge className="border-amber-400/40 bg-amber-400/10 text-amber-200">{rarityFor(flashDrop)}</Badge>
+              </div>
+              <p className="mt-1 text-xs text-zinc-400">Rotating highlight · sandbox SKY444T only · no fiat checkout</p>
+            </button>
+          )}
         </div>
       </div>
 
@@ -111,6 +139,7 @@ export default function Marketplace() {
                   <span>{product.sku}</span>
                   <span className="text-emerald-300">{product.glyph}</span>
                 </div>
+                <Badge className="mb-2 border-white/10 bg-white/5 text-[10px] text-amber-200">{rarityFor(product)}</Badge>
                 <h2 className="text-lg font-semibold">{product.title}</h2>
                 <p className="mt-2 line-clamp-2 text-sm text-zinc-400">{product.description}</p>
                 <div className="mt-4 flex items-center justify-between">
@@ -180,10 +209,29 @@ export default function Marketplace() {
                 </Button>
               </div>
               <p className="text-xs text-zinc-500">SKY444T redemption is sandbox-only and uses $0-value Sepolia test tokens. Production checkout stays fail-closed.</p>
+              {checkoutNote && <p className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-3 text-sm text-emerald-200">{checkoutNote}</p>}
             </div>
           )}
         </div>
       </div>
+
+      {cartOpen && (
+        <div className="fixed inset-y-0 right-0 z-50 w-full max-w-sm border-l border-cyan-500/20 bg-[#070b10] p-4 shadow-2xl">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-semibold">Cart drawer ({cartCount})</h2>
+            <Button variant="outline" size="sm" onClick={() => setCartOpen(false)}>Close</Button>
+          </div>
+          {(cart.data?.items ?? []).length === 0 ? <p className="text-sm text-zinc-500">Cart is empty.</p> : cart.data?.items.map((item: any) => (
+            <div key={item.sku} className="mb-2 flex justify-between font-mono text-sm">
+              <span>{item.product.title} × {item.quantity}</span>
+              <span>{item.lineSky444t} SKY444T</span>
+            </div>
+          ))}
+          <Button className="mt-4 w-full" onClick={() => checkout.mutate()} disabled={!sandbox || checkout.isPending || cartCount === 0}>
+            Instant sandbox checkout
+          </Button>
+        </div>
+      )}
 
       {selected && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" onClick={() => setSelected(null)}>

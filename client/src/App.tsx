@@ -12,6 +12,7 @@ import { OSShell } from "./shells/os/OSShell";
 import { AlwaysOnVoice } from "./components/AlwaysOnVoice";
 import { HopeCompanion } from "./components/HopeCompanion";
 import { AchievementToastContainer } from "./components/AchievementToast";
+import { EngagementHud } from "./components/EngagementHud";
 
 // Lazy-loaded pages — each becomes its own chunk, preventing OOM at build time
 // Core
@@ -212,6 +213,7 @@ function LegacyRouter() {
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
+      <EngagementHud />
       <MarketDataNotice />
       <main id="main-content" className="pb-20 lg:pb-0">
     <Suspense fallback={<PageLoader />}>
