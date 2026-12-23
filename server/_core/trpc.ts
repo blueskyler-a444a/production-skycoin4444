@@ -19,6 +19,7 @@ const PUBLIC_MUTATIONS = new Set([
   "boards.heartbeatLittyRotation",
   "guest.start",
   "guest.spin",
+  "easterEggs.unlock",
 ]);
 
 const requireAuthForMutations = t.middleware(async opts => {

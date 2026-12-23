@@ -138,7 +138,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
           <input
             ref={inputRef}
             value={query}
-            onChange={e => { setQuery(e.target.value); setSelected(0); }}
+            onChange={e => { setQuery(e.target.value); setSelected(0); window.dispatchEvent(new CustomEvent("sky:easter-search", { detail: e.target.value })); }}
             placeholder="Search features, pages, actions..."
             className="flex-1 bg-transparent text-white placeholder:text-muted-foreground outline-none text-base"
           />

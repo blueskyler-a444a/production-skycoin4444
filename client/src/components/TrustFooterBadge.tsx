@@ -13,6 +13,16 @@ export function TrustFooterBadge() {
       {" · "}
       Official: skycoin4444.com
       {data?.lastVerified ? ` · verified ${data.lastVerified}` : ""}
+      {" · "}
+      <button
+        type="button"
+        data-testid="footer-constellation-star"
+        aria-label="Hidden constellation star"
+        className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[11px] text-white/25 hover:text-white/50"
+        onClick={() => window.dispatchEvent(new Event("sky:easter-star"))}
+      >
+        ✦
+      </button>
     </div>
   );
 }

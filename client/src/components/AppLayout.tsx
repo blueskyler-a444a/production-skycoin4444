@@ -131,6 +131,15 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 <Mic className="w-3 h-3" />
                 <span>Voice-Ready</span>
               </div>
+              <button
+                type="button"
+                data-testid="footer-constellation-star"
+                aria-label="Hidden constellation star"
+                className="h-3 w-3 rounded-full bg-white/10 text-[8px] leading-3 text-white/20 hover:text-white/40"
+                onClick={() => window.dispatchEvent(new Event("sky:easter-star"))}
+              >
+                ✦
+              </button>
             </div>
           </div>
         </div>

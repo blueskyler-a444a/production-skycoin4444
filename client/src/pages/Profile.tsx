@@ -16,6 +16,9 @@ import {
   Grid3X3, Play, Sparkles, Shield
 } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
+import { WishlistPanel } from "@/components/WishlistPanel";
+import { TipGoalBar } from "@/components/TipGoalBar";
+import { TipGoalCreator } from "@/components/TipGoalCreator";
 import { ProfileFrameBadges, ProfileFrameRing } from "@/components/ProfileFrameBadges";
 import { KarmaBadge } from "@/components/KarmaBadge";
 
@@ -334,6 +337,14 @@ export default function Profile() {
             </div>
           </div>
         </div>
+
+        {profile?.id ? (
+          <div className="mb-6 space-y-3">
+            <TipGoalBar creatorId={profile.id} />
+            {isOwnProfile ? <TipGoalCreator /> : null}
+            <WishlistPanel userId={profile.id} canEdit={Boolean(isOwnProfile)} />
+          </div>
+        ) : null}
 
         {/* Achievements */}
         {achievements && achievements.length > 0 && (
