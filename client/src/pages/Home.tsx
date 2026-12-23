@@ -6,6 +6,7 @@ import { LOCAL_MEDIA } from "@/lib/localMedia";
 import { FirstTimePgpOnboarding } from "@/components/FirstTimePgpOnboarding";
 import { AntiPhishingPrompt } from "@/components/AntiPhishingPrompt";
 import { CharityBossGoalCard } from "@/components/CharityBossGoalCard";
+import { MistakeJarQuickButton } from "@/components/MistakeJarQuickButton";
 
 function useCountUp(target: number, duration = 1500) {
   const [count, setCount] = useState(0);
@@ -234,6 +235,7 @@ export default function Home() {
                 About
               </Button>
             </Link>
+            <MistakeJarQuickButton />
           </div>
           <p className="mb-8 text-xs text-slate-500">No purchase required · No promised token rewards</p>
 

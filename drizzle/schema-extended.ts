@@ -1855,6 +1855,133 @@ export const creatorVipUpdates = mysqlTable("creator_vip_updates", {
   clubIdx: index("creator_vip_updates_club_idx").on(t.clubId, t.id),
 }));
 
+// ─── SPRINT 77: GOOD KARMA, MISTAKE JAR, ROUND-UP, BOUNTIES, CAUSE VOTES ─────
+
+export const goodKarmaProfiles = mysqlTable("good_karma_profiles", {
+  userId: int("user_id").primaryKey(),
+  karmaScore: int("karma_score").default(0).notNull(),
+  rankId: varchar("rank_id", { length: 32 }).default("turning-it-around").notNull(),
+  roundUpPreference: varchar("round_up_preference", { length: 16 }).default("off").notNull(),
+  lifetimeCharitySky444t: int("lifetime_charity_sky444t").default(0).notNull(),
+  mistakeJarDrops: int("mistake_jar_drops").default(0).notNull(),
+  goodDeedsCompleted: int("good_deeds_completed").default(0).notNull(),
+  cheersGiven: int("cheers_given").default(0).notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const goodKarmaEvents = mysqlTable("good_karma_events", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  action: varchar("action", { length: 48 }).notNull(),
+  karmaAwarded: int("karma_awarded").notNull(),
+  sky444tAmount: int("sky444t_amount").default(0).notNull(),
+  causeId: varchar("cause_id", { length: 40 }),
+  ref: varchar("ref", { length: 80 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userIdx: index("good_karma_events_user_idx").on(t.userId, t.createdAt),
+  actionIdx: index("good_karma_events_action_idx").on(t.action, t.createdAt),
+}));
+
+export const mistakeJarDrops = mysqlTable("mistake_jar_drops", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  amount: int("amount").notNull(),
+  causeId: varchar("cause_id", { length: 40 }).notNull(),
+  confession: varchar("confession", { length: 280 }),
+  anonymous: boolean("anonymous").default(false).notNull(),
+  karmaAwarded: int("karma_awarded").default(0).notNull(),
+  cheerCount: int("cheer_count").default(0).notNull(),
+  matchCount: int("match_count").default(0).notNull(),
+  matchedSky444t: int("matched_sky444t").default(0).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  createdIdx: index("mistake_jar_drops_created_idx").on(t.createdAt),
+  userIdx: index("mistake_jar_drops_user_idx").on(t.userId, t.createdAt),
+}));
+
+export const mistakeJarCheers = mysqlTable("mistake_jar_cheers", {
+  id: int("id").autoincrement().primaryKey(),
+  dropId: int("drop_id").notNull(),
+  userId: int("user_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  pairUidx: uniqueIndex("mistake_jar_cheers_uidx").on(t.dropId, t.userId),
+}));
+
+export const mistakeJarMatches = mysqlTable("mistake_jar_matches", {
+  id: int("id").autoincrement().primaryKey(),
+  dropId: int("drop_id").notNull(),
+  userId: int("user_id").notNull(),
+  amount: int("amount").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  pairUidx: uniqueIndex("mistake_jar_matches_uidx").on(t.dropId, t.userId),
+}));
+
+export const charityRoundUpEvents = mysqlTable("charity_round_up_events", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  surface: varchar("surface", { length: 32 }).notNull(),
+  baseAmount: int("base_amount").notNull(),
+  extraAmount: int("extra_amount").notNull(),
+  preference: varchar("preference", { length: 16 }).notNull(),
+  karmaAwarded: int("karma_awarded").default(0).notNull(),
+  ref: varchar("ref", { length: 80 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userIdx: index("charity_round_up_user_idx").on(t.userId, t.createdAt),
+}));
+
+export const goodDeedBounties = mysqlTable("good_deed_bounties", {
+  id: int("id").autoincrement().primaryKey(),
+  creatorId: int("creator_id"),
+  slug: varchar("slug", { length: 64 }),
+  title: varchar("title", { length: 120 }).notNull(),
+  summary: varchar("summary", { length: 280 }).notNull(),
+  status: varchar("status", { length: 16 }).default("open").notNull(),
+  completionCount: int("completion_count").default(0).notNull(),
+  upvoteCount: int("upvote_count").default(0).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  slugUidx: uniqueIndex("good_deed_bounties_slug_uidx").on(t.slug),
+  statusIdx: index("good_deed_bounties_status_idx").on(t.status, t.createdAt),
+}));
+
+export const goodDeedCompletions = mysqlTable("good_deed_completions", {
+  id: int("id").autoincrement().primaryKey(),
+  bountyId: int("bounty_id").notNull(),
+  userId: int("user_id").notNull(),
+  note: varchar("note", { length: 240 }),
+  karmaAwarded: int("karma_awarded").default(0).notNull(),
+  sky444tAwarded: int("sky444t_awarded").default(0).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  pairUidx: uniqueIndex("good_deed_completions_uidx").on(t.bountyId, t.userId),
+}));
+
+export const goodDeedUpvotes = mysqlTable("good_deed_upvotes", {
+  id: int("id").autoincrement().primaryKey(),
+  bountyId: int("bounty_id").notNull(),
+  userId: int("user_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  pairUidx: uniqueIndex("good_deed_upvotes_uidx").on(t.bountyId, t.userId),
+}));
+
+export const communityCauseVotes = mysqlTable("community_cause_votes", {
+  id: int("id").autoincrement().primaryKey(),
+  weekKey: varchar("week_key", { length: 16 }).notNull(),
+  userId: int("user_id").notNull(),
+  causeId: varchar("cause_id", { length: 40 }).notNull(),
+  weight: int("weight").default(1).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  pairUidx: uniqueIndex("community_cause_votes_uidx").on(t.weekKey, t.userId),
+  weekIdx: index("community_cause_votes_week_idx").on(t.weekKey, t.causeId),
+}));
+
 // ─── COMMANDMENT ALIAS EXPORTS ───────────────────────────────────────────────
 // The test suite imports specific names; re-export with those exact names.
 

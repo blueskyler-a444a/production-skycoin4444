@@ -12,6 +12,7 @@ import { DATE_RAFFLE_DEFAULT_TICKET, DATING_CONSENT_DISCLOSURE, SUPER_GIFT_COST_
 import { getLoginUrl } from "@/const";
 import { GuestBrowseCta } from "@/components/GuestBrowseCta";
 import { voiceActionBus } from "@/lib/voiceActionBus";
+import { RoundUpToggle } from "@/components/RoundUpToggle";
 
 export default function DatingHome() {
   const { user, isAuthenticated } = useAuth();
@@ -125,6 +126,7 @@ export default function DatingHome() {
         <h1 className="text-3xl font-black">Dating hub, Super-Gift spotlights, and Charity Date Raffles</h1>
         <p className="max-w-3xl text-sm leading-6 text-zinc-400">{DATING_CONSENT_DISCLOSURE}</p>
         <GuestBrowseCta surface="dating" />
+        <RoundUpToggle amount={5} />
 
         <div id="spoil" className="flex flex-wrap gap-2" data-testid="dating-spoil-controls">
           <Button size="sm" data-hawking-target="try-spoil" onClick={() => { setPending({ kind: "spoil", amount: SUPER_GIFT_COST_SKY444T }); focusSection("spoil"); }}>Try Spoil / Super-Gift</Button>

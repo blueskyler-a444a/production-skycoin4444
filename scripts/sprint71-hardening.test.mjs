@@ -33,8 +33,9 @@ test("Sprint 71 wires universal TipButton surfaces, dating, and calling", () => 
   assert.match(dating, /18\+/);
   assert.match(dating, /Super-Gift/);
   assert.match(boards, /surface="board-thread"/);
-  assert.match(nav, /href: "\/dating"/);
-  assert.match(nav, /href: "\/messages"/);
+  assert.match(read("client/src/lib/navRegistry.ts"), /path: "\/dating"/);
+  assert.match(read("client/src/lib/navRegistry.ts"), /path: "\/messages"/);
+  assert.match(nav, /navRegistry/);
   assert.match(economy, /tip-margin-card/);
   assert.match(admin, /admin-tip-margin/);
   assert.match(about, /Founder of SKYCOIN4444 and Innovative Information Technology Resolutions LLC\./);
