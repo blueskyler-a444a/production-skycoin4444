@@ -70,6 +70,9 @@ export async function createUserNotification(params: CreateNotificationParams) {
  * Get user's notifications (most recent first).
  */
 export async function getUserNotifications(userId: number, limit = 50) {
+  if (!Number.isSafeInteger(userId) || userId <= 0 ||
+      !Number.isSafeInteger(limit) || limit <= 0) return [];
+  const boundedLimit = Math.min(limit, 100);
   try {
     const db = await getDb();
     if (!db) return [];
@@ -78,7 +81,7 @@ export async function getUserNotifications(userId: number, limit = 50) {
       .from(notifications)
       .where(eq(notifications.userId, userId))
       .orderBy(desc(notifications.createdAt))
-      .limit(limit);
+      .limit(boundedLimit);
   } catch (err) {
     console.error("[Notifications] Failed to get notifications:", err);
     return [];
@@ -89,14 +92,17 @@ export async function getUserNotifications(userId: number, limit = 50) {
  * Mark a notification as read.
  */
 export async function markNotificationReadInDB(notificationId: number, userId: number) {
+  if (!Number.isSafeInteger(notificationId) || notificationId <= 0 ||
+      !Number.isSafeInteger(userId) || userId <= 0) return false;
   try {
     const db = await getDb();
     if (!db) return false;
-    await db
+    const updated = await db
       .update(notifications)
       .set({ isRead: true })
-      .where(and(eq(notifications.id, notificationId), eq(notifications.userId, userId)));
-    return true;
+      .where(and(eq(notifications.id, notificationId), eq(notifications.userId, userId)))
+      .returning({ id: notifications.id });
+    return updated.length > 0;
   } catch (err) {
     console.error("[Notifications] Failed to mark as read:", err);
     return false;
@@ -107,6 +113,7 @@ export async function markNotificationReadInDB(notificationId: number, userId: n
  * Get unread notification count for a user.
  */
 export async function getUnreadCount(userId: number): Promise<number> {
+  if (!Number.isSafeInteger(userId) || userId <= 0) return 0;
   try {
     const db = await getDb();
     if (!db) return 0;
