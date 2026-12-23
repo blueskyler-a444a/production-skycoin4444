@@ -1,92 +1,49 @@
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 
+/**
+ * Commerce endpoints are deliberately fail-closed until persistent storage,
+ * verified supplier data, payment-provider webhooks, and audited settlement
+ * flows are connected. Never return success-shaped placeholder transactions.
+ */
+const unavailable = (feature: string) => ({
+  status: "unavailable" as const,
+  feature,
+  message: "This feature is not connected to a verified production service.",
+});
+
 export const commerceMarketplaceRouter = router({
-  // NFT minting
   mintNFT: protectedProcedure
     .input(z.object({ name: z.string(), metadata: z.record(z.string(), z.any()) }))
-    .mutation(async ({ input }) => ({
-      tokenId: `nft-${Date.now()}`,
-      contractAddress: "0x123...",
-      status: "minted",
-    })),
+    .mutation(() => unavailable("NFT minting")),
 
-  // Listing management
   createListing: protectedProcedure
-    .input(z.object({ itemId: z.string(), price: z.number(), duration: z.number() }))
-    .mutation(async ({ input }) => ({
-      listingId: `listing-${Date.now()}`,
-      status: "active",
-      expiresAt: Date.now() + input.duration,
-    })),
+    .input(z.object({ itemId: z.string(), price: z.number().positive(), duration: z.number().positive() }))
+    .mutation(() => unavailable("Marketplace listing creation")),
 
-  // Auctions
   startAuction: protectedProcedure
-    .input(z.object({ itemId: z.string(), startPrice: z.number() }))
-    .mutation(async ({ input }) => ({
-      auctionId: `auction-${Date.now()}`,
-      status: "active",
-      currentBid: input.startPrice,
-    })),
+    .input(z.object({ itemId: z.string(), startPrice: z.number().positive() }))
+    .mutation(() => unavailable("Auctions")),
 
-  // Escrow protection
   releaseEscrow: protectedProcedure
-    .input(z.object({ escrowId: z.string() }))
-    .mutation(async ({ input }) => ({
-      success: true,
-      released: true,
-    })),
+    .input(z.object({ escrowId: z.string().min(1) }))
+    .mutation(() => unavailable("Escrow release")),
 
-  // Review system
   submitReview: protectedProcedure
-    .input(z.object({ sellerId: z.string(), rating: z.number(), comment: z.string() }))
-    .mutation(async ({ input }) => ({
-      success: true,
-      reviewId: `review-${Date.now()}`,
-    })),
+    .input(z.object({ sellerId: z.string().min(1), rating: z.number().int().min(1).max(5), comment: z.string().min(1) }))
+    .mutation(() => unavailable("Verified-purchase reviews")),
 
-  // Seller ratings
   getSellerRating: publicProcedure
-    .input(z.object({ sellerId: z.string() }))
-    .query(async ({ input }) => ({
-      rating: 4.8,
-      reviews: 1000,
-      trustScore: 95,
-    })),
+    .input(z.object({ sellerId: z.string().min(1) }))
+    .query(() => unavailable("Seller ratings")),
 
-  // Multi-token support
-  getTokens: publicProcedure.query(async () => ({
-    tokens: [
-      { symbol: "SKY444", balance: Math.random() * 1000 },
-      { symbol: "ETH", balance: Math.random() * 10 },
-      { symbol: "USDC", balance: Math.random() * 100000 },
-    ],
-  })),
+  getTokens: publicProcedure.query(() => unavailable("Wallet balances")),
 
-  // Liquidity pools
-  getLiquidityPools: publicProcedure.query(async () => ({
-    pools: Array.from({ length: 10 }, (_, i) => ({
-      id: `pool-${i}`,
-      tvl: Math.random() * 1000000,
-      apy: 20 + Math.random() * 80,
-    })),
-  })),
+  getLiquidityPools: publicProcedure.query(() => unavailable("Liquidity pool data")),
 
-  // Price feeds
-  getPrices: publicProcedure.query(async () => ({
-    prices: {
-      BTC: 67420,
-      ETH: 3891,
-      SKY444: 12.45,
-    },
-  })),
+  getPrices: publicProcedure.query(() => unavailable("Live asset prices")),
 
-  // Atomic swaps
   initiateSwap: protectedProcedure
-    .input(z.object({ fromToken: z.string(), toToken: z.string(), amount: z.number() }))
-    .mutation(async ({ input }) => ({
-      swapId: `swap-${Date.now()}`,
-      status: "pending",
-      rate: 1.05,
-    })),
+    .input(z.object({ fromToken: z.string().min(1), toToken: z.string().min(1), amount: z.number().positive() }))
+    .mutation(() => unavailable("Token swaps")),
 });
