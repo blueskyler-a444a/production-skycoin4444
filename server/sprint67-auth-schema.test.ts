@@ -67,6 +67,7 @@ describe("Sprint 67 PGP login, fail-closed registration, and schema 0015-0019", 
       "0026_litty_smokers_lounge_board",
       "0027_sprint75_pwa_push_starter_quests",
       "0028_sprint76_habit_loops_leaderboards",
+      "0029_sprint82_squads_chests_bounties_impact_map",
     ]);
   });
 

@@ -259,6 +259,19 @@ export async function completeAcademyLesson(userId: number, lessonId: string) {
     } catch {
       // Keep lesson completion available if engagement tables are not migrated yet.
     }
+    try {
+      const sprint82 = await import("./sprint82-store");
+      await sprint82.noteSquadActivity(userId, "lesson", `lesson:${userId}:${lessonId}`, 1);
+      await sprint82.recordImpactReceipt({
+        batchId: `lesson:${userId}:${lessonId}`.slice(0, 48),
+        categoryHint: "education",
+        source: "lesson",
+        amountSky444t: 0,
+        impactPoints: 4,
+      });
+    } catch {
+      // Squad turf tables may lag a migration.
+    }
   }
   return {
     success: true as const,

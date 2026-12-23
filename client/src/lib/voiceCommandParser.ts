@@ -101,6 +101,10 @@ const NAV_ROUTES: Array<{ phrases: string[]; route: string; label: string }> = [
   { phrases: ["school", "sky school", "go to school", "open school"], route: "/school", label: "Sky School" },
   { phrases: ["economy", "go to economy", "open economy"], route: "/economy", label: "Economy" },
   { phrases: ["charity", "go to charity", "open charity"], route: "/charity", label: "Charity" },
+  { phrases: ["squads", "go to squads", "open squads", "turf wars", "crews"], route: "/squads", label: "Squads" },
+  { phrases: ["chests", "go to chests", "open chests", "mystery chest", "co-op chest"], route: "/chests", label: "Mystery Chests" },
+  { phrases: ["bounties", "go to bounties", "open bounties", "gig board", "micro bounty"], route: "/bounties", label: "Bounties" },
+  { phrases: ["impact map", "go to impact map", "open impact map", "proof of charity", "receipts"], route: "/impact-map", label: "Impact Map" },
   { phrases: ["dashboard", "go to dashboard", "open dashboard"], route: "/dashboard", label: "Dashboard" },
   { phrases: ["home", "go home", "go to home"], route: "/", label: "Home" },
 ];

@@ -38,6 +38,10 @@ const COMMANDS = [
   // Charity
   { id: "charity",      label: "Charity",            icon: Heart,         route: "/charity",         category: "Charity",     shortcut: "C" },
   { id: "charity-lb",   label: "Charity Leaderboard",icon: Heart,         route: "/charity-leaderboard", category: "Charity", shortcut: "" },
+  { id: "squads",       label: "Squads Turf Wars",   icon: Users,         route: "/squads",          category: "Charity",     shortcut: "" },
+  { id: "chests",       label: "Co-op Mystery Chests", icon: Star,        route: "/chests",          category: "Charity",     shortcut: "" },
+  { id: "bounties",     label: "Micro-Bounty Board", icon: Coins,         route: "/bounties",        category: "Charity",     shortcut: "" },
+  { id: "impact-map",   label: "Proof of Impact Map",icon: Heart,         route: "/impact-map",      category: "Charity",     shortcut: "" },
   // School
   { id: "school",       label: "SkySchool",          icon: GraduationCap, route: "/sky-school",      category: "School",      shortcut: "S" },
   { id: "courses",      label: "My Courses",         icon: GraduationCap, route: "/school-dashboard",category: "School",      shortcut: "" },

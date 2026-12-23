@@ -21,6 +21,10 @@ export const AREA_SHORTCUTS = [
   { label: "Sky School", href: "/school", icon: GraduationCap },
   { label: "Economy", href: "/economy", icon: BarChart3 },
   { label: "Charity", href: "/charity", icon: Heart },
+  { label: "Squads", href: "/squads", icon: Gift },
+  { label: "Chests", href: "/chests", icon: Gift },
+  { label: "Bounties", href: "/bounties", icon: Coins },
+  { label: "Impact Map", href: "/impact-map", icon: Globe },
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
 ] as const;
 

@@ -14,6 +14,7 @@ import { CharityBossGoalCard } from "@/components/CharityBossGoalCard";
 import { Link } from "wouter";
 import { GuestBrowseCta } from "@/components/GuestBrowseCta";
 
+
 export default function Charity() {
   const { isAuthenticated } = useAuth();
   const [application, setApplication] = useState({ title: "", description: "", goal: "", category: "community", organizationName: "", organizationCountry: "", organizationRegistrationNumber: "", organizationWebsite: "", evidenceUrl: "" });
@@ -62,6 +63,11 @@ export default function Charity() {
             <div className="mt-6 max-w-3xl"><Sky444tTreasuryBanner compact /></div>
             <div className="mt-6 max-w-3xl"><CharityBossGoalCard /></div>
             <div className="mt-4 max-w-3xl"><GuestBrowseCta surface="charity" /></div>
+            <p className="mt-4 text-sm text-white/70">
+              <Link href="/impact-map" className="text-emerald-300 underline">Open the PGP-signed Proof of Charity Impact Map</Link>
+              {" · "}
+              <Link href="/squads" className="text-cyan-300 underline">Squad turf wars</Link>
+            </p>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-10">
             {impactMetrics.map((metric, i) => (
