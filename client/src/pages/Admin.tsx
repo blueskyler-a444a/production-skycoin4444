@@ -33,6 +33,10 @@ export default function Admin() {
   const updateFulfillment = trpc.dropship.updateFulfillment.useMutation({ onSuccess: () => dropshipQueue.refetch() });
   const verifyCrypto = trpc.dropship.verifyCrypto.useMutation({ onSuccess: () => dropshipQueue.refetch() });
   const approveToken = trpc.dropship.approveTokenPurchase.useMutation({ onSuccess: () => tokenPurchases.refetch() });
+  const skyPulse = trpc.operator.skyPulseStatus.useQuery(undefined, { enabled: isAdmin });
+  const updateSkyPulse = trpc.operator.skyPulseUpdate.useMutation({ onSuccess: () => skyPulse.refetch() });
+  const generateSkyPulse = trpc.operator.skyPulseGenerateNow.useMutation({ onSuccess: () => skyPulse.refetch() });
+  const [pulseSurface, setPulseSurface] = useState<"mix" | "boards-thread" | "boards-reply" | "social">("mix");
   const setAiMargin = trpc.dropship.setAiMargin.useMutation();
 
   if (!isAuthenticated && !loading) {
@@ -183,6 +187,92 @@ export default function Admin() {
               )}
             </div>
           ))}
+        </section>
+
+        <section className="cyber-card space-y-4 p-5" data-testid="skypulse-admin-panel">
+          <h2 className="font-mono text-sm text-[#00ff9d]">SkyPulse Engine</h2>
+          <p className="text-xs text-zinc-400">Organic community hosts for /boards and /social. Auto-post stays off until you enable it here or set ENABLE_SKYPULSE_AUTOPOST=true. Every host post is labeled AI Host.</p>
+          {skyPulse.data && (
+            <>
+              <label className="flex items-center justify-between border border-white/10 p-3 text-sm">
+                Master auto-post
+                <Switch
+                  data-testid="skypulse-master-toggle"
+                  checked={skyPulse.data.runtime.enabled}
+                  onCheckedChange={value => updateSkyPulse.mutate({ enabled: value })}
+                />
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {(["chill", "normal", "lively"] as const).map(cadence => (
+                  <Button
+                    key={cadence}
+                    size="sm"
+                    variant={skyPulse.data.runtime.cadence === cadence ? "default" : "outline"}
+                    onClick={() => updateSkyPulse.mutate({ cadence })}
+                  >
+                    {cadence}
+                  </Button>
+                ))}
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {([
+                  ["boardsThreads", "/boards threads"],
+                  ["boardsReplies", "/boards replies"],
+                  ["socialPosts", "/social posts"],
+                ] as const).map(([key, label]) => (
+                  <label key={key} className="flex items-center justify-between border border-white/10 p-3 text-sm">
+                    {label}
+                    <Switch
+                      checked={Boolean(skyPulse.data.runtime[key])}
+                      onCheckedChange={value => updateSkyPulse.mutate({ [key]: value })}
+                    />
+                  </label>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  className="border border-white/10 bg-black/50 px-2 py-1 font-mono text-xs"
+                  value={pulseSurface}
+                  onChange={event => setPulseSurface(event.target.value as typeof pulseSurface)}
+                  data-testid="skypulse-surface-select"
+                >
+                  <option value="mix">mix</option>
+                  <option value="boards-thread">/boards thread</option>
+                  <option value="boards-reply">/boards reply</option>
+                  <option value="social">/social post</option>
+                </select>
+                <Button
+                  size="sm"
+                  data-testid="skypulse-generate-now"
+                  onClick={() => generateSkyPulse.mutate({ surface: pulseSurface })}
+                  disabled={generateSkyPulse.isPending}
+                >
+                  Generate & Post One Now
+                </Button>
+              </div>
+              <div className="space-y-2">
+                <p className="font-mono text-xs text-zinc-400">Persona roster</p>
+                {skyPulse.data.personas.map(persona => (
+                  <label key={persona.id} className="flex items-center justify-between border border-white/10 p-3 text-xs">
+                    <span>{persona.displayName} · {persona.voice}</span>
+                    <Switch
+                      checked={persona.enabled}
+                      onCheckedChange={value => updateSkyPulse.mutate({ personasEnabled: { [persona.id]: value } })}
+                    />
+                  </label>
+                ))}
+              </div>
+              <div className="space-y-2">
+                <p className="font-mono text-xs text-zinc-400">Recent SkyPulse history</p>
+                {skyPulse.data.history.length === 0 && <p className="text-xs text-zinc-500">No SkyPulse posts yet.</p>}
+                {skyPulse.data.history.map(entry => (
+                  <p key={entry.id} className="font-mono text-[11px] text-zinc-400">
+                    {new Date(entry.createdAt).toISOString()} · {entry.personaId} · {entry.surface} · {entry.source} · {entry.topicKey}
+                  </p>
+                ))}
+              </div>
+            </>
+          )}
         </section>
 
         <section className="cyber-card space-y-3 p-5">

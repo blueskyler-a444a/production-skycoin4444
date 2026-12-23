@@ -77,3 +77,16 @@ test('dropship token store AI metering migration follows 0021 and is MySQL-compa
   assert.doesNotMatch(dropship, /ADD COLUMN IF NOT EXISTS/);
   assert.match(dropship, /--> statement-breakpoint/);
 });
+
+test('skypulse autopost migration is journaled as 0025 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0025_skypulse_autopost_engine.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0025_skypulse_autopost_engine'), true);
+  assert.ok(tags.indexOf('0022_dropship_token_store_ai_metering') < tags.indexOf('0025_skypulse_autopost_engine'));
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `skypulse_settings`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `skypulse_audit_log`/);
+  assert.match(sql, /is_pulse_host/);
+  assert.match(sql, /information_schema.COLUMNS/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});

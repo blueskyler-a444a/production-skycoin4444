@@ -51,6 +51,8 @@ type MemoryPost = {
   sage: boolean;
   hidden: boolean;
   reportCount: number;
+  isPulseHost: boolean;
+  authorBadge: string | null;
   createdAt: Date;
 };
 type MemoryReport = {
@@ -127,15 +129,26 @@ function isModerator(actor: BoardActor | null | undefined) {
   return actor?.role === "admin" || actor?.role === "moderator";
 }
 
-function identityFor(actor: BoardActor | null | undefined) {
+function identityFor(actor: BoardActor | null | undefined, pulse?: { displayName: string } | null) {
+  if (pulse?.displayName) {
+    return {
+      displayName: pulse.displayName,
+      tripcode: null,
+      authorUserId: null,
+      isPulseHost: true,
+      authorBadge: "AI Host",
+    };
+  }
   if (actor?.userId && actor.fingerprint) {
     return {
       displayName: actor.username || "PGP user",
       tripcode: tripcodeFromFingerprint(actor.fingerprint),
       authorUserId: actor.userId,
+      isPulseHost: false,
+      authorBadge: null,
     };
   }
-  return { displayName: "Anonymous", tripcode: null, authorUserId: actor?.userId ?? null };
+  return { displayName: "Anonymous", tripcode: null, authorUserId: actor?.userId ?? null, isPulseHost: false, authorBadge: null };
 }
 
 async function withDb<T>(fn: (db: NonNullable<Awaited<ReturnType<typeof getDb>>>) => Promise<T>): Promise<T | null> {
@@ -186,6 +199,8 @@ function seedMemory() {
       sage: false,
       hidden: false,
       reportCount: 0,
+      isPulseHost: false,
+      authorBadge: null,
       createdAt: now,
     });
   }
@@ -272,6 +287,8 @@ export async function getCatalog(slug: string, actor?: BoardActor | null, sort: 
           thumbnailUrl: op?.mediaUrl ?? null,
           displayName: op?.displayName ?? "Anonymous",
           tripcode: op?.tripcode ?? null,
+          isPulseHost: Boolean(op?.isPulseHost),
+          authorBadge: op?.authorBadge ?? (op?.isPulseHost ? "AI Host" : null),
         };
       }),
     };
@@ -292,6 +309,8 @@ export async function getCatalog(slug: string, actor?: BoardActor | null, sort: 
         thumbnailUrl: op?.mediaUrl ?? null,
         displayName: op?.displayName ?? "Anonymous",
         tripcode: op?.tripcode ?? null,
+        isPulseHost: Boolean(op?.isPulseHost),
+        authorBadge: op?.authorBadge ?? (op?.isPulseHost ? "AI Host" : null),
       };
     }),
   };
@@ -358,6 +377,7 @@ export async function createThread(input: {
   content: string;
   mediaUrl?: string | null;
   actor?: BoardActor | null;
+  pulse?: { displayName: string } | null;
 }) {
   if (!isImageboardSlug(input.slug)) return { success: false as const, error: "Unknown board." };
   const media = validateBoardMedia(input.mediaUrl);
@@ -366,7 +386,7 @@ export async function createThread(input: {
   if (!content.ok) return { success: false as const, error: content.error };
   const subject = input.subject.trim().slice(0, 160) || content.content.slice(0, 80) || "Untitled thread";
   const actor = await resolveActorFingerprint(input.actor);
-  const identity = identityFor(actor);
+  const identity = identityFor(actor, input.pulse);
   await seedImageboards();
   const board = await getBoardBySlug(input.slug);
   if (!board) return { success: false as const, error: "Board unavailable." };
@@ -388,6 +408,8 @@ export async function createThread(input: {
       content: content.content,
       mediaUrl: media.mediaUrl,
       mediaMime: media.mime,
+      isPulseHost: identity.isPulseHost,
+      authorBadge: identity.authorBadge,
     });
     const postId = insertId(postInsert);
     await db.update(imageboardThreads).set({ opPostId: postId }).where(eq(imageboardThreads.id, threadId));
@@ -424,6 +446,8 @@ export async function createThread(input: {
     sage: false,
     hidden: false,
     reportCount: 0,
+    isPulseHost: identity.isPulseHost,
+    authorBadge: identity.authorBadge,
     createdAt: now,
   });
   await noteBoardEngagement(identity.authorUserId, "boardPost");
@@ -436,13 +460,14 @@ export async function replyToThread(input: {
   mediaUrl?: string | null;
   sage?: boolean;
   actor?: BoardActor | null;
+  pulse?: { displayName: string } | null;
 }) {
   const media = validateBoardMedia(input.mediaUrl);
   if (!media.ok) return { success: false as const, error: media.error };
   const content = validateBoardContent(input.content, Boolean(media.mediaUrl));
   if (!content.ok) return { success: false as const, error: content.error };
   const actor = await resolveActorFingerprint(input.actor);
-  const identity = identityFor(actor);
+  const identity = identityFor(actor, input.pulse);
   await seedImageboards();
 
   const dbResult = await withDb(async db => {
@@ -458,6 +483,8 @@ export async function replyToThread(input: {
       mediaUrl: media.mediaUrl,
       mediaMime: media.mime,
       sage: Boolean(input.sage),
+      isPulseHost: identity.isPulseHost,
+      authorBadge: identity.authorBadge,
     });
     const postId = insertId(postInsert);
     await db.update(imageboardThreads).set({
@@ -487,6 +514,8 @@ export async function replyToThread(input: {
     sage: Boolean(input.sage),
     hidden: false,
     reportCount: 0,
+    isPulseHost: identity.isPulseHost,
+    authorBadge: identity.authorBadge,
     createdAt: new Date(),
   });
   thread.replyCount += 1;
