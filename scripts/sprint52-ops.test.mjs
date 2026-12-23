@@ -47,6 +47,7 @@ test('monitoring rules and runbook cover staging probes', () => {
   assert.match(runbook, /\/api\/live/);
   assert.match(runbook, /\/api\/ready/);
   assert.match(runbook, /encrypted-backup-drill/);
+  assert.match(read('deploy/monitoring/README.md'), /\/api\/ready/);
 });
 
 test('Caddy staging and production configs still validate', { skip: spawnSync('caddy', ['version'], { encoding: 'utf8' }).status !== 0 }, () => {

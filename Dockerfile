@@ -23,8 +23,10 @@ COPY --from=build --chown=appuser:appuser /app/patches ./patches
 RUN pnpm install --frozen-lockfile --prod \
     && pnpm store prune
 COPY --from=build --chown=appuser:appuser /app/dist ./dist
+COPY --from=build --chown=appuser:appuser /app/drizzle ./drizzle
 USER appuser
 EXPOSE 3000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+# /api/ready returns 503 when MySQL is down. /api/health stays 200 with degraded status.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=25s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 CMD ["node", "dist/index.js"]

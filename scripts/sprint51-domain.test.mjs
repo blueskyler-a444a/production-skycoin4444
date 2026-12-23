@@ -54,7 +54,7 @@ test('Dockerfile is frozen, non-root, and healthchecked', () => {
   assert.match(dockerfile, /pnpm install --frozen-lockfile --prod/);
   assert.match(dockerfile, /USER appuser/);
   assert.match(dockerfile, /HEALTHCHECK/);
-  assert.match(dockerfile, /\/api\/health/);
+  assert.match(dockerfile, /\/api\/ready/);
   assert.equal(existsSync(new URL('../.dockerignore', import.meta.url)), true);
 });
 
@@ -107,7 +107,8 @@ test('managed host templates stay unpublished and fail closed', () => {
   assert.match(fly, /ENABLE_FINANCIAL_FEATURES = "false"/);
   assert.match(fly, /internal_port = 3000/);
   assert.match(render, /healthCheckPath: \/api\/health/);
-  assert.match(railway, /healthcheckPath = "\/api\/health"/);
+  assert.match(railway, /healthcheckPath = "\/api\/ready"/);
+  assert.match(railway, /startCommand = "node dist\/index.js"/);
 });
 
 test('Caddyfile syntax validates when the caddy binary is available', { skip: spawnSync('caddy', ['version'], { encoding: 'utf8' }).status !== 0 }, () => {

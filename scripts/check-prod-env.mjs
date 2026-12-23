@@ -5,6 +5,23 @@ import { parseEnvText, isPlaceholder, isValidHttpsUrl, isValidMysqlUrl } from '.
 const PRODUCTION_ORIGIN = 'https://skycoin4444.com';
 const STAGING_ORIGIN = 'https://staging.skycoin4444.com';
 
+export const REQUIRED_GENERATED_SECRETS = [
+  'JWT_SECRET',
+  'DATABASE_URL',
+];
+
+export const RAILWAY_STAGING_REQUIRED = [
+  'NODE_ENV',
+  'PORT',
+  'TRUST_PROXY',
+  'DATABASE_URL',
+  'JWT_SECRET',
+  'PUBLIC_URL',
+  'CANONICAL_ORIGIN',
+  'ENABLE_FINANCIAL_FEATURES',
+  'PGP_REGISTRATION_ENABLED',
+];
+
 function originOf(value) {
   try {
     return new URL(value).origin;
@@ -22,18 +39,29 @@ function isRedisUrl(value) {
   }
 }
 
+function pgpFlag(env) {
+  return env.PGP_REGISTRATION_ENABLED ?? env.ENABLE_PGP_REGISTRATION;
+}
+
 export function validateProdEnv(env, options = {}) {
   const failures = [];
   const warnings = [];
-  const required = ['DATABASE_URL', 'REDIS_URL', 'JWT_SECRET', 'PUBLIC_URL', 'CANONICAL_ORIGIN'];
+  const required = ['DATABASE_URL', 'JWT_SECRET', 'PUBLIC_URL', 'CANONICAL_ORIGIN'];
   for (const key of required) {
     if (!env[key]?.trim() || isPlaceholder(env[key])) failures.push(`${key} is missing or a placeholder`);
   }
+  if (String(env.DATABASE_URL ?? '').includes('${{')) {
+    failures.push('DATABASE_URL still contains an unresolved Railway reference');
+  }
   if ((env.JWT_SECRET ?? '').length < 48) failures.push('JWT_SECRET must contain at least 48 characters');
-  if (env.DATABASE_URL && !isValidMysqlUrl(env.DATABASE_URL)) {
+  if (env.DATABASE_URL && !String(env.DATABASE_URL).includes('${{') && !isValidMysqlUrl(env.DATABASE_URL)) {
     failures.push('DATABASE_URL must be a valid MySQL URL with a non-placeholder password');
   }
-  if (env.REDIS_URL && !isRedisUrl(env.REDIS_URL)) failures.push('REDIS_URL must be a redis:// or rediss:// URL');
+  if (!env.REDIS_URL) {
+    warnings.push('REDIS_URL is unset; cache stays in-process until Redis is provisioned');
+  } else if (!isRedisUrl(env.REDIS_URL)) {
+    failures.push('REDIS_URL must be a redis:// or rediss:// URL');
+  }
   for (const key of ['PUBLIC_URL', 'CANONICAL_ORIGIN', 'VITE_PUBLIC_URL']) {
     if (!env[key]) continue;
     if (!isValidHttpsUrl(env[key])) failures.push(`${key} must be a valid absolute HTTPS URL`);
@@ -52,14 +80,24 @@ export function validateProdEnv(env, options = {}) {
   if (env.CANONICAL_ORIGIN?.includes('staging.') && env.PUBLIC_URL === PRODUCTION_ORIGIN) {
     failures.push('staging CANONICAL_ORIGIN cannot be paired with the production PUBLIC_URL');
   }
-  for (const key of ['DB_PASSWORD', 'DB_ROOT_PASSWORD']) {
+  if (options.railwayStaging) {
+    if (canonicalOrigin !== STAGING_ORIGIN) {
+      failures.push('Railway staging CANONICAL_ORIGIN must be https://staging.skycoin4444.com');
+    }
+    if (env.PORT !== '3000') failures.push('Railway staging PORT must be 3000');
+    if (env.TRUST_PROXY !== '1') failures.push('Railway staging TRUST_PROXY must be 1');
+  }
+  for (const key of ['DB_PASSWORD', 'DB_ROOT_PASSWORD', 'MYSQLPASSWORD', 'MYSQL_ROOT_PASSWORD']) {
     if (!env[key]) continue;
     if (isPlaceholder(env[key]) || /^(password|skycoin|changeme|admin)$/i.test(env[key])) {
       failures.push(`${key} is a default or placeholder password`);
     }
   }
-  if (env.PGP_REGISTRATION_ENABLED !== 'false') {
-    failures.push('PGP_REGISTRATION_ENABLED must be false until proof-of-possession enrollment and independent review are complete');
+  if (pgpFlag(env) !== 'false') {
+    failures.push('PGP registration must stay false. Set PGP_REGISTRATION_ENABLED=false and, on Railway, ENABLE_PGP_REGISTRATION=false');
+  }
+  if (env.ENABLE_PGP_REGISTRATION && env.PGP_REGISTRATION_ENABLED && env.ENABLE_PGP_REGISTRATION !== env.PGP_REGISTRATION_ENABLED) {
+    failures.push('ENABLE_PGP_REGISTRATION and PGP_REGISTRATION_ENABLED must match');
   }
   if (env.ENABLE_FINANCIAL_FEATURES !== 'false') {
     if (options.allowReviewedFinancialFeatures && env.FINANCIAL_FEATURES_REVIEW_ACK === 'reviewed') {
@@ -70,6 +108,9 @@ export function validateProdEnv(env, options = {}) {
   }
   if (env.NODE_ENV && env.NODE_ENV !== 'production') {
     warnings.push('NODE_ENV is not production');
+  }
+  if (!env.JWT_SECRET || isPlaceholder(env.JWT_SECRET)) {
+    warnings.push('Generate JWT_SECRET with bash scripts/generate-secret.sh and store it only in the host environment');
   }
   return { ok: failures.length === 0, failures, warnings };
 }
@@ -83,13 +124,22 @@ function readEnvFile(path) {
 }
 
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+  if (process.argv.includes('--list-required-secrets')) {
+    console.log('Generate these on the host. Do not commit the values:');
+    for (const key of REQUIRED_GENERATED_SECRETS) console.log(` - ${key}`);
+    console.log('Railway staging also needs:');
+    for (const key of RAILWAY_STAGING_REQUIRED) console.log(` - ${key}`);
+    console.log('Optional: REDIS_URL, VITE_APP_ID, VITE_OAUTH_PORTAL_URL, OAUTH_SERVER_URL');
+    process.exit(0);
+  }
   const fileFlag = process.argv.indexOf('--file');
   const envPath = fileFlag >= 0 ? process.argv[fileFlag + 1] : (process.env.ENV_FILE || '.env.production');
   const env = process.argv.includes('--from-env')
-    ? { ...readEnvFile(envPath), ...process.env }
+    ? { ...(existsSync(envPath) ? readEnvFile(envPath) : {}), ...process.env }
     : readEnvFile(envPath);
   const result = validateProdEnv(env, {
     allowReviewedFinancialFeatures: process.argv.includes('--allow-reviewed-financial-features'),
+    railwayStaging: process.argv.includes('--railway-staging'),
   });
   if (!result.ok) {
     console.error(`Production environment check failed (${result.failures.length} issue(s)).`);

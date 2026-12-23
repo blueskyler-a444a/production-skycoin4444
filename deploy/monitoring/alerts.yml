@@ -8,6 +8,7 @@ groups:
           severity: critical
         annotations:
           summary: Liveness probe failed for {{ $labels.instance }}
+          description: /api/live did not return HTTP 200 for 2 minutes.
       - alert: SkycoinReadyEndpointDown
         expr: probe_success{job="skycoin4444-ready"} == 0
         for: 5m
@@ -15,6 +16,7 @@ groups:
           severity: critical
         annotations:
           summary: Readiness probe failed for {{ $labels.instance }}
+          description: /api/ready did not return HTTP 200 for 5 minutes. Check MySQL before restarting the app.
       - alert: SkycoinHealthDegraded
         expr: probe_http_status_code{job="skycoin4444-ready"} != 200
         for: 5m
@@ -22,3 +24,17 @@ groups:
           severity: warning
         annotations:
           summary: Readiness endpoint is not returning HTTP 200
+      - alert: SkycoinProbeSlow
+        expr: probe_duration_seconds{job=~"skycoin4444-live|skycoin4444-ready"} > 2
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Health probe latency exceeded 2s for {{ $labels.instance }}
+      - alert: SkycoinTlsExpiring
+        expr: probe_ssl_earliest_cert_expiry{job="skycoin4444-ready"} - time() < 86400 * 14
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: TLS certificate for {{ $labels.instance }} expires in less than 14 days

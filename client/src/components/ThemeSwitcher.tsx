@@ -71,9 +71,12 @@ export function ThemeSwitcher({ compact = false }: ThemeSwitcherProps) {
           return (
             <button
               key={th.id}
+              type="button"
               onClick={() => handleApply(th.id)}
               title={th.label}
-              className={`p-1.5 rounded-md transition-colors ${
+              aria-label={`${th.label} theme`}
+              aria-pressed={currentTheme === th.id}
+              className={`p-1.5 rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60 ${
                 currentTheme === th.id
                   ? "bg-background shadow-sm text-primary"
                   : "text-muted-foreground hover:text-foreground"
@@ -94,8 +97,10 @@ export function ThemeSwitcher({ compact = false }: ThemeSwitcherProps) {
         return (
           <button
             key={th.id}
+            type="button"
             onClick={() => handleApply(th.id)}
-            className={`flex-1 flex flex-col items-center gap-2 p-3 rounded-xl border-2 transition-all ${
+            aria-pressed={currentTheme === th.id}
+            className={`flex-1 flex flex-col items-center gap-2 p-3 rounded-xl border-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60 ${
               currentTheme === th.id
                 ? "border-primary bg-primary/10"
                 : "border-border hover:border-muted-foreground/50"

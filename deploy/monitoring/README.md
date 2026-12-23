@@ -1,0 +1,25 @@
+# Monitoring templates
+
+These files are templates. This repository does not connect an external monitor and does not deploy Railway.
+
+## Probe targets
+
+After staging is deployed and `staging.skycoin4444.com` resolves:
+
+| Probe | URL | Interval | Alert |
+| --- | --- | --- | --- |
+| Liveness | `https://staging.skycoin4444.com/api/live` | 30s | down for 2 minutes |
+| Readiness | `https://staging.skycoin4444.com/api/ready` | 30s | down for 5 minutes |
+| Health | `https://staging.skycoin4444.com/api/health` | 60s | use for degraded database status |
+
+`/api/ready` is the Railway deploy healthcheck because it returns 503 when MySQL is unreachable. `/api/live` only proves the Node process is up.
+
+## Wire an external uptime monitor
+
+1. Create HTTPS checks for `/api/live` and `/api/ready`.
+2. Expect HTTP 200. Treat 503 on `/api/ready` as a database incident.
+3. Alert if liveness fails for 2 minutes or readiness fails for 5 minutes.
+4. Add a TLS expiry warning at 14 days.
+5. Keep financial features and PGP registration disabled while monitoring.
+
+Prometheus users can run blackbox_exporter with `blackbox.yml` and scrape `prometheus.yml`. Alert rules live in `alerts.yml`.

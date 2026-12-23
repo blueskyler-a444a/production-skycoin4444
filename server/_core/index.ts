@@ -308,13 +308,26 @@ async function startServer() {
 
   const shutdown = (signal: string) => {
     log("info", "server.shutdown", { signal });
+    if (typeof server.closeIdleConnections === "function") server.closeIdleConnections();
     server.close(() => { log("info", "server.closed"); process.exit(0); });
-    setTimeout(() => { log("error", "server.forced_shutdown"); process.exit(1); }, 10_000);
+    setTimeout(() => {
+      if (typeof server.closeAllConnections === "function") server.closeAllConnections();
+      log("error", "server.forced_shutdown");
+      process.exit(1);
+    }, 10_000);
   };
   process.on("SIGTERM", () => shutdown("SIGTERM"));
   process.on("SIGINT", () => shutdown("SIGINT"));
   process.on("unhandledRejection", (reason) => log("error", "server.unhandled_rejection", { reason: String(reason) }));
   process.on("uncaughtException", (err) => { log("error", "server.uncaught_exception", { message: err.message }); process.exit(1); });
+  server.on("error", (err) => {
+    log("error", "server.listen_failed", { message: err.message });
+    process.exit(1);
+  });
+
+  if ((process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PROJECT_ID) && process.env.TRUST_PROXY !== "1") {
+    log("warn", "server.trust_proxy_unset", { hint: "Set TRUST_PROXY=1 behind the Railway proxy so secure cookies and client IPs stay accurate." });
+  }
 
   const preferredPort = parseInt(process.env.PORT || "3000", 10);
   if (process.env.NODE_ENV === "production") {

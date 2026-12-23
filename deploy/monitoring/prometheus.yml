@@ -1,21 +1,25 @@
 global:
   scrape_interval: 30s
   evaluation_interval: 30s
+  scrape_timeout: 10s
 
 rule_files:
   - alerts.yml
 
-# These jobs assume a blackbox exporter that probes the JSON health endpoints.
-# /api/live is process liveness. /api/ready fails closed when MariaDB is down.
+# Probe Railway staging after the operator deploys and points DNS.
+# /api/live is process liveness. /api/ready fails closed when MySQL is down.
+# Local rehearsal can keep the 127.0.0.1 targets. Staging uses HTTPS.
 scrape_configs:
   - job_name: skycoin4444-live
     metrics_path: /probe
     params:
-      module: [http_2xx]
+      module: [https_2xx]
+    scrape_interval: 30s
     static_configs:
-      - targets: ["http://127.0.0.1:3000/api/live"]
+      - targets: ["https://staging.skycoin4444.com/api/live"]
         labels:
           env: staging
+          probe: live
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target
@@ -26,11 +30,30 @@ scrape_configs:
   - job_name: skycoin4444-ready
     metrics_path: /probe
     params:
-      module: [http_2xx]
+      module: [https_2xx]
+    scrape_interval: 30s
     static_configs:
-      - targets: ["http://127.0.0.1:3000/api/ready"]
+      - targets: ["https://staging.skycoin4444.com/api/ready"]
         labels:
           env: staging
+          probe: ready
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: 127.0.0.1:9115
+  - job_name: skycoin4444-health
+    metrics_path: /probe
+    params:
+      module: [https_2xx]
+    scrape_interval: 60s
+    static_configs:
+      - targets: ["https://staging.skycoin4444.com/api/health"]
+        labels:
+          env: staging
+          probe: health
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target

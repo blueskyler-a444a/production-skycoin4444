@@ -47,6 +47,7 @@ export default function Explore() {
       <div className="relative max-w-md">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
         <Input
+          aria-label="Search categories, creators, and topics"
           placeholder="Search categories, creators, topics..."
           value={search}
           onChange={e => setSearch(e.target.value)}

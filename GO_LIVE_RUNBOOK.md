@@ -70,23 +70,76 @@ Use the same Dockerfile. These hosts terminate TLS themselves, so Caddy is optio
 
 Required runtime variables:
 
-- `PORT` — injected by Railway and Render; Fly template pins `3000`
-- `DATABASE_URL`
-- `REDIS_URL`
-- `PUBLIC_URL` and `CANONICAL_ORIGIN`
+- `PORT` — Railway staging is pinned to `3000`
+- `DATABASE_URL` — on Railway staging this should be `${{MySQL.MYSQL_URL}}`
 - `JWT_SECRET` with at least 48 characters
+- `PUBLIC_URL` and `CANONICAL_ORIGIN`
 - `TRUST_PROXY=1`
 - `ENABLE_FINANCIAL_FEATURES=false`
 - `PGP_REGISTRATION_ENABLED=false`
-- `VITE_APP_ID`, `VITE_OAUTH_PORTAL_URL`, `OAUTH_SERVER_URL`
+- Railway may also carry `ENABLE_PGP_REGISTRATION=false`; keep both false
+- `REDIS_URL` is optional until a Redis plugin exists
+- `VITE_APP_ID`, `VITE_OAUTH_PORTAL_URL`, `OAUTH_SERVER_URL` before sign-in is exercised
 
 Templates in this repository:
 
 - `railway.toml`
 - `render.yaml`
 - `fly.toml`
+- `.env.railway.staging.example`
 
 Do not click deploy on those platforms until the operator says go live.
+
+## Railway staging first boot
+
+This repository does not deploy Railway. The current staging project has MySQL 9 running and an undeployed web service. Use this sequence only after the operator says to deploy staging.
+
+MySQL 9 notes:
+
+- Keep Drizzle on the `mysql` dialect and `mysql2`. Both support MySQL 9 and `caching_sha2_password`.
+- Prefer the private `MYSQL_URL` / `DATABASE_URL` on the Railway private network.
+- Journaled migrations through `0012_schema_extended_tables` use InnoDB-compatible `utf8mb4` tables, JSON columns, and `timestamp` defaults.
+- The production image does not include `drizzle-kit`. Copy `drizzle/` into the image and run `node dist/migrate.js`.
+
+First boot:
+
+1. Generate `JWT_SECRET` with `bash scripts/generate-secret.sh`. Store it only in Railway variables.
+2. Set `DATABASE_URL=${{MySQL.MYSQL_URL}}`, `PORT=3000`, `TRUST_PROXY=1`, `PUBLIC_URL=https://staging.skycoin4444.com`, `CANONICAL_ORIGIN=https://staging.skycoin4444.com`, `ENABLE_FINANCIAL_FEATURES=false`, `PGP_REGISTRATION_ENABLED=false`, and `ENABLE_PGP_REGISTRATION=false`.
+3. Confirm `railway.toml` uses the Dockerfile builder, `/api/ready`, and `ON_FAILURE` restarts.
+4. After the first deploy, run a one-shot migrate against the staging database:
+
+```bash
+node dist/migrate.js
+```
+
+5. Verify schema from a machine that can reach the database:
+
+```bash
+pnpm db:verify
+```
+
+6. Confirm `/api/ready` returns `ready` and `/api/health` reports the database healthy.
+
+Rollback:
+
+1. Redeploy the previous known-good Railway image. Do not change production DNS.
+2. If the schema is bad, stop the web service, restore the latest encrypted dump onto a clean MySQL database, then start the previous image.
+3. Keep `ENABLE_FINANCIAL_FEATURES=false` and PGP registration disabled during rollback.
+
+## Railway Staging Verification Checklist
+
+Run these only after the operator deploys staging. This sprint does not perform the deploy.
+
+- [ ] `GET /api/live` returns `live`
+- [ ] `GET /api/ready` returns `ready`
+- [ ] `GET /api/health` returns `status: ok`, `financialFeaturesEnabled: false`, and `pgpRegistrationEnabled: false`
+- [ ] Response headers include the production CSP, `X-Content-Type-Options: nosniff`, and HSTS on HTTPS
+- [ ] Sign-in cookies are `HttpOnly`, `SameSite=Lax`, and `Secure` on `https://staging.skycoin4444.com`
+- [ ] Anonymous `/explore`, `/social`, `/wallet`, `/about`, and `/system-status` return 200
+- [ ] `/wallet` shows the market-data notice; non-market pages do not
+- [ ] PGP registration and Stripe webhook remain 503
+- [ ] `node scripts/check-prod-env.mjs --from-env --railway-staging` passes against the Railway variables
+- [ ] External monitors probe `/api/live` and `/api/ready` using `deploy/monitoring/`
 
 ## IONOS DNS
 
@@ -258,7 +311,7 @@ Suggested alert thresholds:
 - `/api/health` reporting `degraded` for 5 minutes: warning
 - Repeated 5xx or certificate errors during the first TTL window: page the operator
 
-Starter Prometheus/blackbox files live in `deploy/monitoring/`. They are templates only. No external monitor is connected from this repository.
+Starter Prometheus/blackbox files live in `deploy/monitoring/`. They are templates only. No external monitor is connected from this repository. See `deploy/monitoring/README.md` for probe intervals, TLS checks, and how to wire an uptime monitor.
 
 ## Go-live cutover
 
