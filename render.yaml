@@ -1,0 +1,26 @@
+# Render template. Do not deploy until the operator says go live.
+services:
+  - type: web
+    name: skycoin4444
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: ENABLE_FINANCIAL_FEATURES
+        value: "false"
+      - key: PGP_REGISTRATION_ENABLED
+        value: "false"
+      - key: PUBLIC_URL
+        value: https://skycoin4444.com
+      - key: CANONICAL_ORIGIN
+        value: https://skycoin4444.com
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false

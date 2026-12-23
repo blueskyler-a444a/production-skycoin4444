@@ -40,5 +40,5 @@ Docker is optional. If Docker is unavailable, a local MariaDB/MySQL server is su
 Perform a restore drill at least quarterly and document the time-to-recover.
 
 ## Honest remaining gaps
-- `drizzle/schema-extended.ts` is not part of `drizzle.config.ts` and is not covered by the current journal.
-- Production backup encryption, off-host retention, and provider PITR are operator responsibilities and are not configured in this repository.
+- `drizzle/schema-extended.ts` tables are journaled as `0012_schema_extended_tables` and covered by `pnpm db:verify`.
+- Production backup encryption, off-host retention, and provider PITR are operator responsibilities and are not configured in this repository. See `GO_LIVE_RUNBOOK.md` for the encrypted dump procedure.

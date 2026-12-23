@@ -1,0 +1,32 @@
+{
+	email {$CADDY_ACME_EMAIL}
+}
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+}
+
+(app_proxy) {
+	encode gzip
+	import security_headers
+	reverse_proxy app:3000
+}
+
+skycoin4444.com {
+	import app_proxy
+}
+
+www.skycoin4444.com {
+	redir https://skycoin4444.com{uri} 301
+}
+
+skycoin4444.net, www.skycoin4444.net, skycoin4444.info, www.skycoin4444.info, skycoin4444.store, www.skycoin4444.store {
+	redir https://skycoin4444.com{uri} 301
+}

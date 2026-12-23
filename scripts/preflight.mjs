@@ -26,6 +26,13 @@ if (env.DATABASE_URL) {
   if (!isValidMysqlUrl(env.DATABASE_URL)) failures.push('DATABASE_URL must be a valid MySQL URL with a non-placeholder password');
 }
 if (env.NODE_ENV !== 'production') warnings.push('NODE_ENV is not production; this is a staging/development preflight, not production sign-off.');
+for (const key of ['PUBLIC_URL', 'CANONICAL_ORIGIN', 'VITE_PUBLIC_URL', 'STAGING_ORIGIN']) {
+  if (!env[key]) continue;
+  if (!isValidHttpsUrl(env[key])) failures.push(`${key} must be a valid absolute HTTPS URL`);
+}
+if (env.NODE_ENV === 'production' && !env.PUBLIC_URL && !env.CANONICAL_ORIGIN) {
+  warnings.push('PUBLIC_URL or CANONICAL_ORIGIN is unset; cookies, CORS, and OAuth callbacks will use the request host.');
+}
 
 if (failures.length) {
   console.error(`Preflight failed (${failures.length} issue(s)).`);

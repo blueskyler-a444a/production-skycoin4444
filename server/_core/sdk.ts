@@ -6,6 +6,7 @@ import type { Request } from "express";
 import { SignJWT, jwtVerify } from "jose";
 import type { User } from "../../drizzle/schema";
 import * as db from "../db";
+import { decodeOAuthState } from "./canonical-origin";
 import { ENV } from "./env";
 import type {
   ExchangeTokenRequest,
@@ -39,8 +40,7 @@ class OAuthService {
   }
 
   private decodeState(state: string): string {
-    const redirectUri = atob(state);
-    return redirectUri;
+    return decodeOAuthState(state);
   }
 
   async getTokenByCode(

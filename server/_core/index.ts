@@ -12,9 +12,10 @@ import { registerPgpAuthRoutes } from "./pgp-auth";
 import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
-import { serveStatic, setupVite } from "./vite";
+import { serveStatic } from "./static";
 import { log } from "./structured-log";
 import { securityHeaders } from "./security-headers";
+import { canonicalHostRedirect, corsAllowlist } from "./canonical-origin";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -78,6 +79,8 @@ async function startServer() {
   const isDev = process.env.NODE_ENV === "development";
 
   app.use(securityHeaders());
+  app.use(canonicalHostRedirect);
+  app.use(corsAllowlist);
   app.use(compression({ level: 6, threshold: 1024 }) as any);
   app.use(isDev ? morgan("dev") : morgan("combined", { skip: (req) => req.path === "/api/health" }));
   app.use(globalLimiter);
@@ -276,7 +279,12 @@ async function startServer() {
     else next();
   });
 
-  if (isDev) { await setupVite(app, server); } else { serveStatic(app); }
+  if (isDev) {
+    const { setupVite } = await import("./vite");
+    await setupVite(app, server);
+  } else {
+    serveStatic(app);
+  }
 
   const shutdown = (signal: string) => {
     log("info", "server.shutdown", { signal });
@@ -288,11 +296,18 @@ async function startServer() {
   process.on("unhandledRejection", (reason) => log("error", "server.unhandled_rejection", { reason: String(reason) }));
   process.on("uncaughtException", (err) => { log("error", "server.uncaught_exception", { message: err.message }); process.exit(1); });
 
-  const preferredPort = parseInt(process.env.PORT || "3000");
+  const preferredPort = parseInt(process.env.PORT || "3000", 10);
+  if (process.env.NODE_ENV === "production") {
+    server.listen(preferredPort, "0.0.0.0", () => {
+      log("info", "server.started", { port: preferredPort, host: "0.0.0.0", env: "production" });
+      log("info", "server.simulated_engines.disabled", { engines: ["free-will", "emergent-economy", "ai-persona-seed"] });
+    });
+    return;
+  }
   const port = await findAvailablePort(preferredPort);
   if (port !== preferredPort) console.log(`[Server] Port ${preferredPort} busy, using ${port}`);
   server.listen(port, () => {
-    log("info", "server.started", { port, env: process.env.NODE_ENV || "production" });
+    log("info", "server.started", { port, env: process.env.NODE_ENV || "development" });
     log("info", "server.simulated_engines.disabled", { engines: ["free-will", "emergent-economy", "ai-persona-seed"] });
   });
 }

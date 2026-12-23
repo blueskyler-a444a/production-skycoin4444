@@ -2,6 +2,7 @@ import { COOKIE_NAME, SESSION_TTL_MS } from "@shared/const";
 import type { Express, Request, Response } from "express";
 import * as db from "../db";
 import { getSessionCookieOptions } from "./cookies";
+import { decodeOAuthState } from "./canonical-origin";
 import { sdk } from "./sdk";
 
 function getQueryParam(req: Request, key: string): string | undefined {
@@ -16,6 +17,13 @@ export function registerOAuthRoutes(app: Express) {
 
     if (!code || !state) {
       res.status(400).json({ error: "code and state are required" });
+      return;
+    }
+
+    try {
+      decodeOAuthState(state);
+    } catch {
+      res.status(400).json({ error: "Invalid OAuth state" });
       return;
     }
 

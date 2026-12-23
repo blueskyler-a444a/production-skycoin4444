@@ -4,7 +4,11 @@ See [LAUNCH_READINESS.md](./LAUNCH_READINESS.md) for the honest launch status, s
 
 No API keys, database URLs, passwords, JWT secrets, wallet seeds, or cloud credentials belong in source control. Configure secrets through your hosting provider's secret manager or an untracked `.env` file. All credentials present in the originally supplied archive must be considered compromised and rotated.
 
-The included Dockerfile and Compose configuration are a deployment starting point, not a security certification. The current application uses Manus OAuth; a valid app registration and production OAuth configuration are required. Verify the application, migrations, integrations, and security controls in a staging environment before enabling public traffic or payments.
+The included Dockerfile, `docker-compose.prod.yml`, and Caddy configs are a deployment starting point, not a security certification. Follow [GO_LIVE_RUNBOOK.md](./GO_LIVE_RUNBOOK.md) for IONOS/Cloudflare DNS, staging, cutover, and rollback. Do not change live DNS or publish the site until the operator explicitly says go live.
+
+The current application uses Manus OAuth; a valid app registration and production OAuth configuration are required. Set `PUBLIC_URL` and `CANONICAL_ORIGIN` to the public HTTPS origin so cookies, CORS, and OAuth callbacks stay on that host. Verify the application, migrations, integrations, and security controls in a staging environment before enabling public traffic or payments.
+
+`deploy.sh` no longer commits, pushes, or calls an external deploy API. Live cutover is a manual runbook step.
 
 
 ## Independent PGP authentication (new)

@@ -1,4 +1,5 @@
 import type { CookieOptions, Request } from "express";
+import { canonicalRequiresSecureCookies } from "./canonical-origin";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 
@@ -43,7 +44,7 @@ export function getSessionCookieOptions(
     httpOnly: true,
     path: "/",
     sameSite: "lax", // stronger than "none"; still works for most same-site and top-level navigations
-    secure: isSecureRequest(req),
+    secure: isSecureRequest(req) || canonicalRequiresSecureCookies(req),
     // maxAge is set by the caller; prefer short-lived sessions
   };
 }

@@ -7,7 +7,9 @@ export const getLoginUrl = (provider?: "google" | "github" | "email") => {
   if (!oauthPortalUrl || !appId) {
     return "/signup";
   }
-  const redirectUri = `${window.location.origin}/api/oauth/callback`;
+  const configuredOrigin = import.meta.env.VITE_PUBLIC_URL?.replace(/\/$/, "");
+  const redirectOrigin = configuredOrigin || window.location.origin;
+  const redirectUri = `${redirectOrigin}/api/oauth/callback`;
   const state = btoa(redirectUri);
 
   const url = new URL(`${oauthPortalUrl}/app-auth`);

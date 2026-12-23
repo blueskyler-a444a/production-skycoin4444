@@ -52,3 +52,9 @@ test('blocks when the environment file is absent', () => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, /Missing \.env/);
 });
+
+test('blocks an insecure canonical origin when one is configured', () => {
+  const result = runPreflight(`${validEnv}\nPUBLIC_URL=http://skycoin4444.com\nCANONICAL_ORIGIN=https://skycoin4444.com`);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /PUBLIC_URL must be a valid absolute HTTPS URL/);
+});

@@ -1,0 +1,262 @@
+# SKYCOIN4444 go-live runbook
+
+This runbook prepares `skycoin4444.com` for production. It does **not** authorize a public deploy. Do not change live DNS, issue public certificates, or point traffic at a host until the operator explicitly says go live.
+
+Keep these safety gates closed for the entire cutover:
+
+- `ENABLE_FINANCIAL_FEATURES=false`
+- `PGP_REGISTRATION_ENABLED=false`
+
+## Domain plan
+
+| Host | Intended behavior |
+| --- | --- |
+| `skycoin4444.com` | Canonical HTTPS site |
+| `www.skycoin4444.com` | `301` to `https://skycoin4444.com{uri}` |
+| `skycoin4444.net` and `www.skycoin4444.net` | `301` to `https://skycoin4444.com{uri}` |
+| `skycoin4444.info` and `www.skycoin4444.info` | `301` to `https://skycoin4444.com{uri}` |
+| `skycoin4444.store` and `www.skycoin4444.store` | `301` to `https://skycoin4444.com{uri}` |
+| `staging.skycoin4444.com` | Staging HTTPS site, separate from production |
+
+Caddy terminates TLS, sets HSTS and security headers, and reverse-proxies the Node app on port 3000. The app also redirects the alias hosts above when `CANONICAL_ORIGIN=https://skycoin4444.com`.
+
+Replace every placeholder before use:
+
+- `<VPS_PUBLIC_IPV4>`
+- `<VPS_PUBLIC_IPV6>` if the host has IPv6
+- `<STAGING_PUBLIC_IPV4>`
+- `<STAGING_PUBLIC_IPV6>` if used
+
+## Path A: VPS + Docker Compose + Caddy
+
+1. Provision a VPS with Docker Engine and the Compose plugin. Open inbound `80/tcp` and `443/tcp` only. Do not publish `3000`, `3306`, or `6379`.
+2. Copy the repository to the host.
+3. Create secrets from the templates. Never commit the filled files.
+
+```bash
+cp .env.production.example .env.production
+cp .env.staging.example .env.staging
+# edit both files: JWT_SECRET, DB_PASSWORD, DB_ROOT_PASSWORD, OAuth values, CADDY_ACME_EMAIL
+```
+
+4. Build and start **staging first**:
+
+```bash
+docker compose --env-file .env.staging -f docker-compose.prod.yml up -d --build
+```
+
+`.env.staging` sets `CADDYFILE=Caddyfile.staging`, `PUBLIC_URL=https://staging.skycoin4444.com`, and `CANONICAL_ORIGIN=https://staging.skycoin4444.com`.
+
+5. After staging sign-off, start production on the production host or after swapping the env file and Caddyfile:
+
+```bash
+docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
+```
+
+Compose interpolates `DB_PASSWORD`, `PUBLIC_URL`, and `CADDYFILE` from `--env-file`. The app container also loads that file through `env_file`.
+
+6. Confirm local container health **before** any DNS change:
+
+```bash
+docker compose --env-file .env.production -f docker-compose.prod.yml ps
+curl -fsS http://127.0.0.1/api/health
+```
+
+Caddy will not obtain public certificates until DNS points at the host and ports 80/443 are reachable.
+
+## Path B: Railway, Render, or Fly.io
+
+Use the same Dockerfile. These hosts terminate TLS themselves, so Caddy is optional.
+
+Required runtime variables:
+
+- `PORT` — injected by Railway and Render; Fly template pins `3000`
+- `DATABASE_URL`
+- `REDIS_URL`
+- `PUBLIC_URL` and `CANONICAL_ORIGIN`
+- `JWT_SECRET` with at least 48 characters
+- `TRUST_PROXY=1`
+- `ENABLE_FINANCIAL_FEATURES=false`
+- `PGP_REGISTRATION_ENABLED=false`
+- `VITE_APP_ID`, `VITE_OAUTH_PORTAL_URL`, `OAUTH_SERVER_URL`
+
+Templates in this repository:
+
+- `railway.toml`
+- `render.yaml`
+- `fly.toml`
+
+Do not click deploy on those platforms until the operator says go live.
+
+## IONOS DNS
+
+Leave the current live records unchanged until go-live day.
+
+### Direct DNS on IONOS nameservers
+
+Create or update these records only during cutover.
+
+**`skycoin4444.com`**
+
+| Type | Host | Value |
+| --- | --- | --- |
+| A | `@` | `<VPS_PUBLIC_IPV4>` |
+| AAAA | `@` | `<VPS_PUBLIC_IPV6>` if available |
+| A | `www` | `<VPS_PUBLIC_IPV4>` |
+| AAAA | `www` | `<VPS_PUBLIC_IPV6>` if available |
+| A | `staging` | `<STAGING_PUBLIC_IPV4>` |
+| AAAA | `staging` | `<STAGING_PUBLIC_IPV6>` if available |
+
+A `CNAME` from `www` to `skycoin4444.com` is also acceptable. Caddy still issues the `www` certificate and returns the 301.
+
+**Alias domains `skycoin4444.net`, `skycoin4444.info`, `skycoin4444.store`**
+
+Preferred: point each apex and `www` at the same VPS with `A`/`AAAA` records so Caddy can terminate TLS and preserve the path in the 301.
+
+| Type | Host | Value |
+| --- | --- | --- |
+| A | `@` | `<VPS_PUBLIC_IPV4>` |
+| AAAA | `@` | `<VPS_PUBLIC_IPV6>` if available |
+| A | `www` | `<VPS_PUBLIC_IPV4>` |
+| AAAA | `www` | `<VPS_PUBLIC_IPV6>` if available |
+
+IONOS domain forwarding is a fallback only. Use permanent/`301` forwarding to `https://skycoin4444.com` if you cannot host those zones on the VPS. Confirm that forwarding preserves the request path; many registrar forwarders send every path to `/`. Caddy redirects are the path-preserving option.
+
+Do not enable IONOS forwarding **and** A records for the same host.
+
+### TTL
+
+Lower TTL to 300 seconds at least one day before cutover. Raise it again after the new records have been stable.
+
+## Cloudflare (recommended)
+
+1. Add `skycoin4444.com`, `skycoin4444.net`, `skycoin4444.info`, and `skycoin4444.store` as Cloudflare zones. Do not change IONOS nameservers yet.
+2. In each Cloudflare zone, create:
+
+**`skycoin4444.com`**
+
+| Type | Name | Content | Proxy |
+| --- | --- | --- | --- |
+| A | `@` | `<VPS_PUBLIC_IPV4>` | DNS only until Caddy certificates issue |
+| AAAA | `@` | `<VPS_PUBLIC_IPV6>` if available | DNS only until certificates issue |
+| A | `www` | `<VPS_PUBLIC_IPV4>` | DNS only until certificates issue |
+| A | `staging` | `<STAGING_PUBLIC_IPV4>` | DNS only until certificates issue |
+
+3. SSL/TLS mode: **Full (strict)** after the origin presents a valid Caddy certificate. Do not use Flexible.
+4. After certificates exist, the records may be proxied. Keep Full (strict).
+5. For `.net`, `.info`, and `.store`, either:
+   - point `A`/`AAAA` at the VPS and let Caddy 301, or
+   - create a Cloudflare Redirect Rule on each alias zone:
+     - If hostname equals `skycoin4444.net` or `www.skycoin4444.net` (repeat for `.info` and `.store`)
+     - Then dynamic redirect to `concat("https://skycoin4444.com", http.request.uri.path)`
+     - Status code `301`, preserve query string
+6. Only after staging is verified, replace the IONOS nameservers with the Cloudflare nameservers for each zone.
+
+This repository does not perform the nameserver swap.
+
+## Staging verification
+
+Do this on `https://staging.skycoin4444.com` before any production DNS change.
+
+1. `GET /api/health` returns `status: ok`, `financialFeaturesEnabled: false`, and `pgpRegistrationEnabled: false`.
+2. Browser loads `/`, `/explore`, `/social`, `/system-status`, and `/mining` with no mixed content.
+3. Response headers include HSTS, `X-Content-Type-Options: nosniff`, and the production CSP.
+4. `www` is not required on staging. Confirm `http://staging.skycoin4444.com` upgrades to HTTPS.
+5. OAuth callback URL registered with the provider is `https://staging.skycoin4444.com/api/oauth/callback`.
+6. Sign-in sets a host-only `Secure` cookie and returns to `/`.
+7. Admin endpoints `/api/metrics` and `/api/cache-stats` return 401 when signed out.
+8. PGP registration and Stripe webhook remain 503.
+9. Run `pnpm db:verify` against the staging database.
+10. Take and restore an encrypted backup (below).
+
+## Secret rotation checklist
+
+Rotate every secret that ever appeared in the original archive, chat, or an untracked laptop file.
+
+- [ ] `JWT_SECRET` — at least 48 characters; rotating it signs everyone out
+- [ ] `DB_PASSWORD` and `DB_ROOT_PASSWORD`
+- [ ] `DATABASE_URL` updated to match the new database password
+- [ ] OAuth app secret / portal credentials
+- [ ] `CADDY_ACME_EMAIL` is an operator mailbox, not a committed personal secret
+- [ ] Optional provider keys (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, Stripe keys) remain unused while financial features are off
+- [ ] Old `.env` files removed from laptops and password managers that stored archive defaults
+- [ ] Confirm `.env.production` and `.env.staging` are untracked (`git status`)
+
+## MySQL migration
+
+1. Snapshot or dump the current database.
+2. Apply migrations on staging first:
+
+```bash
+docker compose --env-file .env.staging -f docker-compose.prod.yml run --rm migrate
+```
+
+The production Compose stack also runs the `migrate` service before the app starts.
+
+3. Verify:
+
+```bash
+pnpm db:verify
+```
+
+4. Confirm `/api/health` reports the database healthy.
+5. Keep `ENABLE_FINANCIAL_FEATURES=false` during and after migration.
+
+See `DATABASE_MIGRATION_AND_BACKUP.md` for additive-migration rules.
+
+## Encrypted backups
+
+Store the dump off the VPS. Keep the encryption key out of the dump directory and out of git.
+
+```bash
+umask 077
+STAMP=$(date -u +%Y%m%dT%H%M%SZ)
+mariadb-dump --single-transaction --routines --triggers skycoin4444 \
+  | gzip \
+  | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 \
+      -pass file:/root/skycoin-backup.key \
+      -out "/var/backups/skycoin4444-${STAMP}.sql.gz.enc"
+```
+
+Restore drill:
+
+```bash
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
+  -pass file:/root/skycoin-backup.key \
+  -in "/var/backups/skycoin4444-${STAMP}.sql.gz.enc" \
+  | gunzip \
+  | mariadb skycoin4444_restore_drill
+```
+
+Retain 7–30 days. Run `pnpm db:backup-drill` in this repository for the local unencrypted restore check. Production encryption and off-host retention remain operator steps.
+
+## Go-live cutover
+
+Only after the operator says go live:
+
+1. Confirm staging checklist is complete.
+2. Confirm production Compose stack is healthy on the VPS with no public DNS yet, or confirm the managed host is ready.
+3. Confirm financial features and PGP registration are still false.
+4. Publish the production DNS records or Cloudflare nameservers listed above.
+5. Wait for Caddy or the platform to present a valid certificate for `skycoin4444.com`.
+6. Verify:
+   - `https://skycoin4444.com/api/health`
+   - `https://www.skycoin4444.com` → `301` `https://skycoin4444.com/`
+   - `https://skycoin4444.net`, `.info`, `.store` and their `www` hosts → `301` `https://skycoin4444.com/`
+   - HSTS present on the apex host
+   - OAuth callback `https://skycoin4444.com/api/oauth/callback`
+7. Watch logs for certificate, migration, or 5xx errors for at least one TTL window.
+
+## Rollback
+
+1. If the new host is unhealthy, restore the previous DNS `A`/`AAAA` records or previous nameservers. With TTL 300, resolvers should recover within minutes.
+2. If the new database is bad, stop the app, restore the latest encrypted dump onto a clean database, and start the previous known-good image.
+3. If certificates fail, leave Cloudflare on DNS-only, confirm ports 80/443, and inspect Caddy logs. Do not switch SSL mode to Flexible.
+4. Keep staging running until production has been stable.
+5. Do not enable financial features or PGP registration as part of rollback.
+
+## What this repository will not do
+
+- It will not change IONOS or Cloudflare DNS.
+- It will not start a public listener on a production domain from this environment.
+- `deploy.sh` exits non-zero and does not push, commit, or call an external deploy API.

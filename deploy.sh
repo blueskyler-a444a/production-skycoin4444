@@ -1,22 +1,15 @@
-#!/bin/bash
-set -e
+#!/usr/bin/env bash
+# Safe deployment helper. This script never pushes, never calls an external
+# deploy API, and never changes DNS. Follow GO_LIVE_RUNBOOK.md on the host.
+set -euo pipefail
 
-echo "🚀 DEPLOYING SKYCOIN4444 TO PRODUCTION"
+echo "SKYCOIN4444 deployment is operator-controlled."
+echo "This script does not deploy, publish, or update DNS."
+echo "Read GO_LIVE_RUNBOOK.md for staging, cutover, and rollback."
 
-# 1. Create checkpoint
-echo "📸 Creating checkpoint..."
-git add -A
-git commit -m "Auto-deploy: $(date)" || true
+if [[ "${CONFIRM_GO_LIVE:-}" == "yes" ]]; then
+  echo "CONFIRM_GO_LIVE=yes was set, but live cutover is still a manual runbook step."
+fi
 
-# 2. Push to main
-echo "📤 Pushing to main..."
-git push origin main || true
-
-# 3. Trigger cloud deployment
-echo "☁️ Triggering cloud deployment..."
-curl -X POST https://api.manus.im/deploy \
-  -H "Authorization: Bearer $DEPLOY_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"project":"skycoin4444-ecosystem","ref":"main"}' || true
-
-echo "✅ Deployment triggered"
+echo "Refusing automatic deployment."
+exit 1
