@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
+import { TipButton } from "@/components/TipButton";
 
 function BoardSocialSpend() {
   const spend = trpc.dropship.spendBoardsSocial.useMutation({
@@ -165,7 +166,7 @@ export default function Boards() {
   };
 
   return (
-    <div className="cyber-shell min-h-screen overflow-x-hidden px-3 py-6 text-zinc-100 sm:px-4" data-testid="boards-page">
+    <div className="cyber-shell min-h-screen overflow-x-hidden px-3 py-6 pb-28 text-zinc-100 sm:px-4" data-testid="boards-page">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
         <header className="cyber-card p-4">
           <p className="font-mono text-[11px] tracking-[0.28em] text-[#00ff9d]">SKYCOIN4444 IMAGEBOARDS</p>
@@ -268,7 +269,7 @@ export default function Boards() {
         )}
 
         {threadId && (
-          <section className="space-y-4" data-testid="boards-thread">
+          <section className="space-y-4 pt-2" data-testid="boards-thread">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <Link href={`/boards/${slug}`} className="font-mono text-xs text-[#00ff9d]">← Catalog</Link>
@@ -323,6 +324,7 @@ export default function Boards() {
                       {reaction} {post.reactions?.[reaction] ?? 0}
                     </button>
                   ))}
+                  {post.authorUserId ? <TipButton recipientId={post.authorUserId} recipientName={post.displayName} surface="board-thread" targetId={String(post.id)} /> : null}
                   <Button
                     type="button"
                     size="sm"

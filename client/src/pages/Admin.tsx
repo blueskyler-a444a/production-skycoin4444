@@ -8,6 +8,19 @@ import { getLoginUrl } from "@/const";
 import { Lock } from "lucide-react";
 import { UnifiedProfitCard } from "@/components/UnifiedProfitCard";
 
+function AdminTipMargin() {
+  const { user } = useAuth();
+  const margin = trpc.universalTips.adminMargin.useQuery(undefined, { enabled: user?.role === "admin" });
+  return (
+    <section className="cyber-card space-y-2 p-5" data-testid="admin-tip-margin">
+      <h2 className="font-mono text-sm text-[#00ff9d]">Universal tip and raffle margin</h2>
+      <p className="text-xs text-zinc-400">Sandbox SKY444T only. Tips 85/10/5. Date raffles 50/40/10.</p>
+      <p className="font-mono text-xs text-[#00ff9d]">Tips platform {margin.data?.tips.platform ?? 0} · charity {margin.data?.tips.charity ?? 0} · recipient {margin.data?.tips.recipient ?? 0}</p>
+      <p className="font-mono text-xs text-[#f59e0b]">Raffle platform {margin.data?.raffles.platform ?? 0} · charity {margin.data?.raffles.charity ?? 0} · host {margin.data?.raffles.host ?? 0}</p>
+    </section>
+  );
+}
+
 export default function Admin() {
   const { user, isAuthenticated, loading } = useAuth();
   const isAdmin = user?.role === "admin";
@@ -53,20 +66,20 @@ export default function Admin() {
 
   if (isAuthenticated && !isAdmin) {
     return (
-      <main className="cyber-shell flex min-h-[70vh] items-center justify-center px-4 py-16" data-testid="admin-access-denied">
+      <div className="cyber-shell flex min-h-[70vh] items-center justify-center px-4 py-16" data-testid="admin-access-denied">
         <div className="cyber-card max-w-md space-y-3 p-8 text-center">
           <Lock className="mx-auto h-10 w-10 text-[#f59e0b]" />
           <h1 className="font-mono text-2xl">Access denied</h1>
           <p className="text-sm text-zinc-300">The operator command center is limited to the admin role. Server procedures also reject non-admin callers.</p>
         </div>
-      </main>
+      </div>
     );
   }
 
   const current = settings.data;
 
   return (
-    <main className="cyber-shell min-h-screen px-4 py-10 text-[var(--noir-fg,#e8fff4)]" data-testid="admin-command-center">
+    <div className="cyber-shell min-h-screen overflow-x-hidden px-4 py-10 text-[var(--noir-fg,#e8fff4)]" data-testid="admin-command-center">
       <div className="mx-auto max-w-6xl space-y-6">
         <p className="font-mono text-xs tracking-[0.2em] text-[#00ff9d]">OPERATOR COMMAND CENTER</p>
         <h1 className="font-mono text-3xl font-bold">/admin</h1>
@@ -78,6 +91,7 @@ export default function Admin() {
         </div>
 
         <UnifiedProfitCard />
+        <AdminTipMargin />
 
         <section className="cyber-card space-y-3 p-5">
           <h2 className="font-mono text-sm text-[#00ff9d]">Dropship fulfillment queue</h2>
@@ -294,6 +308,6 @@ export default function Admin() {
           </div>
         </section>
       </div>
-    </main>
+    </div>
   );
 }

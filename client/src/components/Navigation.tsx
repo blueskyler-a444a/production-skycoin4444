@@ -33,6 +33,7 @@ const NAV_GROUPS = [
       { label: "Reels",       href: "/reels",          icon: Video,        desc: "Short-form video"               },
       { label: "Stories",     href: "/stories",        icon: Camera,       desc: "24-hour story updates"          },
       { label: "Messages",    href: "/messages",       icon: MessageSquare,desc: "Direct messaging"               },
+      { label: "Dating",      href: "/dating",         icon: Heart,        desc: "18+ consensual matching"        },
       { label: "Communities", href: "/community",      icon: Users,        desc: "Topic communities"              },
       { label: "Creators",    href: "/creator-studio", icon: Star,         desc: "Creator tools & studio"         },
       { label: "Streaming",   href: "/streaming",      icon: Radio,        desc: "Live streams & VOD"             },
@@ -386,17 +387,29 @@ export function Navigation() {
                 </kbd>
               </button>
 
-              {/* Enter App / Sign In */}
+              {/* Account / Sign In */}
               {user ? (
-                <Button
-                  asChild
-                  size="sm"
-                  className="h-8 rounded-lg border border-white/15 bg-white/5 px-3.5 text-xs font-semibold text-white shadow-none hover:bg-white/10"
-                >
-                  <Link href="/social">
-                    <Rocket className="w-3.5 h-3.5 mr-1.5" />Enter App
-                  </Link>
-                </Button>
+                <div className="relative">
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="h-8 max-w-[160px] rounded-lg border border-white/15 bg-white/5 px-3 text-xs font-semibold text-white shadow-none hover:bg-white/10"
+                    onClick={() => setActiveMenu(activeMenu === "account" ? null : "account")}
+                    data-testid="account-pill"
+                  >
+                    <UserCircle2 className="mr-1.5 h-3.5 w-3.5" />
+                    <span className="truncate">{user.username || user.name || "Account"}</span>
+                  </Button>
+                  {activeMenu === "account" && (
+                    <div className="absolute right-0 mt-2 w-44 rounded-xl border border-white/10 bg-[#07090d] p-2 shadow-xl">
+                      <Link href="/dashboard" className="block rounded-lg px-3 py-2 text-xs text-zinc-200 hover:bg-white/5" onClick={() => setActiveMenu(null)}>Dashboard</Link>
+                      <Link href="/profile" className="block rounded-lg px-3 py-2 text-xs text-zinc-200 hover:bg-white/5" onClick={() => setActiveMenu(null)}>Profile</Link>
+                      <button type="button" className="block w-full rounded-lg px-3 py-2 text-left text-xs text-amber-200 hover:bg-white/5" onClick={() => { setActiveMenu(null); void logout(); }}>
+                        Sign out
+                      </button>
+                    </div>
+                  )}
+                </div>
               ) : (
                 <Button
                   asChild
@@ -485,14 +498,19 @@ export function Navigation() {
               </div>
             ))}
 
-            {/* Mobile Enter App CTA */}
+            {/* Mobile account CTA */}
             <div className="px-4 py-3 border-t border-slate-800/60">
               {user ? (
-                <Button asChild className="w-full bg-gradient-to-r from-white to-slate-200 text-slate-900 font-extrabold">
-                  <Link href="/social" onClick={() => setMobileOpen(false)}>
-                    <Rocket className="w-4 h-4 mr-2" />Enter the App Now
-                  </Link>
-                </Button>
+                <div className="space-y-2">
+                  <Button asChild className="w-full bg-gradient-to-r from-white to-slate-200 text-slate-900 font-extrabold">
+                    <Link href="/dashboard" onClick={() => setMobileOpen(false)}>
+                      <UserCircle2 className="w-4 h-4 mr-2" />{user.username || user.name || "Account"}
+                    </Link>
+                  </Button>
+                  <Button type="button" variant="outline" className="w-full" onClick={() => { setMobileOpen(false); void logout(); }}>
+                    Sign out
+                  </Button>
+                </div>
               ) : (
                 <Button asChild className="w-full bg-gradient-to-r from-white to-slate-200 text-slate-900 font-extrabold">
                   <Link href={getLoginUrl()} onClick={() => setMobileOpen(false)}>

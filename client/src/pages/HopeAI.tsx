@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Link } from "wouter";
 import { getLoginUrl } from "@/const";
+import { ONBOARDING_HOPE_KEY, markOnboardingFlag } from "@/lib/rewardFx";
 import { Eye, Lock, Unlock, Trash2 } from "lucide-react";
 
 interface GraySignal { feature: string; score: number; label: string; severity: string; }
@@ -176,7 +177,10 @@ export default function HopeAI() {
     setIsLoading(true);
     setMsgCount(c => c + 1);
     // Persist user message to DB
-    if (user) saveMessage.mutate({ role: "user", content: userMsg.content, sessionId });
+    if (user) {
+      saveMessage.mutate({ role: "user", content: userMsg.content, sessionId });
+      markOnboardingFlag(ONBOARDING_HOPE_KEY);
+    }
     const words = userMsg.content.toLowerCase().split(/\s+/).filter(w => w.length > 4);
     setTopicHistory(prev => [...prev.slice(-9), ...words.slice(0, 2)]);
     // Gray Area analysis is explicitly opt-in: never send a second copy by default.
@@ -205,12 +209,12 @@ export default function HopeAI() {
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#050510] text-white flex flex-col">
       {/* ═══ CINEMATIC HOPE AI HEADER ═══ */}
-      <div className="border-b border-fuchsia-500/20 sticky top-0 z-40" style={{ background: 'oklch(0.07 0.04 290 / 0.95)', backdropFilter: 'blur(24px)' }}>
+      <div className="border-b border-fuchsia-500/20" style={{ background: 'oklch(0.07 0.04 290 / 0.95)', backdropFilter: 'blur(24px)' }}>
         <div className="max-w-4xl mx-auto px-4 py-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3 min-w-0">
-            <Link href="/" aria-label="Back to home" className="text-white/40 hover:text-white/70 text-sm transition-colors">← Back</Link>
-            <div className="w-px h-4 bg-white/20" />
-            <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <Link href="/" aria-label="Back to home" className="shrink-0 text-white/40 hover:text-white/70 text-sm transition-colors">← Back</Link>
+            <div className="hidden h-4 w-px bg-white/20 sm:block" />
+            <div className="flex min-w-0 items-center gap-3">
               <div className="relative">
                 <div className="w-10 h-10 rounded-full flex items-center justify-center text-base font-black shadow-lg" style={{ background: 'linear-gradient(135deg, oklch(0.65 0.30 305), oklch(0.65 0.28 200))', boxShadow: '0 0 20px oklch(0.65 0.30 305 / 0.4)' }}>H</div>
                 <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-green-400 border-2 border-[#050510] animate-pulse" />
@@ -221,7 +225,7 @@ export default function HopeAI() {
               </div>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             {/* AI-estimated state: informational only, not a diagnosis. */}
             <div className="flex items-center gap-2 rounded-full px-3 py-1.5 border border-fuchsia-500/20" style={{ background: 'oklch(0.12 0.04 290)' }} title="A fallible AI estimate based on the conversation, not a diagnosis">
               <span className="text-sm">{sm.emoji}</span>
@@ -253,7 +257,7 @@ export default function HopeAI() {
       {/* Mode Nav */}
       <div className="border-b border-white/5 bg-[#0a0a1a]/60 backdrop-blur-xl">
         <div className="max-w-4xl mx-auto px-4">
-          <div className="flex gap-1 overflow-x-auto scrollbar-none py-2">
+          <div className="flex gap-2 overflow-x-auto py-2 [-ms-overflow-style:none] [scrollbar-width:none]">
             {([
               { id: "companion", label: "Companion", emoji: "💜", desc: "Warm, supportive conversation", tone: "empathetic" as ToneMode },
               { id: "coding", label: "Coding", emoji: "💻", desc: "Structured problem-solving style", tone: "strategic" as ToneMode },
@@ -270,7 +274,7 @@ export default function HopeAI() {
               <button
                 key={mode.id}
                 onClick={() => { setHopeMode(mode.id); setSelectedTone(mode.tone); }}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
+                className={`flex min-w-max shrink-0 items-center gap-1.5 overflow-visible px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
                   hopeMode === mode.id
                     ? "bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/30"
                     : "text-white/40 hover:text-white/70 hover:bg-white/5"

@@ -1279,6 +1279,159 @@ export const extendedSchema = {
   utilitySinkSpends,
 };
 
+export const universalTips = mysqlTable("universal_tips", {
+  id: int("id").autoincrement().primaryKey(),
+  senderId: int("sender_id").notNull(),
+  recipientId: int("recipient_id").notNull(),
+  amount: int("amount").notNull(),
+  recipientAmount: int("recipient_amount").notNull(),
+  platformAmount: int("platform_amount").notNull(),
+  charityAmount: int("charity_amount").notNull(),
+  surface: varchar("surface", { length: 32 }).notNull(),
+  targetId: varchar("target_id", { length: 64 }),
+  giftBadge: varchar("gift_badge", { length: 24 }),
+  note: varchar("note", { length: 240 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  recipientIdx: index("universal_tips_recipient_idx").on(t.recipientId, t.createdAt),
+  senderIdx: index("universal_tips_sender_idx").on(t.senderId, t.createdAt),
+  surfaceIdx: index("universal_tips_surface_idx").on(t.surface, t.targetId),
+}));
+
+export const privateInboxThreads = mysqlTable("private_inbox_threads", {
+  id: int("id").autoincrement().primaryKey(),
+  userLowId: int("user_low_id").notNull(),
+  userHighId: int("user_high_id").notNull(),
+  lastMessageAt: timestamp("last_message_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  pairUidx: uniqueIndex("private_inbox_pair_uidx").on(t.userLowId, t.userHighId),
+}));
+
+export const privateInboxMessages = mysqlTable("private_inbox_messages", {
+  id: int("id").autoincrement().primaryKey(),
+  threadId: int("thread_id").notNull(),
+  senderId: int("sender_id").notNull(),
+  recipientId: int("recipient_id").notNull(),
+  content: text("content").notNull(),
+  ciphertext: text("ciphertext"),
+  encrypted: boolean("encrypted").default(false).notNull(),
+  burnAfterReading: boolean("burn_after_reading").default(false).notNull(),
+  readAt: timestamp("read_at"),
+  burnedAt: timestamp("burned_at"),
+  pinned: boolean("pinned").default(false).notNull(),
+  kind: varchar("kind", { length: 24 }).default("text").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  threadIdx: index("private_inbox_messages_thread_idx").on(t.threadId, t.createdAt),
+  recipientIdx: index("private_inbox_messages_recipient_idx").on(t.recipientId, t.readAt),
+}));
+
+export const webrtcCallSessions = mysqlTable("webrtc_call_sessions", {
+  id: varchar("id", { length: 64 }).primaryKey(),
+  callerId: int("caller_id").notNull(),
+  calleeId: int("callee_id").notNull(),
+  media: varchar("media", { length: 16 }).notNull(),
+  status: varchar("status", { length: 24 }).default("ringing").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  calleeIdx: index("webrtc_call_callee_idx").on(t.calleeId, t.status),
+  callerIdx: index("webrtc_call_caller_idx").on(t.callerId, t.status),
+}));
+
+export const webrtcCallSignals = mysqlTable("webrtc_call_signals", {
+  id: int("id").autoincrement().primaryKey(),
+  callId: varchar("call_id", { length: 64 }).notNull(),
+  senderId: int("sender_id").notNull(),
+  kind: varchar("kind", { length: 24 }).notNull(),
+  payload: text("payload").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  callIdx: index("webrtc_call_signals_call_idx").on(t.callId, t.id),
+}));
+
+export const datingProfiles = mysqlTable("dating_profiles", {
+  userId: int("user_id").primaryKey(),
+  handle: varchar("handle", { length: 50 }).notNull(),
+  bio: varchar("bio", { length: 500 }).notNull(),
+  interests: varchar("interests", { length: 240 }).notNull(),
+  vibeTags: varchar("vibe_tags", { length: 240 }).notNull(),
+  city: varchar("city", { length: 80 }).notNull(),
+  remoteOk: boolean("remote_ok").default(true).notNull(),
+  lookingFor: varchar("looking_for", { length: 80 }).notNull(),
+  optedIn: boolean("opted_in").default(false).notNull(),
+  ageConfirmed: boolean("age_confirmed").default(false).notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  optedIdx: index("dating_profiles_opted_idx").on(t.optedIn, t.updatedAt),
+}));
+
+export const datingLikes = mysqlTable("dating_likes", {
+  id: int("id").autoincrement().primaryKey(),
+  fromUserId: int("from_user_id").notNull(),
+  toUserId: int("to_user_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  pairUidx: uniqueIndex("dating_likes_pair_uidx").on(t.fromUserId, t.toUserId),
+}));
+
+export const datingMatches = mysqlTable("dating_matches", {
+  id: int("id").autoincrement().primaryKey(),
+  userLowId: int("user_low_id").notNull(),
+  userHighId: int("user_high_id").notNull(),
+  threadId: int("thread_id"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  pairUidx: uniqueIndex("dating_matches_pair_uidx").on(t.userLowId, t.userHighId),
+}));
+
+export const datingSuperGifts = mysqlTable("dating_super_gifts", {
+  id: int("id").autoincrement().primaryKey(),
+  fromUserId: int("from_user_id").notNull(),
+  toUserId: int("to_user_id").notNull(),
+  amount: int("amount").notNull(),
+  giftBadge: varchar("gift_badge", { length: 24 }).notNull(),
+  note: varchar("note", { length: 240 }),
+  pinned: boolean("pinned").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  toIdx: index("dating_super_gifts_to_idx").on(t.toUserId, t.createdAt),
+}));
+
+export const charityDateRaffles = mysqlTable("charity_date_raffles", {
+  id: int("id").autoincrement().primaryKey(),
+  hostUserId: int("host_user_id").notNull(),
+  title: varchar("title", { length: 120 }).notNull(),
+  experience: varchar("experience", { length: 240 }).notNull(),
+  ticketPrice: int("ticket_price").default(500).notNull(),
+  status: varchar("status", { length: 24 }).default("open").notNull(),
+  serverSeed: varchar("server_seed", { length: 64 }).notNull(),
+  serverSeedHash: varchar("server_seed_hash", { length: 64 }).notNull(),
+  clientSeed: varchar("client_seed", { length: 80 }),
+  drawDigest: varchar("draw_digest", { length: 64 }),
+  winnerUserId: int("winner_user_id"),
+  entryCount: int("entry_count").default(0).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  drawnAt: timestamp("drawn_at"),
+}, (t) => ({
+  hostIdx: index("charity_date_raffles_host_idx").on(t.hostUserId, t.status),
+}));
+
+export const charityDateRaffleEntries = mysqlTable("charity_date_raffle_entries", {
+  id: int("id").autoincrement().primaryKey(),
+  raffleId: int("raffle_id").notNull(),
+  userId: int("user_id").notNull(),
+  amount: int("amount").notNull(),
+  charityAmount: int("charity_amount").notNull(),
+  hostAmount: int("host_amount").notNull(),
+  platformAmount: int("platform_amount").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  pairUidx: uniqueIndex("charity_date_raffle_entry_uidx").on(t.raffleId, t.userId),
+  raffleIdx: index("charity_date_raffle_entries_raffle_idx").on(t.raffleId),
+}));
+
 // ─── COMMANDMENT ALIAS EXPORTS ───────────────────────────────────────────────
 // The test suite imports specific names; re-export with those exact names.
 

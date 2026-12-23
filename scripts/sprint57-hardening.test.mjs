@@ -7,8 +7,6 @@ const base = process.env.SPRINT57_BASE_URL || process.env.SPRINT56_BASE_URL || p
 
 test('deeper catalog routes no longer invent live telemetry or prices', () => {
   const pages = {
-    'client/src/pages/DatingHome.tsx': /Dating is unpublished/,
-    'client/src/pages/MatchFeed.tsx': /No dating matches are published/,
     'client/src/pages/MatchChat.tsx': /Dating chat is unpublished/,
     'client/src/pages/AIMatchmaker.tsx': /AI matchmaking is unpublished/,
     'client/src/pages/DatingPremium.tsx': /Paid dating plans are disabled/,

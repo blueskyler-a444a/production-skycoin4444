@@ -78,11 +78,26 @@ test('dropship token store AI metering migration follows 0021 and is MySQL-compa
   assert.match(dropship, /--> statement-breakpoint/);
 });
 
+test('universal tips dating calling migration is journaled as 0024 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0024_universal_tips_dating_calling.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0022_dropship_token_store_ai_metering'), true);
+  assert.equal(tags.includes('0024_universal_tips_dating_calling'), true);
+  assert.ok(tags.indexOf('0022_dropship_token_store_ai_metering') < tags.indexOf('0024_universal_tips_dating_calling'));
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `universal_tips`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `private_inbox_threads`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `webrtc_call_sessions`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `dating_profiles`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `charity_date_raffles`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+
 test('skypulse autopost migration is journaled as 0025 and stays MySQL-compatible', () => {
   const sql = readFileSync(new URL('../drizzle/0025_skypulse_autopost_engine.sql', import.meta.url), 'utf8');
   const tags = journal.entries.map(entry => entry.tag);
   assert.equal(tags.includes('0025_skypulse_autopost_engine'), true);
-  assert.ok(tags.indexOf('0022_dropship_token_store_ai_metering') < tags.indexOf('0025_skypulse_autopost_engine'));
+  assert.ok(tags.indexOf('0024_universal_tips_dating_calling') < tags.indexOf('0025_skypulse_autopost_engine'));
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `skypulse_settings`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `skypulse_audit_log`/);
   assert.match(sql, /is_pulse_host/);
