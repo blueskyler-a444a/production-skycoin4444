@@ -23,9 +23,11 @@ test('social44 router is mounted and poll creation is structurally complete', ()
   assert.match(social44, /markDMRead: protectedProcedure/);
 });
 
-test('oauth sessions use the seven-day TTL', () => {
-  assert.match(oauth, /SESSION_TTL_MS/);
+test('legacy OAuth login is gone and does not issue sessions', () => {
+  assert.match(oauth, /status\(410\)/);
+  assert.match(oauth, /pgp-signed-challenge/);
   assert.doesNotMatch(oauth, /ONE_YEAR_MS/);
+  assert.doesNotMatch(oauth, /createSessionToken/);
 });
 
 test('operational endpoints avoid leaking internals and fail closed on payments', () => {

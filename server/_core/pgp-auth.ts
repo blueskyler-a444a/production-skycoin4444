@@ -8,6 +8,11 @@ import { getDb } from "../db";
 import { pgpIdentities, pgpLoginChallenges } from "../../drizzle/schema";
 import { sdk } from "./sdk";
 import { getSessionCookieOptions } from "./cookies";
+import {
+  isValidPgpFingerprint,
+  isValidPgpVerifyPayload,
+  normalizePgpFingerprint,
+} from "./pgp-validate";
 
 const challengeLifetimeMs = 5 * 60 * 1000;
 const usernamePattern = /^[a-zA-Z0-9_]{3,32}$/;
@@ -28,8 +33,8 @@ export function registerPgpAuthRoutes(app: Express) {
 
   // Issue a short-lived, single-use challenge for the requested fingerprint.
   app.post("/api/auth/pgp/challenge", limiter, async (req: Request, res: Response) => {
-    const fingerprint = String(req.body?.fingerprint ?? "").replace(/\s/g, "").toUpperCase();
-    if (!/^[A-F0-9]{40,64}$/.test(fingerprint)) return fail(res, 400, "Invalid PGP fingerprint.");
+    const fingerprint = normalizePgpFingerprint(req.body?.fingerprint);
+    if (!isValidPgpFingerprint(fingerprint)) return fail(res, 400, "Invalid PGP fingerprint.");
     const db = await getDb();
     if (!db) return fail(res, 503, "Identity database unavailable.");
     const [identity] = await db.select().from(pgpIdentities).where(and(eq(pgpIdentities.fingerprint, fingerprint), isNull(pgpIdentities.revokedAt))).limit(1);
@@ -46,7 +51,7 @@ export function registerPgpAuthRoutes(app: Express) {
     try {
       const challengeId = String(req.body?.challengeId ?? "");
       const signatureArmored = String(req.body?.signature ?? "");
-      if (!/^[0-9a-f-]{36}$/i.test(challengeId) || signatureArmored.length < 100 || signatureArmored.length > 20000) return fail(res, 400, "Invalid challenge or signature.");
+      if (!isValidPgpVerifyPayload(challengeId, signatureArmored)) return fail(res, 400, "Invalid challenge or signature.");
       const db = await getDb();
       if (!db) return fail(res, 503, "Identity database unavailable.");
       const now = new Date();

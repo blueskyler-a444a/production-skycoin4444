@@ -6,6 +6,7 @@ import { invokeLLM } from "./_core/llm";
 import { createTransaction } from "./db";
 import { upsertTokenBalance } from "./db";
 import crypto from "crypto";
+import { scoreSkySchoolQuiz } from "@shared/school-quiz";
 
 // ═══════════════════════════════════════════════════════════════
 // SKYSCHOOL ROUTER — Real DB-backed courses, enrollments, progress
@@ -121,14 +122,13 @@ export const skySchoolRouter = router({
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
       if (!db) throw new Error("DB unavailable");
-      const score = input.answers.reduce((acc, a, i) => acc + (a === input.correctAnswers[i] ? 1 : 0), 0);
-      const percent = input.correctAnswers.length ? Math.round((score / input.correctAnswers.length) * 100) : 0;
+      const { score, percent, passed } = scoreSkySchoolQuiz(input.answers, input.correctAnswers);
       // Record as progress note (full quiz table can be added later)
       await (db as any).execute(
         `UPDATE sky_school_enrollments SET progress = GREATEST(progress, ?), last_lesson_id = ? WHERE user_id = ? AND course_id = ?`,
         [percent, input.lessonId, ctx.user.id, input.courseId]
       );
-      return { success: true, score, percent, passed: percent >= 70 };
+      return { success: true, score, percent, passed };
     }),
 
   // Learning path summary for the current user

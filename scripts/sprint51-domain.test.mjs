@@ -96,8 +96,9 @@ test('server and client wire canonical origin for listen, CORS, and OAuth', () =
   assert.match(index, /server\.listen\(preferredPort, "0\.0\.0\.0"/);
   assert.match(index, /await import\("\.\/vite\.ts"\)/);
   assert.doesNotMatch(index, /from "\.\/vite"/);
-  assert.match(oauth, /decodeOAuthState/);
-  assert.match(clientConst, /VITE_PUBLIC_URL/);
+  assert.match(oauth, /status\(410\)/);
+  assert.match(oauth, /pgp-signed-challenge/);
+  assert.match(clientConst, /"\/login"/);
 });
 
 test('managed host templates stay unpublished and fail closed', () => {

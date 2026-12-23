@@ -70,8 +70,8 @@ test('anonymous public pages do not bounce home on unauthorized queries', () => 
   assert.doesNotMatch(main, /window\.location\.href = getLoginUrl\(\)/);
   assert.match(explore, /suggestedFollows\.useQuery\(undefined, \{ enabled: !!user, retry: false \}\)/);
   assert.match(social, /suggestedFollows\.useQuery\(undefined, \{ enabled: !!user, retry: false \}\)/);
-  assert.match(loginConst, /return "\/signup"/);
-  assert.doesNotMatch(loginConst, /return "\/"/);
+  assert.match(loginConst, /=> "\/login"/);
+  assert.doesNotMatch(loginConst, /app-auth|VITE_OAUTH_PORTAL_URL/);
 });
 
 test('financial preview APIs and fabricated analytics stay unpublished', () => {

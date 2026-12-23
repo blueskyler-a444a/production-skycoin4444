@@ -5,9 +5,10 @@ import { readFileSync } from 'node:fs';
 const signup = readFileSync(new URL('../client/src/pages/SignUp.tsx', import.meta.url), 'utf8');
 const onboarding = readFileSync(new URL('../client/src/pages/Onboarding.tsx', import.meta.url), 'utf8');
 
-test('signup routes account creation through the configured OAuth flow', () => {
-  assert.match(signup, /getLoginUrl\(\)/);
-  assert.match(signup, /window\.location\.assign\(getLoginUrl\(\)\)/);
+test('signup routes account access through PGP signed-challenge guidance', () => {
+  assert.match(signup, /PGP signed-challenge authentication only/);
+  assert.match(signup, /\/api\/auth\/pgp\/guidance/);
+  assert.doesNotMatch(signup, /getLoginUrl\(\)|OAuth portal|window\.location\.assign/);
   assert.doesNotMatch(signup, /setTimeout|Simulate signup|\$50 Credits|50K\+ Reviews|ONLY .*SPOTS LEFT/);
 });
 

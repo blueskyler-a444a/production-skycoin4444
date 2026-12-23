@@ -248,8 +248,8 @@ Do this on `https://staging.skycoin4444.com` before any production DNS change.
 2. Browser loads `/`, `/explore`, `/social`, `/system-status`, `/mining`, `/messages`, `/language-partners`, and `/webhooks` with no mixed content. `/mining` keeps rewards disabled.
 3. Response headers include HSTS, `X-Content-Type-Options: nosniff`, and the production CSP.
 4. `www` is not required on staging. Confirm `http://staging.skycoin4444.com` upgrades to HTTPS.
-5. OAuth callback URL registered with the provider is `https://staging.skycoin4444.com/api/oauth/callback`.
-6. Sign-in sets a host-only `Secure` cookie and returns to `/`.
+5. Legacy OAuth and password login routes, including `https://staging.skycoin4444.com/api/oauth/callback`, return HTTP 410 and name PGP signed-challenge as the login method.
+6. A successful PGP verify sets a host-only `Secure` session cookie. Public registration stays disabled.
 7. Admin endpoints `/api/metrics` and `/api/cache-stats` return 401 when signed out.
 8. PGP registration and Stripe webhook remain 503.
 9. Run `pnpm db:verify` against the staging database.
@@ -393,7 +393,7 @@ curl -fsS https://staging.skycoin4444.com/api/ready
 curl -fsS https://skycoin4444.com/media/founder-1-glasses.jpg -o /dev/null -w '%{http_code} %{content_type}\n'
 ```
 
-Expected: apex and staging probes return HTTP 200; alias hosts return `301` to `https://skycoin4444.com/...`; HSTS and CSP are present on the apex host; founder media returns `image/jpeg`. Also confirm the OAuth callback `https://skycoin4444.com/api/oauth/callback`.
+Expected: apex and staging probes return HTTP 200; alias hosts return `301` to `https://skycoin4444.com/...`; HSTS and CSP are present on the apex host; founder media returns `image/jpeg`. Also confirm `https://skycoin4444.com/api/oauth/callback` returns HTTP 410.
 7. Watch logs for certificate, migration, or 5xx errors for at least one TTL window.
 
 ## Rollback

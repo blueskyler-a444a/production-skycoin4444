@@ -13,6 +13,7 @@ import {
   hopeAIChatHistory, contentReports, userBlocks, moderationSnapshots, moderationAppeals,
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
+import { computeCampaignImpact, EMPTY_CAMPAIGN_IMPACT } from "@shared/charity-impact";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -1644,20 +1645,13 @@ export async function getCampaignDonors(campaignId: number, limit = 20) {
 
 export async function getCampaignImpact(campaignId: number) {
   const db = await getDb();
-  if (!db) return { totalDonors: 0, totalRaised: 0, goal: 0, percentComplete: 0 };
+  if (!db) return { ...EMPTY_CAMPAIGN_IMPACT };
   try {
     const c = await getCharityCampaignById(campaignId);
-    if (!c) return { totalDonors: 0, totalRaised: 0, goal: 0, percentComplete: 0 };
+    if (!c) return { ...EMPTY_CAMPAIGN_IMPACT };
     const donations = await db.select().from(charityDonations).where(eq(charityDonations.campaignId, campaignId));
-    const totalRaised = donations.reduce((sum, d) => sum + Number(d.amount), 0);
-    const goal = Number(c.goalAmount);
-    return {
-      totalDonors: donations.length,
-      totalRaised,
-      goal,
-      percentComplete: goal > 0 ? Math.min(100, Math.round((totalRaised / goal) * 100)) : 0,
-    };
-  } catch { return { totalDonors: 0, totalRaised: 0, goal: 0, percentComplete: 0 }; }
+    return computeCampaignImpact(donations.map((donation) => donation.amount), c.goalAmount);
+  } catch { return { ...EMPTY_CAMPAIGN_IMPACT }; }
 }
 
 export async function voteCharityCampaign(campaignId: number, userId: number, vote: string) {
