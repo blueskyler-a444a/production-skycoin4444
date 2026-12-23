@@ -529,6 +529,12 @@ export async function recordGameScore(input: { userId: number | null; displayNam
     reward = awarded.success ? awarded.amount : 0;
     await recordGamingActivity(input.userId, input.gameId, input.score);
     await noteEngagement(input.userId, "gamingPlay", { charityPoints: points });
+    try {
+      const sprint82 = await import("./sprint82-store");
+      await sprint82.noteSquadActivity(input.userId, "game", `game:${input.userId}:${input.gameId}:${Date.now()}`, Math.max(1, points));
+    } catch {
+      // Squad turf tables may lag a migration.
+    }
   }
   return { success: true as const, points, reward, token: SKY444T_TOKEN.symbol };
 }

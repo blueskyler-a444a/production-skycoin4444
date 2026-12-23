@@ -828,6 +828,12 @@ export async function recordBossContribution(input: {
   goal.contributorCount = await contributorCount(goal.id);
   await saveGoal(goal);
   if (goal.contributedSky444t >= goal.targetSky444t) await unlockBossPerks(goal);
+  try {
+    const sprint82 = await import("./sprint82-store");
+    await sprint82.noteSquadActivity(input.userId, "charity", sourceRef, boosted);
+  } catch {
+    // Squad turf tables may lag a migration.
+  }
   return { success: true as const, amount: boosted, goal: await getBossGoal(), disclaimer: HABIT_LOOPS_DISCLAIMER };
 }
 
@@ -1034,6 +1040,20 @@ export async function noteExternalCharity(userId: number, amount: number, source
     await recordBossContribution({ userId, amount, source, sourceRef, debit: false });
   } catch {
     // Habit-loop tables may lag a migration; original charity flow still succeeds.
+  }
+  try {
+    const sprint82 = await import("./sprint82-store");
+    const squadSource = source === "tip" ? "tip" : source === "wager" || source === "gaming" ? "game" : "charity";
+    await sprint82.noteSquadActivity(userId, squadSource, sourceRef, amount);
+    await sprint82.recordImpactReceipt({
+      batchId: `ext:${source}:${sourceRef}`.slice(0, 48),
+      categoryHint: source,
+      source,
+      amountSky444t: amount,
+      impactPoints: amount,
+    });
+  } catch {
+    // Sprint 82 squad and receipt tables may lag a migration.
   }
 }
 
