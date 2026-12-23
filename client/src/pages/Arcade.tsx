@@ -25,7 +25,7 @@ export default function Arcade() {
           <h1 className="text-3xl font-bold mb-2">
             <span className="bg-gradient-to-r from-[oklch(0.8_0.15_90)] to-[oklch(0.7_0.2_0)] bg-clip-text text-transparent">Arcade</span>
           </h1>
-          <p className="text-muted-foreground">Play games, earn tokens, compete in tournaments, and climb the leaderboards.</p>
+          <p className="text-muted-foreground">Browse arcade previews. Token rewards, wagering, and prize payouts are disabled.</p>
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
@@ -42,7 +42,7 @@ export default function Arcade() {
         <div className="mb-8">
           <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
             <Coins className="w-5 h-5 text-yellow-400" /> Casino Games
-            <Badge className="text-[10px] bg-yellow-500/20 text-yellow-400 border-yellow-500/30 ml-1">SKY444 Wagering</Badge>
+            <Badge className="text-[10px] bg-yellow-500/20 text-yellow-400 border-yellow-500/30 ml-1">Wagering disabled</Badge>
           </h2>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
             {[
@@ -91,7 +91,7 @@ export default function Arcade() {
               <Card className="p-8 text-center border-border/50 bg-card/80">
                 <Trophy className="w-10 h-10 text-primary/50 mx-auto mb-3" />
                 <h3 className="font-semibold mb-1">No tournaments yet</h3>
-                <p className="text-xs text-muted-foreground">Tournaments are coming soon!</p>
+                <p className="text-xs text-muted-foreground">No tournaments are published yet.</p>
               </Card>
             )}
           </div>
@@ -118,7 +118,7 @@ export default function Arcade() {
               <Card className="p-8 text-center border-border/50 bg-card/80">
                 <Target className="w-10 h-10 text-primary/50 mx-auto mb-3" />
                 <h3 className="font-semibold mb-1">No quests available</h3>
-                <p className="text-xs text-muted-foreground">Daily and weekly quests are coming soon!</p>
+                <p className="text-xs text-muted-foreground">No daily or weekly quests are published yet.</p>
               </Card>
             )}
           </div>

@@ -1352,7 +1352,10 @@ export const appRouter = router({
     // Whale alerts
         whaleAlerts: publicProcedure
       .input(z.object({ limit: z.number().default(20) }).optional())
-      .query(async () => whaleMonitoring.getWhaleWallets()),
+      .query(async () => {
+        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return [];
+        return whaleMonitoring.getWhaleWallets();
+      }),
 
     // Phase 63: Multi-token hub
     allBalances: protectedProcedure.query(async ({ ctx }) => {

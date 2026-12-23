@@ -122,9 +122,14 @@ async function startServer() {
       environment: process.env.NODE_ENV || "production",
       financialFeaturesEnabled: process.env.ENABLE_FINANCIAL_FEATURES === "true",
       pgpRegistrationEnabled: false,
+      objectStorageConfigured: (await import("./objectStorage")).isObjectStorageConfigured(),
       services: {
         database: { status: dbStatus, latencyMs: dbLatencyMs },
-        server: { status: "healthy", memoryMB: Math.round(mem.heapUsed/1024/1024), rssMB: Math.round(mem.rss/1024/1024) }
+        server: { status: "healthy", memoryMB: Math.round(mem.heapUsed/1024/1024), rssMB: Math.round(mem.rss/1024/1024) },
+        objectStorage: {
+          configured: (await import("./objectStorage")).isObjectStorageConfigured(),
+          backend: (await import("./objectStorage")).getObjectStorageBackend(),
+        },
       },
       note: "Health check only. Does not certify production readiness or security."
     });
@@ -189,7 +194,43 @@ async function startServer() {
       res.status(401).json({ error: "Authentication required to upload files." });
       return;
     }
-    res.status(503).json({ error: "File uploads are disabled until object storage is configured." });
+    const { isObjectStorageConfigured, storagePut } = await import("../storage");
+    if (!isObjectStorageConfigured()) {
+      res.status(503).json({ error: "File uploads are disabled until object storage is configured." });
+      return;
+    }
+    const filename = typeof req.body?.filename === "string" ? req.body.filename : "";
+    const contentType = typeof req.body?.contentType === "string" ? req.body.contentType : "application/octet-stream";
+    const data = typeof req.body?.data === "string" ? req.body.data : "";
+    if (!filename || !data) {
+      res.status(400).json({ error: "filename and data are required" });
+      return;
+    }
+    const safeName = filename.replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^\.+/, "").slice(0, 80);
+    if (!safeName || safeName.includes("..")) {
+      res.status(400).json({ error: "Invalid filename" });
+      return;
+    }
+    if (!/^(image\/(png|jpeg|jpg|webp|gif)|application\/pdf|text\/plain|application\/octet-stream)$/.test(contentType)) {
+      res.status(400).json({ error: "Unsupported content type" });
+      return;
+    }
+    try {
+      const buffer = Buffer.from(data, "base64");
+      if (!buffer.length) {
+        res.status(400).json({ error: "Upload payload is empty" });
+        return;
+      }
+      if (buffer.length > 8 * 1024 * 1024) {
+        res.status(413).json({ error: "Upload exceeds the 8 MB limit" });
+        return;
+      }
+      const stored = await storagePut(`uploads/${safeName}`, buffer, contentType);
+      res.json({ success: true, key: stored.key, url: stored.url });
+    } catch (err) {
+      log("error", "upload.failed", { message: err instanceof Error ? err.message : "unknown" });
+      res.status(502).json({ error: "Upload failed" });
+    }
   });
 
   app.post("/api/scheduled/sprint", apiLimiter, async (req: Request, res: Response) => {

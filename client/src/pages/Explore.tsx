@@ -19,7 +19,7 @@ const CATEGORIES = [
   { icon: Video,      label: "Reels",       desc: "Short-form video",                href: "/reels",       color: "text-pink-400",   bg: "bg-pink-500/10" },
   { icon: Gamepad2,   label: "Gaming",      desc: "Tournaments and arcade games",    href: "/arcade",      color: "text-purple-400", bg: "bg-purple-500/10" },
   { icon: Coins,      label: "DeFi",        desc: "Financial features are disabled", href: "/staking",     color: "text-amber-400",  bg: "bg-amber-500/10" },
-  { icon: Heart,      label: "Charity",     desc: "Campaigns making a difference",   href: "/charity",     color: "text-rose-400",   bg: "bg-rose-500/10" },
+  { icon: Heart,      label: "Charity",     desc: "Donations are disabled",          href: "/charity",     color: "text-rose-400",   bg: "bg-rose-500/10" },
   { icon: Code2,      label: "Dev Tools",   desc: "AI coding and developer assets",  href: "/ai-engineer", color: "text-cyan-400",   bg: "bg-cyan-500/10" },
   { icon: Users,      label: "Communities", desc: "Groups and forums",               href: "/community",   color: "text-violet-400", bg: "bg-violet-500/10" },
   { icon: Globe,      label: "Governance",  desc: "Vote on platform decisions",      href: "/governance",  color: "text-blue-400",   bg: "bg-blue-500/10" },

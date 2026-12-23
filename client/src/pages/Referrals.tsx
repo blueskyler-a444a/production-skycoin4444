@@ -6,12 +6,13 @@ import { Badge } from "@/components/ui/badge";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Users, Copy, Gift, TrendingUp, CheckCircle, Share2, Coins, Lock, ExternalLink } from "lucide-react";
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 
 const TIERS = [
-  { name: "Bronze", min: 0, max: 5, reward: "5 SKY444 per referral", color: "oklch(0.65 0.12 50)", bg: "oklch(0.65 0.12 50 / 0.10)" },
-  { name: "Silver", min: 5, max: 20, reward: "10 SKY444 per referral", color: "oklch(0.75 0.02 270)", bg: "oklch(0.75 0.02 270 / 0.10)" },
-  { name: "Gold", min: 20, max: 50, reward: "20 SKY444 + 5% revenue share", color: "oklch(0.80 0.18 70)", bg: "oklch(0.80 0.18 70 / 0.10)" },
-  { name: "Diamond", min: 50, max: Infinity, reward: "50 SKY444 + 10% revenue share", color: "oklch(0.72 0.28 220)", bg: "oklch(0.72 0.28 220 / 0.10)" },
+  { name: "Bronze", min: 0, max: 5, reward: "Rewards unpublished", color: "oklch(0.65 0.12 50)", bg: "oklch(0.65 0.12 50 / 0.10)" },
+  { name: "Silver", min: 5, max: 20, reward: "Rewards unpublished", color: "oklch(0.75 0.02 270)", bg: "oklch(0.75 0.02 270 / 0.10)" },
+  { name: "Gold", min: 20, max: 50, reward: "Rewards unpublished", color: "oklch(0.80 0.18 70)", bg: "oklch(0.80 0.18 70 / 0.10)" },
+  { name: "Diamond", min: 50, max: Infinity, reward: "Rewards unpublished", color: "oklch(0.72 0.28 220)", bg: "oklch(0.72 0.28 220 / 0.10)" },
 ];
 
 export default function Referrals() {
@@ -39,7 +40,7 @@ export default function Referrals() {
 
   const shareLink = () => {
     if (navigator.share) {
-      navigator.share({ title: "Join SKYCOIN4444", text: "Join me on SKYCOIN4444 and earn SKY444 tokens!", url: referralLink });
+      navigator.share({ title: "Join SKYCOIN4444", text: "Join me on SKYCOIN4444. Referral rewards are currently disabled.", url: referralLink });
     } else {
       copyLink();
     }
@@ -51,7 +52,7 @@ export default function Referrals() {
         <div className="text-center p-8">
           <Lock className="w-12 h-12 mx-auto mb-4 opacity-30" style={{ color: 'oklch(0.72 0.28 305)' }} />
           <h2 className="text-xl font-bold text-white mb-2">Sign In Required</h2>
-          <p className="text-sm mb-4" style={{ color: 'oklch(0.50 0.020 275)' }}>Sign in to access your referral program and start earning.</p>
+          <p className="text-sm mb-4" style={{ color: 'oklch(0.50 0.020 275)' }}>Sign in to view your referral link. Referral rewards are disabled.</p>
           <Link href="/"><Button style={{ background: 'oklch(0.72 0.28 305)', color: 'white' }}>Sign In</Button></Link>
         </div>
       </div>
@@ -60,6 +61,7 @@ export default function Referrals() {
 
   return (
     <div className="min-h-screen" style={{ background: 'oklch(0.07 0.025 270)' }}>
+      <div className="px-4 pt-4"><SimulatedPreviewBanner feature="Referral rewards" /></div>
       {/* Hero */}
       <div className="relative overflow-hidden py-10 px-4" style={{
         background: 'linear-gradient(135deg, oklch(0.12 0.04 305) 0%, oklch(0.10 0.025 270) 100%)',
@@ -73,7 +75,7 @@ export default function Referrals() {
             <h1 className="text-2xl font-bold text-white">Referral Program</h1>
           </div>
           <p className="text-sm mb-6" style={{ color: 'oklch(0.55 0.025 275)' }}>
-            Invite friends, earn SKY444 tokens, and unlock higher reward tiers.
+            Share your invite link. Token rewards and revenue share stay disabled.
           </p>
 
           {/* Referral Link Box */}
@@ -98,7 +100,7 @@ export default function Referrals() {
           <div className="grid grid-cols-3 gap-3">
             {[
               { label: "Total Referrals", value: referralCount, icon: Users, color: 'oklch(0.72 0.28 305)' },
-              { label: "SKY444 Earned", value: `${totalEarned}`, icon: Coins, color: 'oklch(0.80 0.18 70)' },
+              { label: "Rewards", value: "Disabled", icon: Coins, color: 'oklch(0.80 0.18 70)' },
               { label: "Pending", value: `${pendingEarned}`, icon: TrendingUp, color: 'oklch(0.72 0.28 160)' },
             ].map(stat => {
               const Icon = stat.icon;
@@ -217,7 +219,7 @@ export default function Referrals() {
             {[
               { step: "1", title: "Share Your Link", desc: "Copy your unique referral link and share it with friends, on social media, or in communities.", icon: Share2 },
               { step: "2", title: "Friend Joins", desc: "When someone signs up using your link, they become your referral and you both get a bonus.", icon: Users },
-              { step: "3", title: "Earn SKY444", desc: "Earn SKY444 tokens for every active referral. Higher tiers unlock bigger rewards and revenue share.", icon: Coins },
+              { step: "3", title: "Rewards disabled", desc: "Referral counts may appear after sign-in. Token payouts and revenue share are not issued.", icon: Coins },
             ].map(item => {
               const Icon = item.icon;
               return (

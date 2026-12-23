@@ -37,9 +37,7 @@ function DHgateCard({ product, onClick }: { product: any; onClick: () => void })
     <button onClick={onClick}
       className="group relative bg-card border border-border/50 rounded-xl overflow-hidden hover:border-primary/30 transition-all text-left w-full">
       <div className="relative aspect-square bg-black/20 overflow-hidden">
-        {product.imageUrl
-          ? <img src={product.imageUrl} alt={product.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
-          : <div className="w-full h-full flex items-center justify-center text-4xl">🛍️</div>}
+        <img src={honestProductImage(product.imageUrl)} alt={product.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
         {discount > 0 && <Badge className="absolute top-2 left-2 bg-red-500 text-white text-[10px] px-1.5">-{discount}%</Badge>}
         {product.isHot && <Badge className="absolute top-2 right-2 bg-orange-500/90 text-white text-[10px] px-1.5"><Flame className="w-2.5 h-2.5 mr-0.5" />HOT</Badge>}
       </div>
@@ -67,19 +65,15 @@ function DHgateCard({ product, onClick }: { product: any; onClick: () => void })
 }
 
 // ─── DHgate product modal ─────────────────────────────────────────────────────
+function honestProductImage(url?: string | null) {
+  if (!url || /unsplash\.com|picsum\.photos|\/manus-storage\//i.test(url)) return "/media/photo-placeholder.svg";
+  return url;
+}
+
 function DHgateModal({ product, onClose }: { product: any; onClose: () => void }) {
   const [qty, setQty] = useState(1);
   const [selectedColor, setSelectedColor] = useState(product.colors?.[0] || "");
   const [selectedSize, setSelectedSize] = useState(product.sizes?.[0] || "");
-  const [ordered, setOrdered] = useState(false);
-  const placeOrder = trpc.dhgate.placeOrder.useMutation({
-    onSuccess: (data) => {
-      setOrdered(true);
-      toast.success("Order placed! Redirecting to DHgate...");
-      setTimeout(() => window.open(data.dhgateUrl, "_blank"), 1200);
-    },
-    onError: (e) => toast.error(e.message || "Order failed"),
-  });
   const total = (product.platformPrice || 0) * qty;
   return (
     <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4" onClick={onClose}>
@@ -89,7 +83,7 @@ function DHgateModal({ product, onClose }: { product: any; onClose: () => void }
           <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-secondary text-muted-foreground"><X className="w-4 h-4" /></button>
         </div>
         <div className="p-4 space-y-4">
-          {product.imageUrl && <img src={product.imageUrl} alt={product.title} className="w-full h-48 object-cover rounded-xl" />}
+          <img src={honestProductImage(product.imageUrl)} alt={product.title} className="w-full h-48 object-cover rounded-xl" />
           <div>
             <h4 className="font-bold text-lg leading-snug">{product.title}</h4>
             <div className="flex items-center gap-2 mt-1">
@@ -133,15 +127,9 @@ function DHgateModal({ product, onClose }: { product: any; onClose: () => void }
             <div className="flex justify-between text-xs"><span className="text-muted-foreground">Shipping</span><span className="text-green-400">Free</span></div>
             <div className="border-t border-border/50 pt-1.5 flex justify-between"><span className="font-bold">Total</span><span className="font-bold">${total.toFixed(2)}</span></div>
           </div>
-          {ordered ? (
-            <div className="flex items-center gap-2 p-3 bg-green-500/10 border border-green-500/20 rounded-xl text-green-400 text-sm">
-              <CheckCircle2 className="w-4 h-4" />Order placed! Opening DHgate...
-            </div>
-          ) : (
-            <Button className="w-full bg-primary/40 font-bold py-3" disabled>
-              Purchases disabled in preview
-            </Button>
-          )}
+          <Button className="w-full bg-primary/40 font-bold py-3" disabled>
+            Purchases disabled in preview
+          </Button>
           <p className="text-[10px] text-muted-foreground text-center">Marketplace concept only · supplier, listing, price, shipping, and checkout data require verification.</p>
         </div>
       </div>
@@ -172,7 +160,7 @@ function DHgateTabContent() {
           <div className="flex gap-3 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
             {(hotProducts as any[]).slice(0,5).map((p: any) => (
               <button key={p.id} onClick={() => setSelected(p)} className="flex-shrink-0 w-32 bg-black/20 rounded-xl overflow-hidden hover:ring-1 hover:ring-orange-500/40 transition-all text-left">
-                {p.imageUrl && <img src={p.imageUrl} alt={p.title} className="w-full h-20 object-cover" />}
+                <img src={honestProductImage(p.imageUrl)} alt={p.title} className="w-full h-20 object-cover" />
                 <div className="p-2"><p className="text-xs line-clamp-1 font-medium">{p.title}</p><p className="text-sm font-bold text-primary">${p.platformPrice?.toFixed(2)}</p></div>
               </button>
             ))}
@@ -211,7 +199,7 @@ function DHgateTabContent() {
           {list.map((p: any) => <DHgateCard key={p.id} product={p} onClick={() => setSelected(p)} />)}
         </div>
       )}
-      <p className="text-center text-xs text-muted-foreground py-2">Products sourced from DHgate · Platform earns 44% on every order · <a href="https://www.dhgate.com" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Visit DHgate ↗</a></p>
+      <p className="text-center text-xs text-muted-foreground py-2">Supplier catalog preview. Orders, affiliate redirects, and platform fees are disabled.</p>
     </div>
   );
 }
@@ -456,12 +444,12 @@ export default function Marketplace() {
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-purple-500/30 bg-purple-500/5 mb-4">
                 <ShoppingBag className="h-3 w-3 text-[oklch(0.7_0.2_280)]" />
-                <span className="text-xs font-mono text-[oklch(0.7_0.2_280)]">DECENTRALIZED MARKETPLACE</span>
+                <span className="text-xs font-mono text-[oklch(0.7_0.2_280)]">MARKETPLACE PREVIEW</span>
               </div>
               <h1 className="text-4xl md:text-5xl font-bold mb-3 text-rainbow">
                 <span className="text-primary">Marketplace</span>
               </h1>
-              <p className="text-muted-foreground">Buy, sell, and auction digital assets with escrow protection in the SKYCOIN4444 ecosystem.</p>
+              <p className="text-muted-foreground">Browse listings. Checkout, escrow, shipping, and auctions stay disabled until they are verified.</p>
             </div>
             {isAuthenticated && <CreateListingDialog />}
           </div>
@@ -473,16 +461,16 @@ export default function Marketplace() {
               <div className="text-xs text-muted-foreground mt-1">Active Listings</div>
             </div>
             <div className="p-4 rounded-xl border border-border/50 bg-card/80 backdrop-blur text-center">
-              <div className="text-2xl font-bold font-mono text-purple-400">$2.4M</div>
+              <div className="text-2xl font-bold font-mono text-purple-400">Unpublished</div>
               <div className="text-xs text-muted-foreground mt-1">Total Volume</div>
             </div>
             <div className="p-4 rounded-xl border border-border/50 bg-card/80 backdrop-blur text-center">
-              <div className="text-2xl font-bold font-mono text-[oklch(0.7_0.2_280)]">1,247</div>
+              <div className="text-2xl font-bold font-mono text-[oklch(0.7_0.2_280)]">Unpublished</div>
               <div className="text-xs text-muted-foreground mt-1">Unique Sellers</div>
             </div>
             <div className="p-4 rounded-xl border border-border/50 bg-card/80 backdrop-blur text-center">
-              <div className="text-2xl font-bold font-mono text-[oklch(0.7_0.2_60)]">100%</div>
-              <div className="text-xs text-muted-foreground mt-1">Escrow Protected</div>
+              <div className="text-2xl font-bold font-mono text-[oklch(0.7_0.2_60)]">Disabled</div>
+              <div className="text-xs text-muted-foreground mt-1">Escrow</div>
             </div>
           </div>
         </div>
@@ -501,8 +489,8 @@ export default function Marketplace() {
                 className="pl-10 bg-card/80 border-border/50"
               />
             </div>
-            <Button variant="outline" className="gap-2">
-              <Filter className="w-4 h-4" /> Filters
+            <Button variant="outline" className="gap-2" disabled>
+              <Filter className="w-4 h-4" /> Filters unavailable
             </Button>
           </div>
 
@@ -554,7 +542,7 @@ export default function Marketplace() {
                     <div key={listing.id} className="p-5 rounded-xl border border-border/50 bg-card/80 hover:border-primary/30 transition-all group">
                       <div className="h-36 rounded-lg bg-gradient-to-br from-primary/10 to-[oklch(0.15_0.03_280)] flex items-center justify-center mb-4 overflow-hidden">
                         {listing.imageUrl ? (
-                          <img src={listing.imageUrl} alt={listing.title} className="w-full h-full object-cover" />
+                          <img src={honestProductImage(listing.imageUrl)} alt={listing.title} className="w-full h-full object-cover" />
                         ) : (
                           <Package className="w-10 h-10 text-primary/30" />
                         )}
@@ -595,33 +583,20 @@ export default function Marketplace() {
             </TabsContent>
 
             <TabsContent value="auctions">
-              <div className="p-4 rounded-xl border border-orange-500/20 bg-orange-500/5 mb-6 flex items-start gap-3">
-                <Gavel className="w-5 h-5 text-orange-400 mt-0.5 shrink-0" />
-                <div>
-                  <h4 className="text-sm font-semibold mb-0.5">Live Auctions</h4>
-                  <p className="text-xs text-muted-foreground">Bid on exclusive items. Highest bidder wins when the timer expires. All bids are secured via escrow.</p>
-                </div>
+              <div className="text-center py-16">
+                <Gavel className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+                <h3 className="text-lg font-semibold mb-2">Auctions are disabled</h3>
+                <p className="text-muted-foreground text-sm max-w-md mx-auto">No live auction catalog is published, and bids are not accepted in this preview.</p>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {FEATURED_ITEMS.filter(i => i.isAuction).map(item => (
-                  <FeaturedCard key={item.id} item={item} />
-                ))}
-              </div>
-              {FEATURED_ITEMS.filter(i => i.isAuction).length === 0 && (
-                <div className="text-center py-12">
-                  <Gavel className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
-                  <p className="text-muted-foreground">No live auctions at the moment.</p>
-                </div>
-              )}
             </TabsContent>
 
             <TabsContent value="featured">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {FEATURED_ITEMS.map(item => (
-                  <FeaturedCard key={item.id} item={item} />
-                ))}
+              <div className="text-center py-16">
+                <Star className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+                <h3 className="text-lg font-semibold mb-2">Featured listings are unpublished</h3>
+                <p className="text-muted-foreground text-sm max-w-md mx-auto">This tab no longer shows sample NFTs, prices, or bid counts.</p>
               </div>
-                        </TabsContent>
+            </TabsContent>
             <TabsContent value="dhgate">
               <DHgateTabContent />
             </TabsContent>
@@ -632,18 +607,18 @@ export default function Marketplace() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="p-5 rounded-xl border border-border/50 bg-card/80 text-center">
                 <Shield className="w-8 h-8 text-primary mx-auto mb-3" />
-                <h4 className="font-semibold mb-1">Escrow Protection</h4>
-                <p className="text-xs text-muted-foreground">Funds held securely until buyer confirms delivery. Dispute resolution available.</p>
+                <h4 className="font-semibold mb-1">Escrow disabled</h4>
+                <p className="text-xs text-muted-foreground">No funds are held, released, or disputed while checkout stays off.</p>
               </div>
               <div className="p-5 rounded-xl border border-border/50 bg-card/80 text-center">
                 <CheckCircle2 className="w-8 h-8 text-purple-400 mx-auto mb-3" />
-                <h4 className="font-semibold mb-1">Verified Sellers</h4>
-                <p className="text-xs text-muted-foreground">All sellers undergo verification. Reputation system ensures quality.</p>
+                <h4 className="font-semibold mb-1">Seller verification unpublished</h4>
+                <p className="text-xs text-muted-foreground">This preview does not claim a completed seller-verification program.</p>
               </div>
               <div className="p-5 rounded-xl border border-border/50 bg-card/80 text-center">
                 <Lock className="w-8 h-8 text-[oklch(0.7_0.2_280)] mx-auto mb-3" />
-                <h4 className="font-semibold mb-1">Smart Contract Powered</h4>
-                <p className="text-xs text-muted-foreground">Automated settlement via audited smart contracts. No intermediaries.</p>
+                <h4 className="font-semibold mb-1">Settlement unavailable</h4>
+                <p className="text-xs text-muted-foreground">Smart-contract settlement is not enabled in this evaluation build.</p>
               </div>
             </div>
           </div>

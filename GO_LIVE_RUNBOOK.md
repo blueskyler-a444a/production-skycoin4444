@@ -80,6 +80,11 @@ Required runtime variables:
 - Railway may also carry `ENABLE_PGP_REGISTRATION=false`; keep both false
 - `REDIS_URL` is optional until a Redis plugin exists
 - `VITE_APP_ID`, `VITE_OAUTH_PORTAL_URL`, `OAUTH_SERVER_URL` before sign-in is exercised
+- Optional object storage, set together or leave all unset:
+  - `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`
+  - `S3_ENDPOINT` and `S3_FORCE_PATH_STYLE=true` for Cloudflare R2 or other path-style S3 APIs
+  - R2 aliases: `R2_BUCKET`, `R2_REGION`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT`
+  - Forge fallback: `BUILT_IN_FORGE_API_URL`, `BUILT_IN_FORGE_API_KEY`
 
 Templates in this repository:
 
@@ -89,6 +94,23 @@ Templates in this repository:
 - `.env.railway.staging.example`
 
 Do not click deploy on those platforms until the operator says go live.
+
+## Unblock the first Railway deploy
+
+Railway cannot build this app until the web service has a source. The Origin repository is not a GitHub repository, and the Railway web service currently has no GitHub or image source attached. Use one of these operator steps. This repository does not perform them.
+
+1. Mirror Origin to GitHub, then attach that GitHub repository to the Railway web service. After the source is attached, Railway can build the existing `Dockerfile`.
+2. Or deploy from a machine that already has the repository and a Railway token:
+
+```bash
+# Store the token only in the operator environment. Do not commit it.
+export RAILWAY_TOKEN=...
+npx @railway/cli up
+```
+
+`railway up` uploads the local checkout and does not require a GitHub source. Keep `ENABLE_FINANCIAL_FEATURES=false` and PGP registration disabled during the first deploy.
+
+If neither a GitHub source nor `RAILWAY_TOKEN` is available, the Railway web service stays undeployed. `/api/health` on the Railway hostname will keep returning an application-not-found response until one of those steps is completed.
 
 ## Railway staging first boot
 
@@ -338,17 +360,34 @@ Only after the operator says go live:
 4. Keep staging running until production has been stable.
 5. Do not enable financial features or PGP registration as part of rollback.
 
-## Public media fallbacks
+## Public media and object storage
 
 Home, About, Dashboard, Legendary Status, and the watch preview use bundled files under `/media/`. They do not require object storage. Watch-to-earn payouts, embed SDK widgets, and Sky School certificates stay unpublished.
 
-`/manus-storage/*` still proxies configured object storage. When storage is not configured:
+Live storage prefers S3-compatible configuration, including Cloudflare R2. Forge remains an optional fallback. The in-memory `s3Adapter` in `server/production-integrations.ts` is a unit-test mock and is not the production storage path.
+
+Required names when enabling S3-compatible storage:
+
+- `S3_BUCKET`
+- `S3_ACCESS_KEY_ID` or `AWS_ACCESS_KEY_ID`
+- `S3_SECRET_ACCESS_KEY` or `AWS_SECRET_ACCESS_KEY`
+- `S3_REGION` or `AWS_REGION`, or `S3_ENDPOINT` for R2 (`auto` is used when only the endpoint is set)
+- `S3_ENDPOINT` for Cloudflare R2, for example `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`
+- `S3_FORCE_PATH_STYLE=true` when the provider needs path-style URLs
+
+R2 aliases `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT`, and `R2_REGION` are accepted when the `S3_*` names are unset.
+
+`/api/upload` stays authenticated. When storage is unconfigured it returns HTTP 503. When storage is configured it stores the object and returns `/manus-storage/{key}`.
+
+`/manus-storage/*` proxies configured object storage. When storage is not configured:
 
 - Known legacy founder keys return the bundled SVG placeholders with HTTP 200
 - Unknown keys still return HTTP 503
 - Path traversal keys still return HTTP 400
 
-Do not treat a 200 placeholder as proof that object storage is configured.
+When S3-compatible storage is configured, missing objects return HTTP 404 unless a known founder fallback exists. Partial S3/R2 configuration fails `node scripts/check-prod-env.mjs`.
+
+Do not treat a 200 placeholder as proof that object storage is configured. Never print access-key values in logs or tickets.
 
 ## What this repository will not do
 

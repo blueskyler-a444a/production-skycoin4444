@@ -67,14 +67,16 @@ export default function About() {
               </div>
             </div>
             <div className="relative">
-              <div className="w-full aspect-square max-w-md mx-auto relative">
-                <div className="absolute inset-0 rounded-3xl bg-gradient-to-br from-cyan-500/20 to-purple-500/20 blur-xl" />
-                <img
-                  src={LOCAL_MEDIA.founderPortrait}
-                  alt="Founder portrait placeholder. The original photo is not bundled with this build."
-                  className="relative w-full h-full object-cover rounded-3xl border border-white/10"
-                />
-                <div className="absolute bottom-4 left-4 right-4 bg-black/60 backdrop-blur-sm rounded-2xl p-4 border border-white/10">
+              <div className="w-full max-w-md mx-auto">
+                <div className="relative aspect-square">
+                  <div className="absolute inset-0 rounded-3xl bg-gradient-to-br from-cyan-500/20 to-purple-500/20 blur-xl" />
+                  <img
+                    src={LOCAL_MEDIA.founderPortrait}
+                    alt="Founder portrait placeholder. The original photo is not bundled with this build."
+                    className="relative w-full h-full object-cover rounded-3xl border border-white/10"
+                  />
+                </div>
+                <div className="mt-4 rounded-2xl border border-white/10 bg-black/60 p-4">
                   <div className="font-bold">Skyler Blue</div>
                   <div className="text-sm text-cyan-400">Founder & CEO · Software Engineer</div>
                   <p className="mt-2 text-xs text-gray-400">Original founder photo is not bundled. This is a local placeholder.</p>

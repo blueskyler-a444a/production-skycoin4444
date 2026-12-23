@@ -60,7 +60,7 @@ const PLATFORM_GROUPS: FeatureGroup[] = [
       { label: "Vesting Schedule",   href: "/vesting",           icon: CalendarDays,desc: "Token unlock timeline",                             value: 7,  rarity: "rare",      live: true },
       { label: "Governance",         href: "/governance",        icon: Building2,  desc: "Vote on proposals with SKY444",                      value: 8,  rarity: "rare",      live: true },
       { label: "Economic Layer",     href: "/economic-layer",    icon: Coins,      desc: "SKY444 ledger, fee schedule, treasury",              value: 9,  rarity: "epic",      live: true },
-      { label: "Whale Monitor",      href: "/whale-monitor",     icon: Activity,   desc: "Large transaction surveillance",                     value: 7,  rarity: "rare",      live: true },
+      { label: "Whale Monitor",      href: "/whale-monitor",     icon: Activity,   desc: "No live large-transaction feed is published",        value: 7,  rarity: "rare",      live: false },
     ],
   },
   {
@@ -70,10 +70,10 @@ const PLATFORM_GROUPS: FeatureGroup[] = [
     gradient: "from-rose-500 to-pink-600",
     accentText: "text-rose-400",
     features: [
-      { label: "Charity Hub",        href: "/charity",           icon: Heart,      desc: "All active charity campaigns",                       value: 9,  rarity: "epic",      live: true },
-      { label: "Charity Leaderboard",href: "/charity-leaderboard",icon: Crown,     desc: "Top donors and impact rankings",                     value: 8,  rarity: "rare",      live: true },
-      { label: "Proof Vault",        href: "/proof-vault",       icon: Shield,     desc: "On-chain donation receipts",                         value: 8,  rarity: "rare",      live: true },
-      { label: "Impact Analytics",   href: "/charity-analytics", icon: BarChart3,  desc: "Donation impact metrics",                            value: 7,  rarity: "rare",      live: true },
+      { label: "Charity Hub",        href: "/charity",           icon: Heart,      desc: "Donations are disabled",                             value: 9,  rarity: "epic",      live: false },
+      { label: "Charity Leaderboard",href: "/charity-leaderboard",icon: Crown,     desc: "Donor rankings are unpublished",                     value: 8,  rarity: "rare",      live: false },
+      { label: "Proof Vault",        href: "/proof-vault",       icon: Shield,     desc: "On-chain donation receipts are not issued",          value: 8,  rarity: "rare",      live: false },
+      { label: "Impact Analytics",   href: "/charity-analytics", icon: BarChart3,  desc: "Donation impact metrics are unpublished",            value: 7,  rarity: "rare",      live: false },
     ],
   },
   {
@@ -84,7 +84,7 @@ const PLATFORM_GROUPS: FeatureGroup[] = [
     accentText: "text-green-400",
     features: [
       { label: "Gaming Hub",         href: "/gaming",            icon: Gamepad2,   desc: "Play-to-earn game center",                           value: 9,  rarity: "epic",      live: true },
-      { label: "Arcade",             href: "/arcade",            icon: Gamepad2,   desc: "Casino-style arcade games",                          value: 8,  rarity: "rare",      live: true },
+      { label: "Arcade",             href: "/arcade",            icon: Gamepad2,   desc: "Arcade preview; wagering is disabled",               value: 8,  rarity: "rare",      live: false },
       { label: "Tournaments",        href: "/tournaments",       icon: Swords,     desc: "Compete for SKY444 prizes",                          value: 9,  rarity: "epic",      live: true },
       { label: "Quest Board",        href: "/quests",            icon: Target,     desc: "Daily quests + rewards",                             value: 7,  rarity: "rare",      live: true },
       { label: "Achievements",       href: "/achievements",      icon: Crown,      desc: "Unlock platform badges",                             value: 6,  rarity: "uncommon",  live: true },
@@ -137,7 +137,7 @@ const PLATFORM_GROUPS: FeatureGroup[] = [
       { label: "Channels",           href: "/channels",          icon: Newspaper,  desc: "Broadcast channels",                                 value: 7,  rarity: "rare",      live: true },
       { label: "Trending",           href: "/trending",          icon: TrendingUp, desc: "What's hot right now",                               value: 7,  rarity: "uncommon",  live: true },
       { label: "Tip Jar",            href: "/tip-jar",           icon: Gift,       desc: "Send tips to creators",                              value: 6,  rarity: "uncommon",  live: true },
-      { label: "Creator Spotlight",  href: "/creator-spotlight", icon: Flame,      desc: "Featured creator showcase",                          value: 6,  rarity: "uncommon",  live: true },
+      { label: "Creator Spotlight",  href: "/creator-spotlight", icon: Flame,      desc: "Creator rankings are unpublished",                   value: 6,  rarity: "uncommon",  live: false },
     ],
   },
   {
@@ -157,7 +157,7 @@ const PLATFORM_GROUPS: FeatureGroup[] = [
       { label: "AI Persona Feed",    href: "/ai-persona-feed",   icon: Sparkles,   desc: "AI-generated social personas",                       value: 7,  rarity: "rare",      live: true },
       { label: "AI Tools",           href: "/ai-tools",          icon: Cpu,        desc: "12-tool AI suite",                                   value: 8,  rarity: "rare",      live: true },
       { label: "Sentiment Engine",   href: "/sentiment",         icon: Activity,   desc: "NLP sentiment analysis pipeline",                    value: 7,  rarity: "rare",      live: true },
-      { label: "Anomaly Detection",  href: "/anomaly-detection", icon: Shield,     desc: "ML anomaly detection",                               value: 7,  rarity: "rare",      live: true },
+      { label: "Anomaly Detection",  href: "/anomaly-detection", icon: Shield,     desc: "No live anomaly telemetry is published",             value: 7,  rarity: "rare",      live: false },
       { label: "World Brain",        href: "/world-brain",       icon: Globe,      desc: "Global knowledge graph",                             value: 8,  rarity: "epic",      live: false },
       { label: "Notification Intel", href: "/notification-intelligence",icon: Zap, desc: "Smart notification engine",                         value: 7,  rarity: "rare",      live: true },
     ],
@@ -171,15 +171,15 @@ const PLATFORM_GROUPS: FeatureGroup[] = [
     features: [
       { label: "Crypto Hub",         href: "/crypto-hub",        icon: Coins,      desc: "SKY444 crypto command center",                       value: 10, rarity: "legendary", live: true },
       { label: "Wallet",             href: "/wallet",            icon: Wallet,     desc: "Your crypto wallet",                                 value: 9,  rarity: "epic",      live: true },
-      { label: "Mine SKY444",        href: "/mining",            icon: Pickaxe,    desc: "Proof-of-engagement mining",                         value: 9,  rarity: "epic",      live: true },
+      { label: "Mine SKY444",        href: "/mining",            icon: Pickaxe,    desc: "Mining rewards are disabled",                        value: 9,  rarity: "epic",      live: false },
       { label: "Token Swap",         href: "/token-swap",        icon: ArrowLeftRight,desc: "Swap tokens instantly",                           value: 8,  rarity: "rare",      live: true },
-      { label: "Staking",            href: "/staking",           icon: Zap,        desc: "Earn staking rewards",                               value: 8,  rarity: "rare",      live: true },
+      { label: "Staking",            href: "/staking",           icon: Zap,        desc: "Staking rewards are disabled",                       value: 8,  rarity: "rare",      live: false },
       { label: "Portfolio",          href: "/portfolio",         icon: PieChart,   desc: "Asset allocation overview",                          value: 7,  rarity: "rare",      live: true },
       { label: "NFT Gallery",        href: "/nft-gallery",       icon: Sparkles,   desc: "Your NFT collection",                                value: 7,  rarity: "rare",      live: true },
       { label: "DeFi",               href: "/defi",              icon: Layers,     desc: "Decentralized finance hub",                          value: 8,  rarity: "rare",      live: false },
       { label: "Yield Farming",      href: "/yield-farming",     icon: Target,     desc: "Liquidity farming pools",                            value: 7,  rarity: "rare",      live: false },
       { label: "Trading Terminal",   href: "/trading",           icon: TrendingUp, desc: "Advanced trading interface",                         value: 8,  rarity: "rare",      live: true },
-      { label: "Crypto Mine",        href: "/crypto-mine",       icon: Pickaxe,    desc: "Gamified mining experience",                         value: 8,  rarity: "rare",      live: true },
+      { label: "Crypto Mine",        href: "/crypto-mine",       icon: Pickaxe,    desc: "Mining preview; rewards are disabled",               value: 8,  rarity: "rare",      live: false },
     ],
   },
   {
@@ -189,12 +189,12 @@ const PLATFORM_GROUPS: FeatureGroup[] = [
     gradient: "from-teal-500 to-cyan-600",
     accentText: "text-teal-400",
     features: [
-      { label: "Marketplace",        href: "/marketplace",       icon: ShoppingBag,desc: "Buy & sell goods",                                   value: 9,  rarity: "epic",      live: true },
+      { label: "Marketplace",        href: "/marketplace",       icon: ShoppingBag,desc: "Checkout is disabled",                               value: 9,  rarity: "epic",      live: false },
       { label: "Digital Art Store",  href: "/art-store",         icon: Sparkles,   desc: "Signed prints & digital art",                        value: 8,  rarity: "rare",      live: true },
       { label: "Subscriptions",      href: "/subscriptions",     icon: Star,       desc: "Creator subscription tiers",                         value: 8,  rarity: "rare",      live: true },
       { label: "Payout Hub",         href: "/payout",            icon: Coins,      desc: "Creator earnings & payouts",                         value: 7,  rarity: "rare",      live: true },
       { label: "Affiliate",          href: "/affiliate",         icon: Gift,       desc: "Earn commissions",                                   value: 6,  rarity: "uncommon",  live: true },
-      { label: "Referrals",          href: "/referrals",         icon: Users,      desc: "Invite & earn SKY444",                               value: 6,  rarity: "uncommon",  live: true },
+      { label: "Referrals",          href: "/referrals",         icon: Users,      desc: "Referral rewards are disabled",                      value: 6,  rarity: "uncommon",  live: false },
       { label: "Payment Infra",      href: "/payment-infra",     icon: Coins,      desc: "Stripe + crypto payment rails",                      value: 8,  rarity: "rare",      live: true },
     ],
   },
@@ -296,7 +296,7 @@ export default function PlatformMap() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
             {[
               { label: "Total Features", value: totalFeatures, color: "text-cyan-400" },
-              { label: "Live Now",        value: liveFeatures,  color: "text-green-400" },
+              { label: "Marked available", value: liveFeatures,  color: "text-green-400" },
               { label: "Groups",          value: PLATFORM_GROUPS.length, color: "text-purple-400" },
               { label: "Legendary",       value: legendaryCount, color: "text-amber-400" },
             ].map(stat => (

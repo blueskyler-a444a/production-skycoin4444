@@ -262,8 +262,8 @@ const _s3Objects = new Map<string, S3UploadResult>();
 
 export const s3Adapter = {
   /**
-   * Generate a pre-signed upload URL for direct browser-to-S3 upload.
-   * In production: calls AWS SDK v3 getSignedUrl with PutObjectCommand.
+   * In-memory mock used by unit tests. Live uploads go through server/storage.ts
+   * and S3-compatible configuration, not this adapter.
    */
   async getPresignedUploadUrl(params: S3UploadParams): Promise<{ uploadUrl: string; key: string; expiresAt: Date }> {
     const start = Date.now();

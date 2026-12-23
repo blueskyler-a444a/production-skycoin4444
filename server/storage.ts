@@ -1,8 +1,15 @@
-// Preconfigured storage helpers for Manus WebDev templates
-// Uploads via Forge Server presigned URL to S3 (PUT direct).
-// Downloads return /manus-storage/{key} paths served via 307 redirect.
+// Object storage helpers.
+// Production prefers S3-compatible storage, including Cloudflare R2.
+// Forge remains an optional fallback. Downloads stay on /manus-storage/{key}.
 
+import { randomUUID } from "node:crypto";
 import { ENV } from "./_core/env";
+import {
+  getObjectStorageBackend,
+  getS3SignedGetUrl,
+  isObjectStorageConfigured,
+  putS3Object,
+} from "./_core/objectStorage";
 
 function getForgeConfig() {
   const forgeUrl = ENV.forgeApiUrl;
@@ -10,7 +17,7 @@ function getForgeConfig() {
 
   if (!forgeUrl || !forgeKey) {
     throw new Error(
-      "Storage config missing: set BUILT_IN_FORGE_API_URL and BUILT_IN_FORGE_API_KEY",
+      "Storage config missing: set S3_BUCKET, S3_ACCESS_KEY_ID, and S3_SECRET_ACCESS_KEY, or BUILT_IN_FORGE_API_URL and BUILT_IN_FORGE_API_KEY",
     );
   }
 
@@ -22,21 +29,38 @@ function normalizeKey(relKey: string): string {
 }
 
 function appendHashSuffix(relKey: string): string {
-  const hash = crypto.randomUUID().replace(/-/g, "").slice(0, 8);
+  const hash = randomUUID().replace(/-/g, "").slice(0, 8);
   const lastDot = relKey.lastIndexOf(".");
   if (lastDot === -1) return `${relKey}_${hash}`;
   return `${relKey.slice(0, lastDot)}_${hash}${relKey.slice(lastDot)}`;
 }
+
+function toBuffer(data: Buffer | Uint8Array | string) {
+  if (typeof data === "string") return Buffer.from(data);
+  return Buffer.from(data);
+}
+
+export { isObjectStorageConfigured, getObjectStorageBackend };
 
 export async function storagePut(
   relKey: string,
   data: Buffer | Uint8Array | string,
   contentType = "application/octet-stream",
 ): Promise<{ key: string; url: string }> {
-  const { forgeUrl, forgeKey } = getForgeConfig();
   const key = appendHashSuffix(normalizeKey(relKey));
+  const backend = getObjectStorageBackend();
 
-  // 1. Get presigned PUT URL from Forge
+  if (backend === "s3") {
+    await putS3Object(key, toBuffer(data), contentType);
+    return { key, url: `/manus-storage/${key}` };
+  }
+
+  if (backend !== "forge") {
+    throw new Error("Object storage is not configured");
+  }
+
+  const { forgeUrl, forgeKey } = getForgeConfig();
+
   const presignUrl = new URL("v1/storage/presign/put", forgeUrl + "/");
   presignUrl.searchParams.set("path", key);
 
@@ -52,11 +76,10 @@ export async function storagePut(
   const { url: s3Url } = (await presignResp.json()) as { url: string };
   if (!s3Url) throw new Error("Forge returned empty presign URL");
 
-  // 2. PUT file directly to S3
   const blob =
     typeof data === "string"
       ? new Blob([data], { type: contentType })
-      : new Blob([data as any], { type: contentType });
+      : new Blob([data as BlobPart], { type: contentType });
 
   const uploadResp = await fetch(s3Url, {
     method: "PUT",
@@ -77,9 +100,12 @@ export async function storageGet(relKey: string): Promise<{ key: string; url: st
 }
 
 export async function storageGetSignedUrl(relKey: string): Promise<string> {
-  const { forgeUrl, forgeKey } = getForgeConfig();
   const key = normalizeKey(relKey);
+  if (getObjectStorageBackend() === "s3") {
+    return getS3SignedGetUrl(key);
+  }
 
+  const { forgeUrl, forgeKey } = getForgeConfig();
   const getUrl = new URL("v1/storage/presign/get", forgeUrl + "/");
   getUrl.searchParams.set("path", key);
 

@@ -7,17 +7,29 @@ import { eq, like, or, and, desc, asc } from "drizzle-orm";
 // Admin fee: 44% of every order goes to platform treasury
 const ADMIN_FEE_PERCENT = 44;
 
-const parseProduct = (p: typeof dhgateProducts.$inferSelect) => ({
-  ...p,
-  price: parseFloat(p.price as unknown as string || "0"),
-  originalPrice: p.originalPrice ? parseFloat(p.originalPrice as unknown as string) : null,
-  rating: parseFloat(p.rating as unknown as string || "0"),
-  adminFeePercent: parseFloat(p.adminFeePercent as unknown as string || "44"),
-  shippingCost: parseFloat(p.shippingCost as unknown as string || "0"),
-  supplierRating: parseFloat(p.supplierRating as unknown as string || "0"),
-  tags: Array.isArray(p.tags) ? p.tags : [],
-  images: Array.isArray(p.images) ? p.images : (p.imageUrl ? [p.imageUrl] : []),
-});
+const LOCAL_PRODUCT_IMAGE = "/media/photo-placeholder.svg";
+
+function honestMediaUrl(url: unknown) {
+  if (typeof url !== "string" || !url.trim()) return LOCAL_PRODUCT_IMAGE;
+  if (/unsplash\.com|picsum\.photos|\/manus-storage\//i.test(url)) return LOCAL_PRODUCT_IMAGE;
+  return url;
+}
+
+const parseProduct = (p: typeof dhgateProducts.$inferSelect) => {
+  const images = (Array.isArray(p.images) ? p.images : (p.imageUrl ? [p.imageUrl] : [])).map(honestMediaUrl);
+  return {
+    ...p,
+    price: parseFloat(p.price as unknown as string || "0"),
+    originalPrice: p.originalPrice ? parseFloat(p.originalPrice as unknown as string) : null,
+    rating: parseFloat(p.rating as unknown as string || "0"),
+    adminFeePercent: parseFloat(p.adminFeePercent as unknown as string || "44"),
+    shippingCost: parseFloat(p.shippingCost as unknown as string || "0"),
+    supplierRating: parseFloat(p.supplierRating as unknown as string || "0"),
+    tags: Array.isArray(p.tags) ? p.tags : [],
+    images,
+    imageUrl: honestMediaUrl(p.imageUrl || images[0]),
+  };
+};
 
 // ─── DHgate Marketplace Router ────────────────────────────────────────────────
 export const dhgateRouter = router({
@@ -153,6 +165,12 @@ export const dhgateRouter = router({
       selectedSize: z.string().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
+      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+        throw new Error("Marketplace orders are disabled in this preview.");
+      }
+      if (!(ctx as { user?: { id?: number } }).user?.id) {
+        throw new Error("Sign in to place an order.");
+      }
       const db = await getDb();
       if (!db) throw new Error("DB unavailable");
       const [product] = await db

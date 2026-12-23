@@ -392,7 +392,7 @@ export default function Streaming() {
                   <Radio className="w-8 h-8 text-red-400" />
                 </div>
                 <h3 className="text-lg font-bold text-white mb-2">No live streams right now</h3>
-                <p className="text-slate-500 text-sm mb-6">Be the first to go live and earn SKY444 from viewers!</p>
+                <p className="text-slate-500 text-sm mb-6">No live streams are published. Viewer rewards stay disabled.</p>
                 <Button onClick={handleGoLive}
                   className="bg-gradient-to-r from-red-500 to-orange-500 text-white font-bold">
                   <Radio className="w-4 h-4 mr-2" /> Start Streaming

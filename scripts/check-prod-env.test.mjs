@@ -67,6 +67,31 @@ test('rejects unresolved Railway references and enabled PGP aliases', () => {
   assert.match(result.failures.join('\n'), /PGP registration must stay false|must match/);
 });
 
+test('rejects partial S3-compatible storage configuration', () => {
+  const result = validateProdEnv({
+    ...valid,
+    S3_BUCKET: 'skycoin-media',
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.failures.join('\n'), /S3-compatible storage is only partly configured/);
+});
+
+test('accepts complete S3-compatible storage without requiring it', () => {
+  const unset = validateProdEnv(valid);
+  assert.equal(unset.ok, true, unset.failures.join('; '));
+  assert.match(unset.warnings.join('\n'), /Object storage is unset/);
+  const configured = validateProdEnv({
+    ...valid,
+    S3_BUCKET: 'skycoin-media',
+    S3_REGION: 'auto',
+    S3_ACCESS_KEY_ID: 'example-access-key',
+    S3_SECRET_ACCESS_KEY: 'example-secret-key',
+    S3_ENDPOINT: 'https://example.r2.cloudflarestorage.com',
+  });
+  assert.equal(configured.ok, true, configured.failures.join('; '));
+  assert.match(configured.warnings.join('\n'), /S3-compatible object storage is configured/);
+});
+
 test('rejects short secrets, default passwords, and enabled financial features', () => {
   const result = validateProdEnv({
     ...valid,

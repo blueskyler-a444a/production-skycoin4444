@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 import {
   Cpu, Zap, TrendingUp, Award, ChevronLeft, Coins,
   Activity, BarChart2, Clock, Star, ArrowUp, Flame,
@@ -119,6 +120,7 @@ export default function CryptoMine() {
 
   return (
     <div className="min-h-screen bg-[#07050f] text-white overflow-x-hidden">
+      <div className="px-4 pt-4"><SimulatedPreviewBanner feature="Crypto mining" /></div>
       {/* Header */}
       <div className="sticky top-0 z-40 border-b border-white/5 bg-[#07050f]/95 backdrop-blur px-4 py-3 flex items-center gap-3">
         <Link href="/">

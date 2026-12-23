@@ -7,10 +7,11 @@ This checklist is for anyone evaluating or preparing to run the platform.
 - [x] TypeScript check passes (`pnpm check`) — verified 2026-12-23
 - [x] Lint gate passes (`pnpm lint`) — verified 2026-12-23
 - [x] Production build succeeds (`pnpm build`) — verified 2026-12-23
-- [x] Full test suite passes on clean environment — Vitest 2139/2139, static suite 210/210 with a live server, release-gate tests 124/124 on 2026-12-23
+- [x] Full test suite passes on clean environment — Vitest 2139/2139, static suite 217/217 with a live server, release-gate tests 126/126 on 2026-12-23
 - [x] Critical and high dependency vulnerabilities remediated — `pnpm audit` reports 1 moderate finding and 0 critical/high/low on 2026-12-23
-- [x] Production Content Security Policy enabled and browser-checked on `/`, `/explore`, `/social`, `/wallet`, `/about`, `/system-status`, `/mining`, `/messages`, `/profile`, `/watch-earn`, `/embed-sdk`, and `/school/certificate/1` at desktop and 390px with zero CSP console violations
+- [x] Production Content Security Policy enabled and browser-checked on core routes plus rewritten leftover modules at desktop and 390px with zero CSP console violations
 - [x] Home and other public pages use bundled `/media/` placeholders; known legacy `/manus-storage/` founder keys return local SVGs with HTTP 200 when object storage is unconfigured — verified 2026-12-23
+- [x] S3-compatible / Cloudflare R2 storage path exists, fails closed when unset, and documents exact variable names without requiring a live bucket — verified 2026-12-23
 - [x] Local MySQL/MariaDB provisioned in this environment, Drizzle migrations applied from scratch, `/api/health` reports database healthy, and a backup/restore drill passed — verified 2026-12-23
 - [x] `drizzle/schema-extended.ts` tables used by the live server are journaled as `0012_schema_extended_tables` and verified present
 - [x] Automated E2E/integration coverage exists for auth/session lifecycle, admin endpoint authorization, messaging rejection, CSP/security headers, and fail-closed financial/PGP gates
@@ -20,19 +21,22 @@ This checklist is for anyone evaluating or preparing to run the platform.
 - [x] Production env validator, `/api/live`, `/api/ready`, and monitoring templates exist in the repository — verified 2026-12-23; no external monitor is connected
 - [x] Railway staging templates, runtime migrator, and verification checklist exist — verified 2026-12-23; Railway web service is provisioned but not deployed
 - [x] Header keyboard tab stops, labeled Explore search, labeled theme buttons, and zoom-friendly viewport checked on desktop and 390px — verified 2026-12-23
+- [x] High-visibility leftover simulated modules now present honest disabled or unpublished states — verified 2026-12-23
 - [ ] Production/staging MySQL hosted by the operator, with encrypted off-host backups and retention
 - [ ] All secrets in environment variables only (never committed) — `.env.example` exists; live secrets are still operator-supplied
 - [x] `ENABLE_FINANCIAL_FEATURES=false` (keep disabled until independent review)
 - [x] PGP registration remains disabled
-- [ ] Health endpoint (`/api/health`) monitored — endpoint reports honest database status; no external monitor is connected
+- [ ] Health endpoint (`/api/health`) monitored — endpoint reports honest database and object-storage status; no external monitor is connected
 - [ ] Logging, error tracking, and alerting in place — structured logger, `/api/live`, `/api/ready`, and Prometheus alert templates exist; no aggregation or external alerting is connected
 - [ ] Independent security review completed
 - [x] Production Docker/Caddy configs, canonical-origin wiring, and `GO_LIVE_RUNBOOK.md` are in the repository — verified 2026-12-23; live DNS and public HTTPS were not changed
 - [ ] Staging environment exercised end-to-end on `staging.skycoin4444.com`
 - [ ] Domain, Caddy HTTPS, and DNS go-live for `skycoin4444.com` completed
-- [ ] Remaining moderate dependency findings remediated — 1 upstream finding remains in `cron-parser@4.9.0` via `bullmq@5.79.0`. cron-parser 4.x is end-of-life; the patched line is `>=5.10.1`, and BullMQ 5 still uses the 4.x API. Exposure is limited while scheduled BullMQ jobs are unused and financial features stay off.
+- [ ] Remaining moderate dependency findings remediated — 1 upstream finding remains in `cron-parser@4.9.0` via `bullmq@5.79.0`. Latest BullMQ 5.81.6 still pins cron-parser 4.9.0. The patched line is `>=5.10.1`, and BullMQ 6 was not approved. Exposure is limited while scheduled BullMQ jobs are unused and financial features stay off.
+- [ ] Object storage bucket configured by the operator — code supports S3-compatible / R2 and Forge fallback; this environment still has storage unset
+- [ ] Remaining secondary catalog modules rewritten or bannered — high-visibility leftovers from Sprint 54/55 are honest; deeper catalog routes still need the same treatment
 
-## Current strengths (from Sprints 22–54)
+## Current strengths (from Sprints 22–55)
 - Block-aware messaging and discovery
 - Hardened session cookies and 7-day session TTL
 - Fail-closed financial and charity paths, including Stripe webhooks while financial features are off
@@ -54,9 +58,12 @@ This checklist is for anyone evaluating or preparing to run the platform.
 - `stream-json` was removed from the dependency tree by overriding `jayson` to 5.1.0
 - Public pages load bundled media placeholders, and known legacy founder storage keys no longer 503 when object storage is unset
 - Watch preview, embed SDK, school certificates, messaging, profile analytics, Explore trending, and Social tips now present honest disabled or empty states
+- Earn, farming, whale monitor, creator spotlight, marketplace stats, arcade wagering copy, referrals, video catalog, and anomaly detection now present honest unpublished or disabled states
+- Live storage can use S3-compatible or Cloudflare R2 configuration and stays fail-closed when unset
+- The go-live runbook records the Origin → GitHub mirror or `railway up` / `RAILWAY_TOKEN` step needed before the first Railway deploy
 
 ## Honest status
-Early-access evaluation candidate. Not production-ready, not audited. Quality gates, local MySQL verification, CSP, lint, schema-extended migrations, E2E security coverage, critical/high dependency remediation, Sprint 50–54 UI/a11y polish, deployment configs, and the encrypted backup drill now pass in this environment. Railway staging is provisioned but not deployed. Independent review, a real staging exercise on `staging.skycoin4444.com`, connected monitoring, one remaining moderate `cron-parser` advisory, OAuth/object-storage configuration, leftover secondary simulated modules, and live domain/HTTPS go-live remain open.
+Early-access evaluation candidate. Not production-ready, not audited. Quality gates, local MySQL verification, CSP, lint, schema-extended migrations, E2E security coverage, critical/high dependency remediation, Sprint 50–55 UI/a11y polish, deployment configs, S3/R2-ready storage, and the encrypted backup drill now pass in this environment. Railway staging is provisioned but not deployed. Independent review, a real staging exercise on `staging.skycoin4444.com`, connected monitoring, one remaining moderate `cron-parser` advisory, operator-configured object storage, leftover secondary catalog modules, and live domain/HTTPS go-live remain open.
 
 ## Quick static check
 Run `node scripts/readiness-gate.mjs` for a lightweight posture verification.
