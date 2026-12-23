@@ -13,8 +13,8 @@ export default function MegaMarketplace() {
         <div className="flex items-start gap-3">
           <ShieldAlert className="w-6 h-6 text-amber-400 shrink-0 mt-1" />
           <div>
-            <h2 className="font-semibold mb-2">Catalog categories are ready; verified products are not yet published</h2>
-            <p className="text-sm text-muted-foreground">These categories organize the future catalog. They are not supplier offers, verified inventory, best-seller rankings, prices, or available checkout items. Supplier, product-quality, shipping, and payment checks must be completed before purchases are enabled.</p>
+            <h2 className="font-semibold mb-2">Catalog categories are ready; supplier verification is the next step</h2>
+            <p className="text-sm text-muted-foreground">These categories organize the future catalog. Supplier applications and product submissions must pass identity, business, product-quality, stock, shipping, and returns review before listings can be approved. These categories are not supplier offers, verified inventory, best-seller rankings, prices, or available checkout items.</p>
           </div>
         </div>
       </Card>
