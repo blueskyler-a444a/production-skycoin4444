@@ -336,7 +336,38 @@ export const dhgateRouter = router({
       return products.map(parseProduct);
     }),
 
-  // Admin can publish or unpublish an existing catalog item.
+  reviewSupplierProduct: adminProcedure
+    .input(z.object({
+      productId: z.string().trim().min(1).max(128),
+      status: z.enum(["approved", "rejected"]),
+      reason: z.string().trim().min(3).max(2000),
+    }).strict())
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new Error("Database unavailable; product review was not saved.");
+      const [product] = await db.select().from(dhgateProducts).where(eq(dhgateProducts.id, input.productId)).limit(1);
+      if (!product || !product.supplierId) throw new Error("Supplier product not found.");
+      if (product.reviewStatus !== "submitted") throw new Error("Only submitted products can be reviewed.");
+      await db.update(dhgateProducts).set({
+        reviewStatus: input.status,
+        isActive: false,
+        reviewedBy: ctx.user.id,
+        reviewedAt: new Date(),
+        reviewReason: input.reason,
+      }).where(eq(dhgateProducts.id, input.productId));
+      await db.insert(marketplaceSupplierAuditEvents).values({
+        supplierId: product.supplierId,
+        actorUserId: ctx.user.id,
+        action: input.status === "approved" ? "product_approved" : "product_rejected",
+        previousStatus: product.reviewStatus,
+        nextStatus: input.status,
+        reason: input.reason,
+        metadata: { productId: input.productId },
+      });
+      return { status: input.status, productId: input.productId, published: false };
+    }),
+
+  // Admin can publish or unpublish an approved catalog item.
   setProductPublication: adminProcedure
     .input(z.object({
       productId: z.string().trim().min(1).max(128),
