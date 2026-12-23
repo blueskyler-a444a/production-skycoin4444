@@ -1,13 +1,13 @@
 # SKYCOIN4444 — Release Evidence Register
 
-**Last updated:** 22 December 2026  
+**Last updated:** 23 December 2026  
 **Rule:** a feature is not launch-ready until an owner can point to dated, reproducible evidence. Update this register after each CI run, review, or deployment.
 
 | Gate | Current status | Evidence required before sign-off | Owner |
 |---|---|---|---|
-| Dependency install / frozen lockfile | BLOCKED; static release gate confirms `openpgp` is in `package.json` but absent from the reviewed `pnpm-lock.yaml` importer | Reconcile lockfile using pinned pnpm and successful `pnpm install --frozen-lockfile` in clean CI | Engineering |
-| TypeScript check | Not run successfully in this environment; dependencies absent | `pnpm check` log tied to commit | Engineering |
-| Unit / integration tests | Not run in this environment; dependencies absent | `pnpm test` log and reviewed failures/coverage | Engineering |
+| Dependency install / frozen lockfile | PASS in GitHub Actions run `51329400397` for commit `bb44d330d631162cd96191248c7f5a40d0c34207`; dependency audit and frozen-lockfile install passed | Reconcile lockfile using pinned pnpm and successful `pnpm install --frozen-lockfile` in clean CI | Engineering |
+| TypeScript check | NOT VERIFIED; skipped after release-regression failure in run `51329400397` | `pnpm check` log tied to commit | Engineering |
+| Unit / integration tests | FAIL in run `51329400397`: 126/127 release regression tests passed; `scripts/ci-workflow.test.mjs` failed to parse due to invalid regex flags. Later application tests were skipped | `pnpm test` log and reviewed failures/coverage | Engineering |
 | Production build | Not run in this environment; dependencies absent | `pnpm build` artifact and build log | Engineering |
 | Environment preflight | Blocked because `.env` is not configured | Staging secret configuration and successful preflight; never commit `.env` | Operations |
 | Authentication / OAuth | Provider-specific configuration required | Successful staging registration, login, callback, logout, session expiry, CSRF/origin tests | Engineering / Operations |
@@ -20,14 +20,14 @@
 | Production infrastructure | Not deployed/verified in this package | Infrastructure diagram, TLS, secret manager, monitoring, alerts, restore test, incident runbook | Operations |
 | Accessibility / browser QA | Not verified | Keyboard, screen-reader, mobile, browser matrix, and critical journey results | Product / QA |
 
-## Review notes from 22 December 2026
+## Review notes from 23 December 2026
 
-- Runtime available in the working environment: Node.js v22.16.0.
-- `node_modules` is absent, so project typecheck, tests, and production build cannot be run here without installing dependencies.
-- `node scripts/preflight.mjs` stops because `.env` is not configured. This is expected for a clean package and is not a successful deployment check.
-- `ENABLE_FINANCIAL_FEATURES=false` and `PGP_REGISTRATION_ENABLED=false` are the documented safe defaults in `.env.example`.
-- The PGP lockfile discrepancy must be resolved in a network-enabled environment before frozen-lockfile CI can be considered reliable.
-- The cleaned ZIP is a source handoff, not a deployed or audited release.
+- GitHub Actions run `51329400397` confirms dependency metadata verification, dependency audit, and frozen-lockfile installation pass on commit `bb44d330d631162cd96191248c7f5a40d0c34207`.
+- The release regression command ran 127 tests: 126 passed and one test file failed to parse because of invalid regular-expression flags in `scripts/ci-workflow.test.mjs`.
+- Full static suite, application tests, TypeScript check, lint, and production build were skipped after that failure.
+- Staging `.env` and provider credentials remain unconfigured; no staging connectivity or production deployment is established.
+- `ENABLE_FINANCIAL_FEATURES=false` and `PGP_REGISTRATION_ENABLED=false` remain required safe defaults.
+- The source repository is not a deployed or audited release.
 
 ## Sign-off policy
 
