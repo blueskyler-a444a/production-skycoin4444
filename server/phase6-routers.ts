@@ -238,6 +238,24 @@ export const hopeAIRouter = router({
         analysis,
         input.overrideTone as any
       );
+      const { settleHopeAiMetering } = await import("./dropship-store");
+      const metering = await settleHopeAiMetering({
+        userId: ctx.user?.id ?? null,
+        promptText: input.messageText,
+        completionText: hopeResponse.message,
+        providerUsage: hopeResponse.usage ?? null,
+      });
+      if (!metering.success) {
+        return {
+          message: metering.message,
+          tone: hopeResponse.tone,
+          emotionalState: analysis.inferredState,
+          followUpPrompts: ["Open the token store", "Check my SKY444T balance"],
+          innerThought: "Metering blocked this turn until credits are topped up.",
+          signalsRead: inputSignals,
+          metering,
+        };
+      }
       return {
         message: hopeResponse.message,
         tone: hopeResponse.tone,
@@ -245,6 +263,8 @@ export const hopeAIRouter = router({
         followUpPrompts: hopeResponse.followUpPrompts,
         innerThought: `Detected: ${analysis.inferredState} (${Math.round(analysis.confidence * 100)}%) | Tone: ${hopeResponse.tone}`,
         signalsRead: inputSignals,
+        metering: metering.meter,
+        aiCredits: metering.remaining,
       };
     }),
   // ─── Chat History Persistence ─────────────────────────────────────────────

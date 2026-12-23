@@ -71,6 +71,8 @@ export default function HopeAI() {
   const [hopeMode, setHopeMode] = useState("companion");
   const [topicHistory, setTopicHistory] = useState<string[]>([]);
   const [msgCount, setMsgCount] = useState(0);
+  const [lastCost, setLastCost] = useState<string | null>(null);
+  const aiCredits = trpc.dropship.aiCredits.useQuery(undefined, { enabled: !!user });
 
   const grayAreaMutation = trpc.hopeAI.grayArea.useMutation({
     onSuccess(data) {
@@ -127,6 +129,9 @@ export default function HopeAI() {
       failedMessageRef.current = "";
       setCurrentState(data.emotionalState as EmotionalState);
       setIsLoading(false);
+      const billed = data.metering && "displayCost" in data.metering ? data.metering.displayCost : data.metering && "meter" in data.metering ? data.metering.meter.displayCost : null;
+      if (billed) setLastCost(billed);
+      aiCredits.refetch();
       // Persist assistant message to DB
       if (user) saveMessage.mutate({ role: "assistant", content: data.message, tone: data.tone, emotionalState: data.emotionalState, sessionId });
     },
@@ -452,6 +457,10 @@ export default function HopeAI() {
             </Button>
           </div>
           <p className="text-[10px] text-white/40 mt-2 px-1">Messages are sent to the service to generate replies. Signed-in chat history may be saved to your account. Avoid sharing passwords, payment details, or highly sensitive information.</p>
+          <p className="text-[10px] text-fuchsia-200/70 mt-1 px-1">
+            HOPE AI is metered at Groq cost + 25%. Last turn {lastCost ?? "—"}. Credits ${aiCredits.data?.balanceUsd?.toFixed(4) ?? "0.0000"}.
+            {" "}<Link href="/token-store" className="underline">Top up SKY444T</Link>
+          </p>
           <div className="flex items-center justify-between mt-2 px-1">
             <p className="text-xs text-white/45">Enter to send · Shift+Enter for a new line. Hope responds to the words you choose to share.</p>
             {!user && <Link href="/login" className="text-xs text-fuchsia-400 hover:text-fuchsia-300">Sign in to unlock →</Link>}

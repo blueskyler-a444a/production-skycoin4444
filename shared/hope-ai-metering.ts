@@ -1,0 +1,114 @@
+export const GROQ_LLAMA_31_8B_INSTANT = {
+  model: "llama-3.1-8b-instant",
+  inputUsdPerMillion: 0.05,
+  outputUsdPerMillion: 0.08,
+} as const;
+
+export const DEFAULT_AI_MARGIN_MULTIPLIER = 1.25;
+export const STARTER_AI_CREDIT_MICRO_USD = 100_000; // $0.10 free starter balance
+export const MICRO_USD_PER_USD = 1_000_000;
+
+export type TokenUsage = {
+  inputTokens: number;
+  outputTokens: number;
+  source: "provider" | "estimate";
+};
+
+export function estimateTokensFromText(text: string): number {
+  const chars = Math.max(0, text.length);
+  return Math.max(1, Math.ceil(chars / 4));
+}
+
+export function resolveTokenUsage(input: {
+  promptText: string;
+  completionText: string;
+  providerUsage?: { prompt_tokens?: number; completion_tokens?: number } | null;
+}): TokenUsage {
+  const prompt = input.providerUsage?.prompt_tokens;
+  const completion = input.providerUsage?.completion_tokens;
+  if (Number.isFinite(prompt) && Number.isFinite(completion) && (prompt ?? 0) >= 0 && (completion ?? 0) >= 0) {
+    return {
+      inputTokens: Math.max(0, Math.floor(prompt ?? 0)),
+      outputTokens: Math.max(0, Math.floor(completion ?? 0)),
+      source: "provider",
+    };
+  }
+  return {
+    inputTokens: estimateTokensFromText(input.promptText),
+    outputTokens: estimateTokensFromText(input.completionText),
+    source: "estimate",
+  };
+}
+
+export function groqProviderCostUsd(usage: Pick<TokenUsage, "inputTokens" | "outputTokens">): number {
+  const input = (usage.inputTokens / 1_000_000) * GROQ_LLAMA_31_8B_INSTANT.inputUsdPerMillion;
+  const output = (usage.outputTokens / 1_000_000) * GROQ_LLAMA_31_8B_INSTANT.outputUsdPerMillion;
+  return input + output;
+}
+
+export function billedCostUsd(providerCostUsd: number, marginMultiplier = DEFAULT_AI_MARGIN_MULTIPLIER): number {
+  if (!Number.isFinite(providerCostUsd) || providerCostUsd < 0) {
+    throw new Error("Provider cost must be a non-negative number");
+  }
+  if (!Number.isFinite(marginMultiplier) || marginMultiplier < 1) {
+    throw new Error("AI margin multiplier must be at least 1");
+  }
+  return providerCostUsd * marginMultiplier;
+}
+
+export function usdToMicroUsd(usd: number): number {
+  return Math.max(1, Math.ceil(usd * MICRO_USD_PER_USD));
+}
+
+export function microUsdToUsd(microUsd: number): number {
+  return microUsd / MICRO_USD_PER_USD;
+}
+
+export function formatUsdTiny(usd: number): string {
+  if (usd >= 0.01) return `$${usd.toFixed(4)}`;
+  if (usd >= 0.0001) return `$${usd.toFixed(6)}`;
+  return `$${usd.toFixed(8)}`;
+}
+
+export function meterHopeAiTurn(input: {
+  promptText: string;
+  completionText: string;
+  providerUsage?: { prompt_tokens?: number; completion_tokens?: number } | null;
+  marginMultiplier?: number;
+}) {
+  const usage = resolveTokenUsage(input);
+  const providerCostUsd = groqProviderCostUsd(usage);
+  const billedUsd = billedCostUsd(providerCostUsd, input.marginMultiplier ?? DEFAULT_AI_MARGIN_MULTIPLIER);
+  const billedMicroUsd = usdToMicroUsd(billedUsd);
+  return {
+    usage,
+    providerCostUsd,
+    billedUsd,
+    billedMicroUsd,
+    marginMultiplier: input.marginMultiplier ?? DEFAULT_AI_MARGIN_MULTIPLIER,
+    displayCost: formatUsdTiny(billedUsd),
+  };
+}
+
+export function unitEconomicsFromEvents(events: Array<{
+  inputTokens: number;
+  outputTokens: number;
+  providerCostUsd: number;
+  billedMicroUsd: number;
+}>) {
+  const totalInputTokens = events.reduce((sum, event) => sum + event.inputTokens, 0);
+  const totalOutputTokens = events.reduce((sum, event) => sum + event.outputTokens, 0);
+  const estimatedGroqCostUsd = events.reduce((sum, event) => sum + event.providerCostUsd, 0);
+  const billedMicroUsd = events.reduce((sum, event) => sum + event.billedMicroUsd, 0);
+  const billedUsd = microUsdToUsd(billedMicroUsd);
+  return {
+    requestCount: events.length,
+    totalTokens: totalInputTokens + totalOutputTokens,
+    totalInputTokens,
+    totalOutputTokens,
+    estimatedGroqCostUsd,
+    billedUsd,
+    billedMicroUsd,
+    netMarginUsd: billedUsd - estimatedGroqCostUsd,
+  };
+}

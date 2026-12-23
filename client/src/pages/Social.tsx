@@ -23,6 +23,22 @@ import { Textarea } from "@/components/ui/textarea";
 import { EmptyState } from "@/components/EmptyState";
 
 
+function SocialBadgeSpend() {
+  const spend = trpc.dropship.spendBoardsSocial.useMutation({
+    onSuccess: (result) => {
+      if (!result.success) toast.error(result.message);
+      else toast.success("Social profile badge unlocked for 2 SKY444T");
+    },
+  });
+  return (
+    <div className="mb-4">
+      <Button size="sm" variant="outline" onClick={() => spend.mutate({ sinkId: "social-profile-badge" })}>
+        Unlock profile badge · 2 SKY444T ($0.88 utility)
+      </Button>
+    </div>
+  );
+}
+
 function timeAgo(date: Date | string) {
   const d = new Date(date);
   const diff = (Date.now() - d.getTime()) / 1000;
@@ -676,6 +692,7 @@ export default function Social() {
 
       <div className="max-w-screen-xl mx-auto px-4 py-6">
         <div className="mb-4"><Sky444tTreasuryBanner compact /></div>
+        <SocialBadgeSpend />
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6">
 
           {/* Main feed */}
