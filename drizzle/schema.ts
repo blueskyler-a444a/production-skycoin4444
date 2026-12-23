@@ -51,7 +51,6 @@ export const userPreferences = mysqlTable("user_preferences", {
   userId: int("userId").primaryKey(),
   notifyTips: boolean("notifyTips").default(true).notNull(),
   notifyActivity: boolean("notifyActivity").default(true).notNull(),
-  notifyActivity: boolean("notifyActivity").default(true).notNull(),
   notifyFollows: boolean("notifyFollows").default(true).notNull(),
   notifyMessages: boolean("notifyMessages").default(true).notNull(),
   notifySystem: boolean("notifySystem").default(true).notNull(),
