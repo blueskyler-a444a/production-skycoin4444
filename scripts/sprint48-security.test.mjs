@@ -95,7 +95,7 @@ test('remaining mock pages disclose that they are simulated previews', () => {
   ];
   for (const page of pages) {
     const source = readFileSync(new URL(`../client/src/pages/${page}`, import.meta.url), 'utf8');
-    assert.match(source, /SimulatedPreviewBanner/, page);
+    assert.match(source, /SimulatedPreviewBanner|HonestPreviewPage/, page);
   }
   const wallet = readFileSync(new URL('../client/src/pages/ProfileWallet.tsx', import.meta.url), 'utf8');
   assert.doesNotMatch(wallet, /MOCK_ACTIVITY/);

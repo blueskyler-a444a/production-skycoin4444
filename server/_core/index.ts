@@ -87,22 +87,24 @@ async function startServer() {
   app.use(requestTimeout(30_000));
 
   app.get("/api/live", (_req: Request, res: Response) => {
+    res.set("Cache-Control", "no-store");
     res.json({ status: "live", timestamp: new Date().toISOString() });
   });
 
   app.get("/api/ready", async (_req: Request, res: Response) => {
+    res.set("Cache-Control", "no-store");
     try {
       const { getDb } = await import("../db");
       const db = await getDb();
       if (!db) {
-        res.status(503).json({ status: "not_ready", database: "unavailable" });
+        res.status(503).json({ status: "not_ready", database: "unavailable", timestamp: new Date().toISOString() });
         return;
       }
       await db.execute(sql`SELECT 1`);
-      res.json({ status: "ready", database: "healthy" });
+      res.json({ status: "ready", database: "healthy", timestamp: new Date().toISOString() });
     } catch {
       log("error", "ready.database_unavailable");
-      res.status(503).json({ status: "not_ready", database: "degraded" });
+      res.status(503).json({ status: "not_ready", database: "degraded", timestamp: new Date().toISOString() });
     }
   });
 

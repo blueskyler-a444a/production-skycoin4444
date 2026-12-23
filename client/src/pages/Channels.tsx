@@ -12,20 +12,6 @@ import { toast } from "sonner";
 
 const CATEGORIES = ["All", "Crypto", "AI", "Dev", "DeFi", "Creator", "Gaming", "NFT", "Trading", "Charity", "Community"];
 
-// Fallback seed channels shown when DB is empty
-const SEED_CHANNELS = [
-  { id: 0, name: "SKY444 News",    description: "Official SKY444 token updates, listings, and announcements", memberCount: 24800, category: "Crypto",   slug: "sky444-news",    isVerified: true  },
-  { id: 0, name: "AI World",       description: "Latest AI breakthroughs, models, and agent news",            memberCount: 18200, category: "AI",       slug: "ai-world",       isVerified: true  },
-  { id: 0, name: "Web3 Builders",  description: "Developer discussions, tutorials, and open-source projects", memberCount: 12400, category: "Dev",      slug: "web3-builders",  isVerified: false },
-  { id: 0, name: "DeFi Alpha",     description: "High-signal DeFi opportunities, yield strategies, and pools",memberCount: 9700,  category: "DeFi",     slug: "defi-alpha",     isVerified: false },
-  { id: 0, name: "Creator Hub",    description: "Tips, tools, and strategies for content creators",           memberCount: 8100,  category: "Creator",  slug: "creator-hub",    isVerified: false },
-  { id: 0, name: "Gaming Arena",   description: "GameFi, tournaments, and play-to-earn opportunities",        memberCount: 7300,  category: "Gaming",   slug: "gaming-arena",   isVerified: false },
-  { id: 0, name: "NFT Drops",      description: "Upcoming NFT mints, whitelists, and secondary market picks", memberCount: 6800,  category: "NFT",      slug: "nft-drops",      isVerified: false },
-  { id: 0, name: "Trading Desk",   description: "Technical analysis, signals, and market commentary",         memberCount: 5900,  category: "Trading",  slug: "trading-desk",   isVerified: false },
-  { id: 0, name: "Charity Chain",  description: "Blockchain-verified charity campaigns and impact reports",   memberCount: 4200,  category: "Charity",  slug: "charity-chain",  isVerified: false },
-  { id: 0, name: "ShadowChat OG",  description: "Original community — platform updates and feedback",         memberCount: 3800,  category: "Community",slug: "shadowchat-og",  isVerified: true  },
-];
-
 function categoryIcon(cat: string) {
   const map: Record<string, string> = { Crypto: "💎", AI: "🤖", Dev: "🔨", DeFi: "📈", Creator: "🎨", Gaming: "🎮", NFT: "🖼️", Trading: "📊", Charity: "💚", Community: "👥" };
   return map[cat] || "📢";
@@ -57,8 +43,7 @@ export default function Channels() {
     joinMutation.mutate({ communityId });
   };
 
-  // Use real DB data or fallback to seeds
-  const allChannels = (communities && communities.length > 0)
+  const allChannels = Array.isArray(communities)
     ? communities.map((c: any) => ({
         id: c.id,
         name: c.name,
@@ -68,7 +53,7 @@ export default function Channels() {
         slug: c.slug,
         isVerified: c.isVerified || false,
       }))
-    : SEED_CHANNELS;
+    : [];
 
   const filtered = allChannels.filter((c: any) => {
     const matchSearch = c.name.toLowerCase().includes(search.toLowerCase()) || c.description.toLowerCase().includes(search.toLowerCase());
@@ -84,7 +69,7 @@ export default function Channels() {
         backHref="/social"
         icon={Newspaper}
         title="Channels"
-        subtitle="Follow topic channels and never miss important updates"
+        subtitle="Browse stored communities. Empty lists mean nothing is published yet."
         actions={
           <Link href="/communities/create">
             <Button className="btn-primary gap-2">
@@ -139,7 +124,7 @@ export default function Channels() {
       ) : filtered.length === 0 ? (
         <div className="text-center py-16 text-muted-foreground">
           <Hash className="w-10 h-10 mx-auto mb-3 opacity-30" />
-          <p className="text-sm">No channels found</p>
+          <p className="text-sm">No channels are published yet.</p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -153,7 +138,7 @@ export default function Channels() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-0.5">
-                    <Link href={`/community/${ch.slug || ch.id}`} className="font-semibold text-sm hover:text-primary transition-colors">
+                    <Link href="/community" className="font-semibold text-sm hover:text-primary transition-colors">
                       {ch.name}
                     </Link>
                     {ch.isVerified && (
@@ -172,7 +157,7 @@ export default function Channels() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <Link href={`/community/${ch.slug || ch.id}`}>
+                  <Link href="/community">
                     <Button size="sm" variant="ghost" className="text-xs gap-1 text-primary">
                       View <ArrowRight className="w-3 h-3" />
                     </Button>

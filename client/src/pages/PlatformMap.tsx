@@ -83,10 +83,10 @@ const PLATFORM_GROUPS: FeatureGroup[] = [
     gradient: "from-green-500 to-emerald-600",
     accentText: "text-green-400",
     features: [
-      { label: "Gaming Hub",         href: "/gaming",            icon: Gamepad2,   desc: "Play-to-earn game center",                           value: 9,  rarity: "epic",      live: true },
+      { label: "Gaming Hub",         href: "/gaming",            icon: Gamepad2,   desc: "Play-to-earn is disabled",                           value: 9,  rarity: "epic",      live: false },
       { label: "Arcade",             href: "/arcade",            icon: Gamepad2,   desc: "Arcade preview; wagering is disabled",               value: 8,  rarity: "rare",      live: false },
-      { label: "Tournaments",        href: "/tournaments",       icon: Swords,     desc: "Compete for SKY444 prizes",                          value: 9,  rarity: "epic",      live: true },
-      { label: "Quest Board",        href: "/quests",            icon: Target,     desc: "Daily quests + rewards",                             value: 7,  rarity: "rare",      live: true },
+      { label: "Tournaments",        href: "/tournaments",       icon: Swords,     desc: "Tournament prizes are disabled",                     value: 9,  rarity: "epic",      live: false },
+      { label: "Quest Board",        href: "/quests",            icon: Target,     desc: "Quest rewards are disabled",                         value: 7,  rarity: "rare",      live: false },
       { label: "Achievements",       href: "/achievements",      icon: Crown,      desc: "Unlock platform badges",                             value: 6,  rarity: "uncommon",  live: true },
       { label: "Leaderboard",        href: "/leaderboard",       icon: Crown,      desc: "Top players by score",                               value: 7,  rarity: "uncommon",  live: true },
     ],
@@ -112,11 +112,11 @@ const PLATFORM_GROUPS: FeatureGroup[] = [
     gradient: "from-red-500 to-rose-600",
     accentText: "text-red-400",
     features: [
-      { label: "Live Streaming",     href: "/streaming",         icon: Radio,      desc: "Go live with WebRTC + HLS",                          value: 10, rarity: "legendary", live: true },
-      { label: "Live Hub",           href: "/live",              icon: Radio,      desc: "Live stream browser",                                value: 9,  rarity: "epic",      live: true },
+      { label: "Live Streaming",     href: "/streaming",         icon: Radio,      desc: "Stored stream records; ingest may be unpublished",   value: 10, rarity: "legendary", live: false },
+      { label: "Live Hub",           href: "/live",              icon: Radio,      desc: "No live streams are published",                      value: 9,  rarity: "epic",      live: false },
       { label: "Stream Settings",    href: "/stream-settings",   icon: Settings,   desc: "Configure your stream",                              value: 7,  rarity: "rare",      live: true },
-      { label: "VOD Archive",        href: "/vod-archive",       icon: Video,      desc: "Recorded stream library",                            value: 8,  rarity: "rare",      live: true },
-      { label: "Live Reactions",     href: "/live-reactions",    icon: Zap,        desc: "Real-time emoji reactions",                          value: 6,  rarity: "uncommon",  live: true },
+      { label: "VOD Archive",        href: "/vod-archive",       icon: Video,      desc: "Recorded streams are unpublished until stored",      value: 8,  rarity: "rare",      live: false },
+      { label: "Live Reactions",     href: "/live-reactions",    icon: Zap,        desc: "Live reaction counts are unpublished",               value: 6,  rarity: "uncommon",  live: false },
       { label: "Creator Gifting",    href: "/creator-gifting",   icon: Gift,       desc: "Send gifts during streams",                          value: 7,  rarity: "rare",      live: false },
     ],
   },
@@ -128,15 +128,15 @@ const PLATFORM_GROUPS: FeatureGroup[] = [
     accentText: "text-cyan-400",
     features: [
       { label: "Social Feed",        href: "/social",            icon: Home,       desc: "Your personalized social feed",                      value: 10, rarity: "legendary", live: true },
-      { label: "Feed",               href: "/feed",              icon: Newspaper,  desc: "Chronological content feed",                         value: 9,  rarity: "epic",      live: true },
+      { label: "Feed",               href: "/feed",              icon: Newspaper,  desc: "Chronological content feed",                         value: 9,  rarity: "epic",      live: false },
       { label: "Explore",            href: "/explore",           icon: Hash,       desc: "Discover trending content",                          value: 8,  rarity: "rare",      live: true },
       { label: "Messages",           href: "/messages",          icon: MessageSquare,desc: "Direct messages",                                  value: 9,  rarity: "epic",      live: true },
-      { label: "Communities",        href: "/community",         icon: Users,      desc: "Topic-based communities",                            value: 8,  rarity: "rare",      live: true },
-      { label: "Reels",              href: "/reels",             icon: Video,      desc: "Short-form video reels",                             value: 9,  rarity: "epic",      live: true },
-      { label: "Stories",            href: "/stories",           icon: Camera,     desc: "24-hour ephemeral stories",                          value: 8,  rarity: "rare",      live: true },
-      { label: "Channels",           href: "/channels",          icon: Newspaper,  desc: "Broadcast channels",                                 value: 7,  rarity: "rare",      live: true },
-      { label: "Trending",           href: "/trending",          icon: TrendingUp, desc: "What's hot right now",                               value: 7,  rarity: "uncommon",  live: true },
-      { label: "Tip Jar",            href: "/tip-jar",           icon: Gift,       desc: "Send tips to creators",                              value: 6,  rarity: "uncommon",  live: true },
+      { label: "Communities",        href: "/community",         icon: Users,      desc: "Topic-based communities",                            value: 8,  rarity: "rare",      live: false },
+      { label: "Reels",              href: "/reels",             icon: Video,      desc: "Stored short-form videos",                           value: 9,  rarity: "epic",      live: false },
+      { label: "Stories",            href: "/stories",           icon: Camera,     desc: "Stories appear only when published",                 value: 8,  rarity: "rare",      live: false },
+      { label: "Channels",           href: "/channels",          icon: Newspaper,  desc: "Stored communities used as channels",                value: 7,  rarity: "rare",      live: false },
+      { label: "Trending",           href: "/trending",          icon: TrendingUp, desc: "Hashtags from stored platform data",                 value: 7,  rarity: "uncommon",  live: false },
+      { label: "Tip Jar",            href: "/tip-jar",           icon: Gift,       desc: "Tips are not processed",                             value: 6,  rarity: "uncommon",  live: false },
       { label: "Creator Spotlight",  href: "/creator-spotlight", icon: Flame,      desc: "Creator rankings are unpublished",                   value: 6,  rarity: "uncommon",  live: false },
     ],
   },
@@ -175,7 +175,7 @@ const PLATFORM_GROUPS: FeatureGroup[] = [
       { label: "Token Swap",         href: "/token-swap",        icon: ArrowLeftRight,desc: "Swap tokens instantly",                           value: 8,  rarity: "rare",      live: true },
       { label: "Staking",            href: "/staking",           icon: Zap,        desc: "Staking rewards are disabled",                       value: 8,  rarity: "rare",      live: false },
       { label: "Portfolio",          href: "/portfolio",         icon: PieChart,   desc: "Asset allocation overview",                          value: 7,  rarity: "rare",      live: true },
-      { label: "NFT Gallery",        href: "/nft-gallery",       icon: Sparkles,   desc: "Your NFT collection",                                value: 7,  rarity: "rare",      live: true },
+      { label: "NFT Gallery",        href: "/nft-gallery",       icon: Sparkles,   desc: "NFT listings are unpublished",                       value: 7,  rarity: "rare",      live: false },
       { label: "DeFi",               href: "/defi",              icon: Layers,     desc: "Decentralized finance hub",                          value: 8,  rarity: "rare",      live: false },
       { label: "Yield Farming",      href: "/yield-farming",     icon: Target,     desc: "Liquidity farming pools",                            value: 7,  rarity: "rare",      live: false },
       { label: "Trading Terminal",   href: "/trading",           icon: TrendingUp, desc: "Advanced trading interface",                         value: 8,  rarity: "rare",      live: true },
@@ -190,10 +190,10 @@ const PLATFORM_GROUPS: FeatureGroup[] = [
     accentText: "text-teal-400",
     features: [
       { label: "Marketplace",        href: "/marketplace",       icon: ShoppingBag,desc: "Checkout is disabled",                               value: 9,  rarity: "epic",      live: false },
-      { label: "Digital Art Store",  href: "/art-store",         icon: Sparkles,   desc: "Signed prints & digital art",                        value: 8,  rarity: "rare",      live: true },
-      { label: "Subscriptions",      href: "/subscriptions",     icon: Star,       desc: "Creator subscription tiers",                         value: 8,  rarity: "rare",      live: true },
-      { label: "Payout Hub",         href: "/payout",            icon: Coins,      desc: "Creator earnings & payouts",                         value: 7,  rarity: "rare",      live: true },
-      { label: "Affiliate",          href: "/affiliate",         icon: Gift,       desc: "Earn commissions",                                   value: 6,  rarity: "uncommon",  live: true },
+      { label: "Digital Art Store",  href: "/art-store",         icon: Sparkles,   desc: "Art listings are unpublished",                       value: 8,  rarity: "rare",      live: false },
+      { label: "Subscriptions",      href: "/subscriptions",     icon: Star,       desc: "Paid subscriptions are disabled",                    value: 8,  rarity: "rare",      live: false },
+      { label: "Payout Hub",         href: "/payout",            icon: Coins,      desc: "Creator payouts are disabled",                       value: 7,  rarity: "rare",      live: false },
+      { label: "Affiliate",          href: "/affiliate",         icon: Gift,       desc: "Affiliate commissions are disabled",                 value: 6,  rarity: "uncommon",  live: false },
       { label: "Referrals",          href: "/referrals",         icon: Users,      desc: "Referral rewards are disabled",                      value: 6,  rarity: "uncommon",  live: false },
       { label: "Payment Infra",      href: "/payment-infra",     icon: Coins,      desc: "Stripe + crypto payment rails",                      value: 8,  rarity: "rare",      live: true },
     ],
@@ -205,11 +205,11 @@ const PLATFORM_GROUPS: FeatureGroup[] = [
     gradient: "from-purple-500 to-violet-600",
     accentText: "text-purple-400",
     features: [
-      { label: "Creator Studio",     href: "/creator-studio",    icon: Star,       desc: "Full creator toolkit",                               value: 9,  rarity: "epic",      live: true },
-      { label: "Creator Dashboard",  href: "/creator",           icon: BarChart3,  desc: "Creator analytics & earnings",                       value: 8,  rarity: "rare",      live: true },
-      { label: "Creator Analytics",  href: "/creator-analytics", icon: PieChart,   desc: "Deep creator stats",                                 value: 8,  rarity: "rare",      live: true },
-      { label: "Creator Profile",    href: "/creator-profile",   icon: UserCircle2,desc: "Public creator profile",                             value: 7,  rarity: "rare",      live: true },
-      { label: "Content Scheduler",  href: "/content-scheduler", icon: CalendarDays,desc: "Schedule posts & content",                         value: 7,  rarity: "uncommon",  live: true },
+      { label: "Creator Studio",     href: "/creator-studio",    icon: Star,       desc: "Studio monetization is disabled",                    value: 9,  rarity: "epic",      live: false },
+      { label: "Creator Dashboard",  href: "/creator",           icon: BarChart3,  desc: "Stored creator records; payouts disabled",           value: 8,  rarity: "rare",      live: false },
+      { label: "Creator Analytics",  href: "/creator-analytics", icon: PieChart,   desc: "Creator analytics are unpublished",                  value: 8,  rarity: "rare",      live: false },
+      { label: "Creator Profile",    href: "/creator-profile",   icon: UserCircle2,desc: "Public creator profile",                             value: 7,  rarity: "rare",      live: false },
+      { label: "Content Scheduler",  href: "/content-scheduler", icon: CalendarDays,desc: "Scheduled posts are unpublished",                  value: 7,  rarity: "uncommon",  live: false },
       { label: "Content Vault",      href: "/content-vault",     icon: Lock,       desc: "Premium locked content",                             value: 7,  rarity: "rare",      live: true },
       { label: "NSFW Feed",          href: "/nsfw-feed",         icon: Shield,     desc: "Age-gated content feed",                             value: 6,  rarity: "uncommon",  live: true },
       { label: "The Book",           href: "/book",              icon: BookOpen,   desc: "The Chosen One — creator lore",                      value: 7,  rarity: "epic",      live: true },
@@ -226,7 +226,7 @@ const PLATFORM_GROUPS: FeatureGroup[] = [
       { label: "Ecosystem",          href: "/ecosystem",         icon: Globe,      desc: "Platform ecosystem overview",                        value: 7,  rarity: "uncommon",  live: true },
       { label: "Analytics",          href: "/analytics",         icon: BarChart3,  desc: "Platform-wide analytics",                            value: 8,  rarity: "rare",      live: true },
       { label: "Server Health",      href: "/server-health",     icon: Activity,   desc: "Live system status",                                 value: 7,  rarity: "uncommon",  live: true },
-      { label: "API Docs",           href: "/api-docs",          icon: BookOpen,   desc: "tRPC endpoint catalog",                              value: 7,  rarity: "uncommon",  live: true },
+      { label: "API Docs",           href: "/api-docs",          icon: BookOpen,   desc: "tRPC endpoint catalog",                              value: 7,  rarity: "uncommon",  live: false },
       { label: "Webhooks",           href: "/webhooks",          icon: Webhook,    desc: "Webhook manager",                                    value: 6,  rarity: "uncommon",  live: true },
       { label: "DevOps Hub",         href: "/devops",            icon: Database,   desc: "Infra & operations",                                 value: 7,  rarity: "uncommon",  live: true },
       { label: "AI Engineer",        href: "/ai-engineer",       icon: GitBranch,  desc: "AI dev tools",                                       value: 8,  rarity: "rare",      live: true },
@@ -348,7 +348,7 @@ export default function PlatformMap() {
                       : "bg-slate-800/60 text-slate-500 border border-slate-700/40 hover:text-slate-300"
                   }`}
                 >
-                  {l === "all" ? "All Status" : l === "live" ? "● Live" : "Coming Soon"}
+                  {l === "all" ? "All Status" : l === "live" ? "● Routed" : "Preview"}
                 </button>
               ))}
             </div>
@@ -446,9 +446,9 @@ function FeatureCard({ feature, accentText }: { feature: Feature; accentText: st
             <div className="flex items-center gap-1.5 mb-0.5">
               <p className="text-xs font-semibold text-white truncate group-hover:text-white">{feature.label}</p>
               {feature.live ? (
-                <span className="text-[8px] font-bold px-1 py-0.5 rounded bg-green-500/20 text-green-400 shrink-0">LIVE</span>
+                <span className="text-[8px] font-bold px-1 py-0.5 rounded bg-green-500/20 text-green-400 shrink-0">ROUTED</span>
               ) : (
-                <span className="text-[8px] font-bold px-1 py-0.5 rounded bg-slate-700/60 text-slate-500 shrink-0">SOON</span>
+                <span className="text-[8px] font-bold px-1 py-0.5 rounded bg-slate-700/60 text-slate-500 shrink-0">PREVIEW</span>
               )}
             </div>
             <p className="text-[10px] text-slate-500 leading-tight line-clamp-2">{feature.desc}</p>

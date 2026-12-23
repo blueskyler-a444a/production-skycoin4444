@@ -34,9 +34,9 @@ export default function Trending() {
         backHref="/social"
         icon={TrendingUp}
         title="Trending"
-        subtitle="What the world is talking about right now"
-        badge="Live"
-        badgeVariant="destructive"
+        subtitle="Hashtags, posts, and creators from stored platform data"
+        badge="Preview"
+        badgeVariant="secondary"
       />
 
       {/* Live stats from DB */}

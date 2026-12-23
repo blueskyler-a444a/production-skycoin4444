@@ -539,7 +539,6 @@ function LegacyRouter() {
           <Route path="/social-graph" component={SocialGraph} />
           <Route path="/clan-wars" component={ClanWars} />
           <Route path="/p2e-shop" component={P2EShop} />
-          <Route path="/shop" component={P2EShop} />
           <Route path="/subscriptions" component={Subscriptions} />
 
           <Route path="/tip-jar" component={TipJar} />

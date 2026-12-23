@@ -41,9 +41,9 @@ export default function Reels() {
 
   return (
     <div className="container py-8 max-w-5xl animate-page-in">
-      <div className="flex items-center justify-between mb-6">
-        <PageHeader backHref="/social" icon={Play} title="Reels" subtitle="Short-form video content from creators in the SKYCOIN4444 ecosystem" />
-        <div className="flex gap-2">
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <PageHeader backHref="/social" icon={Play} title="Reels" subtitle="Stored short-form videos. Empty lists mean nothing is published yet." />
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching} className="gap-2">
             <RefreshCw className={`w-3 h-3 ${isFetching ? "animate-spin" : ""}`} />Refresh
           </Button>
@@ -65,7 +65,7 @@ export default function Reels() {
         <div className="text-center py-24">
           <Play className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
           <h3 className="text-lg font-semibold mb-2">No Reels Yet</h3>
-          <p className="text-muted-foreground text-sm mb-4">Be the first to create a reel in the SKYCOIN4444 ecosystem.</p>
+          <p className="text-muted-foreground text-sm mb-4">No reels are published yet.</p>
           {isAuthenticated && (
             <Link href="/create-reel">
               <Button className="bg-gradient-to-r from-purple-600 to-pink-600 text-white border-0">

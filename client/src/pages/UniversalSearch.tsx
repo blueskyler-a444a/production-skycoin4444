@@ -19,7 +19,7 @@ const CATEGORIES = [
   { id: "charity", label: "Charity", icon: Heart },
 ];
 
-const TRENDING = ["SKYCOIN4444", "DeFi staking", "Assembly Puzzle", "Charity DAO", "Creator economy", "Web3 social", "AI coding bots", "GameFi rewards"];
+const TRENDING: string[] = [];
 
 const MOCK_RESULTS: Array<{ type: string; title: string; sub: string; href: string; icon: typeof Users; color: string; badge: string | null }> = [];
 
@@ -27,7 +27,7 @@ export default function UniversalSearch() {
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState("all");
   const debouncedQuery = useDebounce(query, 300);
-  const [recentSearches, setRecentSearches] = useState<string[]>(["SKYCOIN4444", "staking rewards", "Assembly Puzzle"]);
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
 
   const { data: searchData, isLoading } = trpc.search.global.useQuery(
     { query: debouncedQuery, limit: 20 },
@@ -87,13 +87,7 @@ export default function UniversalSearch() {
               <TrendingUp className="h-4 w-4 text-emerald-400" />
               <h2 className="text-sm font-semibold text-slate-300">Trending Now</h2>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {TRENDING.map(t => (
-                <button key={t} onClick={() => setQuery(t)} className="bg-slate-900/60 border border-slate-800 hover:border-emerald-500/50 text-slate-300 text-xs px-3 py-1.5 rounded-lg transition-all hover:text-emerald-400">
-                  #{t}
-                </button>
-              ))}
-            </div>
+            <p className="text-sm text-slate-500">Trending search chips are unpublished. Type a query to search stored results.</p>
           </div>
         )}
 

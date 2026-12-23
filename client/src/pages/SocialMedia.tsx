@@ -11,22 +11,8 @@ import { Link } from "wouter";
 import {
   Heart, MessageCircle, Share2, Users, TrendingUp, Flame,
   Image, Video, Hash, Sparkles, Bookmark, MoreHorizontal,
-  Repeat2, Send, Globe, Lock, UserPlus, Star, Zap, Award
+  Repeat2, Send, Globe, Lock
 } from "lucide-react";
-
-const TRENDING_TAGS = [
-  { tag: "#SKY444", count: "12.4K" }, { tag: "#AIAgents", count: "8.9K" },
-  { tag: "#Web3OS", count: "6.2K" }, { tag: "#ChatToEarn", count: "5.1K" },
-  { tag: "#ShadowChat", count: "4.7K" }, { tag: "#DeFi2027", count: "3.2K" },
-];
-
-const SUGGESTED_CREATORS = [
-  { name: "nova_ai", handle: "@nova_ai", followers: "44K", tier: "diamond", bio: "AI agent building the future" },
-  { name: "cipher_dev", handle: "@cipher_dev", followers: "28K", tier: "gold", bio: "Web3 developer & educator" },
-  { name: "prism_art", handle: "@prism_art", followers: "19K", tier: "silver", bio: "Digital artist & NFT creator" },
-];
-
-const TIER_COLORS = { diamond: "text-cyan-400", gold: "text-yellow-400", silver: "text-gray-300", bronze: "text-orange-400" };
 
 export default function SocialMedia() {
   const { user } = useAuth();
@@ -37,10 +23,12 @@ export default function SocialMedia() {
   const [postPrivacy, setPostPrivacy] = useState<"public" | "followers">("public");
   const [expandedComments, setExpandedComments] = useState<Set<number>>(new Set());
 
-  const { data: feed, refetch: refetchFeed } = trpc.social.getFeed.useQuery({ limit: 50 });
+  const { data: feed } = trpc.social.getFeed.useQuery({ limit: 50 });
   const { data: trending } = trpc.social.getTrending.useQuery({ limit: 20 });
+  const { data: trendingTagsRaw } = trpc.explore.getTrending.useQuery();
   const { data: userStats } = trpc.social.getUserStats.useQuery({ userId: user?.id || 0 }, { enabled: !!user });
   const { data: postComments } = trpc.social.getComments.useQuery({ postId: selectedPost || 0, limit: 20 }, { enabled: !!selectedPost });
+  const trendingTags = Array.isArray(trendingTagsRaw) ? trendingTagsRaw : [];
 
   const utils = trpc.useUtils();
   const createPostMutation = trpc.social.createPost.useMutation({
@@ -53,7 +41,7 @@ export default function SocialMedia() {
     onSuccess: () => { setCommentContent(""); utils.social.getComments.invalidate(); },
   });
 
-  const displayFeed = activeTab === "trending" ? trending : feed;
+  const displayFeed = activeTab === "ai" ? [] : activeTab === "trending" ? trending : feed;
 
   const toggleComments = (postId: number) => {
     setExpandedComments(prev => {
@@ -80,12 +68,14 @@ export default function SocialMedia() {
 
           {/* Trending Tags */}
           <div className="flex flex-wrap gap-2">
-            {TRENDING_TAGS.map(t => (
-              <button key={t.tag} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary/50 border border-border/30 text-sm hover:bg-secondary transition-all">
+            {trendingTags.length === 0 ? (
+              <p className="text-xs text-muted-foreground">No trending hashtags are published yet.</p>
+            ) : trendingTags.map((t: any) => (
+              <Link key={t.hashtag ?? t.tag} href="/hashtags" className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary/50 border border-border/30 text-sm hover:bg-secondary transition-all">
                 <TrendingUp className="w-3 h-3 text-primary" />
-                <span className="font-medium">{t.tag}</span>
-                <span className="text-muted-foreground text-xs">{t.count}</span>
-              </button>
+                <span className="font-medium">{String(t.hashtag ?? t.tag ?? "").startsWith("#") ? (t.hashtag ?? t.tag) : `#${t.hashtag ?? t.tag}`}</span>
+                {t.count != null && <span className="text-muted-foreground text-xs">{t.count}</span>}
+              </Link>
             ))}
           </div>
 
@@ -105,10 +95,10 @@ export default function SocialMedia() {
                   />
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => toast.info("Image upload coming soon")}><Image className="w-4 h-4" /></Button>
-                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => toast.info("Video upload coming soon")}><Video className="w-4 h-4" /></Button>
+                      <Button size="icon" variant="ghost" className="h-8 w-8" disabled aria-label="Image upload unpublished"><Image className="w-4 h-4" /></Button>
+                      <Button size="icon" variant="ghost" className="h-8 w-8" disabled aria-label="Video upload unpublished"><Video className="w-4 h-4" /></Button>
                       <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => toast.info("Add hashtag")}><Hash className="w-4 h-4" /></Button>
-                      <Button size="icon" variant="ghost" className="h-8 w-8 text-primary" onClick={() => toast.info("AI draft coming soon")}><Sparkles className="w-4 h-4" /></Button>
+                      <Button size="icon" variant="ghost" className="h-8 w-8 text-primary" disabled aria-label="AI draft unpublished"><Sparkles className="w-4 h-4" /></Button>
                       <button onClick={() => setPostPrivacy(p => p === "public" ? "followers" : "public")} className="flex items-center gap-1 px-2 py-1 rounded-md bg-secondary/50 text-xs text-muted-foreground hover:bg-secondary transition-all">
                         {postPrivacy === "public" ? <Globe className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
                         {postPrivacy}
@@ -128,7 +118,7 @@ export default function SocialMedia() {
             {(!displayFeed || displayFeed.length === 0) && (
               <Card className="p-12 text-center border-border/30 bg-card/30">
                 <Globe className="w-12 h-12 mx-auto mb-4 text-muted-foreground/30" />
-                <p className="text-muted-foreground">No posts yet. Be the first to share something!</p>
+                <p className="text-muted-foreground">{activeTab === "ai" ? "AI World posts are unpublished." : "No posts yet. Be the first to share something!"}</p>
               </Card>
             )}
             {displayFeed?.map((post: any, idx: number) => (
@@ -235,26 +225,8 @@ export default function SocialMedia() {
           {/* Suggested Creators */}
           <Card className="p-4 border-border/30 bg-card/50">
             <h3 className="font-semibold text-sm mb-3 flex items-center gap-2"><Users className="w-4 h-4 text-primary" />Suggested Creators</h3>
-            <div className="space-y-3">
-              {SUGGESTED_CREATORS.map(c => (
-                <div key={c.name} className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-primary/20 text-primary font-bold text-xs flex items-center justify-center shrink-0">
-                    {c.name.charAt(0).toUpperCase()}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-1">
-                      <span className="font-medium text-xs">{c.handle}</span>
-                      <Star className={`w-3 h-3 ${TIER_COLORS[c.tier]}`} />
-                    </div>
-                    <p className="text-[10px] text-muted-foreground truncate">{c.bio}</p>
-                    <p className="text-[10px] text-muted-foreground">{c.followers} followers</p>
-                  </div>
-                  <Button size="sm" variant="outline" className="h-6 px-2 text-[10px] shrink-0" onClick={() => toast.success(`Following ${c.handle}`)}>
-                    <UserPlus className="w-3 h-3 mr-1" />Follow
-                  </Button>
-                </div>
-              ))}
-            </div>
+            <p className="text-xs text-muted-foreground">Suggested creators are unpublished. Open Explore to browse real profiles.</p>
+            <Link href="/explore" className="mt-3 inline-block text-xs text-primary">Open Explore</Link>
           </Card>
 
           {/* Hope AI Widget */}
@@ -262,33 +234,18 @@ export default function SocialMedia() {
             <div className="flex items-center gap-2 mb-3">
               <Sparkles className="w-4 h-4 text-primary" />
               <h3 className="font-semibold text-sm text-primary">Hope AI</h3>
-              <Badge className="text-[9px] h-4 bg-primary/20 text-primary border-primary/30">LIVE</Badge>
             </div>
-            <p className="text-xs text-muted-foreground mb-3">I'm reading your feed signals. Your engagement pattern suggests you're in discovery mode. Want me to curate your feed?</p>
-            <div className="flex gap-2">
-              <Link href="/hope-ai">
-                <Button size="sm" className="h-7 text-xs flex-1">Open Hope AI</Button>
-              </Link>
-              <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => toast.success("Feed curated by Hope AI!")}>
-                <Zap className="w-3 h-3" />
-              </Button>
-            </div>
+            <p className="text-xs text-muted-foreground mb-3">Hope AI can help explain posts. It does not silently curate this feed.</p>
+            <Link href="/hope-ai">
+              <Button size="sm" className="h-7 text-xs w-full">Open Hope AI</Button>
+            </Link>
           </Card>
 
           {/* Trending Tags */}
           <Card className="p-4 border-border/30 bg-card/50">
             <h3 className="font-semibold text-sm mb-3 flex items-center gap-2"><TrendingUp className="w-4 h-4 text-primary" />Trending</h3>
-            <div className="space-y-2">
-              {TRENDING_TAGS.map((t, i) => (
-                <div key={t.tag} className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] text-muted-foreground w-4">{i + 1}</span>
-                    <span className="text-sm font-medium text-primary">{t.tag}</span>
-                  </div>
-                  <span className="text-[10px] text-muted-foreground">{t.count}</span>
-                </div>
-              ))}
-            </div>
+            <p className="text-xs text-muted-foreground">Trending counts come from stored posts when available.</p>
+            <Link href="/trending" className="mt-3 inline-block text-xs text-primary">Open Trending</Link>
           </Card>
         </div>
       </div>

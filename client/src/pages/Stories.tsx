@@ -21,47 +21,6 @@ const STORY_DURATION = 5000;
 
 const REACTION_EMOJIS = ["❤️", "🔥", "😍", "😂", "👏", "💎", "🚀", "💋"];
 
-// Mock NSFW story groups for demo (real data from trpc.story.feed)
-const DEMO_STORY_GROUPS = [
-  {
-    userId: 1, userName: "skyler.blue", isLive: true, hasUnviewed: true, isNSFW: false,
-    stories: [
-      { id: 1, content: "Hey 😊 Im Skyler blue and this was my dream. 444 I'll start live streaming soon", mediaUrl: "", viewCount: 1247, createdAt: Date.now() - 3600000, reactions: { "❤️": 89, "🔥": 45 } },
-      { id: 2, content: "SKYCOIN4444 is going to change everything 🚀", mediaUrl: "", viewCount: 892, createdAt: Date.now() - 7200000, reactions: { "🚀": 234, "💎": 67 } },
-    ]
-  },
-  {
-    userId: 2, userName: "nova.ai", isLive: false, hasUnviewed: true, isNSFW: false,
-    stories: [
-      { id: 3, content: "AI is the future of social media 🤖", mediaUrl: "", viewCount: 567, createdAt: Date.now() - 1800000, reactions: { "👏": 123 } },
-    ]
-  },
-  {
-    userId: 3, userName: "cipher.dev", isLive: false, hasUnviewed: false, isNSFW: false,
-    stories: [
-      { id: 4, content: "Just deployed a new feature! 🛠️", mediaUrl: "", viewCount: 234, createdAt: Date.now() - 5400000, reactions: {} },
-    ]
-  },
-  {
-    userId: 4, userName: "creator_x", isLive: false, hasUnviewed: true, isNSFW: true,
-    stories: [
-      { id: 5, content: "🔞 Exclusive content — subscribe to unlock", mediaUrl: "", viewCount: 3421, createdAt: Date.now() - 900000, reactions: { "🔥": 567, "❤️": 234 } },
-    ]
-  },
-  {
-    userId: 5, userName: "prism.art", isLive: true, hasUnviewed: true, isNSFW: false,
-    stories: [
-      { id: 6, content: "New artwork dropping tonight 🎨", mediaUrl: "", viewCount: 789, createdAt: Date.now() - 2700000, reactions: { "😍": 89 } },
-    ]
-  },
-  {
-    userId: 6, userName: "shadow.trader", isLive: false, hasUnviewed: true, isNSFW: false,
-    stories: [
-      { id: 7, content: "SKY444 up 44% today 📈 Not financial advice", mediaUrl: "", viewCount: 4567, createdAt: Date.now() - 600000, reactions: { "🚀": 890, "💎": 345 } },
-    ]
-  },
-];
-
 export default function Stories() {
   const { user, isAuthenticated } = useAuth();
 
@@ -112,10 +71,7 @@ export default function Stories() {
     onError: () => toast.error("Failed to post story"),
   });
 
-  // Use real data if available, fallback to demo
-  const storyGroups: typeof DEMO_STORY_GROUPS = (storyFeed as any[])?.length
-    ? (storyFeed as any[])
-    : DEMO_STORY_GROUPS;
+  const storyGroups: any[] = Array.isArray(storyFeed) ? storyFeed : [];
 
   // Filter stories
   const filteredGroups = storyGroups.filter(g => {
@@ -532,7 +488,7 @@ export default function Stories() {
             <f.icon className="w-3.5 h-3.5" />
             {f.label}
             {f.id === "live" && (
-              <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse" />
+              <span className="text-[10px] uppercase tracking-wide">Preview</span>
             )}
           </button>
         ))}
@@ -542,7 +498,7 @@ export default function Stories() {
       {!isAuthenticated ? (
         <div className="text-center py-16 space-y-4">
           <Camera className="w-12 h-12 text-muted-foreground mx-auto" />
-          <p className="text-muted-foreground">Sign in to view stories from people you follow</p>
+          <p className="text-muted-foreground">Sign in to view published stories. Empty lists mean nothing is published yet.</p>
           <Link href="/social">
             <Button className="btn-primary">Browse Public Feed</Button>
           </Link>
@@ -550,8 +506,8 @@ export default function Stories() {
       ) : filteredGroups.length === 0 ? (
         <div className="text-center py-16 space-y-3">
           <Sparkles className="w-12 h-12 text-muted-foreground mx-auto" />
-          <p className="text-muted-foreground">No stories match this filter</p>
-          <Button variant="outline" onClick={() => setActiveFilter("all")}>Show All Stories</Button>
+          <p className="text-muted-foreground">{isAuthenticated ? "No stories are published yet." : "Sign in to view published stories."}</p>
+          <Button variant="outline" onClick={() => setActiveFilter("all")}>Show all stories</Button>
         </div>
       ) : (
         <div className="flex gap-3 overflow-x-auto pb-4 snap-x">

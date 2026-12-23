@@ -47,18 +47,6 @@ export default function VODArchive() {
   const vods = useMemo(() => {
     let list = (vodsRaw || []) as any[];
 
-    // Enrich with mock data for display when real data is sparse
-    if (list.length === 0) {
-      list = [
-        { id: 1, title: "DeFi Yield Strategies 2025 — Full Masterclass", streamerName: "CryptoSkyler", viewerCount: 48200, duration: 8073, category: "Education", startedAt: new Date("2025-06-10"), endedAt: new Date(), status: "ended" },
-        { id: 2, title: "SKY444 Token Deep Dive — Live Analysis", streamerName: "SkyTrader", viewerCount: 31500, duration: 5400, category: "Crypto", startedAt: new Date("2025-06-08"), endedAt: new Date(), status: "ended" },
-        { id: 3, title: "Ethical Hacking Bootcamp — Zero to Hero", streamerName: "HackSky", viewerCount: 22100, duration: 14400, category: "Tech", startedAt: new Date("2025-06-05"), endedAt: new Date(), status: "ended" },
-        { id: 4, title: "NFT Art Creation with AI Tools", streamerName: "ArtSky", viewerCount: 15800, duration: 3600, category: "Art", startedAt: new Date("2025-06-03"), endedAt: new Date(), status: "ended" },
-        { id: 5, title: "Solidity Smart Contract Workshop", streamerName: "DevSky", viewerCount: 28900, duration: 10800, category: "Tech", startedAt: new Date("2025-06-01"), endedAt: new Date(), status: "ended" },
-        { id: 6, title: "Crypto Portfolio Management 101", streamerName: "PortfolioSky", viewerCount: 19200, duration: 4500, category: "Education", startedAt: new Date("2025-05-30"), endedAt: new Date(), status: "ended" },
-      ];
-    }
-
     // Filter by search
     if (search.trim()) {
       const q = search.toLowerCase();
@@ -153,7 +141,7 @@ export default function VODArchive() {
         ) : paginated.length === 0 ? (
           <div className="text-center py-20 text-muted-foreground">
             <Tv className="w-12 h-12 mx-auto mb-3 opacity-30" />
-            <p>No VODs found{search ? ` for "${search}"` : ""}.</p>
+            <p>No recorded streams are published{search ? ` for "${search}"` : ""}.</p>
           </div>
         ) : viewMode === "grid" ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">

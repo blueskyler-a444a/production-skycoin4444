@@ -6,13 +6,12 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { PageHeader } from "@/components/PageHeader";
-import { toast } from "sonner";
 import { getLoginUrl } from "@/const";
 import { Link } from "wouter";
 import {
   Package, Search, CheckCircle, Clock, XCircle, Truck, ShoppingBag,
-  Star, RefreshCw, ChevronRight, DollarSign, Shield, AlertCircle,
-  Repeat, Download, MessageSquare
+  RefreshCw, ChevronRight, DollarSign, Shield, AlertCircle,
+  Repeat, MessageSquare
 } from "lucide-react";
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; progress: number }> = {
@@ -64,15 +63,11 @@ function OrderCard({ order }: { order: any }) {
           )}
         </div>
         <div className="flex gap-2">
-          {(order.status === "delivered" || order.status === "completed") && (
-            <Button size="sm" variant="outline" className="h-7 text-xs border-yellow-500/30 text-yellow-400 hover:bg-yellow-500/10"
-              onClick={() => toast.success("Review submitted!")}>
-              <Star className="w-3 h-3 mr-1" />Review
-            </Button>
-          )}
-          <Button size="sm" variant="outline" className="h-7 text-xs border-white/10 text-slate-400"
-            onClick={() => toast.info("Invoice download coming soon")}>
-            <Download className="w-3 h-3 mr-1" />Invoice
+          <Button size="sm" variant="outline" className="h-7 text-xs border-white/10 text-slate-400" disabled>
+            Reviews unavailable
+          </Button>
+          <Button size="sm" variant="outline" className="h-7 text-xs border-white/10 text-slate-400" disabled>
+            Invoice unpublished
           </Button>
         </div>
       </div>

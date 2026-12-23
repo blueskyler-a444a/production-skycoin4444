@@ -176,14 +176,14 @@ export default function CreatorDashboard() {
                       <Gift className="w-4 h-4 text-pink-400" />
                       <span className="text-sm">Tips & Donations</span>
                     </div>
-                    <Badge className="bg-purple-600/10 text-purple-400 border-purple-500/30 text-[10px]">Active</Badge>
+                    <Badge variant="outline" className="text-[10px]">Disabled</Badge>
                   </div>
                   <div className="flex items-center justify-between p-3 rounded-lg bg-background/50 border border-border/30">
                     <div className="flex items-center gap-2">
                       <Coins className="w-4 h-4 text-primary" />
                       <span className="text-sm">Token Rewards</span>
                     </div>
-                    <Badge className="bg-purple-600/10 text-purple-400 border-purple-500/30 text-[10px]">Active</Badge>
+                    <Badge variant="outline" className="text-[10px]">Disabled</Badge>
                   </div>
                   <div className="flex items-center justify-between p-3 rounded-lg bg-background/50 border border-border/30">
                     <div className="flex items-center gap-2">
@@ -211,7 +211,7 @@ export default function CreatorDashboard() {
                       <Zap className="w-3 h-3 text-yellow-400" />
                       <span className="text-sm font-medium">Post consistently</span>
                     </div>
-                    <p className="text-xs text-muted-foreground">Creators who post 3+ times per week earn 4x more on average.</p>
+                    <p className="text-xs text-muted-foreground">Posting regularly helps people find your public work. Earnings stay unpublished.</p>
                   </div>
                   <div className="p-3 rounded-lg bg-background/50 border border-border/30">
                     <div className="flex items-center gap-2 mb-1">
@@ -225,7 +225,7 @@ export default function CreatorDashboard() {
                       <Crown className="w-3 h-3 text-primary" />
                       <span className="text-sm font-medium">Offer exclusive content</span>
                     </div>
-                    <p className="text-xs text-muted-foreground">Subscribers pay for value they can't get elsewhere.</p>
+                    <p className="text-xs text-muted-foreground">Paid subscriptions are disabled in this preview.</p>
                   </div>
                 </div>
               </div>
@@ -250,9 +250,7 @@ export default function CreatorDashboard() {
                       </li>
                     ))}
                   </ul>
-                  <Badge className="bg-purple-600/10 text-purple-400 border-purple-500/30 text-[10px]">
-                    <CheckCircle2 className="w-2.5 h-2.5 mr-0.5" /> Active
-                  </Badge>
+                  <Badge variant="outline" className="text-[10px]">Disabled</Badge>
                 </div>
               ))}
             </div>
@@ -337,7 +335,7 @@ export default function CreatorDashboard() {
                   <div className="flex flex-col items-center justify-center py-8 text-center">
                     <Heart className="w-10 h-10 text-muted-foreground/30 mb-3" />
                     <p className="text-sm text-muted-foreground">No tips received yet.</p>
-                    <p className="text-xs text-muted-foreground mt-1">Share your profile to start receiving tips!</p>
+                    <p className="text-xs text-muted-foreground mt-1">Tips stay disabled while financial features are off.</p>
                   </div>
                 )}
               </div>

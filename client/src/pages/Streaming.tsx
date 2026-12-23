@@ -37,12 +37,14 @@ function StreamCard({ stream, onClick }: { stream: any; onClick: () => void }) {
             <Radio className="w-12 h-12 text-purple-500/40" />
           </div>
         )}
+        {stream.status === "live" && (
         <div className="absolute top-2 left-2 flex items-center gap-1.5">
           <span className="flex items-center gap-1 bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
             <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
             LIVE
           </span>
         </div>
+        )}
         <div className="absolute top-2 right-2 flex items-center gap-1 bg-black/60 text-white text-xs px-2 py-0.5 rounded-full">
           <Eye className="w-3 h-3" />
           <span>{stream.viewerCount || 0}</span>
@@ -240,15 +242,15 @@ export default function Streaming() {
       { title: `${user?.name || "Creator"}'s Live Stream`, category: "General", description: "Live now!" },
       {
         onSuccess: (data: any) => {
-          const key = data?.streamKey || `sk_live_${Math.random().toString(36).slice(2,18)}`;
-          setStreamKeyData({ key, rtmpUrl: "rtmp://live.shadowchat.app/live" });
+          if (!data?.streamKey || !data?.rtmpUrl) {
+            toast.error("The server did not return a stream key. Live ingest is unpublished.");
+            return;
+          }
+          setStreamKeyData({ key: data.streamKey, rtmpUrl: data.rtmpUrl });
           setShowStreamKey(true);
         },
         onError: () => {
-          // Still show the modal with a generated key for demo
-          const key = `sk_live_${Math.random().toString(36).slice(2,18)}`;
-          setStreamKeyData({ key, rtmpUrl: "rtmp://live.shadowchat.app/live" });
-          setShowStreamKey(true);
+          toast.error("Could not create a stream. Live ingest is unpublished in this preview.");
         }
       }
     );
@@ -316,14 +318,16 @@ export default function Streaming() {
                 <Radio className="w-7 h-7 text-white" />
               </div>
               <div>
-                <div className="flex items-center gap-2 mb-1">
+                  <div className="flex items-center gap-2 mb-1">
                   <h1 className="text-3xl font-black text-rainbow">Live Streaming</h1>
+                  {(streams ?? []).some((stream: any) => stream.status === "live") && (
                   <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-red-500/20 border border-red-500/40">
                     <div className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse" />
                     <span className="text-[10px] text-red-400 font-bold">LIVE</span>
                   </div>
+                  )}
                 </div>
-                <p className="text-sm desc-metallic">Watch live creators, earn SKY444, clip highlights</p>
+                <p className="text-sm desc-metallic">Watch stored stream records. Viewer rewards and clipping stay unpublished.</p>
               </div>
             </div>
             <div className="flex items-center gap-2">

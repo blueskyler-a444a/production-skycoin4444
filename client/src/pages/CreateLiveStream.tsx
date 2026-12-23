@@ -29,18 +29,16 @@ export default function CreateLiveStream() {
 
   const createStream = trpc.stream.create.useMutation({
     onSuccess: (data: any) => {
-      const key = data?.streamKey || `sk_live_${user?.id}_${Date.now().toString(36)}`;
-      const rtmpUrl = data?.rtmpUrl || "rtmp://live.shadowchat.app/live";
-      setStreamKeyData({ key, rtmpUrl });
+      if (!data?.streamKey || !data?.rtmpUrl) {
+        toast.error("The server did not return a stream key. Live ingest is unpublished.");
+        return;
+      }
+      setStreamKeyData({ key: data.streamKey, rtmpUrl: data.rtmpUrl });
       setIsLive(true);
-      toast.success("🔴 You're live! Share your stream key with OBS.");
+      toast.success("Stream record created. Use the returned key only if ingest is configured.");
     },
     onError: () => {
-      // Still go live with a generated key for demo/testing
-      const key = `sk_live_${user?.id || "demo"}_${Date.now().toString(36)}`;
-      setStreamKeyData({ key, rtmpUrl: "rtmp://live.shadowchat.app/live" });
-      setIsLive(true);
-      toast.success("🔴 Stream started! Use the key below in OBS.");
+      toast.error("Could not create a stream. Live ingest is unpublished in this preview.");
     },
   });
 

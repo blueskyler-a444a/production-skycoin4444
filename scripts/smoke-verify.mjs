@@ -1,0 +1,113 @@
+#!/usr/bin/env node
+/**
+ * Read-only local smoke verification.
+ * Does not change DNS, Railway, Cloudflare, secrets, or feature flags.
+ */
+import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+
+const base = process.env.SMOKE_BASE_URL || process.env.SPRINT56_BASE_URL || 'http://127.0.0.1:3000';
+const failures = [];
+
+function fail(message) {
+  failures.push(message);
+  console.error(`FAIL ${message}`);
+}
+
+function pass(message) {
+  console.log(`PASS ${message}`);
+}
+
+async function get(path) {
+  const response = await fetch(`${base}${path}`, { redirect: 'manual' });
+  const text = await response.text();
+  return { response, text };
+}
+
+function assertNoSecrets(label, text) {
+  if (/DATABASE_URL|JWT_SECRET|S3_SECRET|AWS_SECRET|BEGIN (RSA |OPENSSH )?PRIVATE KEY|password=/i.test(text)) {
+    fail(`${label} leaked a secret-like value`);
+  }
+}
+
+const live = await get('/api/live');
+const liveJson = JSON.parse(live.text);
+if (live.response.status !== 200 || liveJson.status !== 'live' || !liveJson.timestamp) {
+  fail(`/api/live contract ${live.response.status} ${live.text}`);
+} else {
+  pass('/api/live');
+}
+assertNoSecrets('/api/live', live.text);
+if ((live.response.headers.get('cache-control') || '') !== 'no-store') fail('/api/live missing Cache-Control: no-store');
+if (JSON.stringify(Object.keys(liveJson).sort()) !== JSON.stringify(['status', 'timestamp'])) {
+  fail(`/api/live unexpected keys ${Object.keys(liveJson).join(',')}`);
+}
+
+const ready = await get('/api/ready');
+const readyJson = JSON.parse(ready.text);
+if (ready.response.status !== 200 || readyJson.status !== 'ready' || readyJson.database !== 'healthy' || !readyJson.timestamp) {
+  fail(`/api/ready contract ${ready.response.status} ${ready.text}`);
+} else {
+  pass('/api/ready');
+}
+assertNoSecrets('/api/ready', ready.text);
+if ((ready.response.headers.get('cache-control') || '') !== 'no-store') fail('/api/ready missing Cache-Control: no-store');
+
+const health = await get('/api/health');
+const healthJson = JSON.parse(health.text);
+if (health.response.status !== 200 || healthJson.financialFeaturesEnabled !== false || healthJson.pgpRegistrationEnabled !== false) {
+  fail(`/api/health flags ${health.text}`);
+} else {
+  pass('/api/health flags stay disabled');
+}
+assertNoSecrets('/api/health', health.text);
+
+const home = await get('/');
+const csp = home.response.headers.get('content-security-policy') || '';
+if (home.response.status !== 200 || !/default-src 'self'/.test(csp) || !/frame-ancestors 'none'/.test(csp)) {
+  fail('CSP headers missing on /');
+} else {
+  pass('CSP headers');
+}
+
+for (const file of [
+  'founder-1-glasses.jpg',
+  'founder-2-archway.jpg',
+  'founder-3-garden.jpg',
+  'founder-4-skyline.jpg',
+  'founder-5-car.jpg',
+]) {
+  const media = await fetch(`${base}/media/${file}`);
+  const type = media.headers.get('content-type') || '';
+  if (media.status !== 200 || !/jpeg/.test(type)) fail(`/media/${file} ${media.status} ${type}`);
+  else pass(`/media/${file}`);
+}
+
+const caddy = readFileSync(new URL('../deploy/caddy/Caddyfile', import.meta.url), 'utf8');
+for (const rule of [
+  'www.skycoin4444.com',
+  'skycoin4444.net',
+  'skycoin4444.info',
+  'skycoin4444.store',
+  'redir https://skycoin4444.com{uri} 301',
+]) {
+  if (!caddy.includes(rule)) fail(`Caddyfile missing ${rule}`);
+}
+pass('Caddy redirect rules present');
+
+if (spawnSync('caddy', ['version'], { encoding: 'utf8' }).status === 0) {
+  for (const file of ['deploy/caddy/Caddyfile', 'deploy/caddy/Caddyfile.staging']) {
+    const result = spawnSync('caddy', ['validate', '--config', file, '--adapter', 'caddyfile'], {
+      encoding: 'utf8',
+      env: { ...process.env, CADDY_ACME_EMAIL: process.env.CADDY_ACME_EMAIL || 'ops@skycoin4444.com' },
+    });
+    if (result.status !== 0) fail(`caddy validate ${file}: ${result.stderr || result.stdout}`);
+    else pass(`caddy validate ${file}`);
+  }
+}
+
+if (failures.length) {
+  console.error(`${failures.length} smoke check(s) failed`);
+  process.exit(1);
+}
+console.log('smoke verification passed');

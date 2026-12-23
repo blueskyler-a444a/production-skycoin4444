@@ -17,9 +17,12 @@ After staging is deployed and `staging.skycoin4444.com` resolves:
 ## Wire an external uptime monitor
 
 1. Create HTTPS checks for `/api/live` and `/api/ready`.
-2. Expect HTTP 200. Treat 503 on `/api/ready` as a database incident.
-3. Alert if liveness fails for 2 minutes or readiness fails for 5 minutes.
-4. Add a TLS expiry warning at 14 days.
-5. Keep financial features and PGP registration disabled while monitoring.
+2. Expect HTTP 200. `/api/live` returns `{status:"live", timestamp}` with `Cache-Control: no-store`. `/api/ready` returns `{status:"ready", database:"healthy", timestamp}` or HTTP 503.
+3. Treat 503 on `/api/ready` as a database incident.
+4. Alert if liveness fails for 2 minutes or readiness fails for 5 minutes.
+5. After production cutover, point the same checks at `https://skycoin4444.com/api/live` and `https://skycoin4444.com/api/ready`.
+6. Add a TLS expiry warning at 14 days.
+7. Keep financial features and PGP registration disabled while monitoring.
+8. Rehearse locally with `node scripts/smoke-verify.mjs`. Do not print secrets from probe responses.
 
 Prometheus users can run blackbox_exporter with `blackbox.yml` and scrape `prometheus.yml`. Alert rules live in `alerts.yml`.

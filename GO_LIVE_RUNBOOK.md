@@ -322,9 +322,11 @@ OpenSSL 3 `enc` does not support AES-GCM on this toolchain, so the drill uses No
 
 Probe these endpoints from staging before any production DNS change:
 
-- `GET /api/live` — process liveness, no database dependency
-- `GET /api/ready` — readiness; returns 503 when MariaDB is unavailable
-- `GET /api/health` — honest process and database status
+- `GET /api/live` — process liveness, no database dependency. HTTP 200 JSON `{ "status": "live", "timestamp": "<ISO-8601>" }` with `Cache-Control: no-store`
+- `GET /api/ready` — readiness. HTTP 200 JSON `{ "status": "ready", "database": "healthy", "timestamp": "<ISO-8601>" }`, or HTTP 503 when MariaDB is unavailable
+- `GET /api/health` — honest process and database status. Confirm `financialFeaturesEnabled: false` and `pgpRegistrationEnabled: false`
+
+These payloads must not include secrets, connection strings, or environment dumps.
 
 Suggested alert thresholds:
 
@@ -332,6 +334,19 @@ Suggested alert thresholds:
 - Readiness down for 5 minutes: critical
 - `/api/health` reporting `degraded` for 5 minutes: warning
 - Repeated 5xx or certificate errors during the first TTL window: page the operator
+
+### External uptime monitor
+
+This repository does not connect a monitor. After a host is reachable, create two HTTPS checks:
+
+1. `https://staging.skycoin4444.com/api/live` every 30s; alert after 2 minutes of non-200
+2. `https://staging.skycoin4444.com/api/ready` every 30s; alert after 5 minutes of non-200
+3. After production cutover, repeat the same checks against `https://skycoin4444.com/api/live` and `https://skycoin4444.com/api/ready`
+4. Expect HTTP 200. Treat `/api/ready` 503 as a database incident, not an app restart by itself
+5. Add a TLS expiry warning at 14 days
+6. Keep financial features and PGP registration disabled while monitoring
+
+Local rehearsal: `SMOKE_BASE_URL=http://127.0.0.1:3000 node scripts/smoke-verify.mjs`
 
 Starter Prometheus/blackbox files live in `deploy/monitoring/`. They are templates only. No external monitor is connected from this repository. See `deploy/monitoring/README.md` for probe intervals, TLS checks, and how to wire an uptime monitor.
 
@@ -344,12 +359,26 @@ Only after the operator says go live:
 3. Confirm financial features and PGP registration are still false.
 4. Publish the production DNS records or Cloudflare nameservers listed above.
 5. Wait for Caddy or the platform to present a valid certificate for `skycoin4444.com`.
-6. Verify:
-   - `https://skycoin4444.com/api/health`
-   - `https://www.skycoin4444.com` → `301` `https://skycoin4444.com/`
-   - `https://skycoin4444.net`, `.info`, `.store` and their `www` hosts → `301` `https://skycoin4444.com/`
-   - HSTS present on the apex host
-   - OAuth callback `https://skycoin4444.com/api/oauth/callback`
+6. Verify with these read-only commands after DNS answers. `.net`, `.info`, and `.store` are already on Cloudflare nameservers. `.com` is waiting on IONOS DNSSEC completion. Do not change nameservers from this repository.
+
+```bash
+curl -fsS https://skycoin4444.com/api/live
+curl -fsS https://skycoin4444.com/api/ready
+curl -fsS https://skycoin4444.com/api/health
+curl -fsSI https://skycoin4444.com/ | grep -iE 'HTTP/|strict-transport-security|content-security-policy'
+curl -fsSI https://www.skycoin4444.com/ | grep -iE 'HTTP/|location'
+curl -fsSI https://skycoin4444.net/ | grep -iE 'HTTP/|location'
+curl -fsSI https://www.skycoin4444.net/ | grep -iE 'HTTP/|location'
+curl -fsSI https://skycoin4444.info/ | grep -iE 'HTTP/|location'
+curl -fsSI https://www.skycoin4444.info/ | grep -iE 'HTTP/|location'
+curl -fsSI https://skycoin4444.store/ | grep -iE 'HTTP/|location'
+curl -fsSI https://www.skycoin4444.store/ | grep -iE 'HTTP/|location'
+curl -fsS https://staging.skycoin4444.com/api/live
+curl -fsS https://staging.skycoin4444.com/api/ready
+curl -fsS https://skycoin4444.com/media/founder-1-glasses.jpg -o /dev/null -w '%{http_code} %{content_type}\n'
+```
+
+Expected: apex and staging probes return HTTP 200; alias hosts return `301` to `https://skycoin4444.com/...`; HSTS and CSP are present on the apex host; founder media returns `image/jpeg`. Also confirm the OAuth callback `https://skycoin4444.com/api/oauth/callback`.
 7. Watch logs for certificate, migration, or 5xx errors for at least one TTL window.
 
 ## Rollback
