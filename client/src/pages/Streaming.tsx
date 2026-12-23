@@ -39,15 +39,14 @@ function StreamCard({ stream, onClick }: { stream: any; onClick: () => void }) {
         )}
         {stream.status === "live" && (
         <div className="absolute top-2 left-2 flex items-center gap-1.5">
-          <span className="flex items-center gap-1 bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
-            <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-            LIVE
+          <span className="flex items-center gap-1 bg-slate-700 text-white text-xs font-bold px-2 py-0.5 rounded-full" aria-label="Stored stream record, not a verified live broadcast">
+            Stored
           </span>
         </div>
         )}
         <div className="absolute top-2 right-2 flex items-center gap-1 bg-black/60 text-white text-xs px-2 py-0.5 rounded-full">
           <Eye className="w-3 h-3" />
-          <span>{stream.viewerCount || 0}</span>
+          <span>Unpublished</span>
         </div>
         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all flex items-center justify-center">
           <div className="w-12 h-12 rounded-full bg-white/0 group-hover:bg-white/20 transition-all flex items-center justify-center">
@@ -248,7 +247,7 @@ export default function Streaming() {
   };
 
   return (
-    <div className="min-h-screen bg-[#07050f] py-8 px-4">
+    <div className="min-h-screen overflow-x-hidden bg-[#07050f] py-8 px-4">
       {selectedStream && <LiveStreamViewer stream={selectedStream} onClose={() => setSelectedStream(null)} />}
 
       {/* Stream Settings Dialog */}
@@ -308,9 +307,8 @@ export default function Streaming() {
                   <div className="flex items-center gap-2 mb-1">
                   <h1 className="text-3xl font-black text-rainbow">Live Streaming</h1>
                   {(streams ?? []).some((stream: any) => stream.status === "live") && (
-                  <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-red-500/20 border border-red-500/40">
-                    <div className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse" />
-                    <span className="text-[10px] text-red-400 font-bold">LIVE</span>
+                  <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-500/20 border border-slate-500/40">
+                    <span className="text-[10px] text-slate-300 font-bold">STORED</span>
                   </div>
                   )}
                 </div>
@@ -323,7 +321,7 @@ export default function Streaming() {
               </Button>
               <Button onClick={handleGoLive} disabled={createStream.isPending}
                 className="bg-gradient-to-r from-red-500 to-orange-500 text-white font-bold text-sm shadow-lg">
-                <Radio className="w-4 h-4 mr-2" /> Go Live
+                <Radio className="w-4 h-4 mr-2" /> Create stored record
               </Button>
             </div>
           </div>
@@ -332,10 +330,10 @@ export default function Streaming() {
         {/* Stats Bar */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
-            { label: "Live Now", value: streams?.length || 0, icon: Radio, color: "text-red-400" },
-            { label: "Total Viewers", value: streams?.reduce((a: number, s: any) => a + (s.viewerCount || 0), 0) || 0, icon: Eye, color: "text-cyan-400" },
+            { label: "Stored records", value: streams?.length || 0, icon: Radio, color: "text-red-400" },
+            { label: "Viewer counts", value: "Unpublished", icon: Eye, color: "text-cyan-400" },
             { label: "VODs Available", value: vods?.length || 0, icon: Archive, color: "text-purple-400" },
-            { label: "SKY Donated Today", value: "0", icon: Zap, color: "text-yellow-400" },
+            { label: "Donations today", value: "Unpublished", icon: Zap, color: "text-yellow-400" },
           ].map(stat => (
             <div key={stat.label} className="bg-[#0e0a1a]/90 border border-white/5 rounded-xl p-3 flex items-center gap-3">
               <stat.icon className={`w-5 h-5 ${stat.color} shrink-0`} />

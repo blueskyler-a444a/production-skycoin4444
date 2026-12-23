@@ -61,7 +61,7 @@ export default function NotificationIntelligence() {
   const unreadCount = data?.unreadCount ?? 0;
 
   return (
-    <div className="min-h-screen bg-[#07050f] text-white p-4 md:p-6 max-w-4xl mx-auto">
+    <div className="min-h-screen overflow-x-hidden bg-[#07050f] text-white p-4 md:p-6 max-w-4xl mx-auto">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
@@ -69,7 +69,7 @@ export default function NotificationIntelligence() {
             <Bell className="w-6 h-6 text-purple-400" />
             Notification Intelligence
           </h1>
-          <p className="text-gray-400 text-sm mt-1">AI-ranked, smart-batched notifications</p>
+          <p className="text-gray-400 text-sm mt-1">Stored notifications. Ranking is a local preview, not a verified AI model.</p>
         </div>
         <div className="flex items-center gap-2">
           {unreadCount > 0 && (
@@ -138,9 +138,11 @@ export default function NotificationIntelligence() {
           ) : (
             <div className="space-y-2">
               {notifications.map((n) => (
-                <div
+                <button
                   key={n.id}
-                  className={`p-4 rounded-xl border transition-all cursor-pointer ${
+                  type="button"
+                  aria-label={n.read ? n.title : `Mark ${n.title} as read`}
+                  className={`w-full text-left p-4 rounded-xl border transition-all ${
                     n.read
                       ? "bg-gray-900/50 border-gray-800"
                       : "bg-gray-900 border-gray-700 shadow-lg"
@@ -177,7 +179,7 @@ export default function NotificationIntelligence() {
                       </div>
                     </div>
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           )}

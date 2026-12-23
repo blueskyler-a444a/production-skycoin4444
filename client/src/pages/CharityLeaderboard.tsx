@@ -16,7 +16,7 @@ export default function CharityLeaderboard() {
   const { data: leaderboard, isLoading: leaderboardLoading } = trpc.charity.leaderboard.useQuery({ limit: 20 });
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-6">
+    <div className="max-w-5xl mx-auto overflow-x-hidden px-4 py-6">
       <PageHeader backHref="/charity" title="Charity Leaderboard" subtitle="Donor rankings stay unpublished until donation processing is connected" icon={Heart} />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
@@ -66,7 +66,7 @@ export default function CharityLeaderboard() {
                   <div className="text-right">
                     <p className="text-sm font-bold text-purple-400">Unpublished</p>
                     <Badge variant="outline" className="text-[10px] border-primary/30 text-primary">
-                      {i === 0 ? "Diamond Donor" : i === 1 ? "Platinum Donor" : i === 2 ? "Gold Donor" : "Donor"}
+                      Stored donor record
                     </Badge>
                   </div>
                 </Card>

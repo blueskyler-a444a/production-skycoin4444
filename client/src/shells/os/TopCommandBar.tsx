@@ -465,7 +465,7 @@ export function TopCommandBar() {
 
       <div
         ref={navRef}
-        className={`sticky top-0 z-50 transition-all duration-300 ${
+        className={`sticky top-0 z-50 overflow-x-hidden transition-all duration-300 ${
           scrolled
             ? "bg-[#07050f]/97 backdrop-blur-2xl border-b border-purple-900/25 shadow-2xl shadow-black/40"
             : "bg-[#07050f]/90 backdrop-blur-xl border-b border-slate-800/40"
@@ -475,7 +475,7 @@ export function TopCommandBar() {
         <div className="h-px w-full" style={{ background: "linear-gradient(90deg, transparent 0%, oklch(0.72 0.28 305 / 0.6) 20%, oklch(0.72 0.28 340 / 0.5) 50%, oklch(0.80 0.20 200 / 0.6) 80%, transparent 100%)" }} />
 
         {/* ── Main bar ── */}
-        <div className="flex items-center gap-1 px-3 h-12">
+        <div className="flex items-center gap-1 px-3 h-12 min-w-0">
 
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2 mr-3 shrink-0 group">
@@ -516,7 +516,7 @@ export function TopCommandBar() {
           <div className="hidden lg:block w-px h-5 bg-slate-700/60 mr-1" />
 
           {/* ── Mega-nav group buttons ── */}
-          <div className="hidden lg:flex items-center gap-0.5 flex-1 relative">
+          <div className="hidden lg:flex items-center gap-0.5 flex-1 min-w-0 overflow-x-auto relative">
             {NAV_GROUPS.map(group => {
               const Icon = group.icon;
               const open = activeGroup === group.id;

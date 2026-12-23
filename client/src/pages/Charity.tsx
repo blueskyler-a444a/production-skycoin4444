@@ -46,7 +46,7 @@ export default function Charity() {
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-red-500/30 bg-red-500/10 mb-6">
               <Heart className="h-3.5 w-3.5 text-red-400 animate-pulse" />
-              <span className="text-xs font-bold text-red-400 tracking-wide">COMMUNITY GIVING & VERIFIED IMPACT</span>
+              <span className="text-xs font-bold text-red-400 tracking-wide">COMMUNITY CAUSES & CAMPAIGN REVIEW</span>
             </div>
             <h1 className="text-4xl sm:text-5xl md:text-6xl font-black mb-4 leading-tight text-rainbow">
               <span className="text-white">Charity</span>{' '}

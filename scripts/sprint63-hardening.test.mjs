@@ -67,9 +67,29 @@ test('Sprint 63 leftover routes, links, and APIs stay honest', () => {
   assert.doesNotMatch(read('client/src/pages/AdvancedAdminPanel.tsx'), /Alice Johnson|alice@example.com|Enable Maintenance Mode/);
   assert.doesNotMatch(read('server/routers.ts'), /stars: 444|Recommended by SKYCOIN AI|Matches your interests based on recent activity/);
   assert.match(read('client/src/pages/TrustSafetyDashboard.tsx'), /local activity heuristic/);
+  assert.match(read('server/trust-safety-router.ts'), /AVG\(overallScore\)/);
+  assert.match(read('server/trust-safety-router.ts'), /function queryRows/);
+  assert.doesNotMatch(read('server/trust-safety-router.ts'), /AVG\(score\)|INSERT INTO trust_scores/);
+  assert.match(read('client/src/shells/os/TopCommandBar.tsx'), /overflow-x-hidden/);
+  assert.match(read('client/src/shells/os/OSShell.tsx'), /overflow-x-hidden/);
   assert.match(read('client/src/pages/Ecosystem.tsx'), /Open-source repository stats are unpublished/);
   assert.match(read('client/src/pages/LifeCommand.tsx'), /Rank unpublished/);
   assert.doesNotMatch(read('client/src/pages/LifeCommand.tsx'), /Joined MANIUS ecosystem|Boost Knowledge score|\+XP|LEGENDARY/);
+  assert.match(read('server/trust-safety-router.ts'), /getModerationRules: adminProcedure/);
+  assert.match(read('server/trust-safety-router.ts'), /toggleRule: adminProcedure/);
+  assert.match(read('client/src/pages/TrustSafetyDashboard.tsx'), /require admin access/);
+  assert.match(read('client/src/pages/Explore.tsx'), /Stored stream records/);
+  assert.doesNotMatch(read('client/src/pages/Explore.tsx'), /Live Now|Creators streaming now/);
+  assert.match(read('client/src/pages/Guilds.tsx'), /Wars disabled/);
+  assert.doesNotMatch(read('client/src/pages/Guilds.tsx'), /War declared!|attackerGuildId: 1/);
+  assert.match(read('client/src/pages/Charity.tsx'), /COMMUNITY CAUSES & CAMPAIGN REVIEW/);
+  assert.doesNotMatch(read('client/src/pages/CharityLeaderboard.tsx'), /Diamond Donor|Platinum Donor|Gold Donor/);
+  assert.match(read('client/src/pages/Streaming.tsx'), /Create stored record/);
+  assert.doesNotMatch(read('client/src/pages/Streaming.tsx'), /SKY Donated Today/);
+  assert.match(read('server/enterprise-router.ts'), /Token burning is disabled in this preview/);
+  assert.match(read('server/routers.ts'), /Guild war wagers are disabled in this preview/);
+  assert.match(read('server/routers.ts'), /Quest token rewards are disabled in this preview/);
+  assert.doesNotMatch(read('server/enterprise-router.ts'), /votingPower: z\.number/);
 });
 
 test('untrusted cron cannot reach BullMQ and the lockfile stays pinned', () => {
@@ -110,7 +130,8 @@ test('rewritten leftover shells stay reachable with CSP and disabled flags', { s
     '/about', '/settings', '/platform-map', '/home', '/login', '/whitepaper',
     '/videos', '/escrow', '/platform-status', '/citizen-passport',
     '/decentralized-identity', '/trust-safety', '/ecosystem', '/hope-ai',
-    '/admin-advanced', '/explore', '/life-command',
+    '/admin-advanced', '/explore', '/life-command', '/guilds', '/charity',
+    '/notification-intelligence', '/streaming',
   ]) {
     const response = await fetch(`${base}${path}`);
     assert.equal(response.status, 200, path);

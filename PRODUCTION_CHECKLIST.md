@@ -7,17 +7,17 @@ This checklist is for anyone evaluating or preparing to run the platform.
 - [x] TypeScript check passes (`pnpm check`) — verified 2026-12-23
 - [x] Lint gate passes (`pnpm lint`) — verified 2026-12-23
 - [x] Production build succeeds (`pnpm build`) — verified 2026-12-23
-- [x] Full test suite passes on clean environment — Vitest 2139/2139, static suite 249/249 with a live server, release-gate tests 126/126 on 2026-12-23
+- [x] Full test suite passes on clean environment — Vitest 2153/2153, static suite 254/254 with a live server, release-gate tests 126/126 on 2026-12-23
 - [x] Critical and high dependency vulnerabilities remediated — `pnpm audit` reports 1 moderate finding and 0 critical/high/low on 2026-12-23
-- [x] Production Content Security Policy enabled and browser-checked on core routes plus rewritten leftover, secondary, dating, age-gated, AI/ops, language-exchange, video-chat, webhook, school, CRM, privacy, Ghost Mode, retention, governance-wizard, creator-drop, charity, creator-hub, 2FA, AI market-agent, custody, tournament-bracket, settings, free-will, global-ops, power-tools, referrals, compliance, arcade, citizen-passport, and leaderboard routes at desktop and 390px with zero CSP console violations
+- [x] Production Content Security Policy enabled and browser-checked on core routes plus rewritten leftover, secondary, dating, age-gated, AI/ops, language-exchange, video-chat, webhook, school, CRM, privacy, Ghost Mode, retention, governance-wizard, creator-drop, charity, creator-hub, 2FA, AI market-agent, custody, tournament-bracket, settings, free-will, global-ops, power-tools, referrals, compliance, arcade, citizen-passport, leaderboard, trust-safety, guilds, streaming, explore, and OS-shell routes at desktop and 390px with zero CSP console violations
 - [x] Home, About, and other founder slots use bundled `/media/` founder JPEGs; known legacy `/manus-storage/` founder keys return those local photos with HTTP 200 when object storage is unconfigured — verified 2026-12-23
 - [x] S3-compatible / Cloudflare R2 storage path exists, fails closed when unset, and documents exact variable names without requiring a live bucket — verified 2026-12-23
-- [x] Local MySQL/MariaDB provisioned in this environment, Drizzle migrations applied from scratch, `/api/health` reports database healthy, and a backup/restore drill passed — verified 2026-12-23
+- [x] Local MySQL/MariaDB provisioned in this environment, Drizzle migrations `0000`–`0014` applied, `/api/health` reports database healthy, and a backup/restore drill passed — verified 2026-12-23
 - [x] `drizzle/schema-extended.ts` tables used by the live server are journaled as `0012_schema_extended_tables` and verified present
 - [x] Automated E2E/integration coverage exists for auth/session lifecycle, admin endpoint authorization, messaging rejection, CSP/security headers, and fail-closed financial/PGP gates
 - [x] Public chrome, Home hero, founder photos, and core empty/loading states were visually checked on desktop and 390px mobile with zero horizontal overflow, zero broken images, and zero `/manus-storage/` 503/404 media errors
 - [x] Desktop header is a single row; Quick Launch destinations live in the Explore drawer; market-data notice appears only on crypto/market pages — verified 2026-12-23
-- [x] Encrypted AES-256-GCM backup/restore drill passed against local MariaDB — 175/175 tables on 2026-12-23
+- [x] Encrypted AES-256-GCM backup/restore drill passed against local MariaDB — 181/181 tables on 2026-12-23
 - [x] Production env validator, `/api/live`, `/api/ready`, local `scripts/smoke-verify.mjs`, and monitoring templates exist in the repository — verified 2026-12-23; no external monitor is connected
 - [x] Railway staging and production web services are connected to `blueskyler-a444a/production-skycoin4444@main` and currently run commit `67e1548` — verified 2026-12-23; newer hardening sprints are not on `main` until the operator promotes them
 - [x] Header keyboard tab stops, labeled Explore search, labeled theme buttons, and zoom-friendly viewport checked on desktop and 390px — verified 2026-12-23
@@ -29,6 +29,8 @@ This checklist is for anyone evaluating or preparing to run the platform.
 - [x] Unused seed catalogs, leftover CRM/school/privacy/Ghost Mode mocks, simulated SKY444 quotes, and fail-closed NFT/farming figures audited in Sprint 60 now present honest unpublished, empty, or disabled states — verified 2026-12-23
 - [x] Remaining live leftover mocks on `/retention`, `/governance-wizard`, `/create/drop`, creator hub, charity, marketplace preview prices, fail-closed payment history, fake 2FA, invented market signals, SKY444 marketplace settlement, and custody broadcast audited in Sprint 61 now present honest unpublished, stored-data, or disabled states — verified 2026-12-23
 - [x] Remaining live leftover mocks on `/free-will`, `/global-ops`, `/power-tools`, `/dashboard`, `/referrals`, `/compliance-center`, `/arcade`, `/citizen-passport`, `/leaderboard`, and related navigation audited in Sprint 62 now present honest unpublished, stored-data, or disabled states — verified 2026-12-23
+- [x] Remaining live leftover mocks, admin-only trust-safety controls, fail-closed leftover token mutations, stored-stream copy, guild-war wagers, charity donor tiers, and OS-shell overflow audited in Sprint 63 now present honest unpublished, stored-data, or disabled states — verified 2026-12-23
+- [x] Journaled supplier migrations `0013_marketplace_supplier_workflow` and `0014_supplier_product_submissions` are present; `0014` includes Drizzle statement breakpoints so a fresh migrate can apply it — verified 2026-12-23
 - [ ] Production/staging MySQL hosted by the operator, with encrypted off-host backups and retention
 - [ ] All secrets in environment variables only (never committed) — `.env.example` exists; live secrets are still operator-supplied
 - [x] `ENABLE_FINANCIAL_FEATURES=false` (keep disabled until independent review)
@@ -39,11 +41,11 @@ This checklist is for anyone evaluating or preparing to run the platform.
 - [x] Production Docker/Caddy configs, canonical-origin wiring, and `GO_LIVE_RUNBOOK.md` are in the repository — verified 2026-12-23; live DNS and public HTTPS were not changed from this sprint
 - [ ] Staging environment exercised end-to-end on `staging.skycoin4444.com` after a newer approved sprint is promoted to `main`
 - [ ] Domain, Caddy HTTPS, and DNS go-live for `skycoin4444.com` completed — remaining operator step is the IONOS → Cloudflare nameserver switch
-- [ ] Remaining moderate dependency findings remediated — 1 upstream finding remains in `cron-parser@4.9.0` via BullMQ 5. Latest BullMQ 5 still pins `cron-parser@4.9.0`. The patched line is `>=5.10.1`, and BullMQ 6 was not approved. Exposure is limited while scheduled BullMQ jobs are unused and financial features stay off.
+- [ ] Remaining moderate dependency findings remediated — 1 upstream finding remains in `cron-parser@4.9.0` via BullMQ 5 ([GHSA-r9w7-75q6-r884](https://github.com/advisories/GHSA-r9w7-75q6-r884)). Latest BullMQ 5 still pins `cron-parser@4.9.0`. There is no `cron-parser@4.9.1`. The patched line is `>=5.10.1`, a 5.x override is unsafe for BullMQ 5, and BullMQ 6 was not approved. The lockfile stays pinned. Application code does not import BullMQ or cron-parser. Untrusted cron strings cannot reach scheduling: `sprint.scheduleRecurring` is admin-only and `assertSafeCronExpression` rejects oversized, unbounded, or unsupported expressions.
 - [ ] Object storage bucket configured by the operator — code supports S3-compatible / R2 and Forge fallback; this environment still has storage unset
-- [x] Remaining deeper catalog modules rewritten or bannered — Sprint 62 closed leftover free-will governance fallbacks, global-ops token capability claims, fake power-tool flags and exports, dashboard notification badges, referral bonus copy, compliance KYC theater, arcade prize copy, citizen-passport staking privileges, and leaderboard earnings copy
+- [x] Remaining deeper catalog modules rewritten or bannered — Sprint 63 closed leftover trust-safety schema and admin-control gaps, stored-stream live theater, guild-war wagers, leftover token mint/burn/daily-reward paths, charity donor-tier copy, and OS-shell overflow
 
-## Current strengths (from Sprints 22–62)
+## Current strengths (from Sprints 22–63)
 - Block-aware messaging and discovery
 - Hardened session cookies and 7-day session TTL
 - Fail-closed financial and charity paths, including Stripe webhooks while financial features are off
@@ -78,9 +80,11 @@ This checklist is for anyone evaluating or preparing to run the platform.
 - `/retention`, `/governance-wizard`, and `/create/drop` no longer invent SKY444 stakes, streak payouts, or launched drops; payment history no longer invents Stripe or crypto receipts
 - `/2fa`, `/ai-market-agents`, `/blockchain-custody`, and Mission Control marketplace checkout no longer invent authenticator secrets, live SKY444 signals, custody broadcasts, or SKY444 settlement
 - `/free-will`, `/global-ops`, `/power-tools`, `/referrals`, `/compliance-center`, `/arcade`, and `/citizen-passport` no longer invent governance scores, token capabilities, feature-flag toggles, referral bonuses, regulated KYC, prize payouts, or staking rewards
+- `/trust-safety` reads journaled trust-score columns, keeps moderation controls admin-only, and `/explore`, `/streaming`, `/guilds`, and `/charity` no longer invent live broadcasts, war payouts, or donor tiers
+- Untrusted cron strings cannot reach BullMQ; the remaining `cron-parser@4.9.0` advisory stays pinned until a compatible patched upgrade exists
 
 ## Honest status
-Early-access evaluation candidate. Not production-ready, not audited. Quality gates, local MySQL verification, CSP, lint, schema-extended migrations, E2E security coverage, critical/high dependency remediation, Sprint 50–62 UI/a11y polish, deployment configs, S3/R2-ready storage, smoke verification, and the encrypted backup drill now pass in this environment. Railway staging (`staging.skycoin4444.com`) and production (`skycoin4444-web-production.up.railway.app`) are connected to `blueskyler-a444a/production-skycoin4444@main` and currently run commit `67e1548`. Independent review, promotion of newer approved sprints to `main`, a staging exercise of those newer commits, connected monitoring, one remaining moderate `cron-parser` advisory, operator-configured object storage, and the IONOS → Cloudflare nameserver switch for `skycoin4444.com` remain open.
+Early-access evaluation candidate. Not production-ready, not audited. Quality gates, local MySQL verification, CSP, lint, journaled migrations through `0014`, E2E security coverage, critical/high dependency remediation, Sprint 50–63 UI/a11y polish, deployment configs, S3/R2-ready storage, smoke verification, and the encrypted backup drill now pass in this environment. Railway staging (`staging.skycoin4444.com`) and production (`skycoin4444-web-production.up.railway.app`) are connected to `blueskyler-a444a/production-skycoin4444@main` and currently run commit `67e1548`. Independent review, promotion of newer approved sprints to `main`, a staging exercise of those newer commits, connected monitoring, one remaining moderate `cron-parser` advisory, operator-configured object storage, and the IONOS → Cloudflare nameserver switch for `skycoin4444.com` remain open.
 
 ## Quick static check
 Run `node scripts/readiness-gate.mjs` for a lightweight posture verification.

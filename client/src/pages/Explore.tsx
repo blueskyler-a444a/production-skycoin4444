@@ -8,14 +8,14 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Input } from "@/components/ui/input";
 import {
   Compass, TrendingUp, Users, Video, Gamepad2, Coins, Heart,
-  Code2, Globe, Zap, Star, Radio, Search, Hash, Flame, Eye
+  Code2, Globe, Zap, Star, Radio, Search, Hash, Flame
 } from "lucide-react";
 import { useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
 
 const CATEGORIES = [
   { icon: TrendingUp, label: "Trending",    desc: "What's hot right now",           href: "/social",      color: "text-primary",    bg: "bg-primary/10" },
-  { icon: Radio,      label: "Live",        desc: "Creators streaming now",          href: "/streaming",   color: "text-red-400",    bg: "bg-red-500/10" },
+  { icon: Radio,      label: "Live",        desc: "Stored stream records only",      href: "/streaming",   color: "text-red-400",    bg: "bg-red-500/10" },
   { icon: Video,      label: "Reels",       desc: "Short-form video",                href: "/reels",       color: "text-pink-400",   bg: "bg-pink-500/10" },
   { icon: Gamepad2,   label: "Gaming",      desc: "Tournaments and arcade games",    href: "/arcade",      color: "text-purple-400", bg: "bg-purple-500/10" },
   { icon: Coins,      label: "DeFi",        desc: "Financial features are disabled", href: "/staking",     color: "text-amber-400",  bg: "bg-amber-500/10" },
@@ -115,8 +115,8 @@ export default function Explore() {
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-bold flex items-center gap-2">
               <Radio className="w-5 h-5 text-red-400" />
-              <span>Live Now</span>
-              <Badge className="bg-red-500 text-white text-xs animate-pulse">LIVE</Badge>
+              <span>Stored stream records</span>
+              <Badge className="bg-slate-600 text-white text-xs">No live ingest</Badge>
             </h2>
             <Link href="/streaming">
               <Button variant="ghost" size="sm">See all →</Button>
@@ -128,12 +128,7 @@ export default function Explore() {
                 <div className="card overflow-hidden hover:border-red-500/40 transition-all cursor-pointer group">
                   <div className="aspect-video bg-gradient-to-br from-zinc-800 to-zinc-900 relative flex items-center justify-center">
                     <Radio className="w-8 h-8 text-red-400 opacity-60" />
-                    <Badge className="absolute top-2 left-2 bg-red-500 text-white text-xs">LIVE</Badge>
-                    {s.viewerCount > 0 && (
-                      <div className="absolute bottom-2 right-2 flex items-center gap-1 bg-black/60 rounded px-2 py-0.5 text-xs text-white">
-                        <Eye className="w-3 h-3" /> {s.viewerCount}
-                      </div>
-                    )}
+                    <Badge className="absolute top-2 left-2 bg-slate-700 text-white text-xs" aria-label="Stored stream record, not a verified live broadcast">Stored</Badge>
                   </div>
                   <div className="p-3">
                     <div className="font-semibold text-sm truncate">{s.title}</div>

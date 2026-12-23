@@ -1584,6 +1584,9 @@ export const appRouter = router({
     declareWar: protectedProcedure
       .input(z.object({ defenderGuildId: z.number(), wager: z.number().min(1000) }))
       .mutation(async ({ ctx, input }) => {
+        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+          return { success: false, message: "Guild war wagers are disabled in this preview." };
+        }
         return guildWarService.declareWar(0, input.defenderGuildId, ctx.user.id, input.wager);
       }),
     guildLeaderboard: publicProcedure.query(async () => leaderboardEngine.getGlobalLeaderboard(50)),
@@ -1596,6 +1599,9 @@ export const appRouter = router({
       return questEngine.getAvailableQuests(ctx.user.id);
     }),
     claimDailyReward: protectedProcedure.mutation(async ({ ctx }) => {
+      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+        return { success: false, rewards: [], message: "Quest token rewards are disabled in this preview." };
+      }
       const quests = await questEngine.getAvailableQuests(ctx.user.id);
       const daily = quests.find((q: any) => q.type === "daily");
       if (daily) return questEngine.completeQuest(ctx.user.id, daily.id);

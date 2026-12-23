@@ -81,6 +81,45 @@ describe("Sprint 63 fail-closed APIs", () => {
     expect(repos.some((repo) => repo.name === "skycoin4444-core" && repo.stars === 444)).toBe(false);
   });
 
+  it("returns public trust-safety stats from the journaled trust_scores table", async () => {
+    const caller = appRouter.createCaller(createPublicContext());
+    const stats = await caller.trustSafety.getSafetyStats();
+    expect(stats.trustScores.totalScored).toEqual(expect.any(Number));
+    expect(stats.moderationActions24h.every((row) => typeof row.actionType === "string")).toBe(true);
+    expect(stats.auditEvents24h.every((row) => typeof row.severity === "string")).toBe(true);
+  });
+
+  it("keeps trust-safety moderation admin-only", async () => {
+    const userCaller = appRouter.createCaller(createAuthContext({ role: "user" }));
+    await expect(userCaller.trustSafety.getModerationRules()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(userCaller.trustSafety.toggleRule({ ruleId: 1, isActive: false })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await expect(userCaller.trustSafety.getAuditLog({ limit: 10 })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(userCaller.trustSafety.getRateLimitStats()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      userCaller.trustSafety.applyModerationAction({
+        userId: 63,
+        actionType: "flag",
+        reason: "should stay admin-only",
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("fail-closes leftover financial mutations while features stay off", async () => {
+    const userCaller = appRouter.createCaller(createAuthContext({ role: "user" }));
+    await expect(
+      userCaller.enterprise.economy.burn({ token: "SKY444", amount: 1, reason: "preview burn" }),
+    ).resolves.toMatchObject({ success: false });
+    await expect(
+      userCaller.gamefi.declareWar({ defenderGuildId: 2, wager: 1000 }),
+    ).resolves.toMatchObject({ success: false });
+    await expect(userCaller.gamefi.claimDailyReward()).resolves.toMatchObject({
+      success: false,
+      message: expect.stringMatching(/disabled/i),
+    });
+  });
+
   it("does not invent recommendation reasons for a missing post", async () => {
     const caller = appRouter.createCaller(createAuthContext());
     await expect(caller.feed.whySeeing({ postId: 9_999_999 })).resolves.toEqual({
