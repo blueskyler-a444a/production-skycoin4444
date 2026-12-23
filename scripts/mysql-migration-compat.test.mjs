@@ -199,3 +199,17 @@ test('sprint 79 hangouts reels jukebox vip migration is journaled as 0031 and st
   assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
   assert.match(sql, /--> statement-breakpoint/);
 });
+
+test('sprint 80 speed dating wishlists tip goals easter eggs migration is journaled as 0032 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0031_sprint79_hangouts_reels_jukebox_vip'), true);
+  assert.equal(tags.includes('0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs'), true);
+  assert.ok(tags.indexOf('0031_sprint79_hangouts_reels_jukebox_vip') < tags.indexOf('0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs'));
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `speed_dating_queue`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `wishlist_gift_orders`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `live_tip_goals`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `easter_egg_unlocks`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});

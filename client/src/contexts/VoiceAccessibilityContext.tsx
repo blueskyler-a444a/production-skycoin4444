@@ -188,6 +188,11 @@ export function VoiceAccessibilityProvider({ children }: { children: ReactNode }
       speak(`You can say: ${VOICE_HELP_LINES.join(". ")}`);
       return;
     }
+    if (parsed.kind === "easter-egg" && parsed.eggKey) {
+      voiceActionBus.emit("easter:open", { eggKey: parsed.eggKey });
+      speak(parsed.eggKey === "kids" ? "Opening the kids starlight keepsake." : "Opening the Kaylee aurora keepsake.");
+      return;
+    }
     if (parsed.kind === "track-eyes") {
       const enabled = parsed.trackEyes === true;
       persist({ trackEyes: enabled, dwellClick: enabled });

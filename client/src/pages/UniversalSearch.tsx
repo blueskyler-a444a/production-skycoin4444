@@ -59,7 +59,10 @@ export default function UniversalSearch() {
             <input
               autoFocus
               value={query}
-              onChange={e => setQuery(e.target.value)}
+              onChange={e => {
+                setQuery(e.target.value);
+                window.dispatchEvent(new CustomEvent("sky:easter-search", { detail: e.target.value }));
+              }}
               onKeyDown={e => e.key === "Enter" && addRecent(query)}
               placeholder="Search creators, posts, tokens, games, communities..."
               className="w-full bg-slate-900/80 border border-slate-700 rounded-2xl pl-12 pr-12 py-4 text-base text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-colors"
