@@ -194,7 +194,7 @@ async function pushActivity(event: ActivityRow) {
   }, false);
 }
 
-function actionMessage(action: EngagementAction, xp: number) {
+function actionMessage(handle: string, action: EngagementAction, xp: number) {
   const labels: Record<EngagementAction, string> = {
     dailySignIn: "signed in and kept the streak flame lit",
     boardPost: "opened a lawful board thread",
@@ -207,7 +207,15 @@ function actionMessage(action: EngagementAction, xp: number) {
     marketplaceShop: "checked out a Super Shop sandbox cart",
     languagePractice: "practiced in Language Exchange",
   };
-  return `Operator ${labels[action]} · +${xp} XP`;
+  return `${handle} ${labels[action]} · +${xp} XP`;
+}
+
+async function actorHandle(userId: number) {
+  return withDb(async (db) => {
+    const rows = await db.select({ username: users.username, name: users.name }).from(users).where(eq(users.id, userId)).limit(1);
+    const row = rows[0];
+    return row?.username || row?.name || `player-${userId}`;
+  }, `player-${userId}`);
 }
 
 async function maybeAwardBadges(profile: ProfileRow, action: EngagementAction) {
@@ -275,7 +283,7 @@ export async function recordEngagement(userId: number | null | undefined, action
   await pushActivity({
     userId,
     kind: action,
-    message: actionMessage(action, xpGain),
+    message: actionMessage(await actorHandle(userId), action, xpGain),
     xp: xpGain,
     createdAt: new Date(),
   });

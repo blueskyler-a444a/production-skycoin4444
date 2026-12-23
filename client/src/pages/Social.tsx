@@ -672,7 +672,7 @@ export default function Social() {
         </DialogContent>
       </Dialog>
 
-      <div className="max-w-screen-xl mx-auto px-4 py-6">
+      <div className="max-w-screen-xl mx-auto px-4 py-6 pb-28">
         <div className="mb-4"><Sky444tTreasuryBanner compact /></div>
         <SocialBadgeSpend />
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6">

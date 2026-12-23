@@ -3,6 +3,8 @@ import { trpc } from "@/lib/trpc";
 import { Link, useLocation } from "wouter";
 import { useEffect, useRef, useState } from "react";
 import { LOCAL_MEDIA } from "@/lib/localMedia";
+import { FirstTimePgpOnboarding } from "@/components/FirstTimePgpOnboarding";
+import { AntiPhishingPrompt } from "@/components/AntiPhishingPrompt";
 
 function useCountUp(target: number, duration = 1500) {
   const [count, setCount] = useState(0);
@@ -96,7 +98,7 @@ export default function Home() {
   const communitiesCount = useCountUp(stats?.totalCommunities || 0);
   const onlineCount = useCountUp(stats?.onlineUsers || 0);
   return (
-    <div className="cyber-shell min-h-screen overflow-x-hidden">
+    <div className="cyber-shell min-h-screen overflow-x-hidden pb-8">
       {/* ═══════════════════════════════════════════════════════════════
           HERO: LEARN. CREATE. CONNECT. PLAY.
           ═══════════════════════════════════════════════════════════════ */}
@@ -105,6 +107,8 @@ export default function Home() {
         <div className="absolute top-1/2 left-1/2 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan-400 opacity-[0.04] blur-[140px]" />
 
         <div className="container relative z-10 text-center">
+          <AntiPhishingPrompt />
+          <FirstTimePgpOnboarding />
           <div className="mb-5 flex justify-center">
             <div className="status-chip font-mono tracking-[0.16em]">
               <span className="h-1.5 w-1.5 rounded-full bg-cyan-300" />

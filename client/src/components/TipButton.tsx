@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { TIP_GIFT_BADGES, TIP_QUICK_AMOUNTS, UNIVERSAL_TIP_DISCLAIMER, type TipGiftBadge, type TipSurface } from "@shared/universal-tips";
 import { getLoginUrl } from "@/const";
+import { useModalLock } from "@/lib/modalLock";
 
 export function TipModal({
   open,
@@ -27,6 +28,7 @@ export function TipModal({
   onTipped?: () => void;
 }) {
   const { isAuthenticated } = useAuth();
+  useModalLock(open);
   const [amount, setAmount] = useState<number>(5);
   const [custom, setCustom] = useState("");
   const [gift, setGift] = useState<TipGiftBadge | "">("");
