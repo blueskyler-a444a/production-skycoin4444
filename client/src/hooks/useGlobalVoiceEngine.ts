@@ -280,6 +280,9 @@ export function useGlobalVoiceEngine(): [VoiceState] {
       setState(s => ({ ...s, supported: false }));
       return;
     }
+    if ((window as any).__skyVoiceA11y) {
+      return;
+    }
 
     // Listen for mute toggle events dispatched by AlwaysOnVoice
     const handleMuteToggle = (e: Event) => {

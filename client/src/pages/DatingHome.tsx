@@ -7,10 +7,11 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { TipButton } from "@/components/TipButton";
+import { TipButton, TipModal } from "@/components/TipButton";
 import { DATE_RAFFLE_DEFAULT_TICKET, DATING_CONSENT_DISCLOSURE, SUPER_GIFT_COST_SKY444T, TIP_GIFT_BADGES } from "@shared/universal-tips";
 import { getLoginUrl } from "@/const";
 import { GuestBrowseCta } from "@/components/GuestBrowseCta";
+import { voiceActionBus } from "@/lib/voiceActionBus";
 
 export default function DatingHome() {
   const { user, isAuthenticated } = useAuth();
@@ -25,6 +26,8 @@ export default function DatingHome() {
   const createRaffle = trpc.datingHub.createRaffle.useMutation({ onSuccess: (result) => { if (!result.success) toast.error(result.message); else { toast.success("Charity Date Raffle opened"); raffles.refetch(); } } });
   const enterRaffle = trpc.datingHub.enterRaffle.useMutation({ onSuccess: (result) => { if (!result.success) toast.error(result.message); else { toast.success("Ticket recorded"); raffles.refetch(); } } });
   const drawRaffle = trpc.datingHub.drawRaffle.useMutation({ onSuccess: (result) => { if (!result.success) toast.error(result.message); else { toast.success(`Winner user ${result.winnerUserId}`); raffles.refetch(); } } });
+  const sendTip = trpc.universalTips.send.useMutation({ onSuccess: (result) => { if (!result.success) toast.error(result.message); else toast.success(`Tipped ${result.split.amount} SKY444T`); } });
+  const credits = trpc.universalTips.ensureCredits.useMutation();
 
   const [form, setForm] = useState({
     handle: "",
@@ -38,6 +41,9 @@ export default function DatingHome() {
     ageConfirmed: false,
   });
   const [raffleForm, setRaffleForm] = useState({ title: "Charity coffee", experience: "Virtual coffee / social experience", ticketPrice: DATE_RAFFLE_DEFAULT_TICKET, clientSeed: "sky-date-seed" });
+  const [pending, setPending] = useState<{ kind: "tip" | "spoil" | "raffle"; amount: number } | null>(null);
+  const [tipOpen, setTipOpen] = useState(false);
+  const [tipAmount, setTipAmount] = useState(500);
 
   const profiles = discover.data?.profiles ?? [];
   const myProfile = me.data;
@@ -56,6 +62,62 @@ export default function DatingHome() {
     });
   }, [myProfile]);
 
+  const focusSection = (focus?: "raffle" | "spoil" | "tip") => {
+    const id = focus === "spoil" ? "spoil" : focus === "tip" ? "tip" : "raffle";
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
+  const confirmPending = () => {
+    if (!pending) return;
+    const target = profiles[0];
+    if (pending.kind === "tip") {
+      if (!target) {
+        toast.error("No opted-in dating profile is available to tip yet.");
+        return;
+      }
+      void credits.mutateAsync().then(() => {
+        sendTip.mutate({
+          recipientId: target.userId,
+          amount: pending.amount,
+          surface: "dating-profile",
+          targetId: String(target.userId),
+        });
+      });
+    } else if (pending.kind === "spoil") {
+      if (!target) {
+        toast.error("No opted-in dating profile is available for a Super-Gift yet.");
+        return;
+      }
+      superGift.mutate({ userId: target.userId, giftBadge: TIP_GIFT_BADGES[2], note: "Priority spotlight" });
+    } else {
+      const raffle = (raffles.data ?? []).find((item) => item.status === "open");
+      if (!raffle) {
+        toast.error("No open Charity Date Raffle yet. Create or wait for a 500 SKY444T raffle.");
+        focusSection("raffle");
+        return;
+      }
+      enterRaffle.mutate({ raffleId: raffle.id });
+    }
+    setPending(null);
+  };
+
+  useEffect(() => {
+    const offFocus = voiceActionBus.on("dating:focus", ({ focus }) => focusSection(focus));
+    const offPrepare = voiceActionBus.on("dating:prepare", ({ kind, amount }) => {
+      setPending({ kind, amount });
+      setTipAmount(amount);
+      focusSection(kind === "spoil" ? "spoil" : kind === "raffle" ? "raffle" : "tip");
+    });
+    const offConfirm = voiceActionBus.on("dating:confirm", () => confirmPending());
+    const hash = window.location.hash.replace("#", "");
+    if (hash === "spoil" || hash === "raffle" || hash === "tip") focusSection(hash);
+    return () => {
+      offFocus();
+      offPrepare();
+      offConfirm();
+    };
+  }, [pending, profiles, raffles.data]);
+
   return (
     <div className="cyber-shell min-h-screen overflow-x-hidden px-4 py-8 pb-24 text-white" data-testid="dating-hub">
       <div className="mx-auto max-w-5xl space-y-6">
@@ -63,6 +125,29 @@ export default function DatingHome() {
         <h1 className="text-3xl font-black">Dating hub, Super-Gift spotlights, and Charity Date Raffles</h1>
         <p className="max-w-3xl text-sm leading-6 text-zinc-400">{DATING_CONSENT_DISCLOSURE}</p>
         <GuestBrowseCta surface="dating" />
+
+        <div id="spoil" className="flex flex-wrap gap-2" data-testid="dating-spoil-controls">
+          <Button size="sm" data-hawking-target="try-spoil" onClick={() => { setPending({ kind: "spoil", amount: SUPER_GIFT_COST_SKY444T }); focusSection("spoil"); }}>Try Spoil / Super-Gift</Button>
+          <Button size="sm" variant="outline" data-hawking-target="date-raffle" onClick={() => { setRaffleForm((form) => ({ ...form, ticketPrice: 500 })); focusSection("raffle"); }}>500 SKY444T Charity Date Raffle</Button>
+          <Button size="sm" variant="outline" data-hawking-target="tip-500" onClick={() => { setPending({ kind: "tip", amount: 500 }); setTipAmount(500); focusSection("tip"); }}>Tip 500</Button>
+        </div>
+        {pending && (
+          <div className="rounded-xl border border-amber-300/40 bg-amber-300/10 p-3 text-sm text-amber-100" data-testid="dating-pending-confirm">
+            Pending consensual {pending.kind} of {pending.amount} SKY444T. Say confirm or send it — coins move only after confirmation.
+            <Button size="sm" className="ml-3" data-hawking-target="dating-confirm" onClick={confirmPending}>Confirm</Button>
+          </div>
+        )}
+        {profiles[0] && (
+          <TipModal
+            open={tipOpen}
+            onOpenChange={setTipOpen}
+            recipientId={profiles[0].userId}
+            recipientName={profiles[0].handle}
+            surface="dating-profile"
+            targetId={String(profiles[0].userId)}
+            initialAmount={tipAmount}
+          />
+        )}
 
         {(pinned.data ?? []).length > 0 && (
           <section className="rounded-xl border border-[#f59e0b]/30 bg-[#f59e0b]/5 p-4" data-testid="super-gift-inbox">
@@ -93,7 +178,7 @@ export default function DatingHome() {
           )}
         </section>
 
-        <section className="grid gap-4 md:grid-cols-2">
+        <section id="tip" className="grid gap-4 md:grid-cols-2">
           {profiles.length === 0 && <p className="text-sm text-zinc-400">No opted-in dating profiles yet. Publish yours to appear here.</p>}
           {profiles.map((profile) => (
             <article key={profile.userId} className="rounded-xl border border-white/10 p-4" data-testid="dating-profile-card">
@@ -130,7 +215,7 @@ export default function DatingHome() {
           )}
         </section>
 
-        <section className="rounded-xl border border-white/10 p-4" data-testid="charity-date-raffles">
+        <section id="raffle" className="rounded-xl border border-white/10 p-4" data-testid="charity-date-raffles">
           <h2 className="flex items-center gap-2 font-semibold"><Ticket className="h-4 w-4 text-[#f59e0b]" /> Charity Date Raffles</h2>
           <p className="mt-1 text-xs text-zinc-400">Donate {DATE_RAFFLE_DEFAULT_TICKET} SKY444T by default for a chance to win a consensual virtual coffee / social experience. Split: 50% Charity Impact / 40% host / 10% platform. Provably fair SHA-256 server seed + client seed.</p>
           {isAuthenticated && myProfile?.optedIn && (

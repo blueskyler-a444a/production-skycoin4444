@@ -7,6 +7,7 @@ import { IMPACT_GAMES } from "@shared/ecosystem-impact";
 import { SKY444T_TOKEN } from "@shared/sky444t-treasury";
 import { GuestSandboxPanel } from "@/components/GuestSandboxPanel";
 import { GuestBrowseCta } from "@/components/GuestBrowseCta";
+import { CharityWagerVoicePanel } from "@/components/CharityWagerVoicePanel";
 
 export default function GamingHub() {
   const [gameId, setGameId] = useState<string | undefined>(undefined);
@@ -30,6 +31,7 @@ export default function GamingHub() {
         <GuestBrowseCta surface="gaming" />
         <GuestSandboxPanel />
         <Sky444tTreasuryBanner compact />
+        <CharityWagerVoicePanel />
         <DailyQuestsPanel />
         <div className="rounded-2xl border border-white/10 p-4">
           <div className="flex justify-between text-xs text-white/50">

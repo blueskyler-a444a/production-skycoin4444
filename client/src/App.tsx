@@ -19,6 +19,11 @@ import { RewardToastLayer } from "./components/RewardToastLayer";
 import { InstallAppPrompt } from "./components/InstallAppPrompt";
 import { StarterQuestWidget } from "./components/StarterQuestWidget";
 import { GuestBonusClaimer } from "./components/GuestBonusClaimer";
+import { VoiceAccessibilityProvider } from "./contexts/VoiceAccessibilityContext";
+import { VoiceControlBar } from "./components/VoiceControlBar";
+import { HawkingSwitchScanner } from "./components/HawkingSwitchScanner";
+import { DwellClickLayer } from "./components/DwellClickLayer";
+import { AreaShortcutBar } from "./components/AreaShortcutBar";
 
 // Lazy-loaded pages — each becomes its own chunk, preventing OOM at build time
 // Core
@@ -233,11 +238,12 @@ function LegacyRouter() {
           <Navigation />
           <EngagementHud />
           <InstallAppPrompt />
+          <AreaShortcutBar />
           <MarketDataNotice />
           <MaintenanceBanner />
         </>
       )}
-      <main id="main-content" className={authFocus ? "overflow-x-hidden" : "overflow-x-hidden pb-24 lg:pb-0"}>
+      <main id="main-content" className={authFocus ? "overflow-x-hidden" : "overflow-x-hidden pb-40 lg:pb-20"}>
     <Suspense fallback={<PageLoader />}>
       <ErrorBoundary>
       <Switch>
@@ -843,6 +849,9 @@ function AppCompanions() {
   return (
     <>
       <AlwaysOnVoice />
+      <VoiceControlBar />
+      <HawkingSwitchScanner />
+      <DwellClickLayer />
       <HopeCompanion />
       <AchievementToastContainer />
       <RewardToastLayer />
@@ -857,9 +866,11 @@ function App() {
     <ErrorBoundary>
       <ThemeProvider defaultTheme="dark" switchable>
         <TooltipProvider>
-          <Toaster />
-          <Router />
-          <AppCompanions />
+          <VoiceAccessibilityProvider>
+            <Toaster />
+            <Router />
+            <AppCompanions />
+          </VoiceAccessibilityProvider>
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>

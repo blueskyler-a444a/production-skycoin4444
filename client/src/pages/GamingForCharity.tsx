@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -15,6 +15,7 @@ import { burstConfetti, playArcadeTone } from "@/lib/arcadeFx";
 import { emitRewardBurst } from "@/lib/rewardFx";
 import { GuestSandboxPanel } from "@/components/GuestSandboxPanel";
 import { GuestBrowseCta } from "@/components/GuestBrowseCta";
+import { voiceActionBus } from "@/lib/voiceActionBus";
 
 const WAGER_GAMES = [
   { id: "dice", title: "Charity Dice · Dice Roll", pick: "over" },
@@ -77,6 +78,34 @@ export default function GamingForCharity() {
     },
   });
   const sandbox = treasury.data?.financialSandboxEnabled ?? false;
+  const [gameCursor, setGameCursor] = useState(0);
+
+  useEffect(() => {
+    const offBet = voiceActionBus.on("gaming:bet", ({ amount }) => setWager(String(amount)));
+    const offPlay = voiceActionBus.on("gaming:play", ({ kind }) => {
+      const game = kind === "spin" ? "wheel" : kind === "flip" ? "coinflip" : kind === "roll" ? "dice" : WAGER_GAMES[gameCursor].id;
+      const pick = game === "coinflip" ? coinPick : game === "highlow" ? highLowPick : WAGER_GAMES.find((item) => item.id === game)?.pick ?? "over";
+      play.mutate({
+        game,
+        wager: Number(wager),
+        causeId,
+        charityBoostBps: Number(boost) || 0,
+        pick,
+        clientSeed,
+      });
+    });
+    const offAction = voiceActionBus.on("gaming:action", ({ action }) => {
+      if (action === "switch-game") setGameCursor((i) => (i + 1) % WAGER_GAMES.length);
+      if (action === "check-balance") toast.message(`Balance ${treasury.data?.userBalance ?? 0} SKY444T`);
+      if (action === "cash-out") toast.message("No fiat cash-out. SKY444T stays an in-app utility credit.");
+      if (action === "claim-bonus") toast.message("Daily quests on this page award streak bonuses.");
+    });
+    return () => {
+      offBet();
+      offPlay();
+      offAction();
+    };
+  }, [boost, causeId, clientSeed, coinPick, gameCursor, highLowPick, play, treasury.data?.userBalance, wager]);
 
   const verifyRound = async (round: { serverSeed?: string | null; serverSeedHash: string; clientSeed: string; nonce: number }) => {
     if (!round.serverSeed) {
@@ -147,9 +176,9 @@ export default function GamingForCharity() {
             </select>
             <Input value={wager} onChange={(e) => setWager(e.target.value)} placeholder="Wager SKY444T" />
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2" data-testid="charity-wager-controls">
             {WAGER_PRESET_CHIPS.map((chip) => (
-              <button key={chip} type="button" className="rounded-full border border-amber-300/30 px-3 py-1 font-mono text-xs text-amber-200" onClick={() => { setWager(String(chip)); playArcadeTone("click", soundOn); }}>
+              <button key={chip} type="button" data-hawking-target={`charity-bet-${chip}`} className="rounded-full border border-amber-300/30 px-3 py-1 font-mono text-xs text-amber-200" onClick={() => { setWager(String(chip)); playArcadeTone("click", soundOn); }}>
                 {chip}
               </button>
             ))}
@@ -183,6 +212,7 @@ export default function GamingForCharity() {
             {WAGER_GAMES.map((game) => (
               <Button
                 key={game.id}
+                data-hawking-target={`charity-play-${game.id}`}
                 className="disabled:opacity-40 disabled:grayscale"
                 disabled={!sandbox || !isAuthenticated || play.isPending}
                 onClick={() => play.mutate({
