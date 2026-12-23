@@ -239,7 +239,7 @@ function LegacyRouter() {
           <MaintenanceBanner />
         </>
       )}
-      <main id="main-content" className={authFocus ? "overflow-x-hidden" : "overflow-x-hidden pb-24 lg:pb-0"}>
+      <main id="main-content" className={authFocus ? "overflow-x-hidden" : "overflow-x-hidden pb-40 lg:pb-20"}>
     <Suspense fallback={<PageLoader />}>
       <ErrorBoundary>
       <Switch>
