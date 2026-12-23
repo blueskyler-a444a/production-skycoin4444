@@ -8,6 +8,7 @@ import { Bot, Zap, BarChart3, RefreshCw, Heart, MessageCircle, Share2, Sparkles 
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 
 const TOPIC_COLORS: Record<string, string> = {
   crypto: "bg-yellow-900/50 text-yellow-300",
@@ -56,6 +57,7 @@ export default function AIPersonaFeed() {
 
   return (
     <div className="min-h-screen bg-[#07050f] text-white p-4 md:p-6 max-w-5xl mx-auto">
+      <SimulatedPreviewBanner feature="AI persona feed" />
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
@@ -64,29 +66,13 @@ export default function AIPersonaFeed() {
           </div>
           <div>
             <h1 className="text-2xl font-bold">AI Persona Feed</h1>
-            <p className="text-gray-400 text-sm">Hybrid AI + real user content engine</p>
+            <p className="text-gray-400 text-sm">Synthetic persona posts are disabled. This page does not blend generated activity into the real feed.</p>
           </div>
         </div>
         {user && (
           <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => seedIfEmpty.mutate()}
-              disabled={seedIfEmpty.isPending}
-              className="border-gray-700 text-gray-300 hover:bg-gray-800"
-            >
-              <Sparkles className="w-4 h-4 mr-1" />
-              Seed
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => runCycle.mutate({ count: 3 })}
-              disabled={runCycle.isPending}
-              className="bg-purple-600 hover:bg-purple-700"
-            >
-              <RefreshCw className={`w-4 h-4 mr-1 ${runCycle.isPending ? "animate-spin" : ""}`} />
-              Generate Posts
+            <Button size="sm" variant="outline" disabled className="border-gray-700 text-gray-300">
+              Generation disabled
             </Button>
           </div>
         )}
@@ -139,13 +125,7 @@ export default function AIPersonaFeed() {
           ) : (feedData?.posts ?? []).length === 0 ? (
             <div className="text-center py-16">
               <Bot className="w-12 h-12 text-gray-600 mx-auto mb-3" />
-              <p className="text-gray-500 mb-4">No AI persona posts yet</p>
-              {user && (
-                <Button onClick={() => seedIfEmpty.mutate()} className="bg-purple-600 hover:bg-purple-700">
-                  <Sparkles className="w-4 h-4 mr-2" />
-                  Seed AI Posts
-                </Button>
-              )}
+              <p className="text-gray-500 mb-4">Synthetic persona posts are disabled. This feed stays empty until real user content is shown here.</p>
             </div>
           ) : (
             <div className="space-y-4">
@@ -220,8 +200,8 @@ export default function AIPersonaFeed() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
                         <span className="font-semibold text-white">{persona.name}</span>
-                        <Badge className={`text-xs ${persona.postFrequency === "high" ? "bg-green-900/50 text-green-300" : persona.postFrequency === "medium" ? "bg-yellow-900/50 text-yellow-300" : "bg-gray-800 text-gray-400"}`}>
-                          {persona.postFrequency} freq
+                        <Badge className="text-xs bg-gray-800 text-gray-400">
+                          posting disabled
                         </Badge>
                       </div>
                       <p className="text-xs text-gray-500 mb-2">{persona.handle}</p>
@@ -250,7 +230,7 @@ export default function AIPersonaFeed() {
                 <Card className="bg-gray-900 border-gray-800">
                   <CardContent className="p-4 text-center">
                     <p className="text-3xl font-bold text-purple-400">{statsData.totalPosts}</p>
-                    <p className="text-sm text-gray-400 mt-1">Total AI Posts</p>
+                    <p className="text-sm text-gray-400 mt-1">Synthetic posts published</p>
                   </CardContent>
                 </Card>
                 <Card className="bg-gray-900 border-gray-800">

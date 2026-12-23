@@ -21,16 +21,7 @@ const CATEGORIES = [
 
 const TRENDING = ["SKYCOIN4444", "DeFi staking", "Assembly Puzzle", "Charity DAO", "Creator economy", "Web3 social", "AI coding bots", "GameFi rewards"];
 
-const MOCK_RESULTS = [
-  { type: "user", title: "Skyler Blue", sub: "@skylerblue · Software Engineer", href: "/profile", icon: Users, color: "text-blue-400", badge: "VERIFIED" },
-  { type: "post", title: "Building a $15M SaaS from scratch", sub: "2.4K likes · 342 comments · 1h ago", href: "/social", icon: FileText, color: "text-slate-400", badge: null },
-  { type: "token", title: "SKY444 Token", sub: "$0.0044 · +12.4% · $1.03B treasury", href: "/staking", icon: Coins, color: "text-emerald-400", badge: "LIVE" },
-  { type: "community", title: "DeFi Builders", sub: "12.4K members · 89 online", href: "/communities", icon: Hash, color: "text-purple-400", badge: null },
-  { type: "game", title: "Assembly Puzzle", sub: "TIS-100 style · 1,247 players · SKY444 rewards", href: "/arcade", icon: Gamepad2, color: "text-amber-400", badge: "HOT" },
-  { type: "marketplace", title: "Next.js SaaS Starter", sub: "$149 · 8,420 downloads · ★4.9", href: "/developer-marketplace", icon: ShoppingBag, color: "text-teal-400", badge: "BESTSELLER" },
-  { type: "tournament", title: "SKY444 Championship S3", sub: "$50,000 prize pool · 128 players · Live", href: "/tournaments", icon: Trophy, color: "text-rose-400", badge: "LIVE" },
-  { type: "charity", title: "Clean Water Initiative", sub: "$847K raised · 94% funded · 12 days left", href: "/charity", icon: Heart, color: "text-pink-400", badge: null },
-];
+const MOCK_RESULTS: Array<{ type: string; title: string; sub: string; href: string; icon: typeof Users; color: string; badge: string | null }> = [];
 
 export default function UniversalSearch() {
   const [query, setQuery] = useState("");
@@ -60,7 +51,7 @@ export default function UniversalSearch() {
 
   return (
     <div className="min-h-screen bg-[#0a0a0f] text-slate-100">
-      <SimulatedPreviewBanner feature="Search fallback results" />
+      <SimulatedPreviewBanner feature="Search" />
       <div className="border-b border-slate-800/60 bg-[#0d0d14]/90 backdrop-blur sticky top-0 z-20">
         <div className="max-w-4xl mx-auto px-4 py-4">
           <div className="relative">

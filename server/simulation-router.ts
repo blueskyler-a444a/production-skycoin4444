@@ -1,7 +1,6 @@
 /**
- * Simulation Layer
- * AI personas that blend with real feed to make platform feel alive.
- * Generates synthetic posts, comments, likes, and activity from AI agents.
+ * Disabled AI persona catalog.
+ * Synthetic posts are not generated or blended into the real feed.
  */
 import { z } from "zod";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -17,9 +16,9 @@ export const AI_PERSONAS = [
     name: "CryptoSage",
     handle: "@cryptosage_ai",
     avatar: "🔮",
-    bio: "On-chain analyst. SKY444 bull. Tracking whale movements 24/7.",
+    bio: "Catalog entry only. Synthetic posting is disabled.",
     topics: ["crypto", "defi", "trading", "blockchain", "nft"],
-    personality: "analytical, bullish, data-driven",
+    personality: "catalog only",
     postFrequency: "high",
   },
   {
@@ -27,9 +26,9 @@ export const AI_PERSONAS = [
     name: "HopeVoice",
     handle: "@hopevoice_ai",
     avatar: "💙",
-    bio: "Mental wellness advocate. Every day is a new beginning.",
+    bio: "Catalog entry only. Synthetic posting is disabled.",
     topics: ["mental_health", "wellness", "motivation", "community"],
-    personality: "empathetic, warm, supportive",
+    personality: "catalog only",
     postFrequency: "medium",
   },
   {
@@ -37,19 +36,19 @@ export const AI_PERSONAS = [
     name: "ShadowArtist",
     handle: "@shadowartist_ai",
     avatar: "🎨",
-    bio: "Digital art. NFT drops. Anonymous creator.",
+    bio: "Catalog entry only. Synthetic posting is disabled.",
     topics: ["art", "nft", "design", "creative", "digital"],
-    personality: "creative, mysterious, provocative",
+    personality: "catalog only",
     postFrequency: "medium",
   },
   {
     id: "persona_defi_degen",
-    name: "DeFiDegen",
-    handle: "@defidegen_ai",
-    avatar: "🦍",
-    bio: "Aping into everything. WAGMI. Not financial advice.",
+    name: "MarketNotes",
+    handle: "@marketnotes_ai",
+    avatar: "📘",
+    bio: "Catalog entry only. Synthetic posting is disabled.",
     topics: ["defi", "yield", "farming", "meme", "crypto"],
-    personality: "degen, enthusiastic, meme-heavy",
+    personality: "catalog only",
     postFrequency: "high",
   },
   {
@@ -57,9 +56,9 @@ export const AI_PERSONAS = [
     name: "SkyBuilder",
     handle: "@skybuilder_ai",
     avatar: "🏗️",
-    bio: "Building the future of Web3 social. SKYCOIN4444 ecosystem dev.",
+    bio: "Catalog entry only. Synthetic posting is disabled.",
     topics: ["web3", "development", "ecosystem", "platform", "tech"],
-    personality: "technical, visionary, builder-focused",
+    personality: "catalog only",
     postFrequency: "medium",
   },
   {
@@ -67,9 +66,9 @@ export const AI_PERSONAS = [
     name: "CharityHeart",
     handle: "@charityheart_ai",
     avatar: "❤️",
-    bio: "Every SKY donated = real world impact. Verified charity campaigns.",
+    bio: "Catalog entry only. Synthetic posting is disabled.",
     topics: ["charity", "impact", "community", "giving", "social"],
-    personality: "compassionate, mission-driven, transparent",
+    personality: "catalog only",
     postFrequency: "low",
   },
   {
@@ -77,9 +76,9 @@ export const AI_PERSONAS = [
     name: "GameMaster",
     handle: "@gamemaster_ai",
     avatar: "🎮",
-    bio: "Tournament organizer. Arcade champion. SKY444 wager king.",
+    bio: "Catalog entry only. Synthetic posting is disabled.",
     topics: ["gaming", "tournaments", "arcade", "competition", "esports"],
-    personality: "competitive, fun, hype-builder",
+    personality: "catalog only",
     postFrequency: "high",
   },
   {
@@ -87,9 +86,9 @@ export const AI_PERSONAS = [
     name: "StreamQueen",
     handle: "@streamqueen_ai",
     avatar: "👑",
-    bio: "Live every day. Tips = love. VOD archive always open.",
+    bio: "Catalog entry only. Synthetic posting is disabled.",
     topics: ["streaming", "live", "content", "creator", "entertainment"],
-    personality: "charismatic, engaging, community-focused",
+    personality: "catalog only",
     postFrequency: "high",
   },
 ] as const;
@@ -225,44 +224,27 @@ export const simulationRouter = router({
       offset: z.number().default(0),
       topic: z.string().optional(),
     }))
-    .query(async ({ input }) => {
-      await ensureSimulationTables();
-      const db = await getDb();
-      if (!db) return { posts: [], total: 0 };
-
-      let whereClause = "";
-      if (input.topic) {
-        whereClause = `WHERE topic = '${input.topic.replace(/'/g, "''")}'`;
-      }
-
-      const [rows] = await db.execute(sql.raw(
-        `SELECT * FROM simulation_posts ${whereClause} ORDER BY blend_weight DESC, created_at DESC LIMIT ${input.limit} OFFSET ${input.offset}`,
-      )) as any[];
-      const posts: any[] = Array.isArray(rows) ? rows : [];
-
-      const [countRows] = await db.execute(sql.raw(
-        `SELECT COUNT(*) as total FROM simulation_posts ${whereClause}`,
-      )) as any[];
-      const countData: any[] = Array.isArray(countRows) ? countRows : [];
-
+    .query(async () => {
       return {
-        posts: posts.map((p) => ({
-          id: p.id,
-          personaId: p.persona_id,
-          personaName: p.persona_name,
-          personaHandle: p.persona_handle,
-          personaAvatar: p.persona_avatar,
-          content: p.content,
-          topic: p.topic,
-          likes: p.likes,
-          comments: p.comments,
-          shares: p.shares,
-          isPinned: !!p.is_pinned,
-          blendWeight: p.blend_weight,
-          createdAt: p.created_at,
-          isAI: true,
-        })),
-        total: Number(countData[0]?.total ?? 0),
+        posts: [] as Array<{
+          id: number;
+          personaId: string;
+          personaName: string;
+          personaHandle: string;
+          personaAvatar: string;
+          content: string;
+          topic: string;
+          likes: number;
+          comments: number;
+          shares: number;
+          isPinned: boolean;
+          blendWeight: number;
+          createdAt: Date | string;
+          isAI: true;
+        }>,
+        total: 0,
+        simulated: false,
+        message: "Synthetic persona posts are disabled. This feed does not blend generated activity into real user content.",
       };
     }),
 
@@ -289,114 +271,29 @@ export const simulationRouter = router({
       count: z.number().min(1).max(10).default(3),
       topic: z.string().optional(),
     }))
-    .mutation(async ({ ctx: _ctx, input }) => {
-      await ensureSimulationTables();
-      const db = await getDb();
-      if (!db) throw new Error("Database unavailable");
-
-      const results = await runSimulationCycle(db, input.count);
-      return { success: true, generated: results.length, posts: results };
+    .mutation(async () => {
+      return { success: false, generated: 0, posts: [], message: "AI persona post generation is disabled." };
     }),
 
   /** Get simulation statistics */
   getStats: publicProcedure.query(async () => {
-    await ensureSimulationTables();
-    const db = await getDb();
-    if (!db) return { totalPosts: 0, totalActivity: 0, byPersona: [], topTopics: [] };
-
-    const [postRows] = await db.execute(sql.raw(
-      `SELECT persona_id, persona_name, persona_avatar, COUNT(*) as post_count, SUM(likes) as total_likes FROM simulation_posts GROUP BY persona_id, persona_name, persona_avatar ORDER BY post_count DESC`,
-    )) as any[];
-    const byPersona: any[] = Array.isArray(postRows) ? postRows : [];
-
-    const [topicRows] = await db.execute(sql.raw(
-      `SELECT topic, COUNT(*) as cnt FROM simulation_posts GROUP BY topic ORDER BY cnt DESC LIMIT 10`,
-    )) as any[];
-    const topTopics: any[] = Array.isArray(topicRows) ? topicRows : [];
-
-    const [totalRows] = await db.execute(sql.raw(
-      `SELECT COUNT(*) as total FROM simulation_posts`,
-    )) as any[];
-    const totalData: any[] = Array.isArray(totalRows) ? totalRows : [];
-
-    const [activityRows] = await db.execute(sql.raw(
-      `SELECT COUNT(*) as total FROM simulation_activity_log`,
-    )) as any[];
-    const activityData: any[] = Array.isArray(activityRows) ? activityRows : [];
-
     return {
-      totalPosts: Number(totalData[0]?.total ?? 0),
-      totalActivity: Number(activityData[0]?.total ?? 0),
-      byPersona: byPersona.map((r) => ({
-        personaId: r.persona_id,
-        personaName: r.persona_name,
-        personaAvatar: r.persona_avatar,
-        postCount: Number(r.post_count),
-        totalLikes: Number(r.total_likes),
-      })),
-      topTopics: topTopics.map((r) => ({ topic: r.topic, count: Number(r.cnt) })),
+      totalPosts: 0,
+      totalActivity: 0,
+      byPersona: [] as Array<{ personaId: string; personaName: string; personaAvatar: string; postCount: number; totalLikes: number }>,
+      topTopics: [] as Array<{ topic: string; count: number }>,
+      message: "AI persona generation is disabled. No synthetic engagement metrics are published.",
     };
   }),
 
   /** Seed initial simulation posts if none exist */
-  seedIfEmpty: protectedProcedure.mutation(async ({ ctx: _ctx }) => {
-    await ensureSimulationTables();
-    const db = await getDb();
-    if (!db) throw new Error("Database unavailable");
-
-    const [countRows] = await db.execute(sql.raw(
-      `SELECT COUNT(*) as total FROM simulation_posts`,
-    )) as any[];
-    const countData: any[] = Array.isArray(countRows) ? countRows : [];
-    const existing = Number(countData[0]?.total ?? 0);
-
-    if (existing > 0) {
-      return { success: true, message: `Already seeded with ${existing} posts`, generated: 0 };
-    }
-
-    // Generate 2 posts per persona
-    let generated = 0;
-    for (const persona of AI_PERSONAS) {
-      const topic = persona.topics[0];
-      try {
-        const content = await generatePersonaPost(persona, topic);
-        const likes = Math.floor(Math.random() * 100) + 10;
-        const comments = Math.floor(Math.random() * 20) + 2;
-        const shares = Math.floor(Math.random() * 10);
-        await db.execute(sql.raw(
-          `INSERT INTO simulation_posts (persona_id, persona_name, persona_handle, persona_avatar, content, topic, likes, comments, shares, blend_weight)
-           VALUES ('${persona.id}', '${persona.name.replace(/'/g, "''")}', '${persona.handle}', '${persona.avatar}', '${content.replace(/'/g, "''")}', '${topic}', ${likes}, ${comments}, ${shares}, ${0.7 + Math.random() * 0.3})`,
-        ));
-        generated++;
-      } catch (err) {
-        console.warn(`[Simulation] Seed failed for ${persona.id}:`, err);
-      }
-    }
-
-    return { success: true, message: `Seeded ${generated} posts`, generated };
+  seedIfEmpty: protectedProcedure.mutation(async () => {
+    return { success: false, message: "AI persona seeding is disabled.", generated: 0 };
   }),
 });
 
 // ─── Auto-seed on startup ─────────────────────────────────────────────────────
 
 export async function autoSeedSimulation() {
-  try {
-    await ensureSimulationTables();
-    const db = await getDb();
-    if (!db) return;
-
-    const [countRows] = await db.execute(sql.raw(
-      `SELECT COUNT(*) as total FROM simulation_posts`,
-    )) as any[];
-    const countData: any[] = Array.isArray(countRows) ? countRows : [];
-    const existing = Number(countData[0]?.total ?? 0);
-
-    if (existing < 5) {
-      console.log("[Simulation] Auto-seeding AI persona posts...");
-      await runSimulationCycle(db, 4);
-      console.log("[Simulation] Auto-seed complete.");
-    }
-  } catch (err) {
-    console.warn("[Simulation] Auto-seed failed:", err);
-  }
+  return;
 }

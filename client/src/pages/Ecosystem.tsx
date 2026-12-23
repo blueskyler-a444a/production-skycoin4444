@@ -448,7 +448,7 @@ export default function Ecosystem() {
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 text-[oklch(0.72 0.28 305)]" />
-                    $5M–$20M+ equivalent value
+                    Valuation unpublished
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 text-[oklch(0.72 0.28 305)]" />

@@ -167,23 +167,14 @@ export const icoRouter = router({
 
   // Get live ICO stats
   getStats: publicProcedure.query(async () => {
-    await ensureIcoTables();
-    const db = await getDb();
-    if (!db) return { totalRaisedUSD: 0, totalParticipants: 0, totalTokensSold: 0, activeTier: "presale" };
-    try {
-      const rows = await db.execute(
-        `SELECT COALESCE(SUM(usd_amount),0) as total_usd, COUNT(DISTINCT user_id) as participants, COALESCE(SUM(token_amount + bonus_tokens),0) as total_tokens FROM ico_purchases WHERE status = 'paid'`
-      );
-      const row = (rows as any).rows?.[0] ?? {};
-      return {
-        totalRaisedUSD: parseFloat(row.total_usd ?? "0"),
-        totalParticipants: parseInt(row.participants ?? "0"),
-        totalTokensSold: parseFloat(row.total_tokens ?? "0"),
-        activeTier: "presale",
-      };
-    } catch {
-      return { totalRaisedUSD: 0, totalParticipants: 0, totalTokensSold: 0, activeTier: "presale" };
-    }
+    return {
+      totalRaisedUSD: 0,
+      totalParticipants: 0,
+      totalTokensSold: 0,
+      activeTier: "disabled",
+      saleOpen: false,
+      message: "No token sale is open. Raised amounts and participant counts are not published.",
+    };
   }),
 
   // Get or create referral code for current user
@@ -395,6 +386,15 @@ export const icoRouter = router({
   getAIAnalysis: protectedProcedure
     .input(z.object({ investmentUSD: z.number(), tierId: z.string() }))
     .mutation(async ({ input }) => {
+      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+        return {
+          analysis: "Token-sale analysis is disabled. No ICO, presale, or public offering is open.",
+          tokens: 0,
+          bonusTokens: 0,
+          totalTokens: 0,
+          tier: null,
+        };
+      }
       const tier = ICO_TIERS.find(t => t.id === input.tierId);
       if (!tier) throw new Error("Invalid tier");
       const tokens = input.investmentUSD / tier.priceUSD;
@@ -421,25 +421,7 @@ export const icoRouter = router({
 
   // Leaderboard of top ICO contributors
   getLeaderboard: publicProcedure.query(async () => {
-    await ensureIcoTables();
-    const db = await getDb();
-    if (!db) return [];
-    try {
-      const rows = await db.execute(
-        `SELECT user_id, SUM(usd_amount) as total_usd, SUM(token_amount + bonus_tokens) as total_tokens, COUNT(*) as purchases
-         FROM ico_purchases WHERE status = 'paid'
-         GROUP BY user_id ORDER BY total_usd DESC LIMIT 20`
-      );
-      return ((rows as any).rows ?? []).map((r: any, i: number) => ({
-        rank: i + 1,
-        userId: r.user_id,
-        totalUSD: parseFloat(r.total_usd ?? "0"),
-        totalTokens: parseFloat(r.total_tokens ?? "0"),
-        purchases: parseInt(r.purchases ?? "0"),
-      }));
-    } catch {
-      return [];
-    }
+    return [];
   }),
 });
 

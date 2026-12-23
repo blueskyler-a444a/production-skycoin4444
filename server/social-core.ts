@@ -1089,43 +1089,4 @@ export const socialCore = {
   },
 };
 
-// ─── Seed demo reels on startup ──────────────────────────────────────────────
-const DEMO_REELS = [
-  { creatorId: 1, caption: "🚀 SKY444 just hit a new ATH! The future of Web3 social is HERE. #SKY444 #Crypto #Web3", hashtags: ["SKY444","Crypto","Web3"], duration: 30, viewCount: 48200, likeCount: 3100 },
-  { creatorId: 1, caption: "How I made 10x on my crypto portfolio using on-chain signals 📈 #DeFi #Trading", hashtags: ["DeFi","Trading","Crypto"], duration: 45, viewCount: 32100, likeCount: 2400 },
-  { creatorId: 1, caption: "Building the future of AI + Web3 in real time. Watch this space 👀 #AI #Web3 #Build", hashtags: ["AI","Web3","Build"], duration: 28, viewCount: 27800, likeCount: 1900 },
-  { creatorId: 1, caption: "The SKYCOIN4444 staking rewards are insane right now. Here's how to get in 💎 #Staking #Passive", hashtags: ["Staking","Passive","SKY444"], duration: 60, viewCount: 21400, likeCount: 1600 },
-  { creatorId: 1, caption: "ShadowChat just dropped the most fire update. DMs, Stories, Reels — all in one 🔥 #ShadowChat", hashtags: ["ShadowChat","Social","Web3"], duration: 35, viewCount: 18900, likeCount: 1200 },
-  { creatorId: 1, caption: "Plinko + crypto = the most addictive thing I've ever played 🎰 #Gaming #Arcade #SKY444", hashtags: ["Gaming","Arcade","SKY444"], duration: 22, viewCount: 15600, likeCount: 980 },
-  { creatorId: 1, caption: "My Hope AI just predicted my emotional state PERFECTLY. This is wild 🤯 #HopeAI #AI #Mental", hashtags: ["HopeAI","AI","Mental"], duration: 40, viewCount: 12300, likeCount: 870 },
-  { creatorId: 1, caption: "Charity on-chain: we raised $50K for clean water in 48 hours 💚 #Charity #Web3 #Impact", hashtags: ["Charity","Web3","Impact"], duration: 55, viewCount: 9800, likeCount: 720 },
-];
-
-const GRADIENT_THUMBS = [
-  "https://images.unsplash.com/photo-1639762681485-074b7f938ba0?w=400&h=700&fit=crop",
-  "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=400&h=700&fit=crop",
-  "https://images.unsplash.com/photo-1620321023374-d1a68fbc720d?w=400&h=700&fit=crop",
-  "https://images.unsplash.com/photo-1518186285589-2f7649de83e0?w=400&h=700&fit=crop",
-  "https://images.unsplash.com/photo-1614680376573-df3480f0c6ff?w=400&h=700&fit=crop",
-  "https://images.unsplash.com/photo-1640340434855-6084b1f4901c?w=400&h=700&fit=crop",
-  "https://images.unsplash.com/photo-1677442135703-1787eea5ce01?w=400&h=700&fit=crop",
-  "https://images.unsplash.com/photo-1620712943543-bcc4688e7485?w=400&h=700&fit=crop",
-];
-
-(async () => {
-  for (let i = 0; i < DEMO_REELS.length; i++) {
-    const d = DEMO_REELS[i];
-    const reel = await reelsEngine.createReel({
-      creatorId: d.creatorId,
-      videoUrl: "",
-      hlsUrl: "",
-      thumbnailUrl: GRADIENT_THUMBS[i % GRADIENT_THUMBS.length],
-      duration: d.duration,
-      caption: d.caption,
-      hashtags: d.hashtags,
-    });
-    // Manually inflate engagement for demo
-    for (let v = 0; v < Math.min(d.viewCount, 100); v++) (reel as any).viewCount = d.viewCount;
-    for (let l = 0; l < Math.min(d.likeCount, 100); l++) (reel as any).likeCount = d.likeCount;
-  }
-})().catch(() => {});
+// Demo reels are not seeded. The public feed only returns reels created in this process.

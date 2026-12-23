@@ -1,7 +1,7 @@
 /**
  * Navigation — ShadowChat / SKYCOIN4444
  * Bold landing-page nav with prominent CTA buttons guiding visitors into the app.
- * Clear labels: "Enter App", "AI Profile", "Crypto Hub", "Go Social", "Mine Now"
+ * Clear labels: "Enter App", "AI Profile", "Crypto Hub", "Go Social", "Mining preview"
  */
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useLocation } from "wouter";
@@ -41,14 +41,14 @@ const NAV_GROUPS = [
     icon: Coins,
     color: "text-yellow-400",
     items: [
-      { label: "Wallet",      href: "/wallet",         icon: Wallet,       desc: "Manage your assets"             },
-      { label: "Staking",     href: "/staking",        icon: Zap,          desc: "Stake SKY444 tokens"            },
-      { label: "Token Swap",  href: "/token-swap",     icon: TrendingUp,   desc: "Swap tokens instantly"          },
-      { label: "DeFi",        href: "/defi",           icon: Layers,       desc: "Decentralized finance"          },
-      { label: "NFT Gallery", href: "/nft-gallery",    icon: Sparkles,     desc: "Your NFT collection"            },
-      { label: "Trading",     href: "/trading",        icon: BarChart3,    desc: "Advanced trading terminal"      },
-      { label: "Yield Farm",  href: "/farming",        icon: Target,       desc: "Yield farming pools"            },
-      { label: "Governance",  href: "/governance",     icon: Building2,    desc: "Vote on proposals"              },
+      { label: "Wallet",      href: "/wallet",         icon: Wallet,       desc: "Preview only; custody is disabled" },
+      { label: "Staking",     href: "/staking",        icon: Zap,          desc: "Staking is disabled"            },
+      { label: "Token Swap",  href: "/token-swap",     icon: TrendingUp,   desc: "Swaps are disabled"             },
+      { label: "DeFi",        href: "/defi",           icon: Layers,       desc: "Financial preview only"         },
+      { label: "NFT Gallery", href: "/nft-gallery",    icon: Sparkles,     desc: "Collection preview"             },
+      { label: "Trading",     href: "/trading",        icon: BarChart3,    desc: "Trading is disabled"            },
+      { label: "Yield Farm",  href: "/farming",        icon: Target,       desc: "Yield products are disabled"    },
+      { label: "Governance",  href: "/governance",     icon: Building2,    desc: "Governance preview"             },
     ],
   },
   {
@@ -56,14 +56,14 @@ const NAV_GROUPS = [
     icon: Trophy,
     color: "text-purple-400",
     items: [
-      { label: "Mine SKY444", href: "/mining",         icon: Cpu,          desc: "Proof-of-engagement mining"     },
-      { label: "Marketplace", href: "/marketplace",    icon: ShoppingBag,  desc: "Buy & sell digital goods"       },
-      { label: "Tournaments", href: "/tournaments",    icon: Trophy,       desc: "Compete & win prizes"           },
-      { label: "Gaming",      href: "/gaming",         icon: Gamepad2,     desc: "Play-to-earn games"             },
-      { label: "Referrals",   href: "/referrals",      icon: Gift,         desc: "Earn by referring friends"      },
-      { label: "Leaderboards",href: "/leaderboards",   icon: Crown,        desc: "Top earners & creators"         },
-      { label: "Charity",     href: "/charity",        icon: Heart,        desc: "Donate & make an impact"        },
-      { label: "Affiliate",   href: "/affiliate",      icon: Target,       desc: "Affiliate dashboard"            },
+      { label: "Mining preview", href: "/mining",      icon: Cpu,          desc: "Mining rewards are disabled"    },
+      { label: "Marketplace", href: "/marketplace",    icon: ShoppingBag,  desc: "Checkout is disabled"           },
+      { label: "Tournaments", href: "/tournaments",    icon: Trophy,       desc: "Prize payouts are disabled"     },
+      { label: "Gaming",      href: "/gaming",         icon: Gamepad2,     desc: "Casual games preview"           },
+      { label: "Referrals",   href: "/referrals",      icon: Gift,         desc: "Referral rewards are disabled"  },
+      { label: "Leaderboards",href: "/leaderboards",   icon: Crown,        desc: "Preview rankings only"          },
+      { label: "Charity",     href: "/charity",        icon: Heart,        desc: "Donations are disabled"         },
+      { label: "Affiliate",   href: "/affiliate",      icon: Target,       desc: "Affiliate payouts are disabled" },
     ],
   },
   {

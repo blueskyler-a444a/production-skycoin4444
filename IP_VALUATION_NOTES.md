@@ -24,6 +24,6 @@
 - **Income approach:** model attributable future cash flows only when there is credible commercial evidence; disclose assumptions and risk.
 
 ## Current limitations
-The latest release gate has unresolved dependency-lockfile and staging-configuration blockers. Full build/typecheck/browser testing and independent security review have not been completed. There is no verified revenue, customer, user-retention, or signed-pilot evidence in this package. Several financial and donation capabilities are intentionally disabled. Therefore a numeric public claim would be speculative and should not be presented to investors as an appraisal or asset value.
+Local quality gates, MariaDB verification, CSP, lint, and critical/high dependency remediation have been exercised in this environment. Remaining moderate advisories are upstream-only, and independent security review, hosted staging, monitoring, and commercial proof are still open. There is no verified revenue, customer, user-retention, or signed-pilot evidence in this package. Several financial and donation capabilities are intentionally disabled. Therefore a numeric public claim would be speculative and should not be presented to investors as an appraisal or asset value.
 
 **Recommended external wording:** “SKYCOIN4444 is building a multi-product software ecosystem. We are preparing an independent IP and technical diligence package; no formal IP valuation has been completed.”

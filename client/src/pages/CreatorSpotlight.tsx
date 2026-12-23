@@ -253,10 +253,10 @@ export default function CreatorSpotlight() {
       {/* Platform stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
         {[
-          { label: "Total Creators", value: "12,400+", icon: Users, color: "text-purple-400" },
-          { label: "Total Subscribers", value: "2.1M+", icon: Star, color: "text-yellow-400" },
-          { label: "Creator Earnings", value: "$840K+", icon: Coins, color: "text-green-400" },
-          { label: "Content Pieces", value: "890K+", icon: Sparkles, color: "text-blue-400" },
+          { label: "Total Creators", value: "Unpublished", icon: Users, color: "text-purple-400" },
+          { label: "Total Subscribers", value: "Unpublished", icon: Star, color: "text-yellow-400" },
+          { label: "Creator Earnings", value: "Disabled", icon: Coins, color: "text-green-400" },
+          { label: "Content Pieces", value: "Unpublished", icon: Sparkles, color: "text-blue-400" },
         ].map(s => (
           <div key={s.label} className="bg-card border border-border/50 rounded-xl p-3 flex items-center gap-3">
             <div className={`w-9 h-9 rounded-xl bg-secondary flex items-center justify-center ${s.color}`}>

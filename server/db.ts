@@ -558,6 +558,20 @@ export async function getCommunityChannels(communityId: number) {
   return db.select().from(channels).where(eq(channels.communityId, communityId)).orderBy(channels.position);
 }
 
+export async function getChannelById(channelId: number) {
+  const db = await getDb();
+  if (!db) return null;
+  const rows = await db.select().from(channels).where(eq(channels.id, channelId)).limit(1);
+  return rows[0] ?? null;
+}
+
+export async function isCommunityMember(communityId: number, userId: number) {
+  const db = await getDb();
+  if (!db) return false;
+  const rows = await db.select().from(communityMembers).where(and(eq(communityMembers.communityId, communityId), eq(communityMembers.userId, userId))).limit(1);
+  return rows.length > 0;
+}
+
 export async function createChannel(data: { communityId: number; name: string; type?: string; description?: string }) {
   const db = await getDb();
   if (!db) return null;

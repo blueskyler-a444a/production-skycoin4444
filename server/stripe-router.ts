@@ -1,4 +1,5 @@
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
+import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import Stripe from "stripe";
 import {
@@ -158,32 +159,11 @@ export const stripeRouter = router({
         event: z.any(),
       })
     )
-    .mutation(async ({ input }) => {
-      const event = input.event;
-
-      switch (event.type) {
-        case "payment_intent.succeeded": {
-          // Payment succeeded - update booking
-          const paymentIntent = event.data.object;
-          console.log("[Stripe] Payment succeeded:", paymentIntent.id);
-          break;
-        }
-
-        case "payment_intent.payment_failed":
-          // Payment failed
-          console.log("[Stripe] Payment failed:", event.data.object.id);
-          break;
-
-        case "charge.refunded":
-          // Refund processed
-          console.log("[Stripe] Refund processed:", event.data.object.id);
-          break;
-
-        default:
-          console.log("[Stripe] Unhandled event type:", event.type);
+    .mutation(async () => {
+      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Payment webhooks are disabled in this preview." });
       }
-
-      return { received: true };
+      throw new TRPCError({ code: "BAD_REQUEST", message: "Unsigned Stripe events are not accepted. Use the signed /api/stripe/webhook endpoint." });
     }),
 
   // Create Stripe Connect account for teacher

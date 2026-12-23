@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
 import { Button } from "@/components/ui/button";
@@ -14,8 +15,14 @@ const STARTER_AREAS = [
 
 export default function SignUp() {
   const { isAuthenticated, loading } = useAuth();
+  const [signInUnavailable, setSignInUnavailable] = useState(false);
 
   const continueToAccount = () => {
+    const loginUrl = getLoginUrl();
+    if (!loginUrl.startsWith("http")) {
+      setSignInUnavailable(true);
+      return;
+    }
     // Account creation and sign-in are handled by the configured OAuth portal.
     window.location.assign(getLoginUrl());
   };
@@ -39,6 +46,9 @@ export default function SignUp() {
             <Button size="lg" variant="outline" onClick={() => { window.location.href = "/onboarding"; }} className="border-slate-600 text-white hover:bg-slate-800">Preview the tour</Button>
           </div>
           <p className="text-sm text-slate-400">Account access is provided through the configured sign-in service. No signup bonus, earnings, premium access, or user-count claims are implied.</p>
+          {signInUnavailable && (
+            <p className="text-sm text-amber-200">Sign-in is not configured in this environment. Public pages remain available without an account.</p>
+          )}
         </section>
 
         <Card className="border-slate-700 bg-slate-900/80 text-white shadow-2xl">

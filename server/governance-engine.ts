@@ -384,7 +384,7 @@ export class GovernanceAnalyticsService {
       averageParticipation: avgParticipation,
       totalVotingPower: 0,
       uniqueVoters: voterSet.size,
-      treasuryBalance: 200000000,
+      treasuryBalance: 0,
       delegationRate: 0,
     };
   }

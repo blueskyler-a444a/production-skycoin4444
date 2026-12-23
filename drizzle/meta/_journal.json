@@ -85,6 +85,13 @@
       "when": 1797963600000,
       "tag": "0011_schema_gap_after_0010",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "5",
+      "when": 1797964800000,
+      "tag": "0012_schema_extended_tables",
+      "breakpoints": true
     }
   ]
 }

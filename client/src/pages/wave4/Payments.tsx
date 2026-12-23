@@ -22,7 +22,11 @@ export default function PaymentsPage() {
   const { data: stats } = trpc.wave4Payments.getPaymentStats.useQuery();
 
   const requestPayoutMutation = trpc.wave4Payments.requestPayout.useMutation({
-    onSuccess: () => {
+    onSuccess: (data) => {
+      if (data && typeof data === 'object' && 'success' in data && data.success === false) {
+        toast.error(('message' in data && typeof data.message === 'string' && data.message) || 'Payouts are disabled.');
+        return;
+      }
       toast.success('Payout requested!');
       setPayoutAmount('');
     },

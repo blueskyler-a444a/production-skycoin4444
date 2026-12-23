@@ -7,10 +7,12 @@ This checklist is for anyone evaluating or preparing to run the platform.
 - [x] TypeScript check passes (`pnpm check`) — verified 2026-12-23
 - [x] Lint gate passes (`pnpm lint`) — verified 2026-12-23
 - [x] Production build succeeds (`pnpm build`) — verified 2026-12-23
-- [x] Full test suite passes on clean environment — Vitest 2118/2118, static suite 155 passed / 1 skipped without a live server, release-gate tests 117/117 on 2026-12-23
-- [x] Critical and high dependency vulnerabilities remediated — `pnpm audit` moved from 221 findings (8 critical, 71 high, 117 moderate, 25 low) to 34 findings (0 critical, 0 high, 29 moderate, 5 low) on 2026-12-23
-- [x] Production Content Security Policy enabled and browser-checked on `/`, `/status`, `/system-status`, and `/mining` with zero CSP console violations
-- [x] Local MySQL/MariaDB provisioned in this environment, Drizzle migrations applied, `/api/health` reports database healthy, and a backup/restore drill passed — verified 2026-12-23
+- [x] Full test suite passes on clean environment — Vitest 2131/2131, static suite 166/166 with a live server, release-gate tests 117/117 on 2026-12-23
+- [x] Critical and high dependency vulnerabilities remediated — `pnpm audit` moved from 34 findings (0 critical, 0 high, 29 moderate, 5 low) to 4 moderate findings on 2026-12-23
+- [x] Production Content Security Policy enabled and browser-checked on `/`, `/status`, `/explore`, `/social`, `/enterprise`, `/about`, `/governance`, and `/legendary` with zero CSP console violations
+- [x] Local MySQL/MariaDB provisioned in this environment, Drizzle migrations applied from scratch, `/api/health` reports database healthy, and a backup/restore drill passed — verified 2026-12-23
+- [x] `drizzle/schema-extended.ts` tables used by the live server are journaled as `0012_schema_extended_tables` and verified present
+- [x] Automated E2E/integration coverage exists for auth/session lifecycle, admin endpoint authorization, messaging rejection, CSP/security headers, and fail-closed financial/PGP gates
 - [ ] Production/staging MySQL hosted by the operator, with encrypted off-host backups and retention
 - [ ] All secrets in environment variables only (never committed) — `.env.example` exists; live secrets are still operator-supplied
 - [x] `ENABLE_FINANCIAL_FEATURES=false` (keep disabled until independent review)
@@ -19,23 +21,26 @@ This checklist is for anyone evaluating or preparing to run the platform.
 - [ ] Logging, error tracking, and alerting in place — structured logger exists; no aggregation or alerting
 - [ ] Independent security review completed
 - [ ] Staging environment exercised end-to-end
-- [ ] Remaining moderate/low dependency findings remediated
+- [ ] Remaining moderate dependency findings remediated — 4 upstream findings remain in `stream-json` and `cron-parser`
 
-## Current strengths (from Sprints 22–48)
+## Current strengths (from Sprints 22–49)
 - Block-aware messaging and discovery
 - Hardened session cookies and 7-day session TTL
 - Fail-closed financial and charity paths, including Stripe webhooks while financial features are off
 - Admin-only `/api/cache-stats` and `/api/metrics`
+- Anonymous tRPC mutations fail closed except logout
+- Public `/explore` and `/social` pages stay reachable without a session
 - Moderation audit trail
 - Privacy and AI transparency disclosures
-- Typecheck, lint, production build, Vitest, and static regression gates now pass
+- Typecheck, lint, production build, Vitest, static, and live HTTP regression gates now pass
 - Honest health, price-ticker, mining-preview, and status copy
 - Production frontend mounts after the circular vendor-chunk crash was removed
 - Production CSP hashes the inline Manus runtime script
-- High-visibility investor/ICO marketing and several simulated modules are gated or rewritten
+- Schema-extended tables are migrated and included in backup/restore verification
+- High-visibility investor/ICO marketing, fabricated analytics, and several simulated modules are gated or rewritten
 
 ## Honest status
-Early-access evaluation candidate. Not production-ready, not audited. Quality gates, local MySQL verification, CSP, lint, and critical/high dependency remediation now pass in this environment. Independent review, staging, monitoring, remaining moderate/low advisories, `schema-extended.ts` coverage, and leftover simulated modules remain open.
+Early-access evaluation candidate. Not production-ready, not audited. Quality gates, local MySQL verification, CSP, lint, schema-extended migrations, E2E security coverage, and critical/high dependency remediation now pass in this environment. Independent review, staging, monitoring, four remaining moderate advisories, OAuth/object-storage configuration, and leftover simulated modules remain open.
 
 ## Quick static check
 Run `node scripts/readiness-gate.mjs` for a lightweight posture verification.

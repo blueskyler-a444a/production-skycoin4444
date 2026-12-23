@@ -69,44 +69,15 @@ export default function Governance() {
   const stats = [
     { label: "Active Proposals", value: govStats?.activeProposals ?? filtered.filter((p: any) => p.status === "active").length, icon: Vote, color: "text-purple-400" },
     { label: "Total Voters", value: govStats?.uniqueVoters ?? 0, icon: Users, color: "text-cyan-400" },
-    { label: "Treasury", value: govStats ? `${Number(govStats.treasuryBalance || 0).toLocaleString()} SKY` : "—", icon: Coins, color: "text-yellow-400" },
+    { label: "Treasury", value: "Unpublished", icon: Coins, color: "text-yellow-400" },
     { label: "Proposals Passed", value: govStats?.passedProposals ?? filtered.filter((p: any) => p.status === "passed").length, icon: CheckCircle, color: "text-green-400" },
   ];
 
   return (
     <div className="min-h-screen bg-[#07050f] py-8 px-4">
       <div className="max-w-5xl mx-auto space-y-6">
-        {/* Genesis Vote #001 Banner */}
-        <div className="rounded-2xl border border-yellow-500/30 bg-gradient-to-r from-yellow-500/5 via-green-500/5 to-yellow-500/5 p-5">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-yellow-500/20 to-green-500/20 border border-yellow-500/30 flex items-center justify-center flex-shrink-0">
-                <CheckCircle className="w-6 h-6 text-green-400" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-white font-black text-sm">Genesis Vote #001</span>
-                  <span className="px-2 py-0.5 rounded-full bg-green-500/20 border border-green-500/30 text-green-400 text-xs font-bold">PASSED</span>
-                  <span className="px-2 py-0.5 rounded-full bg-yellow-500/20 border border-yellow-500/30 text-yellow-400 text-xs font-semibold">100% Participation</span>
-                </div>
-                <p className="text-slate-400 text-xs mt-0.5">Approved SKY4444 + DOGE + TRUMP as official SKYCOIN4444 ecosystem tokens</p>
-              </div>
-            </div>
-            <div className="sm:ml-auto flex items-center gap-4 text-xs">
-              <div className="text-center">
-                <p className="text-slate-500">Result</p>
-                <p className="text-green-400 font-bold">APPROVED</p>
-              </div>
-              <div className="text-center">
-                <p className="text-slate-500">Tokens Added</p>
-                <p className="text-white font-bold">⚡ DOGE 🐕 TRUMP 🇺🇸</p>
-              </div>
-              <div className="text-center">
-                <p className="text-slate-500">Date</p>
-                <p className="text-slate-300 font-semibold">June 2025</p>
-              </div>
-            </div>
-          </div>
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-5 text-sm text-slate-300">
+          No genesis vote, token listing, or treasury allocation is published. Governance proposals appear here only after they are recorded.
         </div>
 
         {/* Header */}

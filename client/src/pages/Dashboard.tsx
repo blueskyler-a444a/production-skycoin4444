@@ -31,7 +31,7 @@ const QUICK_LINKS = [
   { icon: Radio, name: "Streams", href: "/streaming", color: "text-red-400", bg: "bg-red-500/10" },
   { icon: Vote, name: "Governance", href: "/governance", color: "text-indigo-400", bg: "bg-indigo-500/10" },
   { icon: Heart, name: "Charity", href: "/charity", color: "text-rose-400", bg: "bg-rose-500/10" },
-  { icon: Rocket, name: "ICO", href: "/ico", color: "text-orange-400", bg: "bg-orange-500/10" },
+  { icon: Rocket, name: "Asset preview", href: "/ico", color: "text-orange-400", bg: "bg-orange-500/10" },
   { icon: Trophy, name: "Tournaments", href: "/tournaments", color: "text-cyan-400", bg: "bg-cyan-500/10" },
 ];
 

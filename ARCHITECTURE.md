@@ -388,7 +388,7 @@ simulations
 - AI agent network
 - Autonomous operations
 - Institutional partnerships
-- $100M+ revenue
+- Revenue targets unpublished until independently measured
 
 ---
 

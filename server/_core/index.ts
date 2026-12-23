@@ -71,7 +71,9 @@ async function startServer() {
   }
 
   const app = express();
-  app.set("trust proxy", 1); // Trust first proxy (load balancer / reverse proxy)
+  if (process.env.TRUST_PROXY === "1") {
+    app.set("trust proxy", 1); // Enable only behind a known reverse proxy so clients cannot spoof rate-limit IPs.
+  }
   const server = createServer(app);
   const isDev = process.env.NODE_ENV === "development";
 
@@ -156,8 +158,18 @@ async function startServer() {
   app.use("/api/auth/pgp", authLimiter);
   registerPgpAuthRoutes(app);
   app.use("/api/upload", uploadLimiter);
+  app.post("/api/upload", async (req: Request, res: Response) => {
+    try {
+      const { sdk } = await import("./sdk");
+      await sdk.authenticateRequest(req as any);
+    } catch {
+      res.status(401).json({ error: "Authentication required to upload files." });
+      return;
+    }
+    res.status(503).json({ error: "File uploads are disabled until object storage is configured." });
+  });
 
-  app.post("/api/scheduled/sprint", async (req: Request, res: Response) => {
+  app.post("/api/scheduled/sprint", apiLimiter, async (req: Request, res: Response) => {
     try {
       const { sdk } = await import("./sdk");
       const user = await sdk.authenticateRequest(req as any);
@@ -165,17 +177,21 @@ async function startServer() {
       const { runAutonomousSprint } = await import("../sprint-engine");
       const result = await runAutonomousSprint();
       res.json({ success: true, sprintNumber: result.sprintNumber, totalLinesAdded: result.totalLinesAdded, languagesUsed: result.languagesUsed });
-    } catch (err) { console.error("[Sprint Scheduled] Error:", err); res.status(500).json({ error: String(err) }); }
+    } catch (err) {
+      log("error", "sprint.scheduled.failed", { message: err instanceof Error ? err.message : "unknown" });
+      res.status(500).json({ error: "Scheduled sprint failed" });
+    }
   });
 
   // ─── SSE: AI Code Generation Streaming ──────────────────────────────────────
-  app.get("/api/ai/code-stream", async (req: Request, res: Response) => {
+  app.get("/api/ai/code-stream", apiLimiter, async (req: Request, res: Response) => {
     const { sdk } = await import("./sdk");
     let user: any;
     try { user = await sdk.authenticateRequest(req as any); } catch { res.status(401).json({ error: "Unauthorized" }); return; }
     const prompt = (req.query.prompt as string) || "";
     const model = (req.query.model as string) || "claude-sonnet-4-5";
     if (!prompt) { res.status(400).json({ error: "prompt required" }); return; }
+    if (prompt.length > 8000) { res.status(400).json({ error: "prompt exceeds 8000 characters" }); return; }
     res.setHeader("Content-Type", "text/event-stream");
     res.setHeader("Cache-Control", "no-cache");
     res.setHeader("Connection", "keep-alive");
@@ -206,7 +222,8 @@ async function startServer() {
       }
       send("done", { totalChars: content.length, model });
     } catch (err: any) {
-      send("error", { message: err.message || "Generation failed" });
+      log("error", "ai.code_stream.failed", { message: err?.message || "unknown" });
+      send("error", { message: "Generation failed" });
     } finally {
       if (!res.writableEnded) res.end();
     }
@@ -214,7 +231,7 @@ async function startServer() {
 
   // ─── SSE: Live Notifications ──────────────────────────────────────────────────
   const notifClients = new Map<number, Response[]>();
-  app.get("/api/notifications/stream", async (req: Request, res: Response) => {
+  app.get("/api/notifications/stream", apiLimiter, async (req: Request, res: Response) => {
     const { sdk } = await import("./sdk");
     let user: any;
     try { user = await sdk.authenticateRequest(req as any); } catch { res.status(401).json({ error: "Unauthorized" }); return; }
@@ -276,19 +293,7 @@ async function startServer() {
   if (port !== preferredPort) console.log(`[Server] Port ${preferredPort} busy, using ${port}`);
   server.listen(port, () => {
     log("info", "server.started", { port, env: process.env.NODE_ENV || "production" });
-    // Boot autonomous engines (non-blocking)
-    void (async () => {
-      try {
-        const { freeWillEngine } = await import("../free-will-engine.js");
-        await freeWillEngine.start();
-        console.log("[FreeWill] Engine started");
-      } catch (e) { console.warn("[FreeWill] Engine start failed:", e); }
-      try {
-        // EmergentEconomyEngine is event-driven, no explicit start needed
-        await import("../emergent-economy-engine.js");
-        console.log("[EmergentEconomy] Engine loaded");
-      } catch (e) { console.warn("[EmergentEconomy] Engine load failed:", e); }
-    })();
+    log("info", "server.simulated_engines.disabled", { engines: ["free-will", "emergent-economy", "ai-persona-seed"] });
   });
 }
 

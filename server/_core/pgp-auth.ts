@@ -33,7 +33,7 @@ export function registerPgpAuthRoutes(app: Express) {
     const db = await getDb();
     if (!db) return fail(res, 503, "Identity database unavailable.");
     const [identity] = await db.select().from(pgpIdentities).where(and(eq(pgpIdentities.fingerprint, fingerprint), isNull(pgpIdentities.revokedAt))).limit(1);
-    if (!identity) return fail(res, 404, "Active identity not found.");
+    if (!identity) return fail(res, 401, "Unable to issue a login challenge.");
     const challenge = `SKYCOIN4444 LOGIN\nFingerprint: ${fingerprint}\nNonce: ${randomBytes(32).toString("hex")}\nIssued: ${new Date().toISOString()}\nPurpose: Authenticate this account only.`;
     const id = randomUUID();
     const expiresAt = new Date(Date.now() + challengeLifetimeMs);
@@ -77,7 +77,7 @@ export function registerPgpAuthRoutes(app: Express) {
       res.cookie(COOKIE_NAME, token, { ...getSessionCookieOptions(req), maxAge: 8 * 60 * 60 * 1000, sameSite: "lax" });
       res.json({ success: true, username: user.name, fingerprint: identity.fingerprint, expiresInSeconds: 28800 });
     } catch (error) {
-      console.warn("[PGP] Login verification failed:", error);
+      console.warn("[PGP] Login verification failed:", error instanceof Error ? error.message : "unknown");
       fail(res, 401, "Could not verify signature. Check that you signed the exact challenge text.");
     }
   });
@@ -110,8 +110,9 @@ export function registerPgpAuthRoutes(app: Express) {
       session: "Successful verification issues an 8-hour session cookie. Log out to clear it immediately.",
     });
   });
-  app.post("/api/auth/pgp/logout", (_req: Request, res: Response) => {
-    res.clearCookie(COOKIE_NAME, { httpOnly: true, path: "/", sameSite: "lax", secure: process.env.NODE_ENV === "production" });
+  app.post("/api/auth/pgp/logout", (req: Request, res: Response) => {
+    const cookieOptions = getSessionCookieOptions(req);
+    res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
     res.json({ success: true });
   });
 }

@@ -66,7 +66,7 @@ export default function LegendaryStatus() {
       <div className="min-h-screen bg-[oklch(0.08_0.02_280)] flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <Crown className="w-12 h-12 text-yellow-400 animate-pulse" />
-          <div className="text-white/50 text-sm">Loading Legendary Profile…</div>
+          <div className="text-white/50 text-sm">Loading founder profile…</div>
         </div>
       </div>
     );
@@ -113,13 +113,13 @@ export default function LegendaryStatus() {
             <div className="flex-1 text-center md:text-left">
               <div className="flex flex-wrap items-center gap-2 justify-center md:justify-start mb-2">
                 <Badge className="bg-gradient-to-r from-yellow-400 to-orange-500 text-black font-black text-xs px-3 py-1 border-0">
-                  ✦ LEGENDARY
+                  FOUNDER
                 </Badge>
                 <Badge className="bg-white/10 text-white/70 text-xs border-white/20">
                   PLATFORM FOUNDER
                 </Badge>
                 <Badge className="bg-purple-500/20 text-purple-300 text-xs border-purple-500/30">
-                  TOP 0.001%
+                  RANKING UNPUBLISHED
                 </Badge>
               </div>
 
@@ -177,15 +177,15 @@ export default function LegendaryStatus() {
       <div className="max-w-5xl mx-auto px-4 py-8">
         <div className="flex items-center gap-2 mb-4">
           <BarChart3 className="w-5 h-5 text-yellow-400" />
-          <h2 className="text-lg font-bold text-white">Platform Built by One Person</h2>
+          <h2 className="text-lg font-bold text-white">Published build metrics</h2>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
-          <StatCard value={profile.platformStats.pagesBuilt} label="Pages Built" icon={<Layers className="w-4 h-4" />} />
-          <StatCard value={profile.platformStats.linesOfCode.toLocaleString()} label="Lines of Code" icon={<Code2 className="w-4 h-4" />} />
-          <StatCard value={profile.platformStats.testsWritten.toLocaleString()} label="Tests Passing" icon={<CheckCircle2 className="w-4 h-4" />} />
-          <StatCard value={profile.platformStats.dbTables} label="DB Tables" icon={<Database className="w-4 h-4" />} />
-          <StatCard value={profile.platformStats.routerNamespaces} label="API Namespaces" icon={<Server className="w-4 h-4" />} />
-          <StatCard value={`${profile.platformStats.yearsBuilding}yr`} label="Building" icon={<Flame className="w-4 h-4" />} />
+          <StatCard value={profile.platformStats.pagesBuilt ?? "Unpublished"} label="Pages Built" icon={<Layers className="w-4 h-4" />} />
+          <StatCard value={profile.platformStats.linesOfCode ?? "Unpublished"} label="Lines of Code" icon={<Code2 className="w-4 h-4" />} />
+          <StatCard value={profile.platformStats.testsWritten ?? "Unpublished"} label="Tests Passing" icon={<CheckCircle2 className="w-4 h-4" />} />
+          <StatCard value={profile.platformStats.dbTables ?? "Unpublished"} label="DB Tables" icon={<Database className="w-4 h-4" />} />
+          <StatCard value={profile.platformStats.routerNamespaces ?? "Unpublished"} label="API Namespaces" icon={<Server className="w-4 h-4" />} />
+          <StatCard value={profile.platformStats.yearsBuilding ?? "Unpublished"} label="Building" icon={<Flame className="w-4 h-4" />} />
         </div>
 
         {/* Live metrics from DB */}
@@ -193,8 +193,8 @@ export default function LegendaryStatus() {
           <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3">
             <StatCard value={metrics.totalUsers} label="Total Users" icon={<Users className="w-4 h-4" />} />
             <StatCard value={metrics.totalPosts} label="Total Posts" icon={<Globe className="w-4 h-4" />} />
-            <StatCard value={metrics.platformValue} label="Platform Value" icon={<TrendingUp className="w-4 h-4" />} />
-            <StatCard value={metrics.uptime} label="Uptime" icon={<Shield className="w-4 h-4" />} />
+            <StatCard value={metrics.platformValue ?? "Unpublished"} label="Platform Value" icon={<TrendingUp className="w-4 h-4" />} />
+            <StatCard value={metrics.uptime ?? "Unpublished"} label="Uptime" icon={<Shield className="w-4 h-4" />} />
           </div>
         )}
       </div>
@@ -203,7 +203,7 @@ export default function LegendaryStatus() {
       <div className="max-w-5xl mx-auto px-4 py-4">
         <div className="flex items-center gap-2 mb-4">
           <Award className="w-5 h-5 text-yellow-400" />
-          <h2 className="text-lg font-bold text-white">Legendary Achievements</h2>
+          <h2 className="text-lg font-bold text-white">Founder notes</h2>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {profile.achievements.map((ach) => (
@@ -277,19 +277,19 @@ export default function LegendaryStatus() {
         {/* Reputation Score */}
         <div className="mt-6 p-6 rounded-2xl bg-gradient-to-r from-yellow-500/10 to-orange-500/10 border border-yellow-500/20 text-center">
           <div className="text-yellow-400 text-sm font-semibold mb-1 uppercase tracking-widest">Reputation Score</div>
-          <div className="text-6xl font-black text-white mb-1">
-            {profile.reputationScore.toLocaleString()}
+          <div className="text-3xl sm:text-5xl font-black text-white mb-1 break-words">
+            Unpublished
           </div>
-          <div className="text-white/50 text-sm">Top 0.001% of all platform builders worldwide</div>
+          <div className="text-white/50 text-sm">Public ranking and reputation scores are unpublished.</div>
           <div className="mt-4 flex flex-wrap gap-2 justify-center">
             <Link href="/social">
               <Button size="sm" className="bg-gradient-to-r from-cyan-500 to-blue-500 text-white border-0 gap-1">
                 <Users className="w-3.5 h-3.5" /> Go Social <ChevronRight className="w-3.5 h-3.5" />
               </Button>
             </Link>
-            <Link href="/crypto-hub">
+            <Link href="/mining">
               <Button size="sm" className="bg-gradient-to-r from-yellow-400 to-orange-500 text-black border-0 gap-1">
-                <Zap className="w-3.5 h-3.5" /> Mine Now <ChevronRight className="w-3.5 h-3.5" />
+                <Zap className="w-3.5 h-3.5" /> Mining preview <ChevronRight className="w-3.5 h-3.5" />
               </Button>
             </Link>
             <Link href="/ai-brain">

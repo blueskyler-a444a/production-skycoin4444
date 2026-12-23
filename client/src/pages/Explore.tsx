@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { PageHeader } from "@/components/PageHeader";
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { Input } from "@/components/ui/input";
 import {
   Compass, TrendingUp, Users, Video, Gamepad2, Coins, Heart,
@@ -16,21 +17,22 @@ const CATEGORIES = [
   { icon: Radio,      label: "Live",        desc: "Creators streaming now",          href: "/streaming",   color: "text-red-400",    bg: "bg-red-500/10" },
   { icon: Video,      label: "Reels",       desc: "Short-form video",                href: "/reels",       color: "text-pink-400",   bg: "bg-pink-500/10" },
   { icon: Gamepad2,   label: "Gaming",      desc: "Tournaments and arcade games",    href: "/arcade",      color: "text-purple-400", bg: "bg-purple-500/10" },
-  { icon: Coins,      label: "DeFi",        desc: "Staking, swaps, and yields",      href: "/staking",     color: "text-amber-400",  bg: "bg-amber-500/10" },
+  { icon: Coins,      label: "DeFi",        desc: "Financial features are disabled", href: "/staking",     color: "text-amber-400",  bg: "bg-amber-500/10" },
   { icon: Heart,      label: "Charity",     desc: "Campaigns making a difference",   href: "/charity",     color: "text-rose-400",   bg: "bg-rose-500/10" },
   { icon: Code2,      label: "Dev Tools",   desc: "AI coding and developer assets",  href: "/ai-engineer", color: "text-cyan-400",   bg: "bg-cyan-500/10" },
   { icon: Users,      label: "Communities", desc: "Groups and forums",               href: "/community",   color: "text-violet-400", bg: "bg-violet-500/10" },
   { icon: Globe,      label: "Governance",  desc: "Vote on platform decisions",      href: "/governance",  color: "text-blue-400",   bg: "bg-blue-500/10" },
-  { icon: Star,       label: "Marketplace", desc: "Buy, sell, and trade assets",     href: "/marketplace", color: "text-orange-400", bg: "bg-orange-500/10" },
-  { icon: Zap,        label: "ICO",         desc: "New token launches",              href: "/ico",         color: "text-yellow-400", bg: "bg-yellow-500/10" },
+  { icon: Star,       label: "Marketplace", desc: "Checkout is disabled",            href: "/marketplace", color: "text-orange-400", bg: "bg-orange-500/10" },
+  { icon: Zap,        label: "Asset preview", desc: "No token sale is open",         href: "/ico",         color: "text-yellow-400", bg: "bg-yellow-500/10" },
   { icon: Hash,       label: "Channels",    desc: "Creator channels & subscriptions",href: "/channels",    color: "text-green-400",  bg: "bg-green-500/10" },
 ];
 
 export default function Explore() {
   const [search, setSearch] = useState("");
+  const { user } = useAuth();
   const { data: trending } = trpc.feed.trending.useQuery();
   const { data: liveStreams } = trpc.stream.live.useQuery();
-  const { data: suggestions } = trpc.user.suggestedFollows.useQuery(undefined, { retry: false });
+  const { data: suggestions } = trpc.user.suggestedFollows.useQuery(undefined, { enabled: !!user, retry: false });
 
   const filteredCategories = CATEGORIES.filter(c =>
     !search || c.label.toLowerCase().includes(search.toLowerCase()) || c.desc.toLowerCase().includes(search.toLowerCase())

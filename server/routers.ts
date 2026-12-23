@@ -25,7 +25,8 @@ import { gocRouter } from "./goc-router";
 import { enterpriseRouter } from "./enterprise-router";
 import { blockchainRouter } from "./blockchain-router";
 import { orchestratorRouter } from "./orchestrator-router";
-import { COOKIE_NAME } from "@shared/const";
+import { COOKIE_NAME, UNAUTHED_ERR_MSG } from "@shared/const";
+import { TRPCError } from "@trpc/server";
 import { sql } from "drizzle-orm";
 import { social44Router } from "./social44-routes";
 import { getSessionCookieOptions } from "./_core/cookies";
@@ -236,7 +237,7 @@ export const appRouter = router({
       };
     }),
     activity: publicProcedure.query(async () => {
-      return liveActivityFeed.getRecent(30);
+      return liveActivityFeed.getRecent(30).map(({ userId: _userId, ...activity }) => activity);
     }),
     presence: publicProcedure.query(async () => {
       return {
@@ -811,10 +812,25 @@ export const appRouter = router({
       }),
     channelMessages: publicProcedure
       .input(z.object({ channelId: z.number(), limit: z.number().default(50), before: z.number().optional() }))
-      .query(async ({ input }) => db.getChannelMessages(input.channelId, input.limit)),
+      .query(async ({ ctx, input }) => {
+        const channel = await db.getChannelById(input.channelId);
+        if (!channel) return [];
+        if (channel.isPrivate) {
+          if (!ctx.user) throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
+          const member = await db.isCommunityMember(channel.communityId, ctx.user.id);
+          if (!member && ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Private channel." });
+        }
+        return db.getChannelMessages(input.channelId, input.limit);
+      }),
     sendChannelMessage: protectedProcedure
       .input(z.object({ channelId: z.number(), content: z.string().min(1).max(2000), mediaUrl: z.string().optional() }))
       .mutation(async ({ ctx, input }) => {
+        const channel = await db.getChannelById(input.channelId);
+        if (!channel) throw new TRPCError({ code: "NOT_FOUND", message: "Channel not found." });
+        if (channel.isPrivate) {
+          const member = await db.isCommunityMember(channel.communityId, ctx.user.id);
+          if (!member && ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Private channel." });
+        }
         const result = await db.sendChannelMessage({ channelId: input.channelId, userId: ctx.user.id, content: input.content });
         sseManager.broadcastToChannel(`channel:${input.channelId}`, {id: `evt-${Date.now()}`, type: "channel:message", channel: `channel:${input.channelId}`, payload: {
           channelId: input.channelId,
@@ -1747,7 +1763,12 @@ export const appRouter = router({
       return delegationService.getDelegations(ctx.user.id);
     }),
     stats: publicProcedure.query(async () => governanceAnalytics.getStats()),
-    treasury: publicProcedure.query(async () => db.getTreasuryMetrics()),
+    treasury: publicProcedure.query(async () => {
+      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+        return { total: 0, stakingPool: 0, ecosystemFund: 0, liquidityPool: 0, creatorFund: 0, operations: 0, emergencyReserve: 0, status: "unavailable" as const };
+      }
+      return db.getTreasuryMetrics();
+    }),
     execute: adminProcedure
       .input(z.object({ proposalId: z.string() }))
       .mutation(async ({ input }) => {
@@ -2101,13 +2122,18 @@ export const appRouter = router({
   // INVESTOR
   // ===============================================================
   investor: router({
-    kpis: protectedProcedure.query(async () => db.getInvestorKPIs()),
+    kpis: protectedProcedure.query(async () => {
+      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return [];
+      return db.getInvestorKPIs();
+    }),
     revenue: protectedProcedure.query(async () => {
+      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { total: 0, breakdown: [] };
       const revenue = await db.getRevenueMetrics();
       if (!revenue) return { total: 0, breakdown: [] };
       return { total: revenue.totalRevenue, breakdown: revenue.breakdown.map((b, i) => ({ ...b, color: ["bg-primary", "bg-cyber-purple", "bg-cyber-blue", "bg-cyber-orange"][i] || "bg-muted" })) };
     }),
     treasury: protectedProcedure.query(async () => {
+      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { total: 0, monthlyGrowth: 0, monthlyInflows: 0, monthlyOutflows: 0, allocation: [] };
       const treasury = await db.getTreasuryMetrics();
       if (!treasury) return { total: 0, monthlyGrowth: 0, monthlyInflows: 0, monthlyOutflows: 0, allocation: [] };
       return {
@@ -2135,16 +2161,13 @@ export const appRouter = router({
   // ===============================================================
   ads: router({
     placements: publicProcedure.query(async () => {
-      const metrics = await db.getAdMetrics();
-      return [{ id: 1, type: "platform_ads", position: "various", impressions: metrics?.totalImpressions || 0, clicks: metrics?.totalClicks || 0, ctr: metrics?.totalImpressions ? ((metrics.totalClicks / metrics.totalImpressions) * 100) : 0, revenue: metrics?.totalRevenue || 0, advertiser: "Platform", status: "active" }];
+      return [];
     }),
     sponsorships: publicProcedure.query(async () => {
-      const metrics = await db.getAdMetrics();
-      return [{ id: 1, sponsor: "Platform Revenue", type: "integrated", duration: "ongoing", value: metrics?.totalRevenue || 0, status: "active", startDate: new Date().toISOString() }];
+      return [];
     }),
     revenue: protectedProcedure.query(async () => {
-      const metrics = await db.getAdMetrics();
-      return { totalRevenue: metrics?.totalRevenue || 0, monthlyGrowth: 0, breakdown: { impressions: metrics?.totalImpressions || 0, clicks: metrics?.totalClicks || 0, revenue: metrics?.totalRevenue || 0 }, activePlacements: metrics?.activePlacements || 0 };
+      return { totalRevenue: 0, monthlyGrowth: 0, breakdown: { impressions: 0, clicks: 0, revenue: 0 }, activePlacements: 0, status: "unavailable" as const };
     }),
   }),
 
@@ -2162,8 +2185,8 @@ export const appRouter = router({
         totalListings: 0,
         totalStakingPositions: 0,
         ...stats,
-        health: "operational",
-        dbConnected: true,
+        health: stats ? "operational" : "degraded",
+        dbConnected: Boolean(stats),
         onlineUsers: sseManager.getOnlineUsers().length,
         connections: sseManager.getConnectionCount(),
       };
@@ -2199,15 +2222,13 @@ export const appRouter = router({
     pendingPayouts: adminProcedure.query(async () => db.getPendingPayouts()),
     approvePayout: adminProcedure
       .input(z.object({ payoutId: z.number() }))
-      .mutation(async ({ input }) => {
-        await db.updatePayoutStatus(input.payoutId, "completed");
-        return { success: true };
+      .mutation(async () => {
+        return { success: false, message: "Payout approval is disabled while financial features are off." };
       }),
     rejectPayout: adminProcedure
       .input(z.object({ payoutId: z.number(), reason: z.string() }))
-      .mutation(async ({ input }) => {
-        await db.updatePayoutStatus(input.payoutId, "rejected");
-        return { success: true };
+      .mutation(async () => {
+        return { success: false, message: "Payout rejection is disabled while financial features are off." };
       }),
     broadcastNotification: adminProcedure
       .input(z.object({ title: z.string(), body: z.string(), type: z.string().default("announcement") }))
@@ -2298,7 +2319,7 @@ export const appRouter = router({
     })),
     activity: publicProcedure
       .input(z.object({ limit: z.number().default(30) }).optional())
-      .query(async ({ input }) => liveActivityFeed.getRecent(input?.limit || 30)),
+      .query(async ({ input }) => liveActivityFeed.getRecent(input?.limit || 30).map(({ userId: _userId, ...activity }) => activity)),
     subscribe: protectedProcedure
       .input(z.object({ channel: z.string() }))
       .mutation(async ({ ctx, input }) => {
@@ -3488,7 +3509,10 @@ export const appRouter = router({
       }),
     getPayoutHistory: protectedProcedure
       .input(z.object({ userId: z.number() }))
-      .query(async ({ input }) => {
+      .query(async ({ ctx, input }) => {
+        if (ctx.user.role !== "admin" && input.userId !== ctx.user.id) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "You can only view your own payout history." });
+        }
         const { payoutLedger } = await import("./payment-core");
         return (payoutLedger as any).getHistory(input.userId);
       }),
@@ -4046,7 +4070,7 @@ export const appRouter = router({
       try { return JSON.parse(String(resp.choices?.[0]?.message?.content || "{}")); }
       catch { return { review: "Review unavailable", score: 75, suggestions: [] }; }
     }),
-    evaluateCode: publicProcedure.input(z.object({ code: z.string() })).mutation(async ({ input }) => {
+    evaluateCode: publicProcedure.input(z.object({ code: z.string().min(1).max(8000) })).mutation(async ({ input }) => {
       const { invokeLLM } = await import("./_core/llm");
       const resp = await invokeLLM({ messages: [
         { role: "user" as const, content: `Evaluate this code quality 0-100 and give feedback. Return only JSON: {"score":80,"feedback":"string"}\n\n${input.code}` }
@@ -4054,7 +4078,7 @@ export const appRouter = router({
       try { return JSON.parse(String(resp.choices?.[0]?.message?.content || "{}")); }
       catch { return { score: 75, feedback: "Evaluation unavailable" }; }
     }),
-    optimizeCode: publicProcedure.input(z.object({ code: z.string() })).mutation(async ({ input }) => {
+    optimizeCode: publicProcedure.input(z.object({ code: z.string().min(1).max(8000) })).mutation(async ({ input }) => {
       const { invokeLLM } = await import("./_core/llm");
       const resp = await invokeLLM({ messages: [
         { role: "system" as const, content: "Optimize this code for performance and readability. Return only the optimized code, no markdown fences." },
@@ -4064,23 +4088,14 @@ export const appRouter = router({
       return { optimized: raw.replace(/^```[\w]*\n?/gm,"").replace(/^```\n?/gm,"").trim() };
     }),
     listCode: publicProcedure.query(() => []),
-    analyzeMarket: publicProcedure.input(z.object({ symbol: z.string() })).mutation(async ({ input }) => {
-      const { invokeLLM } = await import("./_core/llm");
-      const resp = await invokeLLM({ messages: [
-        { role: "user" as const, content: `Provide a comprehensive market analysis for ${input.symbol}. Include: price trend, volume analysis, key support/resistance levels, market sentiment, and 30-day outlook.` }
-      ]});
-      return { analysis: String(resp.choices?.[0]?.message?.content || "") };
+    analyzeMarket: publicProcedure.input(z.object({ symbol: z.string().min(1).max(32) })).mutation(async () => {
+      return { analysis: "Market analysis is disabled. No verified market-data source is connected, and financial features remain off." };
     }),
     scanMarkets: publicProcedure.mutation(async () => {
-      const { invokeLLM } = await import("./_core/llm");
-      const resp = await invokeLLM({ messages: [
-        { role: "user" as const, content: 'Scan top 5 crypto markets (BTC, ETH, SOL, BNB, SKY444) and return trading signals. Return only JSON: {"signals":[{"symbol":"BTC","signal":"hold","confidence":70,"reasoning":"string"}]}' }
-      ]});
-      try { const d = JSON.parse(String(resp.choices?.[0]?.message?.content || "{}")); return { signals: d.signals || [] }; }
-      catch { return { signals: [] }; }
+      return { signals: [], message: "Market scanning is disabled. No trading signals are published." };
     }),
-    getSignals: publicProcedure.query(() => ({ totalTrades: 0, activeStrategies: 3, winRate: 67.4, avgReturn: 4.2, sharpeRatio: 1.8, maxDrawdown: -12.3 })),
-    generateContent: publicProcedure.input(z.object({ prompt: z.string(), type: z.string().optional() })).mutation(async ({ input }) => {
+    getSignals: publicProcedure.query(() => ({ totalTrades: 0, activeStrategies: 0, winRate: 0, avgReturn: 0, sharpeRatio: 0, maxDrawdown: 0, simulated: false, message: "Trading signals are disabled. No live strategy performance is published." })),
+    generateContent: publicProcedure.input(z.object({ prompt: z.string().min(1).max(4000), type: z.string().max(64).optional() })).mutation(async ({ input }) => {
       const { invokeLLM } = await import("./_core/llm");
       const resp = await invokeLLM({ messages: [
         { role: "system" as const, content: `You are a creative content writer for the SKYCOIN4444 Web3 social platform. Generate engaging ${input.type || "post"} content.` },
@@ -4088,7 +4103,7 @@ export const appRouter = router({
       ]});
       return { content: String(resp.choices?.[0]?.message?.content || "") };
     }),
-    learnTopic: publicProcedure.input(z.object({ topic: z.string() })).mutation(async ({ input }) => {
+    learnTopic: publicProcedure.input(z.object({ topic: z.string().min(1).max(500) })).mutation(async ({ input }) => {
       const { invokeLLM } = await import("./_core/llm");
       const resp = await invokeLLM({ messages: [
         { role: "system" as const, content: "You are an expert educator. Create a clear, structured lesson with examples, key concepts, and practical applications." },
@@ -4096,7 +4111,7 @@ export const appRouter = router({
       ]});
       return { lesson: String(resp.choices?.[0]?.message?.content || "") };
     }),
-    getHealth: publicProcedure.query(() => ({ status: "ok", llm: "connected", models: ["gpt-4o","claude-sonnet","gemini"] })),
+    getHealth: publicProcedure.query(() => ({ status: "unverified", llm: "not verified", models: [] as string[], message: "LLM provider connectivity is not independently verified." })),
     getLogs: publicProcedure.query(() => []),
     getUsage: publicProcedure.query(() => ({ requests: 0, tokens: 0 })),
     discoverContent: publicProcedure.input(z.object({ interests: z.array(z.string()).optional() })).query(() => []),
@@ -4108,7 +4123,7 @@ export const appRouter = router({
       topic: z.string().min(1).max(500),
       tone: z.enum(["professional","casual","hype","urgent","friendly","bold","luxury","technical"]).optional(),
       platform: z.string().optional(),
-      keywords: z.array(z.string()).optional(),
+      keywords: z.array(z.string().max(64)).max(20).optional(),
       length: z.enum(["short","medium","long"]).optional(),
       model: z.string().optional(),
     })).mutation(async ({ input }) => {
@@ -4140,7 +4155,7 @@ export const appRouter = router({
       const tone = input.tone ? toneMap[input.tone] : "professional and engaging";
       const keywords = input.keywords?.length ? `\n\nKeywords to include: ${input.keywords.join(", ")}` : "";
       const lengthHint = input.length === "short" ? "\n\nKeep it concise and punchy." : input.length === "long" ? "\n\nBe comprehensive and detailed." : "";
-      const systemPrompt = "You are an elite copywriter for SKYCOIN4444 - the world's most advanced Web3 social ecosystem. You write copy that converts, engages, and builds brand. Your tone is " + tone + ". You understand crypto, DeFi, Web3, AI, and digital culture deeply.";
+      const systemPrompt = "You are a careful copywriter for SKYCOIN4444. Do not invent prices, yields, token sales, user counts, or investment returns. Your tone is " + tone + ".";
       const userPrompt = typeInstructions[input.type] + "\n\nTopic/Product: " + input.topic + keywords + lengthHint;
       const resp = await invokeLLM({ messages: [
         { role: "system" as const, content: systemPrompt },
@@ -4150,7 +4165,7 @@ export const appRouter = router({
       const wordCount = copy.trim().split(" ").filter(Boolean).length; return { copy, type: input.type, tone: input.tone || "professional", tokensUsed: (resp.usage as any)?.total_tokens || 0, wordCount };
     }),
     bulkCopy: publicProcedure.input(z.object({
-      types: z.array(z.enum(["social_post","ad_headline","product_description","email_subject","tweet","cta","tagline"])),
+      types: z.array(z.enum(["social_post","ad_headline","product_description","email_subject","tweet","cta","tagline"])).min(1).max(7),
       topic: z.string().min(1).max(500),
       tone: z.enum(["professional","casual","hype","urgent","friendly","bold","luxury","technical"]).optional(),
     })).mutation(async ({ input }) => {
@@ -4347,7 +4362,7 @@ ${input.copy}` }
     }),
     getMonetization: protectedProcedure.query(async ({ ctx }) => {
       const subs = await db.getUserSubscriptions ? db.getUserSubscriptions(ctx.user.id) : [];
-      return { revenue: (subs as any[]).length * 9.99, subscribers: (subs as any[]).length };
+      return { revenue: 0, subscribers: (subs as any[]).length, monetizationEnabled: false };
     }),
     getSubscriptions: protectedProcedure.query(async ({ ctx }) => db.getUserSubscriptions ? db.getUserSubscriptions(ctx.user.id) : []),
     requestPayout: protectedProcedure.mutation(async ({ ctx }) => {
@@ -4448,17 +4463,17 @@ ${input.copy}` }
     getStats: publicProcedure.query(() => ({ gdp: 0, inflation: 0, growth: 0 })),
     getReport: publicProcedure.query(() => ({})),
   }),
-  // Flat admin procedures
-  listUsers: publicProcedure.query(() => []),
-  getReports: publicProcedure.query(() => []),
-  getUsers: publicProcedure.query(() => []),
-  banUser: publicProcedure.input(z.object({ userId: z.number() })).mutation(async () => ({ success: true })),
-  approveReport: publicProcedure.input(z.object({ reportId: z.number() })).mutation(async () => ({ success: true })),
-  resolveReport: publicProcedure.input(z.object({ reportId: z.number() })).mutation(async () => ({ success: true })),
-  getAuditLogs: publicProcedure.query(() => []),
+  // Flat admin procedures — admin-only and fail closed
+  listUsers: adminProcedure.query(() => []),
+  getReports: adminProcedure.query(() => []),
+  getUsers: adminProcedure.query(() => []),
+  banUser: adminProcedure.input(z.object({ userId: z.number() })).mutation(async () => ({ success: false, message: "Admin preview actions are disabled until the live moderation backend is connected." })),
+  approveReport: adminProcedure.input(z.object({ reportId: z.number() })).mutation(async () => ({ success: false, message: "Admin preview actions are disabled until the live moderation backend is connected." })),
+  resolveReport: adminProcedure.input(z.object({ reportId: z.number() })).mutation(async () => ({ success: false, message: "Admin preview actions are disabled until the live moderation backend is connected." })),
+  getAuditLogs: adminProcedure.query(() => []),
   // Flat trading procedures
-  openTrade: publicProcedure.input(z.object({ symbol: z.string(), side: z.string(), amount: z.number() })).mutation(async () => ({ orderId: "" })),
-  placeOrder: publicProcedure.input(z.object({ symbol: z.string(), side: z.string(), amount: z.number() })).mutation(async () => ({ orderId: "" })),
+  openTrade: protectedProcedure.input(z.object({ symbol: z.string().max(32), side: z.string().max(16), amount: z.number() })).mutation(async () => ({ success: false, orderId: "", message: "Trading is disabled in this preview." })),
+  placeOrder: protectedProcedure.input(z.object({ symbol: z.string().max(32), side: z.string().max(16), amount: z.number() })).mutation(async () => ({ success: false, orderId: "", message: "Trading is disabled in this preview." })),
   getOpenOrders: publicProcedure.query(() => []),
   getTradeHistory: publicProcedure.query(() => []),
   getTradingAlerts: publicProcedure.query(() => []),
@@ -4474,10 +4489,10 @@ ${input.copy}` }
   searchListings: publicProcedure.input(z.object({ q: z.string() })).query(() => []),
   getTrendingProducts: publicProcedure.query(() => []),
   getSellerListings: publicProcedure.query(() => []),
-  createOrder: publicProcedure.input(z.object({ listingId: z.number() })).mutation(async () => ({ id: 0 })),
-  getOrders: publicProcedure.query(() => []),
-  getPaymentMethods: publicProcedure.query(() => []),
-  getPaymentStats: publicProcedure.query(() => ({ revenue: 0, transactions: 0 })),
+  createOrder: protectedProcedure.input(z.object({ listingId: z.number() })).mutation(async () => ({ success: false, id: 0, message: "Marketplace checkout is disabled in this preview." })),
+  getOrders: protectedProcedure.query(() => []),
+  getPaymentMethods: protectedProcedure.query(() => []),
+  getPaymentStats: protectedProcedure.query(() => ({ revenue: 0, transactions: 0 })),
   getBillingHistory: publicProcedure.query(() => []),
   getSubscriptions: publicProcedure.query(() => []),
   // Flat profile/notification procedures
@@ -4491,24 +4506,28 @@ ${input.copy}` }
   deleteNotification: publicProcedure.input(z.object({ id: z.number() })).mutation(async () => ({ success: true })),
   deleteAll: publicProcedure.mutation(async () => ({ success: true })),
   // Flat security procedures
-  getSecurityAlerts: publicProcedure.query(() => []),
-  getSecurityScore: publicProcedure.query(() => ({ score: 0 })),
-  getSessions: publicProcedure.query(() => []),
-  revokeSession: publicProcedure.input(z.object({ sessionId: z.string() })).mutation(async () => ({ success: true })),
-  getLoginHistory: publicProcedure.query(() => []),
-  setupMFA: publicProcedure.mutation(async () => ({ qrCode: "" })),
+  getSecurityAlerts: protectedProcedure.query(() => []),
+  getSecurityScore: protectedProcedure.query(() => ({ score: 0 })),
+  getSessions: protectedProcedure.query(() => []),
+  revokeSession: protectedProcedure.input(z.object({ sessionId: z.string().max(128) })).mutation(async () => ({ success: false, message: "Session revocation preview is not connected." })),
+  getLoginHistory: protectedProcedure.query(() => []),
+  setupMFA: protectedProcedure.mutation(async () => ({ success: false, qrCode: "", message: "MFA setup is not available in this preview." })),
   // Wave/Phase sub-routers
   wave2AiCore: router({
     getModels: publicProcedure.query(() => []),
-    chat: publicProcedure.input(z.object({ message: z.string().optional(), messages: z.array(z.any()).optional() })).mutation(async () => ({ reply: "", response: "", tokensUsed: 0 })),
-    generateContent: publicProcedure.input(z.object({ prompt: z.string().optional(), type: z.string().optional(), topic: z.string().optional() })).mutation(async () => ({ content: "" })),
+    getLogs: protectedProcedure.query(() => []),
+    getAnalytics: protectedProcedure.query(() => ({ requests: 0, tokens: 0 })),
+    chat: protectedProcedure.input(z.object({ message: z.string().max(4000).optional(), messages: z.array(z.any()).max(20).optional() })).mutation(async () => ({ reply: "", response: "", tokensUsed: 0, message: "Wave 2 AI chat preview is disabled." })),
+    generateContent: protectedProcedure.input(z.object({ prompt: z.string().max(4000).optional(), type: z.string().max(64).optional(), topic: z.string().max(500).optional() })).mutation(async () => ({ content: "", message: "Content generation preview is disabled." })),
+    scanMarkets: protectedProcedure.input(z.object({ symbols: z.array(z.string().max(32)).max(10).optional() }).optional()).mutation(async () => ({ analysis: "Market scanning is disabled. No trading signals are published.", signals: [] })),
+    learnTopic: protectedProcedure.input(z.object({ topic: z.string().max(500).optional() }).optional()).mutation(async () => ({ lesson: "Learning preview generation is disabled." })),
     getRecommendations: publicProcedure.query(() => []),
     discoverContent: publicProcedure.query(() => []),
     discoverUsers: publicProcedure.query(() => []),
   }),
   wave2Marketplace: router({
     getListings: publicProcedure.input(z.object({ limit: z.number().optional(), category: z.string().optional() }).optional()).query(() => []),
-    buy: publicProcedure.input(z.object({ listingId: z.union([z.number(), z.string()]) })).mutation(async () => ({ success: true })),
+    buy: protectedProcedure.input(z.object({ listingId: z.union([z.number(), z.string()]) })).mutation(async () => ({ success: false, message: "Marketplace checkout is disabled while financial features are off." })),
     createListing: publicProcedure.input(z.object({ title: z.string(), price: z.number(), description: z.string().optional(), category: z.string().optional() })).mutation(async () => ({ id: 0 })),
     getOrders: publicProcedure.query(() => []),
     getTrendingProducts: publicProcedure.query(() => []),
@@ -4562,24 +4581,24 @@ ${input.copy}` }
     enrollCourse: publicProcedure.input(z.object({ courseId: z.union([z.number(), z.string()]) })).mutation(async () => ({ success: true })),
   }),
   wave4Admin: router({
-    getStats: publicProcedure.query(() => ({})),
-    listUsers: publicProcedure.query(() => []),
-    getUsers: publicProcedure.query(() => []),
-    banUser: publicProcedure.input(z.object({ userId: z.number() })).mutation(async () => ({ success: true })),
-    getReports: publicProcedure.query(() => []),
-    approveReport: publicProcedure.input(z.object({ reportId: z.number() })).mutation(async () => ({ success: true })),
-    getAuditLogs: publicProcedure.query(() => []),
-    platformStats: publicProcedure.query(() => ({ users: 0, revenue: 0 })),
+    getStats: adminProcedure.query(() => ({})),
+    listUsers: adminProcedure.query(() => []),
+    getUsers: adminProcedure.query(() => []),
+    banUser: adminProcedure.input(z.object({ userId: z.number() })).mutation(async () => ({ success: false, message: "Admin preview actions are disabled until the live moderation backend is connected." })),
+    getReports: adminProcedure.query(() => []),
+    approveReport: adminProcedure.input(z.object({ reportId: z.number() })).mutation(async () => ({ success: false, message: "Admin preview actions are disabled until the live moderation backend is connected." })),
+    getAuditLogs: adminProcedure.query(() => []),
+    platformStats: adminProcedure.query(() => ({ users: 0, revenue: 0 })),
   }),
   wave4Creator: router({
     getContent: publicProcedure.query(() => []),
     getAnalytics: publicProcedure.query(() => ({})),
     getMonetization: publicProcedure.query(() => ({ revenue: 0, subscribers: 0 })),
     getSubscriptions: publicProcedure.query(() => []),
-    requestPayout: publicProcedure.mutation(async () => ({ id: 0, amount: 0 })),
-    getPayouts: publicProcedure.query(() => []),
+    requestPayout: protectedProcedure.mutation(async () => ({ success: false, id: 0, amount: 0, message: "Payouts are disabled while financial features are off." })),
+    getPayouts: protectedProcedure.query(() => []),
     getAdvancedMetrics: publicProcedure.query(() => ({})),
-    publishContent: publicProcedure.input(z.object({ title: z.string(), type: z.string() })).mutation(async () => ({ id: 0 })),
+    publishContent: protectedProcedure.input(z.object({ title: z.string(), type: z.string() })).mutation(async () => ({ id: 0, success: false, message: "Creator publishing preview is disabled." })),
   }),
   wave4Explore: router({
     search: publicProcedure.input(z.object({ q: z.string() })).query(() => []),
@@ -4589,23 +4608,25 @@ ${input.copy}` }
     trendingSearches: publicProcedure.query(() => []),
   }),
   wave4Payments: router({
-    getHistory: publicProcedure.query(() => []),
-    initiate: publicProcedure.input(z.object({ amount: z.number(), currency: z.string() })).mutation(async () => ({ id: "" })),
-    getPaymentMethods: publicProcedure.query(() => []),
-    getPaymentStats: publicProcedure.query(() => ({ revenue: 0, transactions: 0 })),
-    getBillingHistory: publicProcedure.query(() => []),
-    getSubscriptions: publicProcedure.query(() => []),
+    getHistory: protectedProcedure.query(() => []),
+    initiate: protectedProcedure.input(z.object({ amount: z.number(), currency: z.string().max(8) })).mutation(async () => ({ success: false, id: "", message: "Payments are disabled while financial features are off." })),
+    getPaymentMethods: protectedProcedure.query(() => []),
+    getPaymentStats: protectedProcedure.query(() => ({ revenue: 0, transactions: 0 })),
+    getBillingHistory: protectedProcedure.input(z.object({ limit: z.number().max(100).optional() }).optional()).query(() => []),
+    getSubscriptions: protectedProcedure.query(() => []),
+    getPayouts: protectedProcedure.input(z.object({ limit: z.number().max(100).optional() }).optional()).query(() => []),
+    requestPayout: protectedProcedure.input(z.object({ amount: z.number().optional() }).optional()).mutation(async () => ({ success: false, message: "Payouts are disabled while financial features are off." })),
   }),
   wave4Security: router({
-    getAlerts: publicProcedure.query(() => []),
-    getAuditLog: publicProcedure.query(() => []),
-    getSecurityAlerts: publicProcedure.query(() => []),
-    getSecurityScore: publicProcedure.query(() => ({ score: 0 })),
-    getSessions: publicProcedure.query(() => []),
-    revokeSession: publicProcedure.input(z.object({ sessionId: z.string() })).mutation(async () => ({ success: true })),
-    getLoginHistory: publicProcedure.query(() => []),
-    setupMFA: publicProcedure.mutation(async () => ({ qrCode: "" })),
-    securityAudit: publicProcedure.mutation(async () => ({ vulnerabilities: [], score: 0 })),
+    getAlerts: protectedProcedure.query(() => []),
+    getAuditLog: adminProcedure.query(() => []),
+    getSecurityAlerts: protectedProcedure.input(z.object({ limit: z.number().max(100).optional() }).optional()).query(() => []),
+    getSecurityScore: protectedProcedure.query(() => ({ score: 0 })),
+    getSessions: protectedProcedure.query(() => []),
+    revokeSession: protectedProcedure.input(z.object({ sessionId: z.string().max(128) })).mutation(async () => ({ success: false, message: "Session revocation preview is not connected." })),
+    getLoginHistory: protectedProcedure.input(z.object({ limit: z.number().max(100).optional() }).optional()).query(() => []),
+    setupMFA: protectedProcedure.mutation(async () => ({ success: false, qrCode: "", message: "MFA setup is not available in this preview." })),
+    securityAudit: adminProcedure.mutation(async () => ({ vulnerabilities: [], score: 0, message: "Security audit preview is not connected." })),
   }),
   wave4Settings: router({
     get: publicProcedure.query(() => ({})),
@@ -4993,9 +5014,8 @@ ${input.code}`;
       
       return simulationEngine.getWorldState();
     }),
-    tick: publicProcedure.mutation(() => {
-      
-      return simulationEngine.tick();
+    tick: adminProcedure.mutation(() => {
+      return { success: false, message: "World simulation ticks are disabled in this preview." };
     }),
     getEntities: publicProcedure.query(() => {
       
@@ -5071,26 +5091,26 @@ ${input.code}`;
         "Cloud Infrastructure & DevOps",
         "Crypto Token Economics",
       ],
-      tier: "LEGENDARY" as const,
+      tier: "FOUNDER" as const,
       badge: "PLATFORM_FOUNDER",
-      reputationScore: 999999,
+      reputationScore: null,
       platformStats: {
-        pagesBuilt: 207,
-        linesOfCode: 101311,
-        testsWritten: 1851,
-        dbTables: 42,
-        routerNamespaces: 62,
-        yearsBuilding: 3,
+        pagesBuilt: null,
+        linesOfCode: null,
+        testsWritten: null,
+        dbTables: null,
+        routerNamespaces: null,
+        yearsBuilding: null,
       },
       achievements: [
-        { id: "solo_builder",     label: "Solo Builder",     desc: "Built 100K+ LOC platform alone",     icon: "hammer" },
-        { id: "ai_architect",     label: "AI Architect",     desc: "Designed 10+ AI subsystems",          icon: "brain" },
-        { id: "web3_pioneer",     label: "Web3 Pioneer",     desc: "Full DeFi + NFT + token ecosystem",    icon: "zap" },
+        { id: "solo_builder",     label: "Solo Builder",     desc: "Independent project founder",     icon: "hammer" },
+        { id: "ai_architect",     label: "AI Architect",     desc: "HOPE AI assistant work",          icon: "brain" },
+        { id: "web3_pioneer",     label: "Web3 Preview",     desc: "Financial modules remain disabled",    icon: "zap" },
         { id: "god_first",        label: "Faith Driven",     desc: "God First in all things",             icon: "cross" },
         { id: "father_3",         label: "Family Man",       desc: "Father of 3 daughters",               icon: "heart" },
         { id: "iitr_ceo",         label: "CEO",              desc: "Innovative IT Resolutions LLC",        icon: "building" },
-        { id: "1851_tests",       label: "Quality Obsessed", desc: "1,851 passing tests",                 icon: "check" },
-        { id: "legendary_status", label: "Legendary Status", desc: "Top 0.001% platform builder",         icon: "crown" },
+        { id: "1851_tests",       label: "Quality Gates", desc: "Automated tests are part of the release process",                 icon: "check" },
+        { id: "legendary_status", label: "Founder Profile", desc: "Public ranking claims are unpublished",         icon: "crown" },
       ],
       socialLinks: { github: "https://github.com/skylerblue333", platform: "/profile" },
     })),
@@ -5100,11 +5120,12 @@ ${input.code}`;
       return {
         totalUsers: stats?.totalUsers ?? 0,
         totalPosts: stats?.totalPosts ?? 0,
-        platformValue: "$2M–$5M equivalent",
+        platformValue: null,
         builtBy: 1,
-        buildTime: "3 years",
-        linesOfCode: 101311,
-        uptime: "99.9%",
+        buildTime: null,
+        linesOfCode: null,
+        uptime: null,
+        note: "Valuation, uptime, and historical build metrics are unpublished until independently measured.",
       };
     }),
   }),

@@ -1,7 +1,5 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { trpc } from "@/lib/trpc";
-import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -11,73 +9,21 @@ import {
   Award, PieChart, LineChart, Activity
 } from "lucide-react";
 
-// ─── ARR Math Calculator ──────────────────────────────────────
-function ARRCalculator() {
-  const [clients, setClients] = useState(100);
-  const [pricePerMonth, setPricePerMonth] = useState(1000);
-  const arr = clients * pricePerMonth * 12;
-  const valuation = arr * 12.5; // 12.5x ARR multiple
-  const progress = Math.min((arr / 1200000) * 100, 100);
-
+function UnpublishedMetricsCard() {
   return (
-    <div className="rounded-2xl border border-border/50 bg-card p-6 space-y-6">
+    <div className="rounded-2xl border border-border/50 bg-card p-6 space-y-3">
       <div className="flex items-center gap-3">
         <div className="h-10 w-10 rounded-xl bg-primary/20 flex items-center justify-center">
           <BarChart3 className="h-5 w-5 text-primary" />
         </div>
         <div>
-          <h3 className="font-bold text-foreground">$15M Valuation Calculator</h3>
-          <p className="text-xs text-muted-foreground">Reverse-engineer your path to venture scale</p>
+          <h3 className="font-bold text-foreground">Commercial metrics unpublished</h3>
+          <p className="text-xs text-muted-foreground">No ARR, valuation, pipeline, or retention figures are independently verified.</p>
         </div>
       </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <label className="text-xs font-medium text-muted-foreground">Clients</label>
-          <input
-            type="range" min={1} max={500} value={clients}
-            onChange={e => setClients(Number(e.target.value))}
-            className="w-full accent-primary"
-          />
-          <div className="text-2xl font-bold text-foreground">{clients}</div>
-        </div>
-        <div className="space-y-2">
-          <label className="text-xs font-medium text-muted-foreground">$/Month per Client</label>
-          <input
-            type="range" min={200} max={5000} step={100} value={pricePerMonth}
-            onChange={e => setPricePerMonth(Number(e.target.value))}
-            className="w-full accent-primary"
-          />
-          <div className="text-2xl font-bold text-foreground">${pricePerMonth.toLocaleString()}</div>
-        </div>
-      </div>
-
-      <div className="space-y-3">
-        <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">ARR Progress to $1.2M</span>
-          <span className="font-bold text-primary">{progress.toFixed(1)}%</span>
-        </div>
-        <div className="h-3 rounded-full bg-secondary overflow-hidden">
-          <div
-            className="h-full rounded-full bg-gradient-to-r from-primary to-accent transition-all duration-500"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-        <div className="grid grid-cols-3 gap-3 pt-2">
-          <div className="rounded-xl bg-secondary/50 p-3 text-center">
-            <div className="text-lg font-bold text-primary">${(arr / 1000000).toFixed(2)}M</div>
-            <div className="text-xs text-muted-foreground">ARR</div>
-          </div>
-          <div className="rounded-xl bg-secondary/50 p-3 text-center">
-            <div className="text-lg font-bold text-accent">${(valuation / 1000000).toFixed(1)}M</div>
-            <div className="text-xs text-muted-foreground">Est. Valuation</div>
-          </div>
-          <div className="rounded-xl bg-secondary/50 p-3 text-center">
-            <div className="text-lg font-bold text-success">{(arr / 1200000 * 100).toFixed(0)}%</div>
-            <div className="text-xs text-muted-foreground">To Target</div>
-          </div>
-        </div>
-      </div>
+      <p className="text-sm text-muted-foreground leading-relaxed">
+        This page is an enterprise product preview. It is not an offer, a fundraising target, or a measured operating result.
+      </p>
     </div>
   );
 }
@@ -86,63 +32,48 @@ function ARRCalculator() {
 const PRICING_TIERS = [
   {
     name: "Starter",
-    price: 200,
-    period: "month",
-    description: "Perfect for small teams getting started",
+    priceLabel: "Unpublished",
+    description: "Preview placeholder. No paid plan is offered.",
     color: "border-border",
     badge: null,
     features: [
-      "Up to 5 users",
-      "Core platform access",
-      "Basic analytics",
-      "Email support",
-      "1 workspace",
-      "API access (1K calls/day)",
+      "Seat limits unpublished",
+      "Core platform preview",
+      "Analytics preview",
+      "Support terms unpublished",
     ],
-    cta: "Start Free Trial",
-    href: "/signup",
+    cta: "Plan unavailable",
+    href: "/investor",
   },
   {
     name: "Growth",
-    price: 1000,
-    period: "month",
-    description: "For scaling teams that need more power",
+    priceLabel: "Unpublished",
+    description: "Preview placeholder. No paid plan is offered.",
     color: "border-primary",
-    badge: "Most Popular",
+    badge: null,
     features: [
-      "Up to 50 users",
-      "All platform modules",
-      "Advanced AI analytics",
-      "Priority support (4h SLA)",
-      "10 workspaces",
-      "API access (100K calls/day)",
-      "Custom integrations",
-      "White-label options",
+      "Seat limits unpublished",
+      "Module availability unpublished",
+      "SLA terms unpublished",
+      "API limits unpublished",
     ],
-    cta: "Start Free Trial",
-    href: "/signup",
+    cta: "Plan unavailable",
+    href: "/investor",
   },
   {
     name: "Enterprise",
-    price: 5000,
-    period: "month",
-    description: "Full-scale deployment for large organizations",
+    priceLabel: "Unpublished",
+    description: "Preview placeholder. No paid plan is offered.",
     color: "border-accent",
-    badge: "Best Value",
+    badge: null,
     features: [
-      "Unlimited users",
-      "Dedicated infrastructure",
-      "Custom AI model training",
-      "24/7 dedicated support",
-      "Unlimited workspaces",
-      "Unlimited API calls",
-      "On-premise deployment",
+      "Deployment terms unpublished",
+      "Support terms unpublished",
       "SLA terms available only after monitoring and contract review",
-      "Custom contract terms",
-      "Quarterly business reviews",
+      "Contract terms unpublished",
     ],
-    cta: "Contact Sales",
-    href: "/contact",
+    cta: "Plan unavailable",
+    href: "/investor",
   },
 ];
 
@@ -151,32 +82,32 @@ const MOAT_METRICS = [
   {
     icon: Lock,
     title: "Switching Cost Index",
-    value: "94/100",
-    description: "Deep workflow integration makes leaving costly",
+    value: "Unpublished",
+    description: "Switching-cost claims are not independently measured",
     color: "text-primary",
     bg: "bg-primary/10",
   },
   {
     icon: Network,
     title: "Network Effect Score",
-    value: "87/100",
-    description: "Platform value grows with every new user",
+    value: "Unpublished",
+    description: "Network-effect claims are not independently measured",
     color: "text-accent",
     bg: "bg-accent/10",
   },
   {
     icon: Shield,
     title: "Data Moat Depth",
-    value: "91/100",
-    description: "Proprietary data competitors cannot replicate",
+    value: "Unpublished",
+    description: "Data-moat claims are not independently measured",
     color: "text-success",
     bg: "bg-success/10",
   },
   {
     icon: Zap,
     title: "Retention Rate",
-    value: "96.2%",
-    description: "Annual contract renewal rate",
+    value: "Unpublished",
+    description: "Retention is not independently measured",
     color: "text-warning",
     bg: "bg-warning/10",
   },
@@ -184,11 +115,11 @@ const MOAT_METRICS = [
 
 // ─── Sales Pipeline ───────────────────────────────────────────
 const PIPELINE_STAGES = [
-  { stage: "Awareness", count: 2840, value: "$8.5M", color: "bg-muted" },
-  { stage: "Qualified Lead", count: 420, value: "$1.26M", color: "bg-primary/40" },
-  { stage: "Demo Scheduled", count: 89, value: "$267K", color: "bg-primary/60" },
-  { stage: "Proposal Sent", count: 34, value: "$102K", color: "bg-primary/80" },
-  { stage: "Closed Won", count: 12, value: "$36K MRR", color: "bg-primary" },
+  { stage: "Awareness", count: 0, value: "Unpublished", color: "bg-muted" },
+  { stage: "Qualified Lead", count: 0, value: "Unpublished", color: "bg-primary/40" },
+  { stage: "Demo Scheduled", count: 0, value: "Unpublished", color: "bg-primary/60" },
+  { stage: "Proposal Sent", count: 0, value: "Unpublished", color: "bg-primary/80" },
+  { stage: "Closed Won", count: 0, value: "Unpublished", color: "bg-primary" },
 ];
 
 // ─── B2B Modules ──────────────────────────────────────────────
@@ -197,8 +128,8 @@ const B2B_MODULES = [
     icon: "🚚",
     name: "Logistics Optimizer",
     tagline: "Route optimization for delivery fleets",
-    arr: "$480K",
-    clients: 40,
+    arr: "Unpublished",
+    clients: 0,
     href: "/logistics",
     color: "from-primary/20 to-primary/5",
   },
@@ -206,8 +137,8 @@ const B2B_MODULES = [
     icon: "📊",
     name: "Sentiment Pipeline",
     tagline: "Real-time brand intelligence & alerts",
-    arr: "$360K",
-    clients: 30,
+    arr: "Unpublished",
+    clients: 0,
     href: "/sentiment",
     color: "from-accent/20 to-accent/5",
   },
@@ -215,8 +146,8 @@ const B2B_MODULES = [
     icon: "🎪",
     name: "Event Planner Pro",
     tagline: "Offline-first collaborative floor planning",
-    arr: "$240K",
-    clients: 20,
+    arr: "Unpublished",
+    clients: 0,
     href: "/event-planner",
     color: "from-success/20 to-success/5",
   },
@@ -224,15 +155,14 @@ const B2B_MODULES = [
     icon: "🤖",
     name: "AI Engineer Suite",
     tagline: "12-bot autonomous coding platform",
-    arr: "$600K",
-    clients: 50,
+    arr: "Unpublished",
+    clients: 0,
     href: "/ai-engineer",
     color: "from-warning/20 to-warning/5",
   },
 ];
 
 export default function Enterprise() {
-  const { isAuthenticated } = useAuth();
   const [activeTab, setActiveTab] = useState<"overview" | "pricing" | "moat" | "pipeline">("overview");
 
   return (
@@ -245,21 +175,21 @@ export default function Enterprise() {
         <div className="relative container mx-auto px-4 py-20 text-center">
           <Badge className="mb-6 bg-primary/20 text-primary border-primary/30 px-4 py-1.5">
             <TrendingUp className="h-3.5 w-3.5 mr-1.5" />
-            $15M Valuation Playbook
+            Enterprise preview
           </Badge>
           <h1 className="text-5xl md:text-7xl font-black mb-6 leading-tight">
-            <span className="text-foreground">Scale to</span>{" "}
+            <span className="text-foreground">Enterprise</span>{" "}
             <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-              $15 Million
+              preview
             </span>
           </h1>
           <p className="text-xl text-muted-foreground max-w-3xl mx-auto mb-10 leading-relaxed">
-            B2B SaaS platform targeting $1.2M ARR at 12.5x multiple.
-            Three enterprise modules, deep moat mechanics, and a repeatable sales engine.
+            Commercial targets, valuation, pipeline, and retention figures are unpublished.
+            This page does not offer a token sale, investment, or verified operating results.
           </p>
           <div className="flex flex-wrap gap-4 justify-center">
             <Button size="lg" className="bg-primary text-primary-foreground hover:bg-primary/90 px-8 h-12 text-base font-semibold" asChild>
-              <Link href="/signup">Start Free Trial <ArrowRight className="ml-2 h-4 w-4" /></Link>
+              <Link href="/signup">Create an account <ArrowRight className="ml-2 h-4 w-4" /></Link>
             </Button>
             <Button size="lg" variant="outline" className="border-border/50 px-8 h-12 text-base" asChild>
               <Link href="/investor">View project briefing</Link>
@@ -268,10 +198,10 @@ export default function Enterprise() {
           {/* Key metrics */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-16 max-w-4xl mx-auto">
             {[
-              { label: "Target ARR", value: "$1.2M", icon: DollarSign },
-              { label: "Target Valuation", value: "$15M", icon: TrendingUp },
-              { label: "Valuation Multiple", value: "12.5x", icon: BarChart3 },
-              { label: "Target Clients", value: "100+", icon: Users },
+              { label: "ARR", value: "Unpublished", icon: DollarSign },
+              { label: "Valuation", value: "Unpublished", icon: TrendingUp },
+              { label: "Multiple", value: "Unpublished", icon: BarChart3 },
+              { label: "Clients", value: "Unpublished", icon: Users },
             ].map(m => (
               <div key={m.label} className="rounded-2xl border border-border/50 bg-card/50 backdrop-blur p-4">
                 <m.icon className="h-5 w-5 text-primary mb-2 mx-auto" />
@@ -311,18 +241,17 @@ export default function Enterprise() {
           <div className="space-y-12">
             {/* ARR Calculator */}
             <div className="grid lg:grid-cols-2 gap-8">
-              <ARRCalculator />
+              <UnpublishedMetricsCard />
               <div className="space-y-4">
-                <h2 className="text-2xl font-bold text-foreground">The Math to $15M</h2>
+                <h2 className="text-2xl font-bold text-foreground">Diligence notes</h2>
                 <p className="text-muted-foreground leading-relaxed">
-                  VCs value early-stage SaaS at <strong className="text-foreground">10x–15x ARR</strong>.
-                  To hit $15M, reach $1.2M ARR within 12–24 months of launch.
+                  Revenue, valuation multiples, and client counts are not published from this repository snapshot.
                 </p>
                 <div className="space-y-3">
                   {[
-                    { route: "Mid-Market Route", detail: "100 clients × $1,000/mo = $1.2M ARR", icon: Building2, color: "text-primary" },
-                    { route: "Enterprise Route", detail: "20 clients × $5,000/mo = $1.2M ARR", icon: Globe, color: "text-accent" },
-                    { route: "Hybrid Route", detail: "50 mid + 10 enterprise = $1.2M ARR", icon: Target, color: "text-success" },
+                    { route: "Product status", detail: "Early-access evaluation candidate; not a live commercial launch", icon: Building2, color: "text-primary" },
+                    { route: "Financial features", detail: "Payments, payouts, staking, and token sales remain disabled", icon: Globe, color: "text-accent" },
+                    { route: "Independent review", detail: "Security, legal, and commercial diligence are still required", icon: Target, color: "text-success" },
                   ].map(r => (
                     <div key={r.route} className="flex items-start gap-3 p-4 rounded-xl border border-border/50 bg-card/50">
                       <r.icon className={`h-5 w-5 mt-0.5 ${r.color}`} />
@@ -365,7 +294,7 @@ export default function Enterprise() {
             {/* Distribution Engine */}
             <div className="rounded-2xl border border-border/50 bg-card p-8">
               <h2 className="text-2xl font-bold text-foreground mb-2">Distribution Engine</h2>
-              <p className="text-muted-foreground mb-8">Investors buy distribution, not code. Build a repeatable sales machine.</p>
+              <p className="text-muted-foreground mb-8">Distribution and sales metrics are unpublished. This preview is not a fundraising pitch.</p>
               <div className="grid md:grid-cols-3 gap-6">
                 {[
                   {
@@ -378,14 +307,14 @@ export default function Enterprise() {
                   {
                     step: "02",
                     title: "Repeatable Playbook",
-                    desc: "Automated outbound turns $1 ad spend into $3+ LTV. Track every touchpoint.",
+                    desc: "Outbound conversion and lifetime-value claims are unpublished.",
                     icon: Activity,
                     color: "text-accent",
                   },
                   {
                     step: "03",
                     title: "Hire to Delegate",
-                    desc: "Transition from sole developer to CEO. Focus 100% on fundraising and strategy.",
+                    desc: "Operating roles and fundraising status are unpublished.",
                     icon: Users,
                     color: "text-success",
                   },
@@ -409,7 +338,7 @@ export default function Enterprise() {
           <div className="space-y-8">
             <div className="text-center">
               <h2 className="text-3xl font-bold text-foreground mb-3">Enterprise Pricing</h2>
-              <p className="text-muted-foreground">Annual contracts. High-ticket B2B. Lock-in recurring revenue.</p>
+              <p className="text-muted-foreground">Listed prices are preview placeholders. No paid enterprise plan is currently offered.</p>
             </div>
             <div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto">
               {PRICING_TIERS.map(tier => (
@@ -426,11 +355,10 @@ export default function Enterprise() {
                     <h3 className="text-xl font-bold text-foreground">{tier.name}</h3>
                     <p className="text-sm text-muted-foreground mt-1">{tier.description}</p>
                     <div className="mt-4">
-                      <span className="text-4xl font-black text-foreground">${tier.price.toLocaleString()}</span>
-                      <span className="text-muted-foreground">/{tier.period}</span>
+                      <span className="text-3xl font-black text-foreground">{tier.priceLabel}</span>
                     </div>
                     <div className="text-xs text-muted-foreground mt-1">
-                      ${(tier.price * 12).toLocaleString()}/year · billed annually
+                      No monthly or annual price is published
                     </div>
                   </div>
                   <ul className="space-y-2.5 flex-1 mb-6">
@@ -452,7 +380,7 @@ export default function Enterprise() {
               ))}
             </div>
             <div className="text-center text-sm text-muted-foreground">
-              All plans include 14-day free trial · No credit card required · Cancel anytime
+              No paid plan, free trial, or SLA is currently offered.
             </div>
           </div>
         )}
@@ -462,7 +390,7 @@ export default function Enterprise() {
           <div className="space-y-8">
             <div>
               <h2 className="text-2xl font-bold text-foreground mb-2">Defensibility Moat</h2>
-              <p className="text-muted-foreground">A $15M company cannot be copied in a weekend. These are our barriers to entry.</p>
+              <p className="text-muted-foreground">Moat, retention, and valuation claims are unpublished until independently measured.</p>
             </div>
             <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
               {MOAT_METRICS.map(m => (
@@ -484,10 +412,10 @@ export default function Enterprise() {
                   color: "text-primary",
                   bg: "bg-primary/10",
                   points: [
-                    "Unique behavioral data from 100K+ users",
-                    "Sentiment trends unavailable elsewhere",
-                    "Route optimization patterns from 1M+ deliveries",
-                    "Event layout data from 50K+ events",
+                    "User-behavior datasets are unpublished",
+                    "Sentiment coverage is not independently verified",
+                    "Delivery-volume claims are unpublished",
+                    "Event-volume claims are unpublished",
                   ],
                 },
                 {
@@ -496,10 +424,10 @@ export default function Enterprise() {
                   color: "text-accent",
                   bg: "bg-accent/10",
                   points: [
-                    "Each new user improves AI recommendations",
-                    "Community benchmarking gets richer",
-                    "Marketplace liquidity increases with users",
-                    "Social proof compounds with every review",
+                    "Recommendation quality is not independently measured",
+                    "Community benchmarks are unpublished",
+                    "Marketplace liquidity is disabled while financial features are off",
+                    "Review volume is unpublished",
                   ],
                 },
                 {
@@ -539,7 +467,7 @@ export default function Enterprise() {
           <div className="space-y-8">
             <div>
               <h2 className="text-2xl font-bold text-foreground mb-2">Sales Pipeline</h2>
-              <p className="text-muted-foreground">Founder-led sales funnel tracking every deal from awareness to close.</p>
+              <p className="text-muted-foreground">Pipeline counts and deal values are unpublished. This is not a live CRM.</p>
             </div>
             <div className="rounded-2xl border border-border/50 bg-card p-6">
               <div className="space-y-3">
@@ -560,38 +488,8 @@ export default function Enterprise() {
               </div>
             </div>
 
-            {/* CRM Quick Actions */}
-            <div className="grid md:grid-cols-3 gap-4">
-              {[
-                { title: "Schedule Demo", icon: Calendar, color: "text-primary", desc: "Book a 30-min product walkthrough" },
-                { title: "Send Proposal", icon: Mail, color: "text-accent", desc: "Generate custom enterprise proposal" },
-                { title: "Close Deal", icon: Award, color: "text-success", desc: "Finalize contract and onboard client" },
-              ].map(a => (
-                <button
-                  key={a.title}
-                  className="rounded-2xl border border-border/50 bg-card p-5 text-left hover:border-primary/50 transition-all group"
-                  onClick={() => {}}
-                >
-                  <a.icon className={`h-6 w-6 ${a.color} mb-3`} />
-                  <div className="font-bold text-foreground group-hover:text-primary transition-colors">{a.title}</div>
-                  <div className="text-xs text-muted-foreground mt-1">{a.desc}</div>
-                </button>
-              ))}
-            </div>
-
-            {/* Contact Sales */}
-            <div className="rounded-2xl border border-primary/30 bg-primary/5 p-8 text-center">
-              <Star className="h-8 w-8 text-primary mx-auto mb-4" />
-              <h3 className="text-xl font-bold text-foreground mb-2">Ready to Scale?</h3>
-              <p className="text-muted-foreground mb-6">Talk to our enterprise team. We'll build a custom plan for your organization.</p>
-              <div className="flex gap-3 justify-center">
-                <Button className="bg-primary text-primary-foreground hover:bg-primary/90">
-                  <Phone className="mr-2 h-4 w-4" /> Schedule a Call
-                </Button>
-                <Button variant="outline">
-                  <Mail className="mr-2 h-4 w-4" /> Email Sales
-                </Button>
-              </div>
+            <div className="rounded-2xl border border-border/50 bg-card p-6 text-sm text-muted-foreground">
+              Demo booking, proposal generation, contract close, and sales outreach are unavailable in this preview.
             </div>
           </div>
         )}

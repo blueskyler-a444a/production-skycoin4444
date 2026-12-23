@@ -162,8 +162,8 @@ export const paymentRouter = router({
       currency: z.enum(['USD', 'USDT', 'BTC']).default('USD'),
       description: z.string().optional(),
     }))
-    .mutation(async ({ ctx, input }: any) => {
-      return paymentIntegration.createPaymentSession(ctx.user.id, input.amount, input.currency);
+    .mutation(async () => {
+      return { success: false, sessionId: "", status: "disabled", message: "Payments are disabled in this preview." };
     }),
 
   // Process Stripe payment
@@ -172,8 +172,8 @@ export const paymentRouter = router({
       sessionId: z.string(),
       token: z.string(),
     }))
-    .mutation(async ({ input }: any) => {
-      return paymentIntegration.processStripePayment(input.sessionId, input.token);
+    .mutation(async () => {
+      return { success: false, status: "disabled", message: "Payments are disabled in this preview." };
     }),
 
   // Process crypto payment
@@ -183,8 +183,8 @@ export const paymentRouter = router({
       walletAddress: z.string(),
       cryptoType: z.enum(['USDT', 'BTC']),
     }))
-    .mutation(async ({ input }: any) => {
-      return paymentIntegration.processCryptoPayment(input.sessionId, input.walletAddress, input.cryptoType);
+    .mutation(async () => {
+      return { success: false, status: "disabled", message: "Payments are disabled in this preview." };
     }),
 
   // Verify payment
@@ -239,7 +239,7 @@ export const paymentRouter = router({
             icon: '💳',
             fee: '2.9% + $0.30',
             speed: 'Instant',
-            supported: true,
+            supported: false,
           },
           {
             id: 'usdt',
@@ -247,7 +247,7 @@ export const paymentRouter = router({
             icon: '₮',
             fee: '0.5%',
             speed: '~1 minute',
-            supported: true,
+            supported: false,
           },
           {
             id: 'btc',
@@ -255,7 +255,7 @@ export const paymentRouter = router({
             icon: '₿',
             fee: '0.1%',
             speed: '~10 minutes',
-            supported: true,
+            supported: false,
           },
         ],
       };
@@ -265,12 +265,14 @@ export const paymentRouter = router({
   getStats: publicProcedure
     .query(() => {
       return {
-        totalTransactions: 12547,
-        totalVolume: 1247500,
-        averageTransaction: 99.35,
-        successRate: 99.87,
-        topPaymentMethod: 'stripe',
+        totalTransactions: 0,
+        totalVolume: 0,
+        averageTransaction: 0,
+        successRate: 0,
+        topPaymentMethod: null,
         currencies: ['USD', 'USDT', 'BTC'],
+        enabled: false,
+        message: "Payment processing is disabled. No live volume or success-rate metrics are published.",
       };
     }),
 });

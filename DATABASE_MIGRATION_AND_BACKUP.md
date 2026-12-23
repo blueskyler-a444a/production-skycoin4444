@@ -9,7 +9,7 @@
 ## Running migrations
 - Use Drizzle: `pnpm db:migrate` after reviewing generated SQL.
 - Prefer additive changes. Avoid destructive drops without a rollback plan.
-- Schema lives in `drizzle/schema.ts`; migration history is in `drizzle/`.
+- Schema lives in `drizzle/schema.ts` and `drizzle/schema-extended.ts`; migration history is in `drizzle/`.
 - Multi-statement migrations must include Drizzle `--> statement-breakpoint` markers so mysql2 can apply them.
 
 ## Verification scripts
@@ -21,7 +21,7 @@ pnpm db:verify
 pnpm db:backup-drill
 ```
 
-- `scripts/db-verify.sh` applies migrations and checks that every `drizzle/schema.ts` table exists.
+- `scripts/db-verify.sh` applies migrations and checks that every `drizzle/schema.ts` and `drizzle/schema-extended.ts` table exists.
 - `scripts/db-backup-restore-drill.sh` dumps the source database, restores it into a disposable copy, compares table counts, then drops the copy.
 
 Docker is optional. If Docker is unavailable, a local MariaDB/MySQL server is sufficient.

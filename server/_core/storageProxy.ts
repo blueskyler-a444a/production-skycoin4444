@@ -8,6 +8,10 @@ export function registerStorageProxy(app: Express) {
       res.status(400).send("Missing storage key");
       return;
     }
+    if (key.includes("..") || key.startsWith("/") || key.includes("\\") || key.includes("\0")) {
+      res.status(400).send("Invalid storage key");
+      return;
+    }
 
     if (!ENV.forgeApiUrl || !ENV.forgeApiKey) {
       res.status(503).send("Storage proxy not configured");

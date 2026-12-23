@@ -442,10 +442,10 @@ function PostComposer({ user, onPost }: { user: any; onPost: () => void }) {
 
 function TrendingSidebar() {
   const { data: trending } = trpc.feed.trending.useQuery();
-  const { data: suggestions } = trpc.user.suggestedFollows.useQuery(undefined, { retry: false });
+  const { user } = useAuth();
+  const { data: suggestions } = trpc.user.suggestedFollows.useQuery(undefined, { enabled: !!user, retry: false });
   const { data: stats } = trpc.platform.stats.useQuery();
   const followUser = trpc.user.follow.useMutation({ onSuccess: () => toast.success("Following!") });
-  const { user } = useAuth();
 
   return (
     <div className="space-y-4 sticky top-20">
@@ -490,16 +490,7 @@ function TrendingSidebar() {
             ))}
           </div>
         ) : (
-          <div className="space-y-3">
-            {["Web3", "SKY444", "DeFi", "AI", "Crypto", "NFTs"].map((tag, i) => (
-              <div key={tag} className="flex items-center justify-between group cursor-pointer">
-                <div>
-                  <p className="text-[11px] text-white/25">#{i + 1} · Trending</p>
-                  <p className="text-sm font-semibold text-white/60 group-hover:text-purple-300 transition-colors">#{tag}</p>
-                </div>
-              </div>
-            ))}
-          </div>
+          <p className="text-xs text-white/30">No trending hashtags are published yet.</p>
         )}
       </div>
 
@@ -548,11 +539,10 @@ function TrendingSidebar() {
         <div className="flex items-center gap-2 mb-3">
           <Zap className="w-4 h-4 text-yellow-400" />
           <h3 className="text-sm font-bold text-white">SKY444</h3>
-          <Badge className="ml-auto text-[10px] bg-green-500/10 text-green-400 border-green-500/20">LIVE</Badge>
+          <Badge className="ml-auto text-[10px] bg-white/5 text-white/50 border-white/10">UNVERIFIED</Badge>
         </div>
         <div className="flex items-end gap-2">
-          <span className="text-2xl font-bold text-white">$0.0444</span>
-          <span className="text-xs text-green-400 mb-1">+4.44%</span>
+          <span className="text-sm font-medium text-white/70">No verified price source is connected.</span>
         </div>
         <Link href="/token">
           <Button size="sm" variant="outline" className="w-full mt-3 text-xs border-yellow-500/20 text-yellow-400 hover:bg-yellow-500/10 bg-transparent">

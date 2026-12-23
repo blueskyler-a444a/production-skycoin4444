@@ -34,7 +34,8 @@ port = str(url.port or 3306)
 client = "mariadb" if subprocess.call(["bash", "-lc", "command -v mariadb >/dev/null"]) == 0 else "mysql"
 
 schema = open("drizzle/schema.ts", encoding="utf8").read()
-required = sorted(set(re.findall(r'mysqlTable\("([^"]+)"', schema)))
+extended = open("drizzle/schema-extended.ts", encoding="utf8").read()
+required = sorted(set(re.findall(r'mysqlTable\("([^"]+)"', schema + "\n" + extended)))
 cmd = [client, f"-h{host}", f"-P{port}", f"-u{user}", f"-p{password}", "-N", "-e", "SHOW TABLES", db]
 out = subprocess.check_output(cmd, text=True, stderr=subprocess.STDOUT)
 present = set(out.split())
@@ -45,7 +46,25 @@ if missing:
     print("missing tables:")
     print("\n".join(missing))
     sys.exit(1)
-print("all schema.ts tables are present")
+print("all schema.ts and schema-extended.ts tables are present")
+# Also fail if actively queried schema columns are missing from live tables.
+column_checks = {
+    "users": ["shadowId", "identityMode", "behaviorScore", "toxicityScore", "contributionScore", "reliabilityScore", "verifiedReveal"],
+    "streams": ["streamKey", "hlsUrl", "rtmpUrl"],
+    "dhgateProducts": ["price", "currency", "stock", "supplier"],
+}
+missing_columns = []
+for table, columns in column_checks.items():
+    col_cmd = [client, f"-h{host}", f"-P{port}", f"-u{user}", f"-p{password}", "-N", "-e", f"SHOW COLUMNS FROM `{table}`", db]
+    live_cols = {line.split("\t")[0] for line in subprocess.check_output(col_cmd, text=True, stderr=subprocess.STDOUT).splitlines() if line.strip()}
+    for column in columns:
+        if column not in live_cols:
+            missing_columns.append(f"{table}.{column}")
+if missing_columns:
+    print("missing columns:")
+    print("\n".join(missing_columns))
+    sys.exit(1)
+print("critical schema columns are present")
 PY
 
 echo "Database verification passed"

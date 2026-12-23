@@ -30,6 +30,7 @@ test('database verification and backup drill scripts exist', () => {
   assert.equal(existsSync(new URL('../scripts/db-backup-restore-drill.sh', import.meta.url)), true);
   const journal = readFileSync(new URL('../drizzle/meta/_journal.json', import.meta.url), 'utf8');
   assert.match(journal, /0011_schema_gap_after_0010/);
+  assert.match(journal, /0012_schema_extended_tables/);
   for (const file of ['0008_pgp_identity_auth.sql', '0009_charity_campaign_review_workflow.sql', '0010_moderation_appeals_and_snapshots.sql', '0011_schema_gap_after_0010.sql']) {
     const sql = readFileSync(new URL(`../drizzle/${file}`, import.meta.url), 'utf8');
     assert.match(sql, /--> statement-breakpoint/);

@@ -561,7 +561,7 @@ export default function AnomalyDetection() {
                 <h3 className="font-bold text-white">Due Diligence Ready</h3>
               </div>
               <p className="text-sm text-slate-400 mb-4">
-                This compliance framework eliminates deal friction and can elevate your software valuation from a standard 3x revenue multiple to a premium 10x–15x ARR multiplier.
+                This preview does not certify compliance, audit status, or any software valuation. Independent review is still required.
               </p>
               <div className="flex gap-3">
                 <Button className="bg-blue-600 hover:bg-blue-700 text-white text-sm">
