@@ -32,6 +32,14 @@ test('Sprint 69 chrome and focused auth layout stay on the release branch', () =
   assert.match(read('client/src/App.tsx'), /AuthFocusBar/);
 });
 
+test('landing resources drop leftover archive cards and keep the flagship repository', () => {
+  const home = read('client/src/pages/Home.tsx');
+  assert.doesNotMatch(home, /Final-intergation-shadowchat-|Skycoin-done-444-fix|SKYCOIN4444-Final-Integration\.zip/);
+  assert.doesNotMatch(home, /Development checkpoint/);
+  assert.match(home, /href="\/status"/);
+  assert.match(home, /https:\/\/github\.com\/blueskyler-a444a\/production-skycoin4444/);
+});
+
 test('founder portraits stay on the About page', () => {
   assert.match(read('client/src/pages/About.tsx'), /FOUNDER_GALLERY/);
   assert.match(read('client/src/lib/localMedia.ts'), /founder-1-glasses\.jpg/);

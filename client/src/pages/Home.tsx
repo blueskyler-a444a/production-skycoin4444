@@ -35,7 +35,6 @@ import {
   Rocket,
   ExternalLink,
   Github,
-  Download,
   Globe,
   MessageSquare,
   GraduationCap,
@@ -629,7 +628,7 @@ export default function Home() {
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════
-          LIVE RESOURCES — GitHub, Demo, ZIP
+          LIVE RESOURCES — status and flagship repository
           ═══════════════════════════════════════════════════════════════ */}
       <section className="py-20 border-t border-border/50">
         <div className="container">
@@ -638,56 +637,30 @@ export default function Home() {
               Live <span className="text-[#00ff9d]">Resources</span>
             </h2>
             <p className="text-muted-foreground">
-Project links included with this build. Check access, ownership, and current deployment status before sharing.
+              Check local service status and the flagship source repository.
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 gap-4 max-w-3xl mx-auto mb-8">
-            <Link href="/system-status" className="stat-card group hover:border-[#00ff9d]/50 transition-all flex items-center gap-4">
+          <div className="grid md:grid-cols-2 gap-4 max-w-3xl mx-auto">
+            <Link href="/status" className="stat-card group hover:border-[#00ff9d]/50 transition-all flex items-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-[#00ff9d]/10 flex items-center justify-center shrink-0 group-hover:bg-[#00ff9d]/20 transition-colors">
                 <Globe className="w-6 h-6 text-[#00ff9d]" />
               </div>
               <div className="flex-1 min-w-0">
-                <div className="font-semibold">System status</div>
+                <div className="font-semibold">System Status</div>
                 <div className="text-sm text-muted-foreground">Local health, readiness, and honest service notes</div>
               </div>
             </Link>
 
-            <a href="https://github.com/skylerblue333/Final-intergation-shadowchat-" target="_blank" rel="noopener noreferrer" className="stat-card group hover:border-[#00ff9d]/50 transition-all flex items-center gap-4">
+            <a href="https://github.com/blueskyler-a444a/production-skycoin4444" target="_blank" rel="noopener noreferrer" className="stat-card group hover:border-[#00ff9d]/50 transition-all flex items-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-[#f59e0b]/10 flex items-center justify-center shrink-0 group-hover:bg-[#f59e0b]/20 transition-colors">
                 <Github className="w-6 h-6 text-[#f59e0b]" />
               </div>
               <div className="flex-1 min-w-0">
-                <div className="font-semibold flex items-center gap-2">Source Repository <ExternalLink className="w-3 h-3 text-muted-foreground" /></div>
-                <div className="text-sm text-muted-foreground">Final-intergation-shadowchat-</div>
+                <div className="font-semibold flex items-center gap-2">Source repository <ExternalLink className="w-3 h-3 text-muted-foreground" /></div>
+                <div className="text-sm text-muted-foreground">blueskyler-a444a/production-skycoin4444</div>
               </div>
             </a>
-
-            <a href="https://github.com/skylerblue333/Skycoin-done-444-fix" target="_blank" rel="noopener noreferrer" className="stat-card group hover:border-[#00ff9d]/50 transition-all flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-[oklch(0.7_0.2_200)]/10 flex items-center justify-center shrink-0 group-hover:bg-[oklch(0.7_0.2_200)]/20 transition-colors">
-                <Github className="w-6 h-6 text-[oklch(0.7_0.2_200)]" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="font-semibold flex items-center gap-2">Skycoin-done-444-fix <ExternalLink className="w-3 h-3 text-muted-foreground" /></div>
-                <div className="text-sm text-muted-foreground">Repository link · deployment not verified</div>
-              </div>
-            </a>
-
-            <a href="https://drive.google.com/file/d/1HKXHGjYNu2FUa41b4aiPelf75ThRZ_Za/view?usp=drivesdk" target="_blank" rel="noopener noreferrer" className="stat-card group hover:border-[#00ff9d]/50 transition-all flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-[oklch(0.8_0.15_90)]/10 flex items-center justify-center shrink-0 group-hover:bg-[oklch(0.8_0.15_90)]/20 transition-colors">
-                <Download className="w-6 h-6 text-[oklch(0.8_0.15_90)]" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="font-semibold flex items-center gap-2">Project Archive <ExternalLink className="w-3 h-3 text-muted-foreground" /></div>
-                <div className="text-sm text-muted-foreground">SKYCOIN4444-Final-Integration.zip</div>
-              </div>
-            </a>
-          </div>
-
-          <div className="text-center">
-            <p className="text-xs text-muted-foreground font-mono">
-              Development checkpoint &middot; Feature availability and launch status are disclosed honestly
-            </p>
           </div>
         </div>
       </section>

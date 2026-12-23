@@ -43,6 +43,30 @@ test('PGP registration stays disabled on the live host', { skip: !live }, async 
   assert.equal(body.loginAvailable, true);
 });
 
+test('live Home bundle no longer advertises leftover archive repositories', { skip: !live }, async () => {
+  const home = await request('/');
+  assert.equal(home.response.status, 200);
+  const entryAssets = [...home.text.matchAll(/\/assets\/[^"' ]+\.js/g)].map((match) => match[0]);
+  assert.ok(entryAssets.length > 0, 'Home HTML should reference a built JavaScript bundle');
+  let bundle = home.text;
+  for (const asset of entryAssets) {
+    const file = await request(asset);
+    assert.equal(file.response.status, 200, asset);
+    bundle += file.text;
+  }
+  const homeChunks = [...bundle.matchAll(/assets\/Home-[A-Za-z0-9_-]+\.js/g)].map((match) => `/${match[0]}`);
+  assert.ok(homeChunks.length > 0, 'entry bundle should reference the Home chunk');
+  for (const asset of homeChunks) {
+    const file = await request(asset);
+    assert.equal(file.response.status, 200, asset);
+    bundle += file.text;
+  }
+  assert.doesNotMatch(bundle, /Final-intergation-shadowchat-|Skycoin-done-444-fix|SKYCOIN4444-Final-Integration\.zip|Development checkpoint/);
+  assert.match(bundle, /blueskyler-a444a\/production-skycoin4444/);
+  const status = await request('/status');
+  assert.equal(status.response.status, 200);
+});
+
 test('founder portraits stay local on the live About build', { skip: !live }, async () => {
   const portrait = await fetch(`${base}/media/founder-1-glasses.jpg`);
   assert.equal(portrait.status, 200);

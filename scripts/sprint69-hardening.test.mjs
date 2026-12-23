@@ -53,6 +53,19 @@ test('Sprint 69 keeps the PGPony walkthrough on login and signup', () => {
   assert.match(read('client/src/pages/SignUp.tsx'), /initialMode="register"/);
 });
 
+test('Sprint 69 landing resources keep System Status and the flagship repository only', () => {
+  const home = read('client/src/pages/Home.tsx');
+  const layout = read('client/src/components/AppLayout.tsx');
+  for (const source of [home, layout]) {
+    assert.doesNotMatch(source, /Final-intergation-shadowchat-|Skycoin-done-444-fix|SKYCOIN4444-Final-Integration\.zip|drive\.google\.com\/file\/d\/1HKXHGjYNu2FUa41b4aiPelf75ThRZ_Za/);
+    assert.doesNotMatch(source, /Development checkpoint|Feature availability and launch status are disclosed honestly/);
+    assert.match(source, /href="\/status"/);
+    assert.match(source, /https:\/\/github\.com\/blueskyler-a444a\/production-skycoin4444/);
+  }
+  assert.match(home, /System Status/);
+  assert.doesNotMatch(home, /Project Archive|GitHub \(Final\)|GitHub \(Prod\)|Download ZIP/);
+});
+
 test('Sprint 69 leaves About founder portraits and bio copy unchanged', () => {
   const about = read('client/src/pages/About.tsx');
   assert.match(about, /FOUNDER_GALLERY/);

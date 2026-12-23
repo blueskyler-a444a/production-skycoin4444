@@ -81,13 +81,15 @@ Local gates on `cursor/sprint-47-production-hardening-1c90` after merging GitHub
 
 - `pnpm check`, `pnpm lint`, and `pnpm build` passed.
 - `pnpm test` executed 4455/4455 Vitest tests.
-- `pnpm test:static` executed 418/418 tests against the live local server.
-- `pnpm release:gate:test` executed 285/285 tests.
-- Combined executed count is 5158.
+- `pnpm test:static` executed 422/422 tests against the live local server.
+- `pnpm release:gate:test` executed 289/289 tests.
+- Combined executed count is 5166.
 - Local `/api/health` reported `financialFeaturesEnabled=false` and `pgpRegistrationEnabled=false`.
 - Local `/api/oauth/login` and `/api/auth/login` returned HTTP 410.
-- Playwright desktop and 390px smoke passed 102/102 checks on `/`, `/social`, `/login`, `/signup`, `/boards`, and `/about`. Founder portraits and founder bio copy on `/about` were unchanged.
+- Playwright desktop and 390px smoke passed 108/108 checks on `/`, `/social`, `/login`, `/signup`, `/boards`, and `/about`. Founder portraits and founder bio copy on `/about` were unchanged.
 - `/login` and `/signup` kept the interactive PGP walkthrough with PGPony as the default tab, and used a minimal top-bar instead of the full site navigation.
+- Home Live Resources now shows System Status (`/status`) and the flagship repository `https://github.com/blueskyler-a444a/production-skycoin4444`. The leftover archive cards and development-checkpoint footer line are gone.
+- GitHub CI now provisions MariaDB, a generated session secret, and Drizzle migrations so `pnpm test` can run without the local production database.
 
 See [SPRINT_69.md](./SPRINT_69.md) for the merge notes, chrome changes, and remaining limitations. This repository is still an early-access evaluation candidate, not a production-ready service.
 
