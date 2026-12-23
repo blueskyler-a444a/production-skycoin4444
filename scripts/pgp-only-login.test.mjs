@@ -8,6 +8,7 @@ const loginConst = read('client/src/const.ts');
 const navigation = read('client/src/components/Navigation.tsx');
 const signup = read('client/src/pages/SignUp.tsx');
 const login = read('client/src/pages/PgpLogin.tsx');
+const flow = read('client/src/components/PgpAuthFlow.tsx');
 const app = read('client/src/App.tsx');
 const oauth = read('server/_core/oauth.ts');
 const sdk = read('server/_core/sdk.ts');
@@ -18,9 +19,9 @@ test('login helper and routed login page expose only PGP key login', () => {
   assert.match(loginConst, /LOGIN_PATH = "\/login"/);
   assert.doesNotMatch(loginConst, /google|github|email|oauth|manus/i);
   assert.match(app, /path="\/login" component=\{PgpLogin\}/);
-  assert.match(login, /Sign in with a PGP key/);
-  assert.match(login, /\/api\/auth\/pgp\/challenge/);
-  assert.match(signup, /getLoginUrl\(\)/);
+  assert.match(flow, /Sign in with a PGP key/);
+  assert.match(flow, /\/api\/auth\/pgp\/challenge/);
+  assert.match(signup, /PgpAuthFlow/);
   assert.doesNotMatch(navigation, /getGoogleLoginUrl|Google SSO|Manus SSO/);
   assert.match(navigation, /href=\{getLoginUrl\(\)\}/);
 });
@@ -39,7 +40,9 @@ test('legacy OAuth login routes fail closed while PGP auth stays mounted', () =>
 
 test('PGP registration remains env-gated and private keys stay on the client', () => {
   assert.match(pgp, /isPgpRegistrationEnabled/);
-  assert.match(login, /never uploaded/);
-  assert.match(login, /BEGIN PGP PRIVATE KEY BLOCK/);
-  assert.doesNotMatch(login, /privateKey: privateKey/);
+  assert.match(flow, /never uploaded/);
+  assert.match(flow, /BEGIN PGP PRIVATE KEY BLOCK/);
+  assert.doesNotMatch(flow, /privateKey: privateKey/);
+  assert.match(flow, /Generate New Test PGP Keypair in Browser/);
+  assert.match(flow, /STEP \{step\} \/ 2|STEP 1 \/ 2|Continue to challenge/);
 });

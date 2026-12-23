@@ -766,6 +766,12 @@ export default function Social() {
               </div>
             </div>
 
+            <div className="flex flex-wrap items-center gap-2">
+              <Link href="/boards" className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 font-mono text-xs text-emerald-300">
+                Open topic boards
+              </Link>
+            </div>
+
             {topicTags.length > 0 && (
               <div className="flex gap-2 overflow-x-auto">
                 <button onClick={() => setTopic("all")} className={`rounded-full px-3 py-1 text-xs ${topic === "all" ? "bg-purple-500/20 text-purple-200" : "bg-white/5 text-white/40"}`}>All topics</button>

@@ -29,6 +29,7 @@ import { COOKIE_NAME, UNAUTHED_ERR_MSG } from "@shared/const";
 import { TRPCError } from "@trpc/server";
 import { sql } from "drizzle-orm";
 import { social44Router } from "./social44-routes";
+import { imageboardsRouter } from "./imageboards-router";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, protectedProcedure, adminProcedure, router } from "./_core/trpc";
@@ -164,6 +165,7 @@ export const appRouter = router({
   })),
   system: systemRouter,
   social44: social44Router,
+  boards: imageboardsRouter,
   languageExchange: languageExchangeRouter,
   ecosystemPillars: ecosystemPillarsRouter,
   skySchoolAcademy: skySchoolAcademyRouter,

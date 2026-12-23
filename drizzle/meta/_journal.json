@@ -127,6 +127,13 @@
       "when": 1798063200000,
       "tag": "0017_sky_school_gaming_upgrade",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "5",
+      "when": 1798066800000,
+      "tag": "0018_imageboards",
+      "breakpoints": true
     }
   ]
 }

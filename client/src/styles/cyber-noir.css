@@ -1,0 +1,68 @@
+/* Ecosystem-wide cyber-noir / underground terminal overlay.
+   Founder portraits on /about keep their original image assets. */
+
+:root {
+  --noir-bg: #07090d;
+  --noir-surface: #10141c;
+  --noir-fg: #e8fff4;
+  --noir-emerald: #00ff9d;
+  --noir-amber: #f59e0b;
+  --noir-border: rgba(0, 255, 157, 0.18);
+}
+
+html, body, #root {
+  background: var(--noir-bg);
+  color: var(--noir-fg);
+}
+
+body {
+  background-image:
+    linear-gradient(rgba(0, 255, 157, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 255, 157, 0.035) 1px, transparent 1px);
+  background-size: 28px 28px;
+  background-attachment: fixed;
+}
+
+.cyber-shell {
+  background:
+    radial-gradient(ellipse at top, rgba(0, 255, 157, 0.08), transparent 42%),
+    var(--noir-bg);
+}
+
+.cyber-card,
+.surface-card,
+[data-slot="card"] {
+  border: 1px solid var(--noir-border) !important;
+  background: rgba(16, 20, 28, 0.92) !important;
+  border-radius: 0.35rem !important;
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.04);
+}
+
+nav, header, table, input, textarea, select, button {
+  font-variant-ligatures: none;
+}
+
+input, textarea, select {
+  background: rgba(7, 9, 13, 0.88) !important;
+  border-color: var(--noir-border) !important;
+  color: var(--noir-fg) !important;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+table th, table td {
+  border-color: var(--noir-border);
+}
+
+h1, h2, h3, .font-mono, code, kbd, samp {
+  font-family: "JetBrains Mono", "Fira Code", ui-monospace, monospace;
+}
+
+@media (max-width: 390px) {
+  .cyber-card, .surface-card {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+}

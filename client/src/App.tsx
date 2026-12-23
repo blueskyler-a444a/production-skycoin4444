@@ -29,6 +29,7 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 
 // Social
 const Social = lazy(() => import("./pages/Social"));
+const Boards = lazy(() => import("./pages/Boards"));
 const SocialMedia = lazy(() => import("./pages/SocialMedia"));
 const Community = lazy(() => import("./pages/Community"));
 const Guilds = lazy(() => import("./pages/Guilds"));
@@ -232,6 +233,9 @@ function LegacyRouter() {
 
         {/* Social */}
         <Route path="/social" component={Social} />
+        <Route path="/boards/:slug/:threadId" component={Boards} />
+        <Route path="/boards/:slug" component={Boards} />
+        <Route path="/boards" component={Boards} />
         <Route path="/feed" component={SocialMedia} />
         <Route path="/social-media">{() => <Redirect to="/social" />}</Route>
         <Route path="/community" component={Community} />

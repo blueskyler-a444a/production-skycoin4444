@@ -28,6 +28,7 @@ const NAV_GROUPS = [
     color: "text-cyan-400",
     items: [
       { label: "Feed",        href: "/social",         icon: Home,         desc: "Personalized social feed"       },
+      { label: "Boards",      href: "/boards",         icon: Hash,         desc: "Lawful topic imageboards"       },
       { label: "Explore",     href: "/explore",        icon: Hash,         desc: "Discover trending content"      },
       { label: "Reels",       href: "/reels",          icon: Video,        desc: "Short-form video"               },
       { label: "Stories",     href: "/stories",        icon: Camera,       desc: "24-hour story updates"          },

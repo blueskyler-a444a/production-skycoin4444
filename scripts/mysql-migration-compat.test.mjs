@@ -23,3 +23,11 @@ test('0014 separates statements with drizzle breakpoints', () => {
 test('PGP registration challenge migration is journaled', () => {
   assert.equal(journal.entries.some(entry => entry.tag === '0015_pgp_registration_challenges'), true);
 });
+
+test('imageboard migration is journaled and MySQL-compatible', () => {
+  const boards = readFileSync(new URL('../drizzle/0018_imageboards.sql', import.meta.url), 'utf8');
+  assert.equal(journal.entries.some(entry => entry.tag === '0018_imageboards'), true);
+  assert.match(boards, /CREATE TABLE IF NOT EXISTS `imageboards`/);
+  assert.doesNotMatch(boards, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(boards, /--> statement-breakpoint/);
+});

@@ -9,7 +9,12 @@ const t = initTRPC.context<TrpcContext>().create({
 
 export const router = t.router;
 
-const PUBLIC_MUTATIONS = new Set(["auth.logout"]);
+const PUBLIC_MUTATIONS = new Set([
+  "auth.logout",
+  "boards.createThread",
+  "boards.reply",
+  "boards.report",
+]);
 
 const requireAuthForMutations = t.middleware(async opts => {
   const { ctx, next, type, path } = opts;
