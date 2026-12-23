@@ -461,6 +461,16 @@ describe("NotificationPipeline", () => {
     expect(notif.read).toBe(false);
   });
 
+  it("should fail closed when notification preferences cannot be loaded", async () => {
+    const failClosedPipeline = new NotificationPipeline(sseManager, bus, async () => {
+      throw new Error("Database unavailable");
+    });
+    await expect(
+      failClosedPipeline.send(1, "message", "New Message", "You have a new message")
+    ).resolves.toBeNull();
+    expect(failClosedPipeline.getNotifications(1)).toHaveLength(0);
+  });
+
   it("should retrieve unread notifications", async () => {
     await pipeline.send(1, "message", "Msg 1", "Body 1");
     await pipeline.send(1, "like", "Like", "Someone liked your post");
