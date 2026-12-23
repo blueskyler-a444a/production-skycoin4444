@@ -493,12 +493,13 @@ export async function getReferralDashboard(userId: number) {
       qualifyingAction: row.qualifyingAction,
       bonusPaidAt: row.bonusPaidAt,
     }));
-  }, referred.map((row) => ({
+  }, null as Array<{ userId: number; handle: string | null; qualifyingAction: string | null; bonusPaidAt: Date | null }> | null);
+  const referredRows = dbReferred ?? referred.map((row) => ({
     userId: row.userId,
     handle: row.handle,
     qualifyingAction: row.qualifyingAction,
     bonusPaidAt: row.bonusPaidAt,
-  })));
+  }));
   const payouts = await withDb(async (db) => {
     const rows = await db.select().from(growthReferralPayouts).where(eq(growthReferralPayouts.userId, userId)).orderBy(desc(growthReferralPayouts.createdAt)).limit(40);
     return rows.map((row) => ({ kind: row.kind, amount: row.amount, source: row.source, createdAt: row.createdAt }));
@@ -507,11 +508,11 @@ export async function getReferralDashboard(userId: number) {
   return {
     shortFingerprint: profile.shortFingerprint,
     referralPath: `/signup?ref=${profile.shortFingerprint}`,
-    referredCount: dbReferred.length,
-    qualifiedCount: dbReferred.filter((row) => row.bonusPaidAt).length,
-    pendingCount: dbReferred.filter((row) => !row.bonusPaidAt).length,
+    referredCount: referredRows.length,
+    qualifiedCount: referredRows.filter((row) => row.bonusPaidAt).length,
+    pendingCount: referredRows.filter((row) => !row.bonusPaidAt).length,
     earnedSky444t: earned,
-    referrals: dbReferred,
+    referrals: referredRows,
     payouts,
     poolRemaining: await poolRemaining(),
     poolTotal: COMMUNITY_REWARDS_POOL,
@@ -535,8 +536,8 @@ export async function listNotifications(userId: number, limit = 30) {
       readAt: row.readAt,
       createdAt: row.createdAt,
     }));
-  }, [] as Array<{ id: number; kind: string; title: string; body: string; href: string | null; readAt: Date | null; createdAt: Date }>);
-  const rows = dbRows.length > 0 ? dbRows : memory.notifications.filter((row) => row.userId === userId).slice(0, limit);
+  }, null as Array<{ id: number; kind: string; title: string; body: string; href: string | null; readAt: Date | null; createdAt: Date }> | null);
+  const rows = dbRows ?? memory.notifications.filter((row) => row.userId === userId).slice(0, limit);
   return {
     unread: rows.filter((row) => !row.readAt).length,
     items: rows,

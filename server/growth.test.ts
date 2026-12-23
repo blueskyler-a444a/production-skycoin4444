@@ -40,16 +40,17 @@ describe("growth economy helpers", () => {
 
 describe("referral, zap, notification, and charity growth store", () => {
   const stamp = Date.now();
-  const referrerId = 910000 + (stamp % 10000);
+  const referrerId = 920000000 + (stamp % 100000);
   const refereeId = referrerId + 1;
   const affiliateReferrerId = referrerId + 10;
   const affiliateRefereeId = referrerId + 11;
   const zapperId = referrerId + 20;
   const creatorId = referrerId + 21;
-  const referrerFp = `A${String(stamp).padStart(15, "0")}AAAAAAAAAAAAAAAAAAAAAAAA`.slice(0, 40);
-  const refereeFp = `B${String(stamp).padStart(15, "0")}BBBBBBBBBBBBBBBBBBBBBBBB`.slice(0, 40);
-  const affiliateReferrerFp = `C${String(stamp).padStart(15, "0")}CCCCCCCCCCCCCCCCCCCCCCCC`.slice(0, 40);
-  const affiliateRefereeFp = `D${String(stamp).padStart(15, "0")}DDDDDDDDDDDDDDDDDDDDDDDD`.slice(0, 40);
+  const fp = (userId: number, tag: string) => `${tag}${userId.toString(16).toUpperCase().padStart(8, "0")}${"F".repeat(31)}`.slice(0, 40);
+  const referrerFp = fp(referrerId, "A");
+  const refereeFp = fp(refereeId, "B");
+  const affiliateReferrerFp = fp(affiliateReferrerId, "C");
+  const affiliateRefereeFp = fp(affiliateRefereeId, "D");
 
   it("pays an idempotent referral bonus after a qualifying action and blocks self-referral", async () => {
     rememberGrowthIdentity(referrerId, referrerFp, "alpha");
