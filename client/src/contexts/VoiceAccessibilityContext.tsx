@@ -10,7 +10,8 @@ import {
 } from "react";
 import { useLocation } from "wouter";
 import { getSharedAudioDucker } from "@/lib/audioDucker";
-import { parseVoiceCommand, VOICE_HELP_LINES, type ParsedVoiceCommand } from "@/lib/voiceCommandParser";
+import { parseVoiceCommand, VOICE_HELP_LINES, type ParsedVoiceCommand } from "@/lib/voiceCommands";
+import { requestOpenExplore } from "@/lib/navRegistry";
 import { voiceActionBus } from "@/lib/voiceActionBus";
 import {
   DEFAULT_VOICE_A11Y_SETTINGS,
@@ -253,6 +254,11 @@ export function VoiceAccessibilityProvider({ children }: { children: ReactNode }
           speak(parsed.label);
         }
       }, 280);
+      return;
+    }
+    if (parsed.kind === "explore") {
+      requestOpenExplore();
+      speak("Opening explore all areas");
       return;
     }
     if (parsed.kind === "navigate" && parsed.route) {

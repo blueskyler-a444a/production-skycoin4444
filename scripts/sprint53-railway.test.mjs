@@ -66,7 +66,7 @@ test('accessibility polish keeps skip link, zoom, and labeled search', () => {
   assert.doesNotMatch(html, /maximum-scale=1/);
   assert.match(explore, /aria-label="Search categories, creators, and topics"/);
   assert.match(nav, /aria-label="SKYCOIN4444 home"/);
-  assert.match(nav, /aria-expanded=\{activeMenu === group.label\}/);
+  assert.match(nav, /aria-expanded=\{exploreOpen\}/);
   assert.match(nav, /asChild/);
   assert.doesNotMatch(nav, /<Link href=\{PRIMARY_CTA\.href\}>\s*<Button/);
   const theme = read('client/src/components/ThemeSwitcher.tsx');

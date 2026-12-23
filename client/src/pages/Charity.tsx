@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { Sky444tTreasuryBanner } from "@/components/Sky444tTreasuryBanner";
 import { CharityBossGoalCard } from "@/components/CharityBossGoalCard";
+import { CharityKarmaHub } from "@/components/CharityKarmaHub";
 import { Link } from "wouter";
 import { GROWTH_DISCLAIMER } from "@shared/growth";
 import { GuestBrowseCta } from "@/components/GuestBrowseCta";
@@ -81,33 +82,36 @@ export default function Charity() {
       </section>
 
       <section className="border-b border-slate-800/60 py-8">
-        <div className="container mx-auto grid gap-6 px-4 lg:grid-cols-2">
-          <div className="card-epic p-5">
-            <h2 className="mb-3 text-lg font-bold">Community charity milestones</h2>
-            <p className="mb-4 text-xs text-slate-400">Progress is fueled automatically by Charity Wager splits, zap splits, and Super Shop charity contributions. Points are sandbox impact records, not cash donations.</p>
-            {(growthCharity?.milestones ?? []).map((milestone) => (
-              <div key={milestone.id} className="mb-3">
-                <div className="flex justify-between text-sm">
-                  <span>{milestone.label}</span>
-                  <span>{milestone.progress}%</span>
+        <div className="container mx-auto space-y-6 px-4">
+          <CharityKarmaHub />
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="card-epic p-5">
+              <h2 className="mb-3 text-lg font-bold">Community charity milestones</h2>
+              <p className="mb-4 text-xs text-slate-400">Progress is fueled automatically by Charity Wager splits, zap splits, and Super Shop charity contributions. Points are sandbox impact records, not cash donations.</p>
+              {(growthCharity?.milestones ?? []).map((milestone) => (
+                <div key={milestone.id} className="mb-3">
+                  <div className="flex justify-between text-sm">
+                    <span>{milestone.label}</span>
+                    <span>{milestone.progress}%</span>
+                  </div>
+                  <div className="mt-1 h-2 rounded-full bg-muted/30">
+                    <div className="h-2 rounded-full bg-primary" style={{ width: `${milestone.progress}%` }} />
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-500">{milestone.summary}</p>
                 </div>
-                <div className="mt-1 h-2 rounded-full bg-muted/30">
-                  <div className="h-2 rounded-full bg-primary" style={{ width: `${milestone.progress}%` }} />
+              ))}
+            </div>
+            <div className="card-epic p-5">
+              <h2 className="mb-3 text-lg font-bold">Top Charity Champions</h2>
+              <p className="mb-4 text-xs text-slate-400">Public handles ranked by sandbox charity impact from wagers, zaps, and shop contributions.</p>
+              {(growthCharity?.champions ?? []).length === 0 && <p className="text-sm text-slate-500">No champion scores yet.</p>}
+              {(growthCharity?.champions ?? []).map((row) => (
+                <div key={`${row.rank}-${row.handle}`} className="mb-2 flex justify-between text-sm">
+                  <span>#{row.rank} @{row.handle}</span>
+                  <span className="font-mono text-primary">{row.points} pts</span>
                 </div>
-                <p className="mt-1 text-[11px] text-slate-500">{milestone.summary}</p>
-              </div>
-            ))}
-          </div>
-          <div className="card-epic p-5">
-            <h2 className="mb-3 text-lg font-bold">Top Charity Champions</h2>
-            <p className="mb-4 text-xs text-slate-400">Public handles ranked by sandbox charity impact from wagers, zaps, and shop contributions.</p>
-            {(growthCharity?.champions ?? []).length === 0 && <p className="text-sm text-slate-500">No champion scores yet.</p>}
-            {(growthCharity?.champions ?? []).map((row) => (
-              <div key={`${row.rank}-${row.handle}`} className="mb-2 flex justify-between text-sm">
-                <span>#{row.rank} @{row.handle}</span>
-                <span className="font-mono text-primary">{row.points} pts</span>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
       </section>

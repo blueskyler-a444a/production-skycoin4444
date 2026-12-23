@@ -274,6 +274,9 @@ function LegacyRouter() {
 
         {/* Social */}
         <Route path="/social" component={Social} />
+        <Route path="/hangouts" component={HangoutsHub} />
+        <Route path="/languages" component={LanguagesHub} />
+        <Route path="/studio" component={StudioHub} />
         <Route path="/boards/:slug/:threadId" component={Boards} />
         <Route path="/boards/:slug" component={Boards} />
         <Route path="/boards" component={Boards} />
@@ -833,6 +836,9 @@ const LanguageExchange = lazy(() => import("./pages/LanguageExchange"));
 const GameSignalMatch = lazy(() => import("./pages/GameSignalMatch"));
 const VideoLiveHub = lazy(() => import("./pages/VideoLiveHub"));
 const GamingHub = lazy(() => import("./pages/GamingHub"));
+const HangoutsHub = lazy(() => import("./pages/HangoutsHub"));
+const LanguagesHub = lazy(() => import("./pages/LanguagesHub"));
+const StudioHub = lazy(() => import("./pages/StudioHub"));
 // ─── New Engine Pages ─────────────────────────────────────────────────────────
 const BlockchainCustody = lazy(() => import("./pages/BlockchainCustody"));
 const FreeWillDashboard = lazy(() => import("./pages/FreeWillDashboard"));

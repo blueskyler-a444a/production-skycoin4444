@@ -50,11 +50,13 @@ test("0023 migration and SKY444T disclosures stay honest", () => {
   assert.equal(tags.includes("0026_litty_smokers_lounge_board"), true);
   assert.equal(tags.includes("0027_sprint75_pwa_push_starter_quests"), true);
   assert.equal(tags.includes("0028_sprint76_habit_loops_leaderboards"), true);
+  assert.equal(tags.includes("0029_sprint77_good_karma_mistake_jar"), true);
   assert.ok(tags.indexOf("0023_referrals_notifications_zaps") < tags.indexOf("0024_universal_tips_dating_calling"));
   assert.ok(tags.indexOf("0024_universal_tips_dating_calling") < tags.indexOf("0025_skypulse_autopost_engine"));
   assert.ok(tags.indexOf("0025_skypulse_autopost_engine") < tags.indexOf("0026_litty_smokers_lounge_board"));
   assert.ok(tags.indexOf("0026_litty_smokers_lounge_board") < tags.indexOf("0027_sprint75_pwa_push_starter_quests"));
   assert.ok(tags.indexOf("0027_sprint75_pwa_push_starter_quests") < tags.indexOf("0028_sprint76_habit_loops_leaderboards"));
+  assert.ok(tags.indexOf("0028_sprint76_habit_loops_leaderboards") < tags.indexOf("0029_sprint77_good_karma_mistake_jar"));
   assert.match(sql, /250000/);
   assert.match(growth, /\$0\.44/);
   assert.match(growth, /not an investment or security/);

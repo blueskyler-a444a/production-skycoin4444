@@ -11,6 +11,9 @@ import { DailyQuestsPanel } from "@/components/DailyQuestsPanel";
 import { DailyWheelCard } from "@/components/DailyWheelModal";
 import { StreakChestTrack } from "@/components/StreakChestTrack";
 import { AntiPhishingPrompt } from "@/components/AntiPhishingPrompt";
+import { KarmaBadge } from "@/components/KarmaBadge";
+import { RoundUpToggle } from "@/components/RoundUpToggle";
+import { MistakeJarQuickButton } from "@/components/MistakeJarQuickButton";
 import { trpc } from "@/lib/trpc";
 
 const QUICK_LINKS = [
@@ -114,6 +117,11 @@ export default function Dashboard() {
         <DailyQuestsPanel />
         <DailyWheelCard />
         <StreakChestTrack />
+        <KarmaBadge />
+        <div className="flex flex-wrap items-center gap-3">
+          <RoundUpToggle compact />
+          <MistakeJarQuickButton />
+        </div>
 
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {[

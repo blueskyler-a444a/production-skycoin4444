@@ -197,12 +197,20 @@ export async function sendUniversalTip(input: {
   } catch {
     // Push delivery is fail-closed and must not undo a recorded tip.
   }
+  let roundUp: Awaited<ReturnType<typeof import("./good-karma-store").noteEligibleCharityAction>> = null;
+  try {
+    const karma = await import("./good-karma-store");
+    roundUp = await karma.noteEligibleCharityAction(input.senderId, "tip", split.amount, String(row.id));
+  } catch {
+    // Karma tables may be unavailable before the Sprint 77 migration.
+  }
   return {
     success: true as const,
     tip: row,
     split,
-    balance: debit.balance,
+    balance: await (await import("./ecosystem-pillars-store")).getUserSky444tBalance(input.senderId),
     disclaimer: UNIVERSAL_TIP_DISCLAIMER,
+    roundUp,
   };
 }
 
