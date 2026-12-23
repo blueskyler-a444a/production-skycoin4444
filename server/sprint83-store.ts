@@ -17,6 +17,7 @@ import {
   hopeAiModeEvents,
   translationCache,
   universalTips,
+  wishlistGiftOrders,
 } from "../drizzle/schema-extended";
 import {
   FLASH_DROP_DISCLAIMER,
@@ -637,6 +638,20 @@ export async function getCreatorStudio(userId: number) {
       counterpartyName: await displayName(tip.senderId),
       note: tip.giftBadge ? `${tip.giftBadge} gift` : (tip.note || "Universal tip"),
       createdAt: new Date(tip.createdAt).toISOString(),
+    });
+  }
+
+  const wishlistOrders = await withDb(async (db) => db.select().from(wishlistGiftOrders).where(eq(wishlistGiftOrders.recipientId, userId)).orderBy(desc(wishlistGiftOrders.createdAt)).limit(100), []);
+  for (const order of wishlistOrders) {
+    rows.push({
+      id: `wishlist-${order.id}`,
+      source: "wishlist-gifts",
+      amount: order.amountSky444t,
+      charityAmount: order.charityAmount,
+      counterpartyId: order.buyerId,
+      counterpartyName: await displayName(order.buyerId),
+      note: order.title,
+      createdAt: new Date(order.createdAt).toISOString(),
     });
   }
 

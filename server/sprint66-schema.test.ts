@@ -44,7 +44,7 @@ describe("journaled migration integrity", () => {
   it("uses the MySQL dialect and sequential journal indexes", () => {
     expect(journal.dialect).toBe("mysql");
     expect(journal.entries.map((entry) => entry.idx)).toEqual([...Array(journal.entries.length).keys()]);
-    expect(journal.entries).toHaveLength(32);
+    expect(journal.entries).toHaveLength(34);
     expect(journal.entries[19]?.tag).toBe("0019_economy_profitability_model");
     expect(journal.entries[20]?.tag).toBe("0020_engagement_fun_sprint");
     expect(journal.entries[21]?.tag).toBe("0021_pgp_decrypt_darkweb_admin");
@@ -57,7 +57,9 @@ describe("journaled migration integrity", () => {
     expect(journal.entries[28]?.tag).toBe("0029_sprint77_good_karma_mistake_jar");
     expect(journal.entries[29]?.tag).toBe("0030_sprint81_arcade_messaging2_skyschool_viral");
     expect(journal.entries[30]?.tag).toBe("0031_sprint79_hangouts_reels_jukebox_vip");
-    expect(journal.entries[31]?.tag).toBe("0032_sprint83_flash_drops_translate_studio");
+    expect(journal.entries[31]?.tag).toBe("0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs");
+    expect(journal.entries[32]?.tag).toBe("0033_sprint82_squads_chests_bounties_impact_map");
+    expect(journal.entries[33]?.tag).toBe("0035_sprint83_flash_drops_hope_modes_studio");
   });
 
   it.each(journal.entries)("keeps $tag journaled with a non-destructive SQL file", (entry) => {

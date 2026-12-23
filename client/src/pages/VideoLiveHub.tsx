@@ -11,6 +11,8 @@ import { Sky444tTreasuryBanner } from "@/components/Sky444tTreasuryBanner";
 import { validateVideoSubmission } from "@shared/ecosystem-impact";
 import { Radio, Upload, Play, Users } from "lucide-react";
 import { LiveTipBanner, TipButton } from "@/components/TipButton";
+import { TipGoalBar } from "@/components/TipGoalBar";
+import { TipGoalCreator } from "@/components/TipGoalCreator";
 
 function CreatorEconomyPanel() {
   const { isAuthenticated } = useAuth();
@@ -81,6 +83,7 @@ export default function VideoLiveHub() {
         </div>
         <Sky444tTreasuryBanner compact />
         <CreatorEconomyPanel />
+        <TipGoalCreator />
         <div className="flex gap-2">
           {(["gallery", "upload", "live"] as const).map((id) => (
             <button key={id} onClick={() => setTab(id)} className={`rounded-full px-4 py-1.5 text-sm capitalize ${tab === id ? "bg-cyan-500/20 text-cyan-200" : "bg-white/5 text-white/50"}`}>{id}</button>
@@ -162,6 +165,7 @@ export default function VideoLiveHub() {
                   <div className="mb-3">
                     <TipButton recipientId={activeStream.streamerId} recipientName={activeStream.title || "Streamer"} surface="live-stream" targetId={String(activeStream.id)} />
                   </div>
+                  <div className="mb-3"><TipGoalBar creatorId={activeStream.streamerId} /></div>
                   <div className="mb-3 max-h-48 space-y-2 overflow-y-auto text-sm">
                     {(chat.data ?? []).length === 0 ? <p className="text-white/40">No chat messages yet.</p> : (chat.data ?? []).map((msg: any) => (
                       <p key={msg.id} className="flex items-center gap-2"><span className="text-cyan-300">{msg.userId}</span> {msg.message}<TipButton recipientId={msg.userId} recipientName={`user ${msg.userId}`} surface="live-chat" targetId={String(activeStream.id)} compact /></p>

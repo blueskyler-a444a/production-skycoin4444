@@ -25,6 +25,7 @@ import { VoiceControlBar } from "./components/VoiceControlBar";
 import { HawkingSwitchScanner } from "./components/HawkingSwitchScanner";
 import { DwellClickLayer } from "./components/DwellClickLayer";
 import { AreaShortcutBar } from "./components/AreaShortcutBar";
+import { EasterEggHost } from "./components/EasterEggHost";
 
 // Lazy-loaded pages — each becomes its own chunk, preventing OOM at build time
 // Core
@@ -113,6 +114,10 @@ const AIIntelligenceHub = lazy(() => import("./pages/AIIntelligenceHub"));
 const Governance = lazy(() => import("./pages/Governance"));
 const Charity = lazy(() => import("./pages/Charity"));
 const Leaderboards = lazy(() => import("./pages/Leaderboards"));
+const Squads = lazy(() => import("./pages/Squads"));
+const Chests = lazy(() => import("./pages/Chests"));
+const ChestClaim = lazy(() => import("./pages/ChestClaim"));
+const Bounties = lazy(() => import("./pages/Bounties"));
 const Referrals = lazy(() => import("./pages/Referrals"));
 const PlatformStatus = lazy(() => import("./pages/PlatformStatus"));
 const TwoFactorSetup = lazy(() => import("./pages/TwoFactorSetup"));
@@ -363,6 +368,11 @@ function LegacyRouter() {
         <Route path="/charity-analytics">{() => <Redirect to="/charity" />}</Route>
         <Route path="/leaderboards" component={Leaderboards} />
           <Route path="/leaderboard" component={Leaderboards} />
+        <Route path="/squads" component={Squads} />
+        <Route path="/chests/:code" component={ChestClaim} />
+        <Route path="/chests" component={Chests} />
+        <Route path="/bounties" component={Bounties} />
+        <Route path="/impact-map" component={ImpactMap} />
           <Route path="/referrals" component={Referrals} />
           <Route path="/status" component={PlatformStatus} />
           <Route path="/platform-status">{() => <Redirect to="/status" />}</Route>
@@ -874,6 +884,7 @@ function AppCompanions() {
       <RewardToastLayer />
       <StarterQuestWidget />
       <GuestBonusClaimer />
+      <EasterEggHost />
     </>
   );
 }

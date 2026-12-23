@@ -20,6 +20,7 @@ const PUBLIC_MUTATIONS = new Set([
   "guest.start",
   "guest.spin",
   "translation.translateText",
+  "easterEggs.unlock",
 ]);
 
 const requireAuthForMutations = t.middleware(async opts => {

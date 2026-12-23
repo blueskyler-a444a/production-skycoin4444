@@ -80,7 +80,10 @@ function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void 
           <input
             ref={inputRef}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              window.dispatchEvent(new CustomEvent("sky:easter-search", { detail: e.target.value }));
+            }}
             placeholder="Search pages, features, actions…"
             className="flex-1 bg-transparent text-sm text-white outline-none placeholder:text-slate-500"
           />
@@ -184,7 +187,11 @@ export function Navigation() {
         <div className="mx-auto max-w-screen-xl px-4 lg:px-6">
           <div className="flex h-14 items-center gap-2">
             <Link href="/" aria-label="SKYCOIN4444 home">
-              <div className="group mr-3 flex shrink-0 cursor-pointer items-center gap-2.5">
+              <div
+                className="group mr-3 flex shrink-0 cursor-pointer items-center gap-2.5"
+                data-testid="skycoin-header-logo"
+                onClick={() => window.dispatchEvent(new Event("sky:easter-logo"))}
+              >
                 <div className="relative h-8 w-8">
                   <div
                     className="absolute inset-0 rounded-lg opacity-90 transition-opacity group-hover:opacity-100"
