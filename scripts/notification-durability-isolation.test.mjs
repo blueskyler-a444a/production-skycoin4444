@@ -31,6 +31,8 @@ test('mark-as-read rejects invalid user and notification identifiers', () => {
   const mark = source.slice(source.indexOf('async markAsRead'), source.indexOf('async getUnreadCount'));
   assert.match(mark, /Number\.isSafeInteger\(userId\)/);
   assert.match(mark, /notificationIds\.some\(id => !Number\.isSafeInteger\(id\)/);
+  assert.match(mark, /notificationIds.length > 100/);
+  assert.match(mark, /notificationIds !== undefined && notificationIds.length === 0/);
   assert.match(mark, /eq\(schema\.notifications\.userId, userId\)/);
 });
 
