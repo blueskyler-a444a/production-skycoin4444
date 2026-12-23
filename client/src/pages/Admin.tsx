@@ -7,6 +7,7 @@ import {
   AlertTriangle, CheckCircle, Clock, Server
 } from "lucide-react";
 import { getLoginUrl } from "@/const";
+import { UnifiedProfitCard } from "@/components/UnifiedProfitCard";
 
 export default function Admin() {
   const { user, isAuthenticated, loading } = useAuth();
@@ -14,6 +15,12 @@ export default function Admin() {
   const { data: health } = trpc.platform.health.useQuery();
   const { data: modStats } = trpc.moderation.stats.useQuery(undefined, { enabled: isAuthenticated && user?.role === "admin" });
   const { data: modLogs } = trpc.moderation.logs.useQuery(undefined, { enabled: isAuthenticated && user?.role === "admin" });
+  const dropshipQueue = trpc.dropship.adminQueue.useQuery(undefined, { enabled: isAuthenticated && user?.role === "admin" });
+  const tokenPurchases = trpc.dropship.adminTokenPurchases.useQuery(undefined, { enabled: isAuthenticated && user?.role === "admin" });
+  const updateFulfillment = trpc.dropship.updateFulfillment.useMutation({ onSuccess: () => dropshipQueue.refetch() });
+  const verifyCrypto = trpc.dropship.verifyCrypto.useMutation({ onSuccess: () => dropshipQueue.refetch() });
+  const approveToken = trpc.dropship.approveTokenPurchase.useMutation({ onSuccess: () => tokenPurchases.refetch() });
+  const setAiMargin = trpc.dropship.setAiMargin.useMutation();
 
   if (!isAuthenticated && !loading) {
     return (
@@ -51,7 +58,60 @@ export default function Admin() {
             <a href="/admin/charity-review"><Button variant="outline" className="gap-2"><Shield className="w-4 h-4" /> Charity application review</Button></a>
           )}
           <a href="/economy"><Button variant="outline" className="gap-2"><Activity className="w-4 h-4" /> Economy dashboard</Button></a>
+          <a href="/token-store"><Button variant="outline">Token store</Button></a>
         </div>
+
+        {user?.role === "admin" && (
+          <div className="mb-8 space-y-4">
+            <UnifiedProfitCard />
+            <div className="stat-card p-5">
+              <h2 className="text-lg font-semibold mb-2">Dropship fulfillment queue</h2>
+              <p className="text-xs text-muted-foreground mb-3">Paid or queued orders show buyer shipping, payment method, retail vs supplier cost vs margin, and the original DHgate link.</p>
+              <div className="space-y-3">
+                {(dropshipQueue.data?.orders ?? []).length === 0 && <p className="text-sm text-muted-foreground">No dropship orders yet.</p>}
+                {(dropshipQueue.data?.orders ?? []).map((order: any) => (
+                  <div key={order.id} className="rounded-xl border border-white/10 p-3 text-sm">
+                    <div className="flex flex-wrap justify-between gap-2">
+                      <span>#{order.id} · {order.buyerHandle} · {order.paymentMethod} · {order.paymentStatus}</span>
+                      <span className="font-mono">{order.fulfillmentStatus}</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">{order.shipping?.name}, {order.shipping?.line1}, {order.shipping?.city}</p>
+                    <p className="text-xs font-mono mt-1">retail ${(order.retailTotalCents / 100).toFixed(2)} · supplier ${(order.supplierCostCents / 100).toFixed(2)} · margin ${(order.profitMarginCents / 100).toFixed(2)}</p>
+                    {(order.items ?? []).map((item: any) => (
+                      <a key={item.sku} href={item.supplierUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block text-cyan-400 underline">Open Original DHgate Link</a>
+                    ))}
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {(["pending", "ordered_from_supplier", "shipped", "delivered"] as const).map((status) => (
+                        <Button key={status} size="sm" variant="outline" onClick={() => updateFulfillment.mutate({ orderId: order.id, status })}>{status}</Button>
+                      ))}
+                      {order.paymentStatus === "awaiting_tx_verification" && (
+                        <>
+                          <Button size="sm" onClick={() => verifyCrypto.mutate({ orderId: order.id, approved: true })}>Verify tx</Button>
+                          <Button size="sm" variant="outline" onClick={() => verifyCrypto.mutate({ orderId: order.id, approved: false })}>Reject tx</Button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="stat-card p-5">
+              <h2 className="text-lg font-semibold mb-2">Token-store purchase queue</h2>
+              {(tokenPurchases.data ?? []).map((purchase: any) => (
+                <div key={purchase.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 py-2 text-sm">
+                  <span>#{purchase.id} · {purchase.sky444tAmount ?? purchase.sky444t_amount} SKY444T · {purchase.paymentStatus ?? purchase.payment_status}</span>
+                  <div className="flex gap-2">
+                    <Button size="sm" onClick={() => approveToken.mutate({ purchaseId: purchase.id, approved: true })}>Approve</Button>
+                    <Button size="sm" variant="outline" onClick={() => approveToken.mutate({ purchaseId: purchase.id, approved: false })}>Reject</Button>
+                  </div>
+                </div>
+              ))}
+              <div className="mt-3 flex gap-2">
+                <Button size="sm" variant="outline" onClick={() => setAiMargin.mutate({ marginMultiplier: 1.25 })}>Set AI margin 1.25x</Button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {statsLoading ? (
           <div className="flex justify-center py-20">

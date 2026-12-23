@@ -90,6 +90,7 @@ export interface HopeResponse {
   followUpPrompts: string[];
   innerThought?: string;       // what Hope "really" notices but doesn't say
   moodShiftSuggestion?: string;
+  usage?: { prompt_tokens?: number; completion_tokens?: number } | null;
 }
 
 // ─── Tone Persona Definitions ─────────────────────────────────────────────────
@@ -365,6 +366,7 @@ Format: conversational, not listy. Feel like a real person, not a chatbot.`;
       followUpPrompts: followUpLines.length > 0 ? followUpLines : generateDefaultPrompts(analysis.inferredState),
       innerThought: innerThoughts[analysis.inferredState],
       moodShiftSuggestion: getMoodShiftSuggestion(analysis.inferredState),
+      usage: response.usage ?? null,
     };
   } catch (err) {
     console.error("[HopeAI] LLM error:", err);

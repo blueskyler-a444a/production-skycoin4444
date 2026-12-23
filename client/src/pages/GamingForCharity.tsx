@@ -88,7 +88,7 @@ export default function GamingForCharity() {
           <p className="font-mono text-xs tracking-[0.25em] text-pink-300">PLAY TO IMPACT</p>
           <h1 className="mt-2 text-4xl font-black">Gaming for Charity</h1>
           <p className="mt-2 max-w-2xl text-sm text-white/50">
-            Play milestones earn Charity Impact Points. Charity wager games use earned {SKY444T_TOKEN.symbol} test tokens only — {SKY444T_TOKEN.label}. No fiat cash-out. No real-money wagering.
+            Play milestones earn Charity Impact Points. Charity wager games use earned {SKY444T_TOKEN.symbol} test tokens only — {SKY444T_TOKEN.label}. Each credit is valued at $0.44 inside the platform. Every wager splits a platform sustainability fee and charity pool. No fiat cash-out. No real-money wagering.
           </p>
         </div>
         <Sky444tTreasuryBanner />

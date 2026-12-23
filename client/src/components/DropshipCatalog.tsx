@@ -1,0 +1,124 @@
+import { useMemo, useState } from "react";
+import { Link } from "wouter";
+import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { toast } from "sonner";
+import { DROPSHIP_CATEGORIES } from "@shared/dropship-catalog";
+import { formatUsd } from "@shared/super-shop-catalog";
+
+export function DropshipCatalog() {
+  const { isAuthenticated, user } = useAuth();
+  const [category, setCategory] = useState("all");
+  const [query, setQuery] = useState("");
+  const [sku, setSku] = useState<string | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<"stripe" | "sky444t" | "crypto">("sky444t");
+  const [cryptoToken, setCryptoToken] = useState<"ETH" | "DOGE" | "TRUMP" | "USDC">("USDC");
+  const [txHash, setTxHash] = useState("");
+  const [shipping, setShipping] = useState({ name: "", line1: "", city: "", region: "", postal: "", country: "US" });
+  const catalog = trpc.dropship.catalog.useQuery({ query, category });
+  const quote = trpc.dropship.quoteCrypto.useQuery(
+    { sku: sku ?? "", quantity: 1, token: cryptoToken },
+    { enabled: Boolean(sku) && paymentMethod === "crypto" },
+  );
+  const checkout = trpc.dropship.checkout.useMutation({
+    onSuccess: (result) => {
+      if (!result.success) toast.error(result.message);
+      else {
+        toast.success(result.message);
+        if ("url" in result && result.url) window.location.href = result.url;
+        setSku(null);
+      }
+    },
+  });
+  const products = catalog.data?.products ?? [];
+  const selected = useMemo(() => products.find((item) => item.sku === sku) ?? null, [products, sku]);
+
+  return (
+    <section className="space-y-4 rounded-2xl border border-cyan-500/20 bg-[#0b1016] p-5">
+      <div>
+        <p className="font-mono text-[11px] tracking-[0.3em] text-cyan-400">DROPSHIP CATALOG · +44% MARKUP</p>
+        <h2 className="mt-1 text-2xl font-bold">Unbranded best-selling categories</h2>
+        <p className="mt-2 max-w-3xl text-sm text-zinc-400">
+          Generic lawful goods only. Cards use original in-app glyphs, not scraped buyer photos. Checkout routes to the admin fulfillment queue with the original DHgate supplier link.
+          SKY444T spends use the $0.44 in-app utility credit value.
+        </p>
+      </div>
+      <div className="flex flex-col gap-3 md:flex-row">
+        <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search dropship SKU or title" className="border-cyan-500/20 bg-black/40 font-mono" />
+      </div>
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        <button onClick={() => setCategory("all")} className={`whitespace-nowrap rounded-full border px-3 py-1 font-mono text-xs ${category === "all" ? "border-cyan-400 bg-cyan-400/10 text-cyan-200" : "border-white/10 text-zinc-400"}`}>All</button>
+        {DROPSHIP_CATEGORIES.map((item) => (
+          <button key={item.id} onClick={() => setCategory(item.id)} className={`whitespace-nowrap rounded-full border px-3 py-1 font-mono text-xs ${category === item.id ? "border-cyan-400 bg-cyan-400/10 text-cyan-200" : "border-white/10 text-zinc-400"}`}>
+            {item.label}
+          </button>
+        ))}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {products.map((product) => (
+          <button key={product.sku} onClick={() => setSku(product.sku)} className="rounded-2xl border border-white/10 bg-black/30 p-4 text-left hover:border-cyan-400/40">
+            <div className="mb-3 flex h-24 items-center justify-center rounded-xl" style={{ background: `${product.accent}22`, color: product.accent }}>
+              <span className="font-mono text-2xl font-black">{product.glyph}</span>
+            </div>
+            <div className="font-mono text-[10px] text-cyan-400">{product.sku} · {product.category}</div>
+            <h3 className="mt-1 font-semibold">{product.title}</h3>
+            <p className="mt-2 line-clamp-2 text-xs text-zinc-400">{product.description}</p>
+            <p className="mt-3 font-mono text-sm text-cyan-300">{formatUsd(product.retailPriceCents)} · {product.sky444tPrice} SKY444T</p>
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-zinc-500">Need more SKY444T? <Link href="/token-store" className="text-cyan-300 underline">Open the utility credit store</Link>.</p>
+
+      {selected && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" onClick={() => setSku(null)}>
+          <div className="w-full max-w-lg space-y-3 rounded-2xl border border-cyan-500/20 bg-[#0b1016] p-5" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-2xl font-bold">{selected.title}</h3>
+            <p className="text-sm text-zinc-400">{selected.description}</p>
+            <p className="font-mono text-cyan-300">{formatUsd(selected.retailPriceCents)} retail · supplier {formatUsd(selected.supplierCostCents)} · {selected.sky444tPrice} SKY444T</p>
+            <div className="grid gap-2 md:grid-cols-2">
+              {(["name", "line1", "city", "region", "postal", "country"] as const).map((field) => (
+                <Input key={field} value={shipping[field]} onChange={(e) => setShipping({ ...shipping, [field]: e.target.value })} placeholder={field} />
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {(["sky444t", "stripe", "crypto"] as const).map((method) => (
+                <Button key={method} size="sm" variant={paymentMethod === method ? "default" : "outline"} onClick={() => setPaymentMethod(method)}>{method}</Button>
+              ))}
+            </div>
+            {paymentMethod === "crypto" && (
+              <div className="space-y-2 rounded-xl border border-white/10 p-3 text-xs">
+                <p>Send to {catalog.data?.receivingWallet}</p>
+                <select value={cryptoToken} onChange={(e) => setCryptoToken(e.target.value as typeof cryptoToken)} className="w-full rounded-md border border-white/10 bg-black/40 px-3 py-2">
+                  <option value="USDC">USDC</option>
+                  <option value="ETH">ETH</option>
+                  <option value="DOGE">DOGE</option>
+                  <option value="TRUMP">TRUMP</option>
+                </select>
+                <p className="font-mono">Quoted amount: {quote.data?.quotedAmount ?? "…"} {cryptoToken}</p>
+                <Input value={txHash} onChange={(e) => setTxHash(e.target.value)} placeholder="0x transaction hash" className="font-mono" />
+              </div>
+            )}
+            <div className="flex gap-2">
+              <Button
+                disabled={!isAuthenticated || checkout.isPending}
+                onClick={() => checkout.mutate({
+                  sku: selected.sku,
+                  quantity: 1,
+                  paymentMethod,
+                  shipping: { ...shipping, name: shipping.name || user?.name || "Buyer" },
+                  cryptoToken,
+                  cryptoTxHash: txHash || undefined,
+                })}
+              >
+                Checkout dropship order
+              </Button>
+              <Button variant="outline" onClick={() => setSku(null)}>Close</Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

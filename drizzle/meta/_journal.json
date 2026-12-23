@@ -148,6 +148,13 @@
       "when": 1798074000000,
       "tag": "0020_engagement_fun_sprint",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "5",
+      "when": 1798077600000,
+      "tag": "0022_dropship_token_store_ai_metering",
+      "breakpoints": true
     }
   ]
 }

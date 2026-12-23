@@ -52,3 +52,15 @@ test('engagement fun sprint migration follows economy model and is MySQL-compati
   assert.doesNotMatch(engagement, /ADD COLUMN IF NOT EXISTS/);
   assert.match(engagement, /--> statement-breakpoint/);
 });
+
+test('dropship token store AI metering migration follows engagement sprint and is MySQL-compatible', () => {
+  const dropship = readFileSync(new URL('../drizzle/0022_dropship_token_store_ai_metering.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0022_dropship_token_store_ai_metering'), true);
+  assert.ok(tags.indexOf('0020_engagement_fun_sprint') < tags.indexOf('0022_dropship_token_store_ai_metering'));
+  assert.match(dropship, /CREATE TABLE IF NOT EXISTS `dropship_orders`/);
+  assert.match(dropship, /CREATE TABLE IF NOT EXISTS `token_store_purchases`/);
+  assert.match(dropship, /CREATE TABLE IF NOT EXISTS `hope_ai_usage_events`/);
+  assert.doesNotMatch(dropship, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(dropship, /--> statement-breakpoint/);
+});

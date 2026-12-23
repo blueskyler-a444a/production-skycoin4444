@@ -9,6 +9,21 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 
+function BoardSocialSpend() {
+  const spend = trpc.dropship.spendBoardsSocial.useMutation({
+    onSuccess: (result) => {
+      if (!result.success) toast.error(result.message);
+      else toast.success(`${result.sink.label} recorded`);
+    },
+  });
+  return (
+    <div className="mt-3 flex flex-wrap gap-2">
+      <Button size="sm" variant="outline" onClick={() => spend.mutate({ sinkId: "board-thread-boost" })}>Boost thread · 3 SKY444T</Button>
+      <Button size="sm" variant="outline" onClick={() => spend.mutate({ sinkId: "social-profile-badge" })}>Profile badge · 2 SKY444T</Button>
+    </div>
+  );
+}
+
 function renderPostBody(content: string, onQuote: (id: number) => void) {
   return content.split("\n").map((line, index) => {
     const greentext = line.startsWith(">");
@@ -157,7 +172,9 @@ export default function Boards() {
           <h1 className="mt-1 font-mono text-2xl font-bold sm:text-3xl">Lawful topic boards</h1>
           <p className="mt-2 max-w-3xl text-sm text-zinc-400">
             Catalog and thread views with greentext, quotes, optional PGP tripcodes, and moderation. Anonymous posting is allowed. Keep every board clean and ethical.
+            Thread boosts spend 3 SKY444T ($1.32 utility). Profile badges spend 2 SKY444T ($0.88 utility).
           </p>
+          <BoardSocialSpend />
           <nav className="mt-4 flex flex-wrap gap-2" data-testid="boards-nav">
             <Link href="/boards" className="border border-[#00ff9d]/30 px-2 py-1 font-mono text-xs text-[#00ff9d]">/boards</Link>
             {IMAGEBOARD_SEED.map(board => (

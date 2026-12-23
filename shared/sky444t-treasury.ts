@@ -10,10 +10,21 @@ export const SKY444T_TOKEN = {
   etherscanContract: "https://sepolia.etherscan.io/address/0x2a6a0CdB97256a2822Fb83071Dd8615823c37885",
   etherscanTreasury: "https://sepolia.etherscan.io/address/0x1cBC44D82d410CFbD6238CA2767345DD21316211",
   valueUsd: 0,
+  utilityCreditUsd: 0.44,
+  utilityCreditCents: 44,
   label: "$0-value Ethereum Sepolia testnet token",
   disclaimer:
-    "SKY444T is a $0-value Ethereum Sepolia testnet token for sandbox rewards only. It is not cash, cannot be cashed out, and is not used for real-money wagering.",
+    "SKY444T is a $0-value Ethereum Sepolia testnet token for sandbox rewards only. It is not cash, cannot be cashed out, and is not used for real-money wagering. Inside Skycoin4444 it is an in-app utility credit valued at $0.44 per credit for platform spends. It is not an investment contract, IPO, or public ICO.",
 } as const;
+
+export const SKY444T_SUPPLY_SPLIT = {
+  totalSupply: 1_000_000,
+  communityRewardsPool: 250_000,
+  tokenStorePool: 750_000,
+} as const;
+
+export const SKY444T_UTILITY_CREDIT_USD = 0.44;
+export const SKY444T_UTILITY_CREDIT_CENTS = 44;
 
 export const SKY444T_REWARDS = {
   socialPost: 5,
@@ -90,11 +101,41 @@ export function settleCharityWager(input: {
 }
 
 export function sky444tShopPrice(priceCents: number): number {
-  return Math.max(1, Math.round(priceCents / 10));
+  return Math.max(1, Math.round(priceCents / SKY444T_UTILITY_CREDIT_CENTS));
 }
 
-export function remainingTreasury(distributed: number, total = SKY444T_TOKEN.totalSupply): number {
+export function usdCentsForSky444t(amount: number): number {
+  if (!Number.isInteger(amount) || amount < 0) {
+    throw new Error("SKY444T amount must be a non-negative whole number.");
+  }
+  return amount * SKY444T_UTILITY_CREDIT_CENTS;
+}
+
+export function sky444tForUsdCents(priceCents: number): number {
+  return sky444tShopPrice(priceCents);
+}
+
+export function formatSky444tUtilityUsd(amount: number): string {
+  return `$${(usdCentsForSky444t(amount) / 100).toFixed(2)}`;
+}
+
+export function remainingTreasury(distributed: number, total: number = SKY444T_TOKEN.totalSupply): number {
   return Math.max(0, total - Math.max(0, distributed));
+}
+
+export function remainingCommunityRewards(distributedFromRewards: number): number {
+  return remainingTreasury(distributedFromRewards, SKY444T_SUPPLY_SPLIT.communityRewardsPool);
+}
+
+export function remainingTokenStorePool(soldFromStore: number): number {
+  return remainingTreasury(soldFromStore, SKY444T_SUPPLY_SPLIT.tokenStorePool);
+}
+
+export function tokenStorePriceCents(quantity: number): number {
+  if (!Number.isInteger(quantity) || quantity < 1) {
+    throw new Error("Token-store quantity must be a positive whole SKY444T amount.");
+  }
+  return usdCentsForSky444t(quantity);
 }
 
 export function isFinancialSandboxEnabled(flag = process.env.ENABLE_FINANCIAL_FEATURES): boolean {
