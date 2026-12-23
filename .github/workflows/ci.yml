@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, master]
+    branches: [main, master, codex/sprint-81-recovery-implementation]
 
 permissions:
   contents: read
