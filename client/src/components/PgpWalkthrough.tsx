@@ -105,7 +105,7 @@ export function PgpWalkthrough({
 
   const syncedHint = useMemo(() => {
     if (step === 2) {
-      return "The auth card is on Step 2. Copy the single-use challenge, clearsign it on your device, then paste the signed block back.";
+      return "The auth card is on Step 2. Copy the encrypted PGP message, decrypt it in PGPony, then paste the short SKY code back.";
     }
     return "The auth card is on Step 1. Paste only your public key. Keep the private key on this device.";
   }, [step]);
@@ -154,30 +154,26 @@ export function PgpWalkthrough({
             </p>
           </StepCard>
 
-          <StepCard number={2} title="Sign the single-use challenge" active={step === 2} testId="pgp-walkthrough-step-2">
+          <StepCard number={2} title="Decrypt-a-Code, then enter the short code" active={step === 2} testId="pgp-walkthrough-step-2">
             <p>
-              After the public key is accepted, the server shows a short challenge that expires in about five minutes.
-              Copy that exact text. Do not edit spaces, line breaks, or the nonce.
+              After the public key is accepted, the server encrypts a one-time code to that key. The code expires in
+              about ten minutes and can be used once. Tap <strong>1-Tap Copy Encrypted Message</strong>.
             </p>
             <p>
-              Clearsign the challenge on your own computer with the matching private key. Then paste the result back so
-              the site can {actionLabel}:
+              In PGPony, decrypt the ASCII-armored block. Copy the short code that looks like
+              <span className="font-mono text-xs"> SKY-7K9M-2P4X</span>, then paste it into
+              <strong> Enter Decrypted Code</strong> so the site can {actionLabel}.
             </p>
             <pre className="overflow-x-auto whitespace-pre-wrap border border-[#00ff9d]/20 bg-black/60 p-2 font-mono text-[11px] text-[#00ff9d]">
-{`-----BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA256
-
-SKYCOIN4444 ...
------BEGIN PGP SIGNATURE-----
+{`-----BEGIN PGP MESSAGE-----
 ...
------END PGP SIGNATURE-----
------END PGP SIGNED MESSAGE-----`}
+-----END PGP MESSAGE-----`}
             </pre>
-            <p>A detached signature block also works. The private key still never leaves your device.</p>
+            <p>1-Tap In-Browser Key can decrypt locally if you generated or imported a keypair in this browser. Advanced: Clearsign remains available for desktop tools.</p>
             {challenge ? (
-              <p className="font-mono text-[11px] text-zinc-400">A live challenge is ready on the auth card. Copy it from there before signing.</p>
+              <p className="font-mono text-[11px] text-zinc-400">A live encrypted message is ready on the auth card. Copy it from there before decrypting.</p>
             ) : (
-              <p className="font-mono text-[11px] text-zinc-400">Finish Step 1 first so a challenge can be issued.</p>
+              <p className="font-mono text-[11px] text-zinc-400">Finish Step 1 first so an encrypted code can be issued.</p>
             )}
           </StepCard>
 
@@ -263,11 +259,11 @@ SKYCOIN4444 ...
                 Step 1 on /login or /signup. Never paste your private key.
               </li>
               <li>
-                <strong className="text-[#e8fff4]">Sign the challenge for Skycoin4444 Step 2.</strong> Copy the
-                single-use challenge from Skycoin4444, open PGPony&apos;s <strong>Sign</strong> surface, choose
-                clear-signed text, paste the challenge, select your key, and unlock with your passphrase or biometric.
-                Copy the full <span className="font-mono text-xs">-----BEGIN PGP SIGNED MESSAGE-----</span> block and
-                paste it into Step 2 to finish.
+                <strong className="text-[#e8fff4]">Decrypt-a-Code for Skycoin4444 Step 2.</strong> Tap
+                <strong> 1-Tap Copy Encrypted Message</strong> on Skycoin4444, open PGPony&apos;s decrypt surface,
+                paste the <span className="font-mono text-xs">-----BEGIN PGP MESSAGE-----</span> block, unlock with
+                your passphrase or biometric, then copy the short <span className="font-mono text-xs">SKY-XXXX-XXXX</span> code
+                back into <strong>Enter Decrypted Code</strong>.
               </li>
               <li>
                 <strong className="text-[#e8fff4]">Back up your private key offline.</strong> Open{" "}
@@ -310,7 +306,7 @@ SKYCOIN4444 ...
                 disabled={busy || !onSignLocally || !hasLocalKey || !challenge}
                 data-testid="pgp-walkthrough-sign"
               >
-                Sign the challenge locally
+                Decrypt the code locally
               </Button>
             </div>
             {!hasLocalKey && (
@@ -399,8 +395,8 @@ SKYCOIN4444 ...
           <details className="border border-white/10 bg-black/30 p-3" data-testid="pgp-trouble-expired">
             <summary className="cursor-pointer font-mono text-xs text-[#f59e0b]">Expired challenge</summary>
             <p className="mt-2 text-sm text-zinc-300">
-              Challenges last about five minutes and can be used once. If you see “Challenge expired or already used,”
-              go back to Step 1, request a new challenge, and sign that new text.
+              Decrypt-a-Code challenges last about ten minutes and can be used once. If you see “Challenge expired or already used,”
+              go back to Step 1, request a new encrypted message, and decrypt that new block.
             </p>
           </details>
           <details className="border border-white/10 bg-black/30 p-3" data-testid="pgp-trouble-whitespace">

@@ -42,3 +42,15 @@ test('economy profitability migration follows imageboards and is MySQL-compatibl
   assert.doesNotMatch(economy, /ADD COLUMN IF NOT EXISTS/);
   assert.match(economy, /--> statement-breakpoint/);
 });
+
+test('decrypt-a-code admin migration is journaled as 0021 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0021_pgp_decrypt_darkweb_admin.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0021_pgp_decrypt_darkweb_admin'), true);
+  assert.equal(tags.includes('0020_'), false);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `pgp_decrypt_challenges`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `pgp_dead_drops`/);
+  assert.match(sql, /information_schema.COLUMNS/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});

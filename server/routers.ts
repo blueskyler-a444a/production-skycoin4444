@@ -30,6 +30,8 @@ import { TRPCError } from "@trpc/server";
 import { sql } from "drizzle-orm";
 import { social44Router } from "./social44-routes";
 import { imageboardsRouter } from "./imageboards-router";
+import { trustRouter } from "./trust-router";
+import { operatorRouter } from "./operator-router";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, protectedProcedure, adminProcedure, router } from "./_core/trpc";
@@ -167,6 +169,8 @@ export const appRouter = router({
   system: systemRouter,
   social44: social44Router,
   boards: imageboardsRouter,
+  trust: trustRouter,
+  operator: operatorRouter,
   languageExchange: languageExchangeRouter,
   ecosystemPillars: ecosystemPillarsRouter,
   skySchoolAcademy: skySchoolAcademyRouter,
