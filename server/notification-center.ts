@@ -508,6 +508,7 @@ export class NotificationCenter {
    * Get unread count
    */
   async getUnreadCount(userId: number): Promise<number> {
+    if (!Number.isSafeInteger(userId) || userId <= 0) return 0;
     const db = await getDb();
     if (!db) return 0;
 
@@ -526,6 +527,11 @@ export class NotificationCenter {
    * Generate notification digest for a user
    */
   async generateDigest(userId: number, hoursBack: number = 24): Promise<NotificationDigest> {
+    // Bound caller-controlled inputs so digest queries cannot scan unbounded history.
+    const safeUserId = Number.isSafeInteger(userId) && userId > 0 ? userId : 0;
+    const safeHoursBack = Number.isFinite(hoursBack)
+      ? Math.min(24 * 30, Math.max(1, Math.floor(hoursBack)))
+      : 24;
     const db = await getDb();
     const notifications: Array<{ type: string; title: string; message: string }> = [];
 
