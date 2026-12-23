@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
 import { ProfileFrameBadges, ProfileFrameRing } from "@/components/ProfileFrameBadges";
+import { KarmaBadge } from "@/components/KarmaBadge";
 
 function timeAgo(date: Date | string) {
   const d = new Date(date);
@@ -303,6 +304,9 @@ export default function Profile() {
             </div>
 
             {profile.bio && <p className="text-sm text-white/70 leading-relaxed mb-3 max-w-xl">{profile.bio}</p>}
+            <div className="mb-4 max-w-xl">
+              <KarmaBadge userId={profile.id} />
+            </div>
 
             {/* Meta */}
             <div className="flex flex-wrap items-center gap-4 text-xs text-white/40 mb-4">

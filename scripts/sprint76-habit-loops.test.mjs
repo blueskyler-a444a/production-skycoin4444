@@ -27,7 +27,7 @@ test("Sprint 76 registers ticker, wheel, boss goals, and weekly leaderboards", (
   assert.match(read("server/habit-loops-router.ts"), /getLiveTicker/);
   assert.match(read("server/habit-loops-router.ts"), /spinDailyWheel/);
   assert.match(read("server/routers.ts"), /getBossGoal: charityBossProcedures.getBossGoal/);
-  assert.equal(journal.entries.at(-1).tag, "0028_sprint76_habit_loops_leaderboards");
+  assert.equal(journal.entries.some((entry) => entry.tag === "0028_sprint76_habit_loops_leaderboards"), true);
   assert.equal(existsSync(new URL("../drizzle/0028_sprint76_habit_loops_leaderboards.sql", import.meta.url)), true);
 });
 

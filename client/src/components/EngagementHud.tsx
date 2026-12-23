@@ -5,6 +5,8 @@ import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { DailyQuestsPanel } from "@/components/DailyQuestsPanel";
 import { useModalLock } from "@/lib/modalLock";
+import { KarmaBadge } from "@/components/KarmaBadge";
+import { RoundUpToggle } from "@/components/RoundUpToggle";
 
 const HIDDEN_PATHS = new Set(["/login", "/signup"]);
 
@@ -78,6 +80,8 @@ export function EngagementHud() {
                 </div>
               </div>
               <div className="min-w-0 truncate font-mono text-[11px] text-cyan-200">{hud.data?.sky444tBalance ?? 0} SKY444T</div>
+              {isAuthenticated && <span className="hidden sm:inline"><KarmaBadge compact /></span>}
+              {isAuthenticated && <span className="hidden lg:inline-flex max-w-[220px]"><RoundUpToggle compact /></span>}
               <button
                 type="button"
                 className="shrink-0 rounded-full border border-[#f59e0b]/40 px-2 py-0.5 font-mono text-[10px] text-[#f59e0b]"
