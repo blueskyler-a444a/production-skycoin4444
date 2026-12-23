@@ -59,6 +59,7 @@ import {
   tokenStorePurchases,
   utilitySinkSpends,
 } from "../drizzle/schema-extended";
+import { platformRuntimeSettings } from "../drizzle/schema";
 
 export const BOARD_SOCIAL_SINKS = [
   { id: "board-thread-boost", label: "Board thread boost", costSky444t: 3, summary: "Highlight a /boards thread for one cycle." },
@@ -83,6 +84,7 @@ type DropshipOrder = {
   paymentMethod: DropshipPaymentMethod;
   paymentStatus: string;
   fulfillmentStatus: DropshipFulfillmentStatus;
+  trackingNumber: string | null;
   retailTotalCents: number;
   supplierCostCents: number;
   profitMarginCents: number;
@@ -134,7 +136,45 @@ const memory = {
   aiEvents: [] as AiEvent[],
   marginMultiplier: DEFAULT_AI_MARGIN_MULTIPLIER,
   sinks: [] as SinkSpend[],
+  tracking: new Map<number, string>(),
+  productOverrides: new Map<string, { hidden?: boolean; retailPriceCents?: number }>(),
 };
+
+const TRACKING_SETTING_KEY = "dropshipTracking";
+const PRODUCT_OVERRIDE_SETTING_KEY = "dropshipProductOverrides";
+
+async function readJsonSetting<T>(key: string, fallback: T): Promise<T> {
+  return withDb(async (db) => {
+    const rows = await db.select().from(platformRuntimeSettings).where(eq(platformRuntimeSettings.settingKey, key)).limit(1);
+    if (!rows[0]?.settingValue) return fallback;
+    try {
+      return JSON.parse(rows[0].settingValue) as T;
+    } catch {
+      return fallback;
+    }
+  }, fallback);
+}
+
+async function writeJsonSetting(key: string, value: unknown) {
+  const settingValue = JSON.stringify(value);
+  await withDb(async (db) => {
+    await db.insert(platformRuntimeSettings).values({ settingKey: key, settingValue }).onDuplicateKeyUpdate({
+      set: { settingValue },
+    });
+    return true;
+  }, false);
+}
+
+async function loadDropshipAdminMeta() {
+  const tracking = await readJsonSetting<Record<string, string>>(TRACKING_SETTING_KEY, {});
+  const overrides = await readJsonSetting<Record<string, { hidden?: boolean; retailPriceCents?: number }>>(PRODUCT_OVERRIDE_SETTING_KEY, {});
+  for (const [id, value] of Object.entries(tracking)) {
+    if (value) memory.tracking.set(Number(id), value);
+  }
+  for (const [sku, value] of Object.entries(overrides)) {
+    memory.productOverrides.set(sku, value);
+  }
+}
 
 async function withDb<T>(fn: (db: NonNullable<Awaited<ReturnType<typeof getDb>>>) => Promise<T>, fallback: T): Promise<T> {
   try {
@@ -182,8 +222,9 @@ export async function seedDropshipCatalog() {
   return { seeded: DROPSHIP_CATALOG.length };
 }
 
-export async function listDropshipProducts(filter?: { query?: string; category?: string }) {
+export async function listDropshipProducts(filter?: { query?: string; category?: string; includeHidden?: boolean }) {
   await seedDropshipCatalog();
+  await loadDropshipAdminMeta();
   const dbRows = await withDb(async (db) => db.select().from(dropshipProducts), [] as Array<typeof dropshipProducts.$inferSelect>);
   const source: DropshipProduct[] = dbRows.length > 0
     ? dbRows.map((row) => ({
@@ -204,14 +245,54 @@ export async function listDropshipProducts(filter?: { query?: string; category?:
   const query = filter?.query?.trim().toLowerCase() ?? "";
   const category = filter?.category && filter.category !== "all" ? filter.category : null;
   return source.filter((item) => {
+    const override = memory.productOverrides.get(item.sku);
+    if (!filter?.includeHidden && override?.hidden) return false;
     if (category && item.category !== category) return false;
     if (!query) return true;
     return [item.sku, item.title, item.description, item.category].some((value) => value.toLowerCase().includes(query));
-  }).map((item) => ({
-    ...item,
-    retailPriceCents: retailPriceCents(item.supplierCostCents),
-    sky444tPrice: sky444tDropshipPrice(retailPriceCents(item.supplierCostCents)),
-  }));
+  }).map((item) => {
+    const override = memory.productOverrides.get(item.sku);
+    const retail = override?.retailPriceCents && override.retailPriceCents > 0
+      ? override.retailPriceCents
+      : retailPriceCents(item.supplierCostCents);
+    return {
+      ...item,
+      hidden: Boolean(override?.hidden),
+      retailPriceCents: retail,
+      sky444tPrice: sky444tDropshipPrice(retail),
+    };
+  });
+}
+
+export async function listAdminDropshipProducts() {
+  return listDropshipProducts({ includeHidden: true });
+}
+
+export async function updateDropshipProductAdmin(input: {
+  sku: string;
+  hidden?: boolean;
+  retailPriceCents?: number;
+}) {
+  await loadDropshipAdminMeta();
+  const current = memory.productOverrides.get(input.sku) ?? {};
+  const next = {
+    ...current,
+    ...(input.hidden !== undefined ? { hidden: input.hidden } : {}),
+    ...(input.retailPriceCents !== undefined ? { retailPriceCents: input.retailPriceCents } : {}),
+  };
+  memory.productOverrides.set(input.sku, next);
+  const serialized: Record<string, { hidden?: boolean; retailPriceCents?: number }> = {};
+  for (const [sku, value] of memory.productOverrides.entries()) serialized[sku] = value;
+  await writeJsonSetting(PRODUCT_OVERRIDE_SETTING_KEY, serialized);
+  if (input.retailPriceCents && input.retailPriceCents > 0) {
+    await withDb(async (db) => {
+      await db.update(dropshipProducts).set({ retailPriceCents: input.retailPriceCents! }).where(eq(dropshipProducts.sku, input.sku));
+      return true;
+    }, false);
+    const product = memory.products.find((item) => item.sku === input.sku);
+    if (product) product.retailPriceCents = input.retailPriceCents;
+  }
+  return { success: true as const, sku: input.sku, ...next };
 }
 
 export async function getDropshipCatalogMeta() {
@@ -244,6 +325,7 @@ function hydrateOrder(row: typeof dropshipOrders.$inferSelect): DropshipOrder {
     paymentMethod: row.paymentMethod as DropshipPaymentMethod,
     paymentStatus: row.paymentStatus,
     fulfillmentStatus: row.fulfillmentStatus as DropshipFulfillmentStatus,
+    trackingNumber: memory.tracking.get(row.id) ?? null,
     retailTotalCents: row.retailTotalCents,
     supplierCostCents: row.supplierCostCents,
     profitMarginCents: row.profitMarginCents,
@@ -298,8 +380,9 @@ export async function checkoutDropshipOrder(input: {
   cryptoTxHash?: string;
   origin?: string;
 }) {
-  const product = (await listDropshipProducts()).find((item) => item.sku === input.sku) ?? getDropshipProduct(input.sku);
+  const product = (await listDropshipProducts({ includeHidden: true })).find((item) => item.sku === input.sku) ?? getDropshipProduct(input.sku);
   if (!product) return { success: false as const, message: "Unknown dropship SKU." };
+  if ("hidden" in product && product.hidden) return { success: false as const, message: "This Super Shop item is hidden." };
   const quantity = Math.max(1, Math.min(10, Math.floor(input.quantity)));
   const retailTotalCents = product.retailPriceCents * quantity;
   const supplierCostCents = product.supplierCostCents * quantity;
@@ -320,6 +403,7 @@ export async function checkoutDropshipOrder(input: {
     paymentMethod: input.paymentMethod,
     paymentStatus: "pending_payment",
     fulfillmentStatus: "pending",
+    trackingNumber: null,
     retailTotalCents,
     supplierCostCents,
     profitMarginCents: retailTotalCents - supplierCostCents,
@@ -401,6 +485,7 @@ export async function checkoutDropshipOrder(input: {
 }
 
 export async function listAdminDropshipOrders() {
+  await loadDropshipAdminMeta();
   const dbRows = await withDb(async (db) => {
     const rows = await db.select().from(dropshipOrders).orderBy(desc(dropshipOrders.createdAt)).limit(200);
     return rows.map(hydrateOrder);
@@ -409,6 +494,7 @@ export async function listAdminDropshipOrders() {
   return {
     orders: orders.map((order) => ({
       ...order,
+      trackingNumber: order.trackingNumber ?? memory.tracking.get(order.id) ?? null,
       supplierLinks: order.items.map((item) => item.supplierUrl),
     })),
     summary: {
@@ -419,14 +505,26 @@ export async function listAdminDropshipOrders() {
   };
 }
 
-export async function updateDropshipFulfillment(orderId: number, status: DropshipFulfillmentStatus) {
-  if (!DROPSHIP_FULFILLMENT_STATUSES.includes(status)) {
+export async function updateDropshipFulfillment(orderId: number, status: DropshipFulfillmentStatus, trackingNumber?: string) {
+  const normalizedStatus = status === "ordered" ? "ordered_from_supplier" : status;
+  if (!DROPSHIP_FULFILLMENT_STATUSES.includes(status) && !DROPSHIP_FULFILLMENT_STATUSES.includes(normalizedStatus)) {
     return { success: false as const, message: "Unknown fulfillment status." };
   }
   const memoryOrder = memory.orders.find((order) => order.id === orderId);
-  if (memoryOrder) memoryOrder.fulfillmentStatus = status;
+  if (memoryOrder) {
+    memoryOrder.fulfillmentStatus = normalizedStatus;
+    if (trackingNumber !== undefined) memoryOrder.trackingNumber = trackingNumber.trim() || null;
+  }
+  if (trackingNumber !== undefined) {
+    const cleaned = trackingNumber.trim().slice(0, 80);
+    if (cleaned) memory.tracking.set(orderId, cleaned);
+    else memory.tracking.delete(orderId);
+    const serialized: Record<string, string> = {};
+    for (const [id, value] of memory.tracking.entries()) serialized[String(id)] = value;
+    await writeJsonSetting(TRACKING_SETTING_KEY, serialized);
+  }
   await withDb(async (db) => {
-    await db.update(dropshipOrders).set({ fulfillmentStatus: status }).where(eq(dropshipOrders.id, orderId));
+    await db.update(dropshipOrders).set({ fulfillmentStatus: normalizedStatus }).where(eq(dropshipOrders.id, orderId));
     return true;
   }, false);
   if (!memoryOrder) {
@@ -435,7 +533,7 @@ export async function updateDropshipFulfillment(orderId: number, status: Dropshi
       return { success: false as const, message: "Order not found." };
     }
   }
-  return { success: true as const, orderId, fulfillmentStatus: status };
+  return { success: true as const, orderId, fulfillmentStatus: normalizedStatus, trackingNumber: memory.tracking.get(orderId) ?? null };
 }
 
 export async function verifyDropshipCryptoPayment(orderId: number, approved: boolean) {

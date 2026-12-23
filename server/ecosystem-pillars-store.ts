@@ -347,6 +347,24 @@ export async function awardSky444t(userId: number, reason: Sky444tRewardReason, 
   return { success: true as const, amount, balance: await getUserSky444tBalance(userId), token: SKY444T_TOKEN.symbol };
 }
 
+export async function adjustUserSky444tBalance(userId: number, delta: number, reason: string, ref?: string) {
+  if (!Number.isInteger(userId) || userId < 1) {
+    return { success: false as const, message: "A valid user id is required.", balance: 0 };
+  }
+  if (!Number.isInteger(delta) || delta === 0) {
+    return { success: false as const, message: "Balance adjustment must be a non-zero whole SKY444T amount.", balance: await getUserSky444tBalance(userId) };
+  }
+  const cleanedReason = reason.trim().slice(0, 120) || "adminAdjust";
+  if (delta < 0) {
+    const balance = await getUserSky444tBalance(userId);
+    if (balance < Math.abs(delta)) {
+      return { success: false as const, message: "Insufficient SKY444T test-token balance.", balance };
+    }
+  }
+  await creditLedger(userId, delta, cleanedReason, ref);
+  return { success: true as const, delta, balance: await getUserSky444tBalance(userId), token: SKY444T_TOKEN.symbol };
+}
+
 export async function creditSandboxAmount(userId: number, amount: number, reason: string, ref?: string) {
   if (!Number.isInteger(amount) || amount < 1) {
     return { success: false as const, message: "Sandbox credit must be a positive whole SKY444T amount.", amount: 0 };

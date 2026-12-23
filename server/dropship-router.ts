@@ -47,12 +47,21 @@ export const dropshipRouter = router({
       origin: ctx.req.headers.origin,
     })),
   adminQueue: adminProcedure.query(async () => store.listAdminDropshipOrders()),
+  adminProducts: adminProcedure.query(async () => store.listAdminDropshipProducts()),
+  updateProduct: adminProcedure
+    .input(z.object({
+      sku: z.string().min(1).max(64),
+      hidden: z.boolean().optional(),
+      retailPriceCents: z.number().int().min(1).max(10_000_000).optional(),
+    }))
+    .mutation(async ({ input }) => store.updateDropshipProductAdmin(input)),
   updateFulfillment: adminProcedure
     .input(z.object({
       orderId: z.number().int().positive(),
       status: z.enum(DROPSHIP_FULFILLMENT_STATUSES),
+      trackingNumber: z.string().max(80).optional(),
     }))
-    .mutation(async ({ input }) => store.updateDropshipFulfillment(input.orderId, input.status)),
+    .mutation(async ({ input }) => store.updateDropshipFulfillment(input.orderId, input.status, input.trackingNumber)),
   verifyCrypto: adminProcedure
     .input(z.object({ orderId: z.number().int().positive(), approved: z.boolean() }))
     .mutation(async ({ input }) => store.verifyDropshipCryptoPayment(input.orderId, input.approved)),

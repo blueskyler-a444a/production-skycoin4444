@@ -16,9 +16,11 @@ export type DropshipCategoryId = (typeof DROPSHIP_CATEGORIES)[number]["id"];
 
 export const DROPSHIP_FULFILLMENT_STATUSES = [
   "pending",
+  "ordered",
   "ordered_from_supplier",
   "shipped",
   "delivered",
+  "refunded",
 ] as const;
 
 export type DropshipFulfillmentStatus = (typeof DROPSHIP_FULFILLMENT_STATUSES)[number];
