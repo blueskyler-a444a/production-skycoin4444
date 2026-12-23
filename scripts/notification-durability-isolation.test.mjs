@@ -34,6 +34,8 @@ test('mark-as-read rejects invalid user and notification identifiers', () => {
   assert.match(mark, /notificationIds.length > 100/);
   assert.match(mark, /notificationIds !== undefined && notificationIds.length === 0/);
   assert.match(mark, /eq\(schema\.notifications\.userId, userId\)/);
+  assert.match(mark, /inArray\(schema\.notifications\.id, notificationIds\)/);
+  assert.doesNotMatch(mark, /for \(const id of notificationIds\)/);
 });
 
 test('grouped notifications are counted only after durable persistence', () => {
