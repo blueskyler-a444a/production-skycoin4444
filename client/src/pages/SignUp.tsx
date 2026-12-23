@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
 import { Button } from "@/components/ui/button";
@@ -15,16 +14,9 @@ const STARTER_AREAS = [
 
 export default function SignUp() {
   const { isAuthenticated, loading } = useAuth();
-  const [signInUnavailable, setSignInUnavailable] = useState(false);
 
   const continueToAccount = () => {
-    const loginUrl = getLoginUrl();
-    if (!loginUrl.startsWith("http")) {
-      setSignInUnavailable(true);
-      return;
-    }
-    // Account creation and sign-in are handled by the configured OAuth portal.
-    window.location.assign(getLoginUrl());
+    window.location.assign(isAuthenticated ? "/dashboard" : getLoginUrl());
   };
 
   return (
@@ -40,16 +32,12 @@ export default function SignUp() {
           </div>
           <div className="flex flex-wrap gap-3">
             <Button size="lg" onClick={continueToAccount} disabled={loading} className="bg-cyan-500 text-slate-950 hover:bg-cyan-400">
-              {loading ? "Checking account…" : isAuthenticated ? "Continue to SKYCOIN4444" : "Create account or sign in"}
+              {loading ? "Checking account…" : isAuthenticated ? "Continue to SKYCOIN4444" : "Sign in with a PGP key"}
               <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
             <Button size="lg" variant="outline" onClick={() => { window.location.href = "/onboarding"; }} className="border-slate-600 text-white hover:bg-slate-800">Preview the tour</Button>
-            <Button size="lg" variant="outline" onClick={() => { window.location.href = "/login"; }} className="border-slate-600 text-white hover:bg-slate-800">PGP key login</Button>
           </div>
-          <p className="text-sm text-slate-400">Account access is provided through the configured sign-in service or a PGP signed challenge. PGP registration stays off unless this host sets ENABLE_PGP_REGISTRATION=true. No signup bonus, earnings, premium access, or user-count claims are implied.</p>
-          {signInUnavailable && (
-            <p className="text-sm text-amber-200">OAuth sign-in is not configured in this environment. You can still use PGP login if you already have a registered key, or browse public pages without an account.</p>
-          )}
+          <p className="text-sm text-slate-400">Account access uses PGP key signed-challenge login only. Existing registered keys can always sign in. New PGP registration stays off unless this host sets ENABLE_PGP_REGISTRATION=true. No signup bonus, earnings, premium access, or user-count claims are implied.</p>
         </section>
 
         <Card className="border-slate-700 bg-slate-900/80 text-white shadow-2xl">

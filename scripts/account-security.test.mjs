@@ -17,11 +17,13 @@ test('default session lifetime is not one year', () => {
   assert.doesNotMatch(sdk, /ONE_YEAR_MS/);
   assert.match(sdk, /SESSION_TTL_MS/);
   assert.doesNotMatch(oauth, /ONE_YEAR_MS/);
-  assert.match(oauth, /SESSION_TTL_MS/);
+  assert.match(oauth, /PGP key signed-challenge authentication only/);
+  assert.match(oauth, /status\(410\)/);
 });
 
 test('local password login is disabled with basic validation', () => {
   assert.match(auth, /Local password login is disabled/);
+  assert.match(auth, /PGP key signed-challenge authentication only/);
   assert.match(auth, /z\.string\(\)\.email\(\)/);
   assert.match(auth, /z\.string\(\)\.min\(8\)/);
 });

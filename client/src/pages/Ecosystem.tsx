@@ -258,7 +258,7 @@ const techStack = [
   { icon: Database, label: "MySQL + Redis", category: "Data" },
   { icon: Cpu, label: "Node.js Runtime", category: "Runtime" },
   { icon: Globe, label: "Railway + Cloudflare", category: "Infrastructure" },
-  { icon: Shield, label: "OAuth + JWT", category: "Security" },
+  { icon: Shield, label: "PGP + JWT", category: "Security" },
 ];
 
 export default function Ecosystem() {

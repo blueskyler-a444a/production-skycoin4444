@@ -62,7 +62,7 @@ if (!envText) {
 } else {
   const env = parseEnvText(envText);
 
-  const required = ['DATABASE_URL', 'JWT_SECRET', 'VITE_APP_ID', 'VITE_OAUTH_PORTAL_URL', 'OAUTH_SERVER_URL'];
+  const required = ['DATABASE_URL', 'JWT_SECRET'];
   for (const key of required) {
     const value = env[key]?.trim();
     if (!value || isPlaceholder(value)) failures.push(`${key} is missing or a placeholder`);

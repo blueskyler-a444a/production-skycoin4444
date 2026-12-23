@@ -11,7 +11,7 @@ This project implements independent PGP-key authentication with a signed-challen
 - Verifies an OpenPGP detached signature over the exact challenge text.
 - Consumes the challenge before issuing an eight-hour HttpOnly session cookie.
 - Rejects revoked keys and reused/expired challenges; rate limits the endpoints.
-- Browser UI: `/login` and `/pgp-login`.
+- Browser UI: `/login` and `/pgp-login`. This is the only application login method. Legacy OAuth, Google, GitHub, email/password, and magic-link login are disabled.
 
 ## API
 

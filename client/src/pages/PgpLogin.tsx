@@ -245,7 +245,7 @@ export default function PgpLogin() {
             <p className="text-xs text-slate-400">
               Losing the private key can permanently lock the account. There is no server-side recovery.
               {" "}
-              <Link href="/signup" className="text-cyan-300 underline">Back to sign-up</Link>
+              <Link href="/explore" className="text-cyan-300 underline">Browse public pages</Link>
             </p>
           </CardContent>
         </Card>
