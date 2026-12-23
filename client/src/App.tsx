@@ -2,6 +2,7 @@ import { Suspense, lazy } from "react";
 import { Navigation } from "@/components/Navigation";
 import { MarketDataNotice } from "@/components/MarketDataNotice";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
+import { AuthFocusBar } from "@/components/AuthFocusBar";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Route, Switch, Redirect, useLocation } from "wouter";
@@ -204,12 +205,26 @@ function Router() {
   if (shell === "os" && OS_HOME_PATHS.has(location)) return <OSShell />;
   return <LegacyRouter />;
 }
+const AUTH_FOCUS_PATHS = new Set(["/login", "/signup", "/pgp-login"]);
+
+function isAuthFocusPath(location: string) {
+  return AUTH_FOCUS_PATHS.has(location);
+}
+
 function LegacyRouter() {
+  const [location] = useLocation();
+  const authFocus = isAuthFocusPath(location);
   return (
-    <div className="min-h-screen bg-background">
-      <Navigation />
-      <MarketDataNotice />
-      <main id="main-content" className="pb-20 lg:pb-0">
+    <div className={`min-h-screen ${authFocus ? "bg-[#07090d]" : "bg-background"}`}>
+      {authFocus ? (
+        <AuthFocusBar />
+      ) : (
+        <>
+          <Navigation />
+          <MarketDataNotice />
+        </>
+      )}
+      <main id="main-content" className={authFocus ? "overflow-x-hidden" : "pb-20 lg:pb-0"}>
     <Suspense fallback={<PageLoader />}>
       <ErrorBoundary>
       <Switch>
@@ -610,7 +625,7 @@ function LegacyRouter() {
       </ErrorBoundary>
     </Suspense>
       </main>
-      <MobileBottomNav />
+      {!authFocus && <MobileBottomNav />}
     </div>
   );
 }
@@ -804,6 +819,18 @@ const AgentCity = lazy(() => import("./pages/AgentCity"));
 const CivilizationSimulator = lazy(() => import("./pages/CivilizationSimulator"));
 const InvestorMetrics = lazy(() => import("./pages/InvestorMetrics"));
 
+function AppCompanions() {
+  const [location] = useLocation();
+  if (isAuthFocusPath(location)) return <AchievementToastContainer />;
+  return (
+    <>
+      <AlwaysOnVoice />
+      <HopeCompanion />
+      <AchievementToastContainer />
+    </>
+  );
+}
+
 function App() {
   return (
     <ErrorBoundary>
@@ -811,9 +838,7 @@ function App() {
         <TooltipProvider>
           <Toaster />
           <Router />
-          <AlwaysOnVoice />
-          <HopeCompanion />
-          <AchievementToastContainer />
+          <AppCompanions />
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>

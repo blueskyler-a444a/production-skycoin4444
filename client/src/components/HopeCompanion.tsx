@@ -34,8 +34,8 @@ const EMOTION_COLORS: Record<string, string> = {
   anxiety: "text-orange-400",
   anger: "text-red-400",
   neutral: "text-gray-400",
-  hope: "text-purple-400",
-  love: "text-pink-400",
+  hope: "text-[#00ff9d]",
+  love: "text-[#f59e0b]",
   fear: "text-amber-400",
 };
 
@@ -154,14 +154,14 @@ export function HopeCompanion() {
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
-          className={`fixed bottom-24 right-4 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-purple-600 to-pink-600 shadow-lg shadow-purple-500/30 flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 md:bottom-6 md:right-6 ${
+          className={`fixed bottom-24 right-4 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-[#00ff9d] to-[#f59e0b] shadow-lg shadow-[#00ff9d]/30 flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 md:bottom-6 md:right-6 ${
             pulseCount > 0 ? "animate-pulse" : ""
           }`}
           title="Talk to Hope"
         >
           <Heart className="w-6 h-6 text-white" fill="white" />
           {pulseCount > 0 && (
-            <span className="absolute -top-1 -right-1 w-4 h-4 bg-pink-500 rounded-full border-2 border-background animate-bounce" />
+            <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#f59e0b] rounded-full border-2 border-background animate-bounce" />
           )}
         </button>
       )}
@@ -169,22 +169,22 @@ export function HopeCompanion() {
       {/* Companion Panel */}
       {isOpen && (
         <div
-          className={`fixed bottom-24 right-4 z-50 w-80 max-w-[calc(100vw-2rem)] bg-[#0d0d1a] border border-purple-500/30 rounded-2xl shadow-2xl shadow-purple-500/20 flex flex-col transition-all duration-300 md:bottom-6 md:right-6 ${
+          className={`fixed bottom-24 right-4 z-50 w-80 max-w-[calc(100vw-2rem)] bg-[#10141c] border border-[#00ff9d]/30 rounded-2xl shadow-2xl shadow-[#00ff9d]/20 flex flex-col transition-all duration-300 md:bottom-6 md:right-6 ${
             isMinimized ? "h-14" : "h-[480px]"
           }`}
         >
           {/* Header */}
-          <div className="flex items-center gap-3 px-4 py-3 border-b border-purple-500/20 rounded-t-2xl bg-gradient-to-r from-purple-900/40 to-pink-900/40">
+          <div className="flex items-center gap-3 px-4 py-3 border-b border-[#00ff9d]/20 rounded-t-2xl bg-gradient-to-r from-[#00ff9d]/15 to-[#f59e0b]/15">
             <div className="relative">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#00ff9d] to-[#f59e0b] flex items-center justify-center">
                 <Heart className="w-4 h-4 text-white" fill="white" />
               </div>
-              <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-400 rounded-full border-2 border-[#0d0d1a]" />
+              <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-400 rounded-full border-2 border-[#10141c]" />
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1.5">
                 <span className="text-sm font-semibold text-white">Hope</span>
-                <Badge variant="outline" className="text-[10px] px-1 py-0 border-purple-500/40 text-purple-300">
+                <Badge variant="outline" className="text-[10px] px-1 py-0 border-[#00ff9d]/40 text-[#00ff9d]">
                   AI
                 </Badge>
               </div>
@@ -213,29 +213,29 @@ export function HopeCompanion() {
           {!isMinimized && (
             <>
               {/* Messages */}
-              <div className="flex-1 overflow-y-auto p-3 space-y-3 scrollbar-thin scrollbar-thumb-purple-500/20">
+              <div className="flex-1 overflow-y-auto p-3 space-y-3 scrollbar-thin scrollbar-thumb-[#00ff9d]/20">
                 {messages.map((msg) => (
                   <div
                     key={msg.id}
                     className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
                   >
                     {msg.role === "hope" && (
-                      <div className="w-6 h-6 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center mr-2 mt-0.5 flex-shrink-0">
+                      <div className="w-6 h-6 rounded-full bg-gradient-to-br from-[#00ff9d] to-[#f59e0b] flex items-center justify-center mr-2 mt-0.5 flex-shrink-0">
                         <Heart className="w-3 h-3 text-white" fill="white" />
                       </div>
                     )}
                     <div
                       className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-relaxed ${
                         msg.role === "user"
-                          ? "bg-purple-600/80 text-white rounded-br-sm"
+                          ? "bg-[#00ff9d]/80 text-[#07090d] rounded-br-sm"
                           : "bg-white/5 text-gray-200 rounded-bl-sm border border-white/5"
                       }`}
                     >
                       {msg.content}
                       {msg.supportType && (
                         <div className="mt-1 flex items-center gap-1">
-                          <Brain className="w-3 h-3 text-purple-400" />
-                          <span className="text-[10px] text-purple-400">{msg.supportType}</span>
+                          <Brain className="w-3 h-3 text-[#00ff9d]" />
+                          <span className="text-[10px] text-[#00ff9d]">{msg.supportType}</span>
                         </div>
                       )}
                     </div>
@@ -244,14 +244,14 @@ export function HopeCompanion() {
 
                 {isTyping && (
                   <div className="flex justify-start">
-                    <div className="w-6 h-6 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center mr-2 mt-0.5">
+                    <div className="w-6 h-6 rounded-full bg-gradient-to-br from-[#00ff9d] to-[#f59e0b] flex items-center justify-center mr-2 mt-0.5">
                       <Heart className="w-3 h-3 text-white" fill="white" />
                     </div>
                     <div className="bg-white/5 border border-white/5 rounded-2xl rounded-bl-sm px-4 py-3">
                       <div className="flex gap-1">
-                        <span className="w-1.5 h-1.5 bg-purple-400 rounded-full animate-bounce [animation-delay:0ms]" />
-                        <span className="w-1.5 h-1.5 bg-purple-400 rounded-full animate-bounce [animation-delay:150ms]" />
-                        <span className="w-1.5 h-1.5 bg-purple-400 rounded-full animate-bounce [animation-delay:300ms]" />
+                        <span className="w-1.5 h-1.5 bg-[#00ff9d] rounded-full animate-bounce [animation-delay:0ms]" />
+                        <span className="w-1.5 h-1.5 bg-[#00ff9d] rounded-full animate-bounce [animation-delay:150ms]" />
+                        <span className="w-1.5 h-1.5 bg-[#00ff9d] rounded-full animate-bounce [animation-delay:300ms]" />
                       </div>
                     </div>
                   </div>
@@ -265,7 +265,7 @@ export function HopeCompanion() {
                   <button
                     key={chip}
                     onClick={() => setInput(chip)}
-                    className="flex-shrink-0 text-[10px] px-2.5 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-300 hover:bg-purple-500/20 transition-colors whitespace-nowrap"
+                    className="flex-shrink-0 text-[10px] px-2.5 py-1 rounded-full bg-[#00ff9d]/10 border border-[#00ff9d]/20 text-[#00ff9d] hover:bg-[#00ff9d]/20 transition-colors whitespace-nowrap"
                   >
                     {chip}
                   </button>
@@ -284,14 +284,14 @@ export function HopeCompanion() {
                     }
                   }}
                   placeholder="Talk to Hope..."
-                  className="flex-1 min-h-[40px] max-h-[80px] text-sm resize-none bg-white/5 border-white/10 text-white placeholder:text-gray-500 rounded-xl focus:border-purple-500/50"
+                  className="flex-1 min-h-[40px] max-h-[80px] text-sm resize-none bg-white/5 border-white/10 text-white placeholder:text-gray-500 rounded-xl focus:border-[#00ff9d]/50"
                   rows={1}
                 />
                 <Button
                   onClick={sendMessage}
                   disabled={!input.trim() || isTyping}
                   size="icon"
-                  className="h-10 w-10 rounded-xl bg-gradient-to-br from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 flex-shrink-0"
+                  className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#00ff9d] to-[#f59e0b] hover:from-[#00ff9d] hover:to-[#f59e0b] flex-shrink-0"
                 >
                   <Send className="w-4 h-4" />
                 </Button>
@@ -299,7 +299,7 @@ export function HopeCompanion() {
 
               {/* Footer */}
               <div className="px-3 pb-3 flex items-center justify-center gap-1">
-                <Sparkles className="w-3 h-3 text-purple-400/50" />
+                <Sparkles className="w-3 h-3 text-[#00ff9d]/50" />
                 <span className="text-[10px] text-gray-600">Hope AI · Emotional Intelligence Engine</span>
               </div>
             </>
