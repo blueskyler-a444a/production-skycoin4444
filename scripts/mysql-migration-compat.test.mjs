@@ -105,3 +105,16 @@ test('skypulse autopost migration is journaled as 0025 and stays MySQL-compatibl
   assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
   assert.match(sql, /--> statement-breakpoint/);
 });
+
+test('litty smokers lounge migration is journaled as 0026 and stays MySQL-compatible', () => {
+  const litty = readFileSync(new URL('../drizzle/0026_litty_smokers_lounge_board.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0026_litty_smokers_lounge_board'), true);
+  assert.ok(tags.indexOf('0025_skypulse_autopost_engine') < tags.indexOf('0026_litty_smokers_lounge_board'));
+  assert.match(litty, /INSERT INTO `imageboards`/);
+  assert.match(litty, /'litty'/);
+  assert.match(litty, /CREATE TABLE IF NOT EXISTS `litty_lounge_presence`/);
+  assert.match(litty, /information_schema.COLUMNS/);
+  assert.doesNotMatch(litty, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(litty, /--> statement-breakpoint/);
+});

@@ -176,6 +176,13 @@
       "when": 1798088400000,
       "tag": "0025_skypulse_autopost_engine",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "5",
+      "when": 1798092000000,
+      "tag": "0026_litty_smokers_lounge_board",
+      "breakpoints": true
     }
   ]
 }
