@@ -13,7 +13,10 @@ test("engagement HUD, quests, and ranks are wired without touching /about", () =
   assert.match(app, /EngagementHud/);
   assert.match(hud, /engagement-hud/);
   assert.match(hud, /Quests/);
+  assert.match(hud, /z-\[120\]/);
+  assert.match(read("server/_core/trpc.ts"), /"boards.react"/);
   assert.match(quests, /DAILY QUESTS/);
+  assert.match(quests, /Sign in to claim/);
   assert.match(shared, /Initiate/);
   assert.match(shared, /Legend/);
   assert.match(shared, /1\.5/);

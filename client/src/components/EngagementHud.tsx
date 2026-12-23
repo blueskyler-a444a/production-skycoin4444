@@ -26,6 +26,19 @@ export function EngagementHud() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated]);
 
+  useEffect(() => {
+    setQuestsOpen(false);
+  }, [location]);
+
+  useEffect(() => {
+    if (!questsOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setQuestsOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [questsOpen]);
+
   const tickerText = useMemo(
     () => (ticker.data ?? []).map((item) => item.message).join("   ·   ") || "Ecosystem ticker warming up…",
     [ticker.data],
@@ -79,17 +92,17 @@ export function EngagementHud() {
       </div>
 
       {questsOpen && (
-        <div className="fixed inset-0 z-[80] flex justify-end bg-black/60" onClick={() => setQuestsOpen(false)}>
+        <div className="fixed inset-0 z-[120] flex justify-end bg-black/60 pt-14" onClick={() => setQuestsOpen(false)}>
           <aside className="h-full w-full max-w-md overflow-y-auto border-l border-[#00ff9d]/20 bg-[#07090d] p-4" onClick={(event) => event.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between">
               <h2 className="flex items-center gap-2 font-semibold text-white"><Trophy className="h-4 w-4 text-[#f59e0b]" /> Daily quests</h2>
               <button type="button" onClick={() => setQuestsOpen(false)} aria-label="Close quests"><X className="h-4 w-4 text-zinc-400" /></button>
             </div>
-            <DailyQuestsPanel compact />
+            <DailyQuestsPanel compact onNavigate={() => setQuestsOpen(false)} />
             <p className="mt-4 text-xs text-zinc-500">
-              Jump back in: <Link href="/gaming" className="text-[#00ff9d] underline">arcade</Link>
+              Jump back in: <Link href="/gaming" onClick={() => setQuestsOpen(false)} className="text-[#00ff9d] underline">arcade</Link>
               {" · "}
-              <Link href="/dashboard" className="text-[#00ff9d] underline">dashboard</Link>
+              <Link href="/dashboard" onClick={() => setQuestsOpen(false)} className="text-[#00ff9d] underline">dashboard</Link>
             </p>
           </aside>
         </div>

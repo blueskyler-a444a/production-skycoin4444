@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { SKY444T_TOKEN } from "@shared/sky444t-treasury";
 
-export function DailyQuestsPanel({ compact = false }: { compact?: boolean }) {
+export function DailyQuestsPanel({ compact = false, onNavigate }: { compact?: boolean; onNavigate?: () => void }) {
   const { isAuthenticated } = useAuth();
   const utils = trpc.useUtils();
   const quests = trpc.engagement.quests.useQuery(undefined, { refetchInterval: 8000 });
@@ -42,8 +42,8 @@ export function DailyQuestsPanel({ compact = false }: { compact?: boolean }) {
                 <p className="mt-1 font-mono text-[11px] text-amber-200">{quest.progress}/{quest.target} · {quest.reward} SKY444T</p>
               </div>
               <div className="flex flex-col gap-1">
-                <Link href={quest.href} className="font-mono text-[11px] text-[#00ff9d] underline">Go</Link>
-                {isAuthenticated && (
+                <Link href={quest.href} onClick={() => onNavigate?.()} className="font-mono text-[11px] text-[#00ff9d] underline">Go</Link>
+                {isAuthenticated ? (
                   <Button
                     size="sm"
                     variant="outline"
@@ -51,6 +51,18 @@ export function DailyQuestsPanel({ compact = false }: { compact?: boolean }) {
                     onClick={() => claim.mutate({ questId: quest.id })}
                   >
                     {quest.claimed ? "Claimed" : "Claim"}
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      toast.message("Sign in with PGP to claim sandbox quest rewards.");
+                      onNavigate?.();
+                      window.location.href = "/login";
+                    }}
+                  >
+                    Sign in to claim
                   </Button>
                 )}
               </div>

@@ -505,7 +505,7 @@ export async function reactToPost(input: { postId: number; reaction: string; act
     try {
       await db.insert(imageboardReactions).values({
         postId: post.id,
-        userId: input.actor?.userId ?? null,
+        userId: input.actor?.userId ?? 0,
         reaction: input.reaction,
       });
     } catch {
@@ -518,12 +518,12 @@ export async function reactToPost(input: { postId: number; reaction: string; act
   seedMemory();
   const post = memory.posts.find(item => item.id === input.postId);
   if (!post || post.hidden) return { success: false as const, error: "Post not found." };
-  const duplicate = memory.reactions.some(row => row.postId === post.id && row.userId === (input.actor?.userId ?? null) && row.reaction === input.reaction);
+  const duplicate = memory.reactions.some(row => row.postId === post.id && row.userId === (input.actor?.userId ?? 0) && row.reaction === input.reaction);
   if (duplicate) return { success: true as const, alreadyReacted: true };
   memory.reactions.push({
     id: memory.nextReaction++,
     postId: post.id,
-    userId: input.actor?.userId ?? null,
+    userId: input.actor?.userId ?? 0,
     reaction: input.reaction,
     createdAt: new Date(),
   });

@@ -62,9 +62,9 @@ export default function Marketplace() {
     return products[Math.floor(Date.now() / 3_600_000) % products.length];
   }, [products]);
   const rarityFor = (product: SuperShopProduct) => {
-    if (product.tags.some((tag) => /founder/i.test(tag)) || product.featured && product.trustScore >= 95) return "FOUNDER";
-    if (product.trustScore >= 90) return "CYBER";
-    if (product.trustScore >= 80) return "RARE";
+    if (product.tags.some((tag) => /founder/i.test(tag)) || (product.featured && product.trustScore >= 98)) return "FOUNDER";
+    if (product.trustScore >= 96) return "CYBER";
+    if (product.trustScore >= 93) return "RARE";
     return "COMMON";
   };
 

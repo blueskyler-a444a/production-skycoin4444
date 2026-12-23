@@ -143,7 +143,10 @@ export default function GamingForCharity() {
             <button
               type="button"
               className="rounded-full border border-amber-300/30 px-3 py-1 font-mono text-xs text-amber-200"
-              onClick={() => setWager(String(Math.min(WAGER_MAX_AMOUNT, Math.max(1, treasury.data?.userBalance ?? WAGER_MAX_AMOUNT))))}
+              onClick={() => {
+                const balance = treasury.data?.userBalance ?? 0;
+                setWager(String(Math.min(WAGER_MAX_AMOUNT, balance > 0 ? balance : WAGER_MAX_AMOUNT)));
+              }}
             >
               MAX
             </button>
@@ -157,7 +160,7 @@ export default function GamingForCharity() {
             <Input value={clientSeed} onChange={(e) => setClientSeed(e.target.value)} placeholder="Client seed" />
           </div>
           <div className="flex flex-wrap gap-3">
-            <Button className="disabled:opacity-40" disabled={!sandbox || !isAuthenticated || commit.isPending} onClick={() => commit.mutate()}>
+            <Button className="disabled:opacity-40 disabled:grayscale" disabled={!sandbox || !isAuthenticated || commit.isPending} onClick={() => commit.mutate()}>
               Commit server seed hash
             </Button>
             {committedHash && <p className="font-mono text-xs text-cyan-200">Committed hash {committedHash}</p>}
@@ -166,7 +169,7 @@ export default function GamingForCharity() {
             {WAGER_GAMES.map((game) => (
               <Button
                 key={game.id}
-                className="disabled:opacity-40"
+                className="disabled:opacity-40 disabled:grayscale"
                 disabled={!sandbox || !isAuthenticated || play.isPending}
                 onClick={() => play.mutate({
                   game: game.id,

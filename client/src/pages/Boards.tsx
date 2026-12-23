@@ -267,10 +267,14 @@ export default function Boards() {
                       type="button"
                       className="rounded-full border border-white/10 px-2 py-0.5 font-mono text-[11px] text-zinc-300 hover:border-[#00ff9d]/50"
                       onClick={async () => {
-                        const result = await react.mutateAsync({ postId: post.id, reaction });
-                        if (!result.success) toast.error(result.error);
-                        else toast.success(result.alreadyReacted ? "Already reacted" : `${reaction} recorded`);
-                        thread.refetch();
+                        try {
+                          const result = await react.mutateAsync({ postId: post.id, reaction });
+                          if (!result.success) toast.error(result.error);
+                          else toast.success(result.alreadyReacted ? "Already reacted" : `${reaction} recorded`);
+                          thread.refetch();
+                        } catch (error) {
+                          toast.error(error instanceof Error ? error.message : "Could not record that reaction.");
+                        }
                       }}
                     >
                       {reaction} {post.reactions?.[reaction] ?? 0}
