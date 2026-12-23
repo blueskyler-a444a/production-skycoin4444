@@ -7,7 +7,7 @@ import { Shield, AlertTriangle, ArrowRight } from "lucide-react";
 export default function SelfHealingInfra() {
   return (
     <div className="container max-w-4xl py-10">
-      <PageHeader backHref="/platform-status" icon={Shield} title="Infrastructure Operations" subtitle="Automated recovery and scaling are not configured" badge="Not connected" />
+      <PageHeader backHref="/status" icon={Shield} title="Infrastructure Operations" subtitle="Automated recovery and scaling are not configured" badge="Not connected" />
       <Card className="p-6 md:p-8 mt-6 border-amber-500/30 bg-amber-500/5">
         <div className="flex items-start gap-3">
           <AlertTriangle className="w-6 h-6 text-amber-400 shrink-0 mt-1" />
@@ -25,7 +25,7 @@ export default function SelfHealingInfra() {
             <li>Cost limits and a manual kill switch.</li>
           </ul>
         </div>
-        <div className="mt-6"><Link href="/platform-status"><Button>View platform status <ArrowRight className="w-4 h-4 ml-2" /></Button></Link></div>
+        <div className="mt-6"><Link href="/status"><Button>View platform status <ArrowRight className="w-4 h-4 ml-2" /></Button></Link></div>
       </Card>
     </div>
   );

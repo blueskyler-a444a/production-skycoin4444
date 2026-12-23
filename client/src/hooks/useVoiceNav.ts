@@ -23,9 +23,9 @@ export function useVoiceNav() {
     { pattern: /school|learn|course|education|study/i, action: () => navigate('/school'), description: 'Sky School', category: 'Navigation' },
     { pattern: /arcade|game|play|gaming|fun/i, action: () => navigate('/arcade'), description: 'Arcade', category: 'Navigation' },
     { pattern: /trade|trading|market|signals|day trade/i, action: () => navigate('/trading'), description: 'Trading', category: 'Navigation' },
-    { pattern: /video|stream|live|upload|watch/i, action: () => navigate('/videos'), description: 'Videos', category: 'Navigation' },
+    { pattern: /video|stream|live|upload|watch/i, action: () => navigate('/video'), description: 'Videos', category: 'Navigation' },
     { pattern: /social|post|feed|community|chat/i, action: () => navigate('/social'), description: 'Social', category: 'Navigation' },
-    { pattern: /shop|escrow|buy|sell|marketplace|store/i, action: () => navigate('/escrow'), description: 'Marketplace', category: 'Navigation' },
+    { pattern: /shop|escrow|buy|sell|marketplace|store/i, action: () => navigate('/marketplace'), description: 'Marketplace', category: 'Navigation' },
     { pattern: /charity|donate|help|cause|philanthrop/i, action: () => navigate('/charity'), description: 'Charity', category: 'Navigation' },
     { pattern: /vote|governance|proposal|dao|voting/i, action: () => navigate('/governance'), description: 'Governance', category: 'Navigation' },
     { pattern: /analytics|data|insight|metric|report/i, action: () => navigate('/analytics'), description: 'Analytics', category: 'Navigation' },
@@ -83,10 +83,10 @@ export function useVoiceNav() {
     { pattern: /bot|trading.*bot|automated.*trading|algo/i, action: () => navigate('/trading'), description: 'Trading Bot', category: 'Trading' },
 
     // MARKETPLACE (30+ commands)
-    { pattern: /shop|buy|sell|marketplace|store|escrow/i, action: () => navigate('/escrow'), description: 'Marketplace', category: 'Marketplace' },
-    { pattern: /list|listing|create.*listing|post.*item/i, action: () => navigate('/escrow'), description: 'Create Listing', category: 'Marketplace' },
-    { pattern: /purchase|checkout|payment|transaction/i, action: () => navigate('/escrow'), description: 'Purchase', category: 'Marketplace' },
-    { pattern: /seller|vendor|merchant|shop.*owner/i, action: () => navigate('/escrow'), description: 'Seller', category: 'Marketplace' },
+    { pattern: /shop|buy|sell|marketplace|store|escrow/i, action: () => navigate('/marketplace'), description: 'Marketplace', category: 'Marketplace' },
+    { pattern: /list|listing|create.*listing|post.*item/i, action: () => navigate('/marketplace'), description: 'Create Listing', category: 'Marketplace' },
+    { pattern: /purchase|checkout|payment|transaction/i, action: () => navigate('/marketplace'), description: 'Purchase', category: 'Marketplace' },
+    { pattern: /seller|vendor|merchant|shop.*owner/i, action: () => navigate('/marketplace'), description: 'Seller', category: 'Marketplace' },
 
     // GOVERNANCE (30+ commands)
     { pattern: /vote|voting|governance|proposal|dao/i, action: () => navigate('/governance'), description: 'Governance', category: 'Governance' },

@@ -397,17 +397,17 @@ function PostComposer({ user, onPost }: { user: any; onPost: () => void }) {
                   reader.readAsDataURL(file);
                 }
               }} />
-              <button onClick={() => fileRef.current?.click()} className="p-2 rounded-lg text-white/40 hover:text-purple-400 hover:bg-purple-500/10 transition-all" title="Image">
+              <button onClick={() => fileRef.current?.click()} className="p-2 rounded-lg text-white/40 hover:text-purple-400 hover:bg-purple-500/10 transition-all" title="Image" aria-label="Attach image">
                 <Image className="w-4 h-4" />
               </button>
-              <button onClick={() => fileRef.current?.click()} className="p-2 rounded-lg text-white/40 hover:text-pink-400 hover:bg-pink-500/10 transition-all" title="Video">
+              <button onClick={() => fileRef.current?.click()} className="p-2 rounded-lg text-white/40 hover:text-pink-400 hover:bg-pink-500/10 transition-all" title="Video" aria-label="Attach video">
                 <Video className="w-4 h-4" />
               </button>
               <button onClick={() => setType(t => t === "poll" ? "text" : "poll")}
-                className={`p-2 rounded-lg transition-all ${type === "poll" ? "text-cyan-400 bg-cyan-500/10" : "text-white/40 hover:text-cyan-400 hover:bg-cyan-500/10"}`} title="Poll">
+                className={`p-2 rounded-lg transition-all ${type === "poll" ? "text-cyan-400 bg-cyan-500/10" : "text-white/40 hover:text-cyan-400 hover:bg-cyan-500/10"}`} title="Poll" aria-label="Toggle poll">
                 <BarChart2 className="w-4 h-4" />
               </button>
-              <button className="p-2 rounded-lg text-white/40 hover:text-yellow-400 hover:bg-yellow-500/10 transition-all" title="Emoji">
+              <button className="p-2 rounded-lg text-white/40 hover:text-yellow-400 hover:bg-yellow-500/10 transition-all" title="Emoji" aria-label="Insert emoji">
                 <Smile className="w-4 h-4" />
               </button>
             </div>

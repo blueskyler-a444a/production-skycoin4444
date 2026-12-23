@@ -1,0 +1,76 @@
+import { describe, expect, it, vi } from "vitest";
+import { TRPCError } from "@trpc/server";
+import { appRouter } from "./routers";
+import type { TrpcContext } from "./_core/context";
+import { assertSafeCronExpression } from "./_core/cron-expression";
+
+type AuthenticatedUser = NonNullable<TrpcContext["user"]>;
+
+function createAuthContext(overrides?: Partial<AuthenticatedUser>): TrpcContext {
+  const user: AuthenticatedUser = {
+    id: 63,
+    openId: "sprint63-user",
+    email: "sprint63@example.com",
+    name: "Sprint 63 User",
+    loginMethod: "manus",
+    role: "user",
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    lastSignedIn: new Date(),
+    ...overrides,
+  };
+  return {
+    user,
+    req: { protocol: "https", headers: { cookie: "" } } as TrpcContext["req"],
+    res: { clearCookie: vi.fn() } as unknown as TrpcContext["res"],
+  };
+}
+
+function createPublicContext(): TrpcContext {
+  return {
+    user: null,
+    req: { protocol: "https", headers: {} } as TrpcContext["req"],
+    res: { clearCookie: vi.fn() } as unknown as TrpcContext["res"],
+  };
+}
+
+describe("Sprint 63 fail-closed APIs", () => {
+  it("rejects anonymous gamification reads", async () => {
+    const caller = appRouter.createCaller(createPublicContext());
+    await expect(caller.gamification.getState()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  });
+
+  it("returns unpublished gamification state without invented tokens or streaks", async () => {
+    const caller = appRouter.createCaller(createAuthContext());
+    await expect(caller.gamification.getState()).resolves.toMatchObject({
+      xp: 0,
+      tokens: 0,
+      streakDays: 0,
+      unpublished: true,
+    });
+    await expect(caller.gamification.getSpinPrizes()).resolves.toEqual([]);
+    await expect(caller.gamification.achievements.list()).resolves.toEqual([]);
+  });
+
+  it("rejects spin, claim, and login reward mutations", async () => {
+    const caller = appRouter.createCaller(createAuthContext());
+    await expect(caller.gamification.spin()).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+    await expect(caller.gamification.claimTier({ tier: 1 })).rejects.toBeInstanceOf(TRPCError);
+    await expect(caller.gamification.recordLogin()).rejects.toMatchObject({
+      message: expect.stringMatching(/unpublished/i),
+    });
+  });
+
+  it("keeps sprint scheduling admin-only and rejects untrusted cron strings", async () => {
+    const userCaller = appRouter.createCaller(createAuthContext({ role: "user" }));
+    await expect(
+      userCaller.sprint.scheduleRecurring({ cronExpression: "0 0 */6 * * *" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+
+    const adminCaller = appRouter.createCaller(createAuthContext({ role: "admin" }));
+    await expect(
+      adminCaller.sprint.scheduleRecurring({ cronExpression: "0 0 */0 * * *" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(() => assertSafeCronExpression("0 0 */6 * * *")).not.toThrow();
+  });
+});

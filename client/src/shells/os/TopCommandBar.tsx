@@ -38,7 +38,7 @@ const NAV_GROUPS = [
           { label: "Project briefing", href: "/investor-portal",  icon: Rocket,     desc: "No token sale is open" },
           { label: "Asset preview",    href: "/ico",              icon: Coins,      desc: "No ICO or public offering is open" },
           { label: "Token Metrics",    href: "/token-metrics",    icon: BarChart3,  desc: "No verified price or supply" },
-          { label: "Whitepaper",       href: "/whitepaper",       icon: BookOpen,   desc: "SKY444 technical paper v2.0" },
+          { label: "Whitepaper",       href: "/book",             icon: BookOpen,   desc: "Project writing; no token sale paper is published" },
         ],
       },
       {
@@ -53,9 +53,9 @@ const NAV_GROUPS = [
       {
         title: "Legal & Docs",
         items: [
-          { label: "Token Agreement",  href: "/legal/token-sale-agreement", icon: BookOpen, desc: "Token sale agreement" },
-          { label: "Risk Disclosures", href: "/legal/risk-disclosures",     icon: Shield,   desc: "Investment risk info" },
-          { label: "KYC / AML",        href: "/legal/kyc-aml-policy",       icon: Lock,     desc: "KYC & AML policy" },
+          { label: "Token Agreement",  href: "/privacy",                    icon: BookOpen, desc: "No token sale is open" },
+          { label: "Risk Disclosures", href: "/privacy",                    icon: Shield,   desc: "No investment offering is open" },
+          { label: "KYC / AML",        href: "/compliance-center",          icon: Lock,     desc: "Stored review records; not regulated KYC" },
           { label: "Platform Map",     href: "/platform-map",               icon: LayoutGrid, desc: "All 246+ features" },
         ],
       },
@@ -555,9 +555,10 @@ export function TopCommandBar() {
             </Link>
             {/* ── Full Software button — tells visitors this is the rest of the platform ── */}
             <div className="w-px h-4 bg-slate-700/60 mx-1" />
-            <Link href="/home">
+            <Link href="/platform-map">
               <button
                 title="Browse all 200+ features of the full software platform"
+                aria-label="Open platform map"
                 className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all duration-150 border"
                 style={{ background: "oklch(0.14 0.04 275 / 0.8)", borderColor: "oklch(0.40 0.15 275 / 0.4)", color: "oklch(0.80 0.15 275)" }}
               >
@@ -577,6 +578,7 @@ export function TopCommandBar() {
             {/* Search */}
             <button
               onClick={() => setCommandOpen(true)}
+              aria-label="Search features, pages, and actions"
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-slate-500 hover:text-white transition-all duration-150 text-xs group"
               style={{ background: "oklch(0.12 0.02 275 / 0.6)", border: "1px solid oklch(0.30 0.05 275 / 0.3)" }}
             >
@@ -590,6 +592,7 @@ export function TopCommandBar() {
             {/* Notifications */}
             <button
               onClick={clearUnread}
+              aria-label="Open notifications"
               className="relative p-2 rounded-lg hover:bg-slate-800/60 transition-colors text-slate-500 hover:text-slate-200"
             >
               <Bell className="w-4 h-4" />
@@ -602,6 +605,7 @@ export function TopCommandBar() {
             <button
               onClick={toggleShell}
               title={shell === "os" ? "Switch to Legacy Mode" : "Switch to OS Mode"}
+              aria-label={shell === "os" ? "Switch to Legacy Mode" : "Switch to OS Mode"}
               className={`hidden sm:flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium transition-all ${
                 shell === "legacy"
                   ? "bg-amber-500/15 text-amber-400 border border-amber-500/25"
@@ -634,6 +638,7 @@ export function TopCommandBar() {
             {user && (
               <button
                 onClick={() => { if (shell !== "os") toggleShell(); useAppStore.getState().setMode("identity"); }}
+                aria-label="Open account menu"
                 className="w-7 h-7 rounded-full bg-gradient-to-br from-purple-500 to-cyan-500 flex items-center justify-center text-xs font-bold text-white shrink-0 ml-0.5 hover:scale-110 transition-transform ring-1 ring-purple-500/30"
               >
                 {user.name?.[0]?.toUpperCase() ?? "U"}
@@ -658,6 +663,7 @@ export function TopCommandBar() {
             <div className="px-3 pt-3 pb-2">
               <button
                 onClick={() => { setCommandOpen(true); setMobileOpen(false); }}
+                aria-label="Search features, pages, and actions"
                 className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl bg-slate-800/60 border border-slate-700/50 text-slate-300 hover:border-purple-500/50 hover:text-white active:scale-[0.99] transition-all duration-150"
               >
                 <Search className="w-4 h-4 text-purple-400 shrink-0" />

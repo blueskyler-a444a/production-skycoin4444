@@ -102,7 +102,7 @@ const PLATFORM_GROUPS: FeatureGroup[] = [
       { label: "Sky School Alt",     href: "/sky-school",        icon: GraduationCap,desc: "SkySchool entry alias",                           value: 9,  rarity: "epic",      live: true },
       { label: "Courses",            href: "/school",            icon: BookOpen,   desc: "Curriculum outlines; certificates are unpublished",  value: 8,  rarity: "rare",      live: true },
       { label: "Certifications",     href: "/school",            icon: Star,       desc: "Certificates are unpublished",                       value: 7,  rarity: "rare",      live: false },
-      { label: "Study Groups",       href: "/study-groups",      icon: Users,      desc: "Collaborative learning rooms",                       value: 6,  rarity: "uncommon",  live: false },
+      { label: "Study Groups",       href: "/school",            icon: Users,      desc: "Collaborative learning rooms are unpublished",       value: 6,  rarity: "uncommon",  live: false },
     ],
   },
   {
@@ -117,7 +117,7 @@ const PLATFORM_GROUPS: FeatureGroup[] = [
       { label: "Stream Settings",    href: "/streaming",         icon: Settings,   desc: "Donations and subscriptions stay disabled",          value: 7,  rarity: "rare",      live: false },
       { label: "VOD Archive",        href: "/vod-archive",       icon: Video,      desc: "Recorded streams are unpublished until stored",      value: 8,  rarity: "rare",      live: false },
       { label: "Live Reactions",     href: "/live-reactions",    icon: Zap,        desc: "Live reaction counts are unpublished",               value: 6,  rarity: "uncommon",  live: false },
-      { label: "Creator Gifting",    href: "/creator-gifting",   icon: Gift,       desc: "Send gifts during streams",                          value: 7,  rarity: "rare",      live: false },
+      { label: "Creator Gifting",    href: "/creator",           icon: Gift,       desc: "Gifts and payouts stay disabled",                    value: 7,  rarity: "rare",      live: false },
     ],
   },
   {
@@ -208,7 +208,7 @@ const PLATFORM_GROUPS: FeatureGroup[] = [
       { label: "Creator Studio",     href: "/creator-studio",    icon: Star,       desc: "Studio monetization is disabled",                    value: 9,  rarity: "epic",      live: false },
       { label: "Creator Dashboard",  href: "/creator",           icon: BarChart3,  desc: "Stored creator records; payouts disabled",           value: 8,  rarity: "rare",      live: false },
       { label: "Creator Analytics",  href: "/creator-analytics", icon: PieChart,   desc: "Creator analytics are unpublished",                  value: 8,  rarity: "rare",      live: false },
-      { label: "Creator Profile",    href: "/creator-profile",   icon: UserCircle2,desc: "Public creator profile",                             value: 7,  rarity: "rare",      live: false },
+      { label: "Creator Profile",    href: "/creator",           icon: UserCircle2,desc: "Public creator profile",                             value: 7,  rarity: "rare",      live: false },
       { label: "Content Scheduler",  href: "/content-scheduler", icon: CalendarDays,desc: "Scheduled posts are unpublished",                  value: 7,  rarity: "uncommon",  live: false },
       { label: "Content Vault",      href: "/content-vault",     icon: Lock,       desc: "Premium vault items are unpublished",                value: 7,  rarity: "rare",      live: false },
       { label: "NSFW Feed",          href: "/nsfw-feed",         icon: Shield,     desc: "Age-gated feeds are unpublished",                    value: 6,  rarity: "uncommon",  live: false },

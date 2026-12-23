@@ -4852,24 +4852,26 @@ ${input.code}`;
         return runAutonomousSprint();
       }),
     // Schedule recurring sprints via heartbeat
-    scheduleRecurring: protectedProcedure
+    scheduleRecurring: adminProcedure
       .input(z.object({
-        cronExpression: z.string().default("0 0 */6 * * *"),
+        cronExpression: z.string().min(9).max(64).default("0 0 */6 * * *"),
         description: z.string().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
         const { parse: parseCookie } = await import("cookie");
         const { COOKIE_NAME } = await import("@shared/const");
         const { createHeartbeatJob } = await import("./_core/heartbeat");
+        const { assertSafeCronExpression } = await import("./_core/cron-expression");
+        const cronExpression = assertSafeCronExpression(input.cronExpression);
         const sessionToken = parseCookie(ctx.req.headers.cookie ?? "")[COOKIE_NAME] ?? "";
         const job = await createHeartbeatJob({
           name: "autonomous-sprint-engine",
-          cron: input.cronExpression,
+          cron: cronExpression,
           path: "/api/scheduled/sprint",
           payload: { trigger: "scheduled" },
           description: input.description ?? "SKYCOIN4444 Autonomous Coding Sprint -- AI bots expand codebase every 6 hours",
         }, sessionToken);
-        return { taskUid: job.taskUid, cronExpression: input.cronExpression, status: "scheduled" };
+        return { taskUid: job.taskUid, cronExpression, status: "scheduled" };
       }),
   }),
 

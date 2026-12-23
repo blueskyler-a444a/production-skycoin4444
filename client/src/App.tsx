@@ -164,7 +164,6 @@ const NarrativeEngine = lazy(() => import("./pages/NarrativeEngine"));
 const ConnectorIntelligence = lazy(() => import("./pages/ConnectorIntelligence"));
 const ProductBrain = lazy(() => import("./pages/ProductBrain"));
 const CompanySimulator = lazy(() => import("./pages/CompanySimulator"));
-const AnalyticsDashboard = lazy(() => import("./pages/AnalyticsDashboard"));
 const APIDocs = lazy(() => import("./pages/APIDocs"));
 const AdvancedAdminPanel = lazy(() => import("./pages/AdvancedAdminPanel"));
 
@@ -223,6 +222,8 @@ function LegacyRouter() {
         <Route path="/onboarding" component={Onboarding} />
         <Route path="/signup" component={SignUp} />
         <Route path="/join">{() => <Redirect to={`/signup${typeof window !== "undefined" ? window.location.search : ""}`} />}</Route>
+        <Route path="/login">{() => <Redirect to={`/signup${typeof window !== "undefined" ? window.location.search : ""}`} />}</Route>
+        <Route path="/home">{() => <Redirect to="/" />}</Route>
 
         {/* Social */}
         <Route path="/social" component={Social} />
@@ -238,12 +239,14 @@ function LegacyRouter() {
         <Route path="/streaming" component={Streaming} />
         <Route path="/live" component={Live} />
         <Route path="/video" component={VideoArea} />
+        <Route path="/videos">{() => <Redirect to="/video" />}</Route>
         <Route path="/creator" component={CreatorDashboard} />
         <Route path="/creator-dashboard" component={CreatorDashboard} />
         <Route path="/creator-studio" component={CreatorStudio} />
 
         {/* Marketplace */}
         <Route path="/marketplace" component={Marketplace} />
+        <Route path="/escrow">{() => <Redirect to="/marketplace" />}</Route>
         <Route path="/shop">{() => <Redirect to="/marketplace" />}</Route>
         <Route path="/escrow-shop">{() => <Redirect to="/marketplace" />}</Route>
         <Route path="/sky-store" component={SkyStore} />
@@ -303,6 +306,7 @@ function LegacyRouter() {
           <Route path="/leaderboard" component={Leaderboard} />
           <Route path="/referrals" component={Referrals} />
           <Route path="/status" component={PlatformStatus} />
+          <Route path="/platform-status">{() => <Redirect to="/status" />}</Route>
           <Route path="/security" component={SecurityDashboard} />
           <Route path="/security-panel" component={Security} />
           <Route path="/audit-log" component={AuditLog} />
@@ -335,7 +339,6 @@ function LegacyRouter() {
         <Route path="/connector-intelligence" component={ConnectorIntelligence} />
         <Route path="/product-brain" component={ProductBrain} />
         <Route path="/company-simulator" component={CompanySimulator} />
-        <Route path="/analytics" component={AnalyticsDashboard} />
         <Route path="/advanced-analytics" component={AdvancedAnalytics} />
 
         {/* Admin & Dev */}
@@ -553,6 +556,13 @@ function LegacyRouter() {
           <Route path="/self-host" component={ServerInstaller} />
           <Route path="/creator-spotlight" component={CreatorSpotlight} />
           <Route path="/book" component={BookPage} />
+        <Route path="/whitepaper">{() => <Redirect to="/book" />}</Route>
+        <Route path="/legal/token-sale-agreement">{() => <Redirect to="/privacy" />}</Route>
+        <Route path="/legal/risk-disclosures">{() => <Redirect to="/privacy" />}</Route>
+        <Route path="/legal/kyc-aml-policy">{() => <Redirect to="/privacy" />}</Route>
+        <Route path="/study-groups">{() => <Redirect to="/school" />}</Route>
+        <Route path="/creator-gifting">{() => <Redirect to="/creator" />}</Route>
+        <Route path="/creator-profile">{() => <Redirect to="/creator" />}</Route>
           <Route path="/the-chosen-one" component={BookPage} />
           <Route path="/nsfw-feed" component={NSFWFeed} />
           <Route path="/18plus" component={NSFWFeed} />

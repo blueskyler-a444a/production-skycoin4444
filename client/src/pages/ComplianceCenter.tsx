@@ -42,7 +42,7 @@ export default function ComplianceCenter() {
 
   const submitKYC = trpc.complianceIntelligence.submitKYC.useMutation({
     onSuccess: (data) => {
-      toast.success(`KYC submitted — status: ${data.status}`);
+      toast.success(`Review submitted — status: ${data.status}. This is not regulated KYC.`);
       utils.complianceIntelligence.getKYCStatus.invalidate();
       utils.complianceIntelligence.getComplianceSummary.invalidate();
     },
@@ -147,7 +147,7 @@ export default function ComplianceCenter() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-white">
                 <KYCIcon className={`w-5 h-5 ${kycConfig.color}`} />
-                Identity Verification
+                Stored identity review
                 <Badge className={`ml-auto ${kycStatus === "approved" ? "bg-green-800 text-green-200" : kycStatus === "rejected" ? "bg-red-800 text-red-200" : "bg-gray-700 text-gray-300"}`}>
                   {kycConfig.label}
                 </Badge>
@@ -165,7 +165,7 @@ export default function ComplianceCenter() {
                   {(kycStatus === "pending" || kycStatus === "in_review") && (
                     <div className="p-3 bg-yellow-900/20 border border-yellow-700/30 rounded-lg text-yellow-300 text-sm flex items-center gap-2">
                       <Clock className="w-4 h-4 shrink-0" />
-                      Your KYC submission is being reviewed. This typically takes 1-3 business days.
+                      Your stored review is pending. No regulated KYC timeline is published.
                     </div>
                   )}
                   {kycStatus === "rejected" && kycData?.rejectionReason && (
@@ -243,7 +243,7 @@ export default function ComplianceCenter() {
                     disabled={submitKYC.isPending || !kycForm.firstName || !kycForm.lastName || !kycForm.dateOfBirth || !kycForm.country}
                     className="w-full bg-blue-600 hover:bg-blue-700"
                   >
-                    {submitKYC.isPending ? "Submitting..." : "Submit KYC Application"}
+                    {submitKYC.isPending ? "Submitting..." : "Submit stored review"}
                   </Button>
                 </div>
               )}

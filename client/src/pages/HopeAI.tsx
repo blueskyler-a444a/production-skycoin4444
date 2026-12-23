@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Link } from "wouter";
+import { getLoginUrl } from "@/const";
 import { Eye, Lock, Unlock, Trash2 } from "lucide-react";
 
 interface GraySignal { feature: string; score: number; label: string; severity: string; }
@@ -454,7 +455,7 @@ export default function HopeAI() {
           <p className="text-[10px] text-white/40 mt-2 px-1">Messages are sent to the service to generate replies. Signed-in chat history may be saved to your account. Avoid sharing passwords, payment details, or highly sensitive information.</p>
           <div className="flex items-center justify-between mt-2 px-1">
             <p className="text-xs text-white/45">Enter to send · Shift+Enter for a new line. Hope responds to the words you choose to share.</p>
-            {!user && <Link href="/login" className="text-xs text-fuchsia-400 hover:text-fuchsia-300">Sign in to unlock →</Link>}
+            {!user && <Link href={getLoginUrl()} className="text-xs text-fuchsia-400 hover:text-fuchsia-300">Sign in to unlock →</Link>}
           </div>
         </div>
       </div>

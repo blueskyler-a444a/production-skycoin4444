@@ -124,7 +124,7 @@ MySQL 9 notes:
 
 - Keep Drizzle on the `mysql` dialect and `mysql2`. Both support MySQL 9 and `caching_sha2_password`.
 - Prefer the private `MYSQL_URL` / `DATABASE_URL` on the Railway private network.
-- Journaled migrations through `0012_schema_extended_tables` use InnoDB-compatible `utf8mb4` tables, JSON columns, and `timestamp` defaults.
+- Journaled migrations through `0014_supplier_product_submissions` use InnoDB-compatible `utf8mb4` tables, JSON columns, and `timestamp` defaults.
 - The production image does not include `drizzle-kit`. Copy `drizzle/` into the image and run `node dist/migrate.js`.
 
 First boot:
@@ -161,13 +161,14 @@ Run these against the already connected staging host after the operator promotes
 - [ ] `GET /api/health` returns `status: ok`, `financialFeaturesEnabled: false`, and `pgpRegistrationEnabled: false`
 - [ ] Response headers include the production CSP, `X-Content-Type-Options: nosniff`, and HSTS on HTTPS
 - [ ] Sign-in cookies are `HttpOnly`, `SameSite=Lax`, and `Secure` on `https://staging.skycoin4444.com`
-- [ ] Anonymous `/explore`, `/social`, `/wallet`, `/about`, `/system-status`, `/mining`, `/school`, `/language-partners`, `/webhooks`, `/retention`, `/governance-wizard`, `/create/drop`, `/creator`, `/free-will`, `/global-ops`, `/power-tools`, `/referrals`, `/compliance-center`, `/arcade`, and `/leaderboard` return 200
+- [ ] Anonymous `/explore`, `/social`, `/wallet`, `/about`, `/system-status`, `/mining`, `/school`, `/language-partners`, `/webhooks`, `/retention`, `/governance-wizard`, `/create/drop`, `/creator`, `/free-will`, `/global-ops`, `/power-tools`, `/referrals`, `/compliance-center`, `/arcade`, `/leaderboard`, `/analytics`, and `/trust-system` return 200
 - [ ] `/mining` shows **Rewards disabled** and does not publish earned SKY444 figures
 - [ ] `/school` shows curriculum outlines and does not publish student counts, certificates, or SKY444 lesson rewards
 - [ ] `/privacy` and `/ghost-mode` stay unpublished and do not claim invisibility, fingerprint masking, or invented privacy scores
 - [ ] `/retention`, `/governance-wizard`, and `/create/drop` stay unpublished and do not invent SKY444 stakes, streak payouts, or launched drops
 - [ ] `/2fa`, `/ai-market-agents`, `/blockchain-custody`, and `/tournament-bracket` stay unpublished and do not invent authenticator secrets, market signals, custody broadcasts, or SKY444 prize pools
 - [ ] `/free-will`, `/global-ops`, `/power-tools`, `/referrals`, `/compliance-center`, `/arcade`, and `/citizen-passport` stay unpublished or disabled and do not invent governance scores, token capabilities, feature-flag toggles, referral bonuses, regulated KYC, prize payouts, or staking rewards
+- [ ] `/analytics`, `/trust-system`, `/behavioral-intelligence`, and `/product-brain` stay unpublished and do not invent latency, trust scores, cohort sizes, or playbook effectiveness
 - [ ] `/wallet` shows the market-data notice; non-market pages do not
 - [ ] PGP registration and Stripe webhook remain 503
 - [ ] `node scripts/check-prod-env.mjs --from-env --railway-staging` passes against the Railway variables
