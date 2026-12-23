@@ -304,6 +304,20 @@ export class NotificationCenter {
    */
   async send(payload: NotificationPayload): Promise<DeliveryResult[]> {
     const results: DeliveryResult[] = [];
+    const validCategories: readonly string[] = [
+      "social", "financial", "security", "system",
+      "marketing", "community", "gaming", "streaming",
+    ];
+    const validChannels: readonly string[] = ["in_app", "push", "email", "sms"];
+    if (!Number.isSafeInteger(payload.userId) || payload.userId <= 0 ||
+        !validCategories.includes(payload.category) ||
+        !Array.isArray(payload.channels) ||
+        payload.channels.length === 0 ||
+        payload.channels.some(channel => !validChannels.includes(channel)) ||
+        typeof payload.title !== "string" || payload.title.length === 0 || payload.title.length > 200 ||
+        typeof payload.body !== "string" || payload.body.length === 0 || payload.body.length > 5000) {
+      return [{ notificationId: "", channel: "in_app", status: "suppressed", failureReason: "Invalid notification payload" }];
+    }
     const prefs = this.getUserPreferences(payload.userId);
 
     // Check if notifications are enabled
