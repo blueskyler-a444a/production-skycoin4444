@@ -704,10 +704,13 @@ export const appRouter = router({
       .query(async ({ input }) => db.searchUsers(input.query)),
     notifications: protectedProcedure.query(async ({ ctx }) => db.getUserNotifications(ctx.user.id)),
     markNotificationRead: protectedProcedure
-      .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => { await db.markNotificationRead(input.id); return { success: true }; }),
+      .input(z.object({ id: z.number().int().positive() }))
+      .mutation(async ({ ctx, input }) => {
+        await db.markNotificationRead(input.id, ctx.user.id);
+        return { success: true };
+      }),
     markAllNotificationsRead: protectedProcedure.mutation(async ({ ctx }) => {
-      notificationPipeline.markAllAsRead(ctx.user.id);
+      await notificationPipeline.markAllAsRead(ctx.user.id);
       return { success: true };
     }),
     unreadNotifications: protectedProcedure.query(async ({ ctx }) => {
