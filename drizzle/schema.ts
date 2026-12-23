@@ -34,6 +34,8 @@ export const users = mysqlTable("users", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
+  suspendedAt: timestamp("suspended_at"),
+  sessionsRevokedAt: timestamp("sessions_revoked_at"),
   shadowId: varchar("shadowId", { length: 20 }),
   identityMode: mysqlEnum("identityMode", ["shadow", "semi", "social", "public"]).default("social").notNull(),
   behaviorScore: int("behaviorScore").default(50).notNull(),
@@ -2053,6 +2055,8 @@ export const imageboardThreads = mysqlTable("imageboard_threads", {
   imageCount: int("image_count").default(0).notNull(),
   lastBumpAt: timestamp("last_bump_at").defaultNow().notNull(),
   hidden: boolean("hidden").default(false).notNull(),
+  pinned: boolean("pinned").default(false).notNull(),
+  locked: boolean("locked").default(false).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (t) => ({
   boardBumpIdx: index("imageboard_threads_board_bump_idx").on(t.boardId, t.lastBumpAt),
@@ -2087,4 +2091,116 @@ export const imageboardReports = mysqlTable("imageboard_reports", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (t) => ({
   postIdx: index("imageboard_reports_post_idx").on(t.postId),
+}));
+
+export const pgpDecryptChallenges = mysqlTable("pgp_decrypt_challenges", {
+  id: varchar("id", { length: 64 }).primaryKey(),
+  purpose: varchar("purpose", { length: 16 }).notNull(),
+  userId: int("user_id"),
+  username: varchar("username", { length: 32 }),
+  fingerprint: varchar("fingerprint", { length: 64 }).notNull(),
+  publicKey: text("public_key").notNull(),
+  codeHash: varchar("code_hash", { length: 64 }).notNull(),
+  encryptedMessage: text("encrypted_message").notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+  consumedAt: timestamp("consumed_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  fingerprintIdx: index("pgp_decrypt_fingerprint_idx").on(t.fingerprint),
+  expiresIdx: index("pgp_decrypt_expires_idx").on(t.expiresAt),
+}));
+
+export const pgpAntiPhishingPhrases = mysqlTable("pgp_anti_phishing_phrases", {
+  userId: int("user_id").primaryKey(),
+  phrase: varchar("phrase", { length: 80 }).notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const pgpDeadDrops = mysqlTable("pgp_dead_drops", {
+  id: int("id").autoincrement().primaryKey(),
+  senderUserId: int("sender_user_id").notNull(),
+  recipientUserId: int("recipient_user_id").notNull(),
+  recipientFingerprint: varchar("recipient_fingerprint", { length: 64 }).notNull(),
+  ciphertext: text("ciphertext").notNull(),
+  ttlSeconds: int("ttl_seconds"),
+  burnAfterReading: boolean("burn_after_reading").default(false).notNull(),
+  readAt: timestamp("read_at"),
+  burnedAt: timestamp("burned_at"),
+  expiresAt: timestamp("expires_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  recipientIdx: index("pgp_dead_drops_recipient_idx").on(t.recipientUserId, t.createdAt),
+  senderIdx: index("pgp_dead_drops_sender_idx").on(t.senderUserId),
+}));
+
+export const moderationTransparencyLog = mysqlTable("moderation_transparency_log", {
+  id: int("id").autoincrement().primaryKey(),
+  action: varchar("action", { length: 48 }).notNull(),
+  targetType: varchar("target_type", { length: 32 }).notNull(),
+  targetId: varchar("target_id", { length: 64 }).notNull(),
+  reasonCode: varchar("reason_code", { length: 48 }).notNull(),
+  reason: varchar("reason", { length: 240 }).notNull(),
+  actorUserId: int("actor_user_id"),
+  prevHash: varchar("prev_hash", { length: 64 }).notNull(),
+  entryHash: varchar("entry_hash", { length: 64 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  createdIdx: index("moderation_transparency_created_idx").on(t.createdAt),
+}));
+
+export const platformRuntimeSettings = mysqlTable("platform_runtime_settings", {
+  settingKey: varchar("setting_key", { length: 64 }).primaryKey(),
+  settingValue: text("setting_value").notNull(),
+  updatedBy: int("updated_by"),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const adminAuditLog = mysqlTable("admin_audit_log", {
+  id: int("id").autoincrement().primaryKey(),
+  actorUserId: int("actor_user_id").notNull(),
+  action: varchar("action", { length: 64 }).notNull(),
+  details: json("details").$type<Record<string, unknown> | null>(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  createdIdx: index("admin_audit_created_idx").on(t.createdAt),
+}));
+
+export const userAccountControls = mysqlTable("user_account_controls", {
+  userId: int("user_id").primaryKey(),
+  suspendedAt: timestamp("suspended_at"),
+  sessionsRevokedAt: timestamp("sessions_revoked_at"),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const imageboardThreadFlags = mysqlTable("imageboard_thread_flags", {
+  threadId: int("thread_id").primaryKey(),
+  pinned: boolean("pinned").default(false).notNull(),
+  locked: boolean("locked").default(false).notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const superShopModeration = mysqlTable("super_shop_moderation", {
+  sku: varchar("sku", { length: 64 }).primaryKey(),
+  vendorFingerprint: varchar("vendor_fingerprint", { length: 80 }).notNull(),
+  verified: boolean("verified").default(false).notNull(),
+  flagged: boolean("flagged").default(false).notNull(),
+  note: varchar("note", { length: 240 }),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  vendorIdx: index("super_shop_moderation_vendor_idx").on(t.vendorFingerprint),
+}));
+
+export const sandboxDisputes = mysqlTable("sandbox_disputes", {
+  id: int("id").autoincrement().primaryKey(),
+  orderId: int("order_id"),
+  openedByUserId: int("opened_by_user_id"),
+  sku: varchar("sku", { length: 64 }),
+  status: varchar("status", { length: 24 }).default("open").notNull(),
+  summary: varchar("summary", { length: 240 }).notNull(),
+  resolution: varchar("resolution", { length: 240 }),
+  resolvedBy: int("resolved_by"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  resolvedAt: timestamp("resolved_at"),
+}, (t) => ({
+  statusIdx: index("sandbox_disputes_status_idx").on(t.status),
 }));

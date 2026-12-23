@@ -13,6 +13,8 @@ test('2-step PGP UX is wired on login and signup', () => {
   assert.match(flow, /pgp-step-2/);
   assert.match(flow, /Generate New Test PGP Keypair in Browser/);
   assert.match(flow, /\/api\/auth\/pgp\/preview/);
+  assert.match(flow, /Decrypt-a-Code/);
+  assert.match(flow, /1-Tap Copy Encrypted Message/);
   assert.match(read('server/_core/pgp-auth.ts'), /\/api\/auth\/pgp\/preview/);
   assert.match(read('server/_core/oauth.ts'), /status\(410\)/);
 });
