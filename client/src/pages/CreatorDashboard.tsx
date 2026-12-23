@@ -10,6 +10,7 @@ import {
   Sparkles, Clock, CheckCircle2, Video, PenTool, CreditCard, Lock
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
+import { VipClubConfigurator } from "@/components/VipClubConfigurator";
 
 const CREATOR_TABS = [
   { href: "/creator",              label: "Dashboard",  icon: BarChart3 },
@@ -102,6 +103,10 @@ export default function CreatorDashboard() {
             </Badge>
           </div>
           <CreatorHubNav />
+        </div>
+
+        <div className="mb-8">
+          <VipClubConfigurator />
         </div>
 
         {/* Revenue Stats */}

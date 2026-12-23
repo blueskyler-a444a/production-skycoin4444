@@ -1,7 +1,7 @@
 import { Link, useLocation } from "wouter";
 import {
   Heart, MessageSquare, Hash, Gamepad2, ShoppingBag, Coins, Globe,
-  Radio, Sparkles, GraduationCap, BarChart3, Gift, LayoutDashboard,
+  Radio, Sparkles, GraduationCap, BarChart3, Gift, LayoutDashboard, Video,
 } from "lucide-react";
 
 export const AREA_SHORTCUTS = [
@@ -12,6 +12,8 @@ export const AREA_SHORTCUTS = [
   { label: "Messages & Calls", href: "/messages", icon: MessageSquare },
   { label: "Boards", href: "/boards", icon: Hash },
   { label: "Litty Lounge", href: "/boards/litty", icon: Hash },
+  { label: "Hangouts", href: "/hangouts", icon: Radio },
+  { label: "SkyReels", href: "/reels", icon: Video },
   { label: "Gaming", href: "/gaming", icon: Gamepad2 },
   { label: "Super Shop", href: "/shop", icon: ShoppingBag },
   { label: "Token Store", href: "/token-store", icon: Coins },

@@ -21,6 +21,6 @@ test("Sprint 81 wires messaging 2.0, charity arcade, academy, and viral cards", 
 test("Sprint 81 migration 0028 follows 0027", () => {
   const journal = JSON.parse(read("drizzle/meta/_journal.json"));
   const tags = journal.entries.map((entry) => entry.tag);
-  assert.equal(tags.at(-1), "0030_sprint81_arcade_messaging2_skyschool_viral");
+  assert.equal(tags.includes("0030_sprint81_arcade_messaging2_skyschool_viral"), true);
   assert.ok(tags.indexOf("0029_sprint77_good_karma_mistake_jar") < tags.indexOf("0030_sprint81_arcade_messaging2_skyschool_viral"));
 });

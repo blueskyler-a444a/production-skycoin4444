@@ -26,6 +26,7 @@ const COMMAND_REGISTRY = [
     { phrase: "messages / DMs / inbox", example: "open messages", label: "Messages", route: "/messages" },
     { phrase: "communities", example: "go to communities", label: "Communities", route: "/community" },
     { phrase: "reels", example: "show reels", label: "Reels", route: "/reels" },
+    { phrase: "hangouts", example: "open hangouts", label: "Hangouts", route: "/hangouts" },
     { phrase: "stories", example: "open stories", label: "Stories", route: "/stories" },
     { phrase: "streaming / live / go live", example: "go live", label: "Streaming", route: "/streaming" },
     { phrase: "trending", example: "show trending", label: "Trending", route: "/trending" },
