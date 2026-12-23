@@ -6,7 +6,7 @@
 
 import { getDb } from "./db";
 import * as schema from "../drizzle/schema";
-import { eq, desc, and, sql } from "drizzle-orm";
+import { eq, desc, and, inArray, sql } from "drizzle-orm";
 
 // ═══════════════════════════════════════════════════════════════
 // TYPES
@@ -479,21 +479,15 @@ export class NotificationCenter {
     if (!db) return 0;
 
     if (notificationIds && notificationIds.length > 0) {
-      // Mark specific notifications
-      let updated = 0;
-      for (const id of notificationIds) {
+      // One owner-scoped update avoids a serial query per ID and keeps the batch atomic.
       const result = await db
         .update(schema.notifications)
         .set({ isRead: true })
         .where(and(
-            eq(schema.notifications.id, id),
-            eq(schema.notifications.userId, userId)
-          ));
-        if (result[0] && "affectedRows" in result[0]) {
-          updated += (result[0] as { affectedRows: number }).affectedRows;
-        }
-      }
-      return updated;
+          eq(schema.notifications.userId, userId),
+          inArray(schema.notifications.id, notificationIds)
+        ));
+      return (result[0] as { affectedRows?: number })?.affectedRows || 0;
     } else {
       // Mark all as read
       const result = await db
