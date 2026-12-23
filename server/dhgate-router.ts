@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "./_core/trpc";
 import { getDb } from "./db";
-import { dhgateProducts, dhgateReviews, dhgateOrders } from "../drizzle/schema";
+import { dhgateProducts, dhgateReviews, dhgateOrders, marketplaceSuppliers, marketplaceSupplierAuditEvents } from "../drizzle/schema";
+import { supplierApplicationSchema } from "../shared/supplier-catalog-policy";
 import { eq, like, or, and, desc, asc } from "drizzle-orm";
 
 // Admin fee: 44% of every order goes to platform treasury
@@ -169,6 +170,74 @@ export const dhgateRouter = router({
       throw new Error("Checkout is unavailable: supplier ordering, payment authorization, and fulfillment are not connected and verified.");
     }),
 
+
+
+  applyAsSupplier: protectedProcedure
+    .input(supplierApplicationSchema)
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new Error("Database unavailable; supplier application was not saved.");
+      const [existing] = await db.select().from(marketplaceSuppliers).where(eq(marketplaceSuppliers.userId, ctx.user.id)).limit(1);
+      if (existing) throw new Error("A supplier application already exists for this account.");
+      const [created] = await db.insert(marketplaceSuppliers).values({
+        userId: ctx.user.id, businessName: input.businessName, contactName: input.contactName,
+        contactEmail: input.contactEmail, website: input.website, country: input.country,
+        businessRegistrationReference: input.businessRegistrationReference,
+        fulfillmentRegions: input.fulfillmentRegions, status: "pending",
+      }).$returningId();
+      await db.insert(marketplaceSupplierAuditEvents).values({
+        supplierId: created.id, actorUserId: ctx.user.id, action: "application_submitted",
+        previousStatus: null, nextStatus: "pending", metadata: { source: "supplier_portal" },
+      });
+      return { status: "pending" as const, supplierId: created.id };
+    }),
+
+  getMySupplierApplication: protectedProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable; supplier application status cannot be loaded.");
+    const [application] = await db.select().from(marketplaceSuppliers)
+      .where(eq(marketplaceSuppliers.userId, ctx.user.id)).limit(1);
+    return application ?? null;
+  }),
+
+  getSupplierApplicationsForReview: adminProcedure
+    .input(z.object({ status: z.enum(["pending", "verified", "rejected", "suspended"]).optional(), limit: z.number().int().min(1).max(200).default(100) }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new Error("Database unavailable; supplier review queue cannot be loaded.");
+      const base = db.select().from(marketplaceSuppliers);
+      return input.status
+        ? base.where(eq(marketplaceSuppliers.status, input.status)).orderBy(desc(marketplaceSuppliers.createdAt)).limit(input.limit)
+        : base.orderBy(desc(marketplaceSuppliers.createdAt)).limit(input.limit);
+    }),
+
+  reviewSupplierApplication: adminProcedure
+    .input(z.object({ supplierId: z.number().int().positive(), status: z.enum(["verified", "rejected", "suspended"]), reason: z.string().trim().min(3).max(2000) }).strict())
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new Error("Database unavailable; supplier review was not saved.");
+      const [supplier] = await db.select().from(marketplaceSuppliers).where(eq(marketplaceSuppliers.id, input.supplierId)).limit(1);
+      if (!supplier) throw new Error("Supplier application not found.");
+      if (supplier.status === "suspended" && input.status === "verified") throw new Error("A suspended supplier cannot be re-verified through this action.");
+      await db.update(marketplaceSuppliers).set({
+        status: input.status, reviewReason: input.reason, reviewedBy: ctx.user.id, reviewedAt: new Date(),
+      }).where(eq(marketplaceSuppliers.id, input.supplierId));
+      await db.insert(marketplaceSupplierAuditEvents).values({
+        supplierId: input.supplierId, actorUserId: ctx.user.id, action: "application_reviewed",
+        previousStatus: supplier.status, nextStatus: input.status, reason: input.reason,
+      });
+      return { status: input.status, supplierId: input.supplierId };
+    }),
+
+  getSupplierAuditHistory: adminProcedure
+    .input(z.object({ supplierId: z.number().int().positive(), limit: z.number().int().min(1).max(200).default(100) }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new Error("Database unavailable; supplier audit history cannot be loaded.");
+      return db.select().from(marketplaceSupplierAuditEvents)
+        .where(eq(marketplaceSupplierAuditEvents.supplierId, input.supplierId))
+        .orderBy(desc(marketplaceSupplierAuditEvents.createdAt)).limit(input.limit);
+    }),
 
   // Admin review queue for existing catalog records. The current schema has
   // only isActive, not supplier verification or a moderation audit table.
