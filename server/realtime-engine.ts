@@ -271,7 +271,8 @@ export class PresenceService {
     });
 
     if (!prev || prev.status !== "online") {
-      this.eventBus.publish("presence:online", "global", { userId, device });
+      // Do not broadcast identifiable presence globally. Recipient-scoped presence
+      // subscriptions must be implemented before this event can be safely exposed.
     }
   }
 
@@ -280,7 +281,7 @@ export class PresenceService {
     if (state) {
       state.status = "offline";
       state.lastSeen = new Date();
-      this.eventBus.publish("presence:offline", "global", { userId, lastSeen: state.lastSeen });
+      // Global offline broadcasts are disabled until recipient visibility is enforced.
     }
   }
 
@@ -292,7 +293,7 @@ export class PresenceService {
     };
     state.status = status;
     this.presenceMap.set(userId, state);
-    this.eventBus.publish("presence:status_change", "global", { userId, status });
+    // Global status broadcasts are disabled until recipient visibility is enforced.
   }
 
   getPresence(userId: number): PresenceState | undefined {

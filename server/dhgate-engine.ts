@@ -1,14 +1,6 @@
-/**
- * SHADOWCHAT DHGATE MARKETPLACE ENGINE v1.0
- * DHgate affiliate + dropship integration with 44% admin fee routing
- * All orders flow through SKYCOIN4444 platform — fee auto-applied
- * "I'm not a slave to robots — I have robots as slaves." — Skyler Blue Spillers
- */
+/** DHgate product discovery catalog. Supplier checkout is completed directly on DHgate. */
 
-export const ADMIN_FEE_PERCENT = 44; // 44% platform fee on all DHgate orders
-export const ADMIN_WALLET = "skyler.blue.spillers@iitr.llc"; // Fee destination
-
-export type ProductCategory = "bags" | "watches" | "shoes" | "pants" | "shirts" | "electronics" | "accessories" | "jewelry" | "sunglasses" | "sneakers";
+export type ProductCategory = "bags" | "watches" | "shoes" | "pants" | "shirts" | "electronics" | "accessories" | "jewelry" | "sunglasses" | "sneakers" | "belts" | "glasses";
 
 export interface DHgateProduct {
   id: string;
@@ -19,9 +11,6 @@ export interface DHgateProduct {
   subcategory: string;
   description: string;
   price: number;           // DHgate base price (USD)
-  platformPrice: number;   // Price shown to users (includes 44% fee)
-  adminFee: number;        // 44% of base price
-  adminFeePercent: number;  // always 44
   images: string[];
   thumbnailUrl: string;
   rating: number;
@@ -63,7 +52,6 @@ export interface DHgateOrder {
   color?: string;
   shippingAddress: ShippingAddress;
   subtotal: number;
-  adminFee: number;
   shippingCost: number;
   total: number;
   status: "pending" | "processing" | "shipped" | "delivered" | "cancelled" | "refunded";
@@ -92,7 +80,7 @@ export const DHGATE_PRODUCTS: DHgateProduct[] = [
   {
     id: "bag-001", dhgateId: "dh-bag-lv-001", title: "Designer Tote Bag — Premium Canvas", brand: "LuxeCarry", category: "bags", subcategory: "tote",
     description: "Premium quality canvas tote bag with leather trim. Spacious interior with multiple compartments. Perfect for daily use or travel. Ships from verified DHgate supplier.",
-    price: 18.50, platformPrice: 26.85, adminFee: 8.14, adminFeePercent: 44,
+    price: 18.50,
     images: [
       "/media/photo-placeholder.svg",
       "/media/photo-placeholder.svg",
@@ -108,7 +96,7 @@ export const DHGATE_PRODUCTS: DHgateProduct[] = [
   {
     id: "bag-002", dhgateId: "dh-bag-chanel-001", title: "Classic Quilted Shoulder Bag", brand: "ChicMode", category: "bags", subcategory: "shoulder",
     description: "Iconic quilted design with chain strap. Gold-tone hardware. Genuine PU leather. Multiple interior pockets.",
-    price: 24.00, platformPrice: 34.80, adminFee: 10.56, adminFeePercent: 44,
+    price: 24.00,
     images: [
       "/media/photo-placeholder.svg",
       "/media/photo-placeholder.svg",
@@ -123,7 +111,7 @@ export const DHGATE_PRODUCTS: DHgateProduct[] = [
   {
     id: "bag-003", dhgateId: "dh-bag-backpack-001", title: "Urban Tactical Backpack 30L", brand: "UrbanGear", category: "bags", subcategory: "backpack",
     description: "Military-style tactical backpack with MOLLE system. USB charging port. Waterproof material. 30L capacity.",
-    price: 22.00, platformPrice: 31.90, adminFee: 9.68, adminFeePercent: 44,
+    price: 22.00,
     images: ["/media/photo-placeholder.svg"],
     thumbnailUrl: "/media/photo-placeholder.svg",
     rating: 4.6, reviewCount: 1892, soldCount: 9870, inStock: true,
@@ -136,7 +124,7 @@ export const DHGATE_PRODUCTS: DHgateProduct[] = [
   {
     id: "watch-001", dhgateId: "dh-watch-rolex-001", title: "Luxury Automatic Dress Watch", brand: "TimeMaster", category: "watches", subcategory: "automatic",
     description: "Stainless steel case with sapphire crystal glass. Automatic movement. Date display. Water resistant to 30m. Oyster-style bracelet.",
-    price: 45.00, platformPrice: 65.25, adminFee: 19.80, adminFeePercent: 44,
+    price: 45.00,
     images: [
       "/media/photo-placeholder.svg",
       "/media/photo-placeholder.svg",
@@ -152,7 +140,7 @@ export const DHGATE_PRODUCTS: DHgateProduct[] = [
   {
     id: "watch-002", dhgateId: "dh-watch-ap-001", title: "Royal Oak Style Sport Watch", brand: "ApexTime", category: "watches", subcategory: "sport",
     description: "Octagonal bezel design. Integrated bracelet. Swiss-style quartz movement. Luminous hands. Scratch-resistant case.",
-    price: 38.00, platformPrice: 55.10, adminFee: 16.72, adminFeePercent: 44,
+    price: 38.00,
     images: ["/media/photo-placeholder.svg"],
     thumbnailUrl: "/media/photo-placeholder.svg",
     rating: 4.7, reviewCount: 3210, soldCount: 18750, inStock: true,
@@ -164,7 +152,7 @@ export const DHGATE_PRODUCTS: DHgateProduct[] = [
   {
     id: "watch-003", dhgateId: "dh-watch-ladies-001", title: "Diamond-Studded Ladies Watch", brand: "GlamTime", category: "watches", subcategory: "ladies",
     description: "Elegant ladies watch with crystal-studded bezel. Rose gold plating. Genuine leather strap. Japanese quartz movement.",
-    price: 28.00, platformPrice: 40.60, adminFee: 12.32, adminFeePercent: 44,
+    price: 28.00,
     images: ["/media/photo-placeholder.svg"],
     thumbnailUrl: "/media/photo-placeholder.svg",
     rating: 4.8, reviewCount: 2890, soldCount: 21400, inStock: true,
@@ -177,7 +165,7 @@ export const DHGATE_PRODUCTS: DHgateProduct[] = [
   {
     id: "shoe-001", dhgateId: "dh-shoe-jordan-001", title: "Air Retro High OG Sneakers", brand: "SkyKicks", category: "shoes", subcategory: "sneakers",
     description: "Premium quality retro basketball sneakers. Full-grain leather upper. Air cushioning unit. Rubber outsole with herringbone pattern.",
-    price: 35.00, platformPrice: 50.75, adminFee: 15.40, adminFeePercent: 44,
+    price: 35.00,
     images: [
       "/media/photo-placeholder.svg",
       "/media/photo-placeholder.svg",
@@ -194,7 +182,7 @@ export const DHGATE_PRODUCTS: DHgateProduct[] = [
   {
     id: "shoe-002", dhgateId: "dh-shoe-yeezy-001", title: "Boost 350 V2 Style Runners", brand: "FutureFoot", category: "shoes", subcategory: "running",
     description: "Primeknit upper with BOOST midsole technology. Stretchy knit construction. Rubber outsole. Lightweight and responsive.",
-    price: 42.00, platformPrice: 60.90, adminFee: 18.48, adminFeePercent: 44,
+    price: 42.00,
     images: ["/media/photo-placeholder.svg"],
     thumbnailUrl: "/media/photo-placeholder.svg",
     rating: 4.7, reviewCount: 5640, soldCount: 38900, inStock: true,
@@ -208,7 +196,7 @@ export const DHGATE_PRODUCTS: DHgateProduct[] = [
   {
     id: "shoe-003", dhgateId: "dh-shoe-loafer-001", title: "Luxury Leather Loafers", brand: "EliteStep", category: "shoes", subcategory: "dress",
     description: "Genuine leather upper with hand-stitched moccasin toe. Rubber sole. Metal bit detail. Available in multiple colors.",
-    price: 30.00, platformPrice: 43.50, adminFee: 13.20, adminFeePercent: 44,
+    price: 30.00,
     images: ["/media/photo-placeholder.svg"],
     thumbnailUrl: "/media/photo-placeholder.svg",
     rating: 4.6, reviewCount: 1870, soldCount: 12400, inStock: true,
@@ -223,7 +211,7 @@ export const DHGATE_PRODUCTS: DHgateProduct[] = [
   {
     id: "pants-001", dhgateId: "dh-pants-cargo-001", title: "Tactical Cargo Pants", brand: "UrbanTac", category: "pants", subcategory: "cargo",
     description: "Multi-pocket tactical cargo pants. Ripstop fabric. Adjustable waistband. Knee pad pockets. Available in multiple colors.",
-    price: 19.50, platformPrice: 28.30, adminFee: 8.58, adminFeePercent: 44,
+    price: 19.50,
     images: ["/media/photo-placeholder.svg"],
     thumbnailUrl: "/media/photo-placeholder.svg",
     rating: 4.6, reviewCount: 3240, soldCount: 24700, inStock: true,
@@ -237,7 +225,7 @@ export const DHGATE_PRODUCTS: DHgateProduct[] = [
   {
     id: "pants-002", dhgateId: "dh-pants-jeans-001", title: "Slim Fit Designer Jeans", brand: "DenimLux", category: "pants", subcategory: "jeans",
     description: "Premium stretch denim. Slim fit silhouette. Distressed details. 5-pocket design. Authentic washed finish.",
-    price: 22.00, platformPrice: 31.90, adminFee: 9.68, adminFeePercent: 44,
+    price: 22.00,
     images: ["/media/photo-placeholder.svg"],
     thumbnailUrl: "/media/photo-placeholder.svg",
     rating: 4.7, reviewCount: 4560, soldCount: 31200, inStock: true,
@@ -252,7 +240,7 @@ export const DHGATE_PRODUCTS: DHgateProduct[] = [
   {
     id: "shirt-001", dhgateId: "dh-shirt-polo-001", title: "Luxury Polo Shirt — Pique Cotton", brand: "ClassicPolo", category: "shirts", subcategory: "polo",
     description: "100% pique cotton polo. Embroidered logo detail. Ribbed collar and cuffs. Regular fit. Machine washable.",
-    price: 12.50, platformPrice: 18.15, adminFee: 5.50, adminFeePercent: 44,
+    price: 12.50,
     images: ["/media/photo-placeholder.svg"],
     thumbnailUrl: "/media/photo-placeholder.svg",
     rating: 4.6, reviewCount: 5870, soldCount: 48900, inStock: true,
@@ -266,7 +254,7 @@ export const DHGATE_PRODUCTS: DHgateProduct[] = [
   {
     id: "shirt-002", dhgateId: "dh-shirt-hoodie-001", title: "Premium Oversized Hoodie", brand: "StreetLux", category: "shirts", subcategory: "hoodie",
     description: "400gsm heavyweight cotton blend. Oversized fit. Kangaroo pocket. Ribbed cuffs and hem. Embroidered logo.",
-    price: 18.00, platformPrice: 26.10, adminFee: 7.92, adminFeePercent: 44,
+    price: 18.00,
     images: ["/media/photo-placeholder.svg"],
     thumbnailUrl: "/media/photo-placeholder.svg",
     rating: 4.8, reviewCount: 7230, soldCount: 55600, inStock: true,
@@ -281,7 +269,7 @@ export const DHGATE_PRODUCTS: DHgateProduct[] = [
   {
     id: "elec-001", dhgateId: "dh-elec-earbuds-001", title: "Pro Wireless Earbuds — ANC", brand: "SoundPro", category: "electronics", subcategory: "audio",
     description: "Active noise cancellation. 30hr battery life. IPX5 waterproof. Bluetooth 5.3. Touch controls. Hi-Fi sound with deep bass.",
-    price: 28.00, platformPrice: 40.60, adminFee: 12.32, adminFeePercent: 44,
+    price: 28.00,
     images: ["/media/photo-placeholder.svg"],
     thumbnailUrl: "/media/photo-placeholder.svg",
     rating: 4.7, reviewCount: 9840, soldCount: 78200, inStock: true,
@@ -295,7 +283,7 @@ export const DHGATE_PRODUCTS: DHgateProduct[] = [
   {
     id: "elec-002", dhgateId: "dh-elec-smartwatch-001", title: "Smart Watch Pro — Health Monitor", brand: "TechWrist", category: "electronics", subcategory: "smartwatch",
     description: "1.96\" AMOLED display. Heart rate + SpO2 + sleep tracking. GPS. 100+ sport modes. 7-day battery. IP68 waterproof.",
-    price: 32.00, platformPrice: 46.40, adminFee: 14.08, adminFeePercent: 44,
+    price: 32.00,
     images: ["/media/photo-placeholder.svg"],
     thumbnailUrl: "/media/photo-placeholder.svg",
     rating: 4.6, reviewCount: 6720, soldCount: 52300, inStock: true,
@@ -309,7 +297,7 @@ export const DHGATE_PRODUCTS: DHgateProduct[] = [
   {
     id: "elec-003", dhgateId: "dh-elec-phone-001", title: "Mini Portable Projector 4K", brand: "CineMax", category: "electronics", subcategory: "projector",
     description: "Native 1080P with 4K support. 300 ANSI lumens. Built-in Android 11. WiFi + Bluetooth. Auto keystone correction. 3hr battery.",
-    price: 65.00, platformPrice: 94.25, adminFee: 28.60, adminFeePercent: 44,
+    price: 65.00,
     images: ["/media/photo-placeholder.svg"],
     thumbnailUrl: "/media/photo-placeholder.svg",
     rating: 4.5, reviewCount: 2340, soldCount: 14500, inStock: true,
@@ -322,7 +310,7 @@ export const DHGATE_PRODUCTS: DHgateProduct[] = [
   {
     id: "elec-004", dhgateId: "dh-elec-tablet-001", title: "10.1\" Android Tablet — 8GB RAM", brand: "TabPro", category: "electronics", subcategory: "tablet",
     description: "10.1\" IPS display. Octa-core processor. 8GB RAM + 256GB storage. 5G WiFi. 7000mAh battery. Dual cameras.",
-    price: 78.00, platformPrice: 113.10, adminFee: 34.32, adminFeePercent: 44,
+    price: 78.00,
     images: ["/media/photo-placeholder.svg"],
     thumbnailUrl: "/media/photo-placeholder.svg",
     rating: 4.4, reviewCount: 3890, soldCount: 28700, inStock: true,
@@ -346,33 +334,6 @@ export const DHGATE_REVIEWS: DHgateReview[] = [
   { id: "rev-007", productId: "elec-001", reviewer: "Priya S.", rating: 5, title: "ANC is actually incredible", body: "I was skeptical about the ANC at this price point but it genuinely works. I use these on my commute every day. Battery easily lasts 2 days of heavy use.", images: ["/media/photo-placeholder.svg"], verified: true, helpful: 1243, date: "2025-12-01", country: "IN" },
   { id: "rev-008", productId: "shirt-002", reviewer: "Alex W.", rating: 5, title: "Heavy and premium feel", body: "The 400gsm weight is real — this hoodie is thick and warm. The oversized fit is perfect. Washed it 5 times and it hasn't shrunk or faded.", images: [], verified: true, helpful: 445, date: "2025-11-28", country: "US" },
 ];
-
-// ─── Fee Calculation Engine ───────────────────────────────────────────────────
-export function calculateOrderFees(basePrice: number, quantity: number): {
-  subtotal: number;
-  adminFee: number;
-  shippingCost: number;
-  total: number;
-  adminFeePercent: number;
-  adminDestination: string;
-} {
-  const subtotal = basePrice * quantity;
-  const adminFee = Math.round(subtotal * (ADMIN_FEE_PERCENT / 100) * 100) / 100;
-  const shippingCost = subtotal > 50 ? 0 : 4.99;
-  const total = subtotal + adminFee + shippingCost;
-  return {
-    subtotal,
-    adminFee,
-    shippingCost,
-    total,
-    adminFeePercent: ADMIN_FEE_PERCENT,
-    adminDestination: ADMIN_WALLET,
-  };
-}
-
-export function getPlatformPrice(dhgateBasePrice: number): number {
-  return Math.round(dhgateBasePrice * (1 + ADMIN_FEE_PERCENT / 100) * 100) / 100;
-}
 
 // ─── Product Helpers ──────────────────────────────────────────────────────────
 export function getProductsByCategory(category: ProductCategory): DHgateProduct[] {
@@ -413,12 +374,15 @@ export function getRelatedProducts(product: DHgateProduct, limit = 4): DHgatePro
 }
 
 export const DHGATE_CATEGORIES: Array<{ id: ProductCategory; label: string; emoji: string; count: number }> = [
-  { id: "bags",        label: "Bags & Purses",    emoji: "👜", count: DHGATE_PRODUCTS.filter(p => p.category === "bags").length },
-  { id: "watches",     label: "Watches",           emoji: "⌚", count: DHGATE_PRODUCTS.filter(p => p.category === "watches").length },
-  { id: "shoes",       label: "Shoes & Sneakers",  emoji: "👟", count: DHGATE_PRODUCTS.filter(p => p.category === "shoes").length },
-  { id: "pants",       label: "Pants & Bottoms",   emoji: "👖", count: DHGATE_PRODUCTS.filter(p => p.category === "pants").length },
-  { id: "shirts",      label: "Shirts & Tops",     emoji: "👕", count: DHGATE_PRODUCTS.filter(p => p.category === "shirts").length },
-  { id: "electronics", label: "Electronics",       emoji: "📱", count: DHGATE_PRODUCTS.filter(p => p.category === "electronics").length },
+  { id: "shoes", label: "Shoes & Sneakers", emoji: "👟", count: 0 },
+  { id: "shirts", label: "Shirts & Tops", emoji: "👕", count: 0 },
+  { id: "pants", label: "Pants & Bottoms", emoji: "👖", count: 0 },
+  { id: "bags", label: "Bags", emoji: "👜", count: 0 },
+  { id: "belts", label: "Belts", emoji: "🧷", count: 0 },
+  { id: "glasses", label: "Glasses & Eyewear", emoji: "🕶️", count: 0 },
+  { id: "accessories", label: "Accessories", emoji: "✨", count: 0 },
+  { id: "electronics", label: "Technology", emoji: "📱", count: 0 },
+  { id: "watches", label: "Watches", emoji: "⌚", count: 0 },
 ];
 
 export const DHGATE_ENGINE_VERSION = "1.0.0";

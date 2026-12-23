@@ -102,6 +102,46 @@ export async function updateUserProfile(userId: number, data: { displayName?: st
   }
 }
 
+
+export type UserPreferencesInput = {
+  notifyTips?: boolean;
+  notifyActivity?: boolean;
+  notifyFollows?: boolean;
+  notifyMessages?: boolean;
+  notifySystem?: boolean;
+  privacyMode?: boolean;
+  showOnlineStatus?: boolean;
+  allowDMs?: boolean;
+};
+
+const DEFAULT_USER_PREFERENCES = {
+  notifyTips: true,
+  notifyActivity: true,
+  notifyFollows: true,
+  notifyMessages: true,
+  notifySystem: true,
+  privacyMode: false,
+  showOnlineStatus: true,
+  allowDMs: true,
+};
+
+export async function getUserPreferences(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const [stored] = await db.select().from(userPreferences).where(eq(userPreferences.userId, userId)).limit(1);
+  return stored ?? { userId, ...DEFAULT_USER_PREFERENCES, updatedAt: new Date() };
+}
+
+export async function updateUserPreferences(userId: number, data: UserPreferencesInput) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const update = Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined));
+  if (Object.keys(update).length === 0) return getUserPreferences(userId);
+  await db.insert(userPreferences).values({ userId, ...DEFAULT_USER_PREFERENCES, ...update })
+    .onDuplicateKeyUpdate({ set: update });
+  return getUserPreferences(userId);
+}
+
 // ═══════════════════════════════════════════════════════════════
 // SOCIAL FEED QUERIES
 // ═══════════════════════════════════════════════════════════════
@@ -138,7 +178,15 @@ export async function getFeed(options: { limit?: number; offset?: number; userId
   const limit = options.limit || 20;
   const offset = options.offset || 0;
   
-  let conditions = and(eq(posts.visibility, "public"), isNull(posts.expiresAt));
+  // Privacy-mode authors are excluded from public feeds until follower-scoped
+  // visibility is implemented. This favors privacy over accidental disclosure.
+  const privacyRestrictedAuthors = db.select({ userId: userPreferences.userId })
+    .from(userPreferences).where(eq(userPreferences.privacyMode, true));
+  let conditions = and(
+    eq(posts.visibility, "public"),
+    isNull(posts.expiresAt),
+    notInArray(posts.authorId, privacyRestrictedAuthors)
+  );
   if (options.userId) {
     const blockedByViewer = db.select({ id: userBlocks.blockedId }).from(userBlocks).where(eq(userBlocks.blockerId, options.userId));
     const blockedViewer = db.select({ id: userBlocks.blockerId }).from(userBlocks).where(eq(userBlocks.blockedId, options.userId));
@@ -162,7 +210,13 @@ export async function getFeed(options: { limit?: number; offset?: number; userId
   const repostIds = Array.from(new Set(result.filter(p => (p.isRepost || p.isQuote) && p.parentId).map(p => p.parentId!)));
   let originalMap = new Map<number, any>();
   if (repostIds.length > 0) {
-    const originals = await db.select().from(posts).where(sql`${posts.id} IN (${sql.raw(repostIds.join(","))})`);
+    const originals = await db.select().from(posts)
+      .where(and(
+        sql`${posts.id} IN (${sql.raw(repostIds.join(","))})`,
+        eq(posts.visibility, "public"),
+        notInArray(posts.authorId, privacyRestrictedAuthors),
+        isNull(posts.expiresAt)
+      ));
     const origAuthorIds = Array.from(new Set(originals.map(p => p.authorId)));
     const origAuthors = origAuthorIds.length > 0 ? await db.select().from(users).where(sql`${users.id} IN (${sql.raw(origAuthorIds.join(","))})`) : [];
     const origAuthorMap = new Map(origAuthors.map(a => [a.id, a]));
@@ -1048,6 +1102,14 @@ export async function markAllNotificationsRead(userId: number): Promise<void> {
 export async function createNotification(data: { userId: number; type: string; title: string; message: string; actionUrl?: string }) {
   const db = await getDb();
   if (!db) return null;
+  const preferences = await getUserPreferences(data.userId);
+  const preferenceEnabled =
+    data.type === "follow" ? preferences.notifyFollows :
+    data.type === "donation" ? preferences.notifyTips :
+    ["like", "comment", "mention", "repost"].includes(data.type) ? preferences.notifyActivity :
+    ["achievement", "stream_live", "tournament", "system"].includes(data.type) ? preferences.notifySystem :
+    true;
+  if (!preferenceEnabled) return null;
   const [result] = await db.insert(notifications).values({
     userId: data.userId,
     type: data.type as any,
@@ -2556,7 +2618,13 @@ export async function getDiscoveryFeed(viewerId: number | null, limit = 20) {
   const database = await getDb();
   if (!database) return [];
   // Public discovery: exclude blocked relationships when viewer is known
-  const conditions = [eq(posts.visibility, "public")];
+  const privacyRestrictedAuthors = database.select({ userId: userPreferences.userId })
+    .from(userPreferences).where(eq(userPreferences.privacyMode, true));
+  const conditions = [
+    eq(posts.visibility, "public"),
+    notInArray(posts.authorId, privacyRestrictedAuthors),
+    isNull(posts.expiresAt),
+  ];
   if (viewerId) {
     const blockedByViewer = database.select({ id: userBlocks.blockedId }).from(userBlocks).where(eq(userBlocks.blockerId, viewerId));
     const blockedViewer = database.select({ id: userBlocks.blockerId }).from(userBlocks).where(eq(userBlocks.blockedId, viewerId));

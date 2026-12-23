@@ -69,7 +69,8 @@ export default function Dashboard() {
     );
   }
 
-  const isOwner = user.name === "Skyler blue" || user.openId === user.openId;
+  // Founder-only content stays hidden until a trusted server-side owner role is available.
+  const isOwner = false;
 
   return (
     <div className="min-h-screen bg-[#0a0a0f] text-white pb-24">
@@ -83,13 +84,12 @@ export default function Dashboard() {
             <h1 className="font-bold text-white text-lg">{user.name}'s Dashboard</h1>
           </div>
           <div className="flex items-center gap-3">
-            <Badge className="bg-emerald-500/15 text-emerald-400 border-emerald-500/25 text-xs gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse inline-block" />
-              Online
+            <Badge variant="outline" className="text-slate-400 border-slate-700 text-xs">
+              Presence unavailable
             </Badge>
             <button className="relative text-slate-400 hover:text-white transition-colors">
               <Bell className="h-5 w-5" />
-              <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full text-[10px] flex items-center justify-center font-bold">3</span>
+
             </button>
           </div>
         </div>

@@ -145,6 +145,21 @@ import { phase2to4Routers } from "./phase2-4-routers";
 import { ecosystemIntegrationRouter } from "./ecosystem-integration-layer";
 import { strategicEnginesRouters } from "./strategic-engines-routers";
 
+// Public presence aggregates must honor each account's saved visibility preference.
+async function getPublicOnlineUserCount(): Promise<number> {
+  const onlineUserIds = sseManager.getOnlineUsers();
+  const visibility = await Promise.all(onlineUserIds.map(async (userId) => {
+    try {
+      const preferences = await db.getUserPreferences(userId);
+      return preferences.showOnlineStatus;
+    } catch {
+      // Fail closed: do not expose presence when preference lookup fails.
+      return false;
+    }
+  }));
+  return visibility.filter(Boolean).length;
+}
+
 export const appRouter = router({
   integrationStatus: publicProcedure.query(() => ({
     stripe: { configured: Boolean(process.env.STRIPE_SECRET_KEY), webhooksEnabled: false, note: "Credentials must be stored in environment variables only. No keys are logged or returned." },
@@ -154,11 +169,16 @@ export const appRouter = router({
   })),
   financialStatus: publicProcedure.query(() => ({
     enabled: process.env.ENABLE_FINANCIAL_FEATURES === "true",
+    economicSimulation: {
+      enabled: process.env.ENABLE_ECONOMIC_SIMULATION !== "false",
+      unitLabel: "demo units",
+      realMoneyEnabled: false,
+    },
     transfers: false,
     staking: false,
     trading: false,
     rewards: false,
-    message: "Real-money features (transfers, staking, trading, rewards) remain disabled until security, compliance, and operational requirements are met. Demonstrations must not claim funds were moved.",
+    message: "The in-app economic simulation is available separately. Real-money transfers, staking, trading, deposits, withdrawals, and custody remain disabled; demo units have no cash value.",
   })),
   system: systemRouter,
   social44: social44Router,
@@ -210,7 +230,7 @@ export const appRouter = router({
         totalCommunities: realStats?.totalCommunities || 0,
         totalListings: realStats?.totalListings || 0,
         totalStakingPositions: realStats?.totalStakingPositions || 0,
-        onlineUsers: sseManager.getOnlineUsers().length,
+        onlineUsers: await getPublicOnlineUserCount(),
         uptime: null,
         version: "development",
       };
@@ -241,7 +261,7 @@ export const appRouter = router({
     }),
     presence: publicProcedure.query(async () => {
       return {
-        onlineUsers: sseManager.getOnlineUsers().length,
+        onlineUsers: await getPublicOnlineUserCount(),
         connections: sseManager.getConnectionCount(),
       };
     }),
@@ -285,11 +305,8 @@ export const appRouter = router({
       .input(z.object({ limit: z.number().min(1).max(50).default(20), offset: z.number().min(0).default(0), ranked: z.boolean().default(false) }).optional())
       .query(async ({ input }) => {
         const opts = input || { limit: 20, offset: 0, ranked: false };
-        // Try cache for first page unranked feed
-        if (!opts.ranked && opts.offset === 0) {
-          const cached = await cache.get<unknown[]>(cacheKeys.trending("feed_global"));
-          if (cached) return cached;
-        }
+        // Do not serve the shared global cache here: per-author privacy preferences
+        // must be evaluated on every request to avoid stale visibility leaks.
         const posts = await db.getFeed({ limit: opts.limit, offset: opts.offset });
         if (opts.ranked && posts.length > 1) {
           try {
@@ -549,7 +566,7 @@ export const appRouter = router({
         return dmService.getConversations(ctx.user.id, input?.limit || 20, input?.offset || 0);
       }),
     messages: protectedProcedure
-      .input(z.object({ channelId: z.number(), limit: z.number().default(50), before: z.number().optional() }))
+      .input(z.object({ channelId: z.number().int().positive(), limit: z.number().int().min(1).max(100).default(50), before: z.number().int().positive().optional() }))
       .query(async ({ ctx, input }) => {
         return dmService.getMessages(input.channelId, ctx.user.id, input.limit, input.before);
       }),
@@ -629,6 +646,18 @@ export const appRouter = router({
   // USER PROFILES & SOCIAL
   // ===============================================================
   user: router({
+    getPreferences: protectedProcedure.query(async ({ ctx }) => db.getUserPreferences(ctx.user.id)),
+    updatePreferences: protectedProcedure
+      .input(z.object({
+        notifyTips: z.boolean().optional(),
+        notifyFollows: z.boolean().optional(),
+        notifyMessages: z.boolean().optional(),
+        notifySystem: z.boolean().optional(),
+        privacyMode: z.boolean().optional(),
+        showOnlineStatus: z.boolean().optional(),
+        allowDMs: z.boolean().optional(),
+      }).strict())
+      .mutation(async ({ ctx, input }) => db.updateUserPreferences(ctx.user.id, input)),
     profile: publicProcedure
       .input(z.object({ userId: z.number() }))
       .query(async ({ input }) => {
@@ -704,10 +733,13 @@ export const appRouter = router({
       .query(async ({ input }) => db.searchUsers(input.query)),
     notifications: protectedProcedure.query(async ({ ctx }) => db.getUserNotifications(ctx.user.id)),
     markNotificationRead: protectedProcedure
-      .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => { await db.markNotificationRead(input.id); return { success: true }; }),
+      .input(z.object({ id: z.number().int().positive() }))
+      .mutation(async ({ ctx, input }) => {
+        await db.markNotificationRead(input.id, ctx.user.id);
+        return { success: true };
+      }),
     markAllNotificationsRead: protectedProcedure.mutation(async ({ ctx }) => {
-      notificationPipeline.markAllAsRead(ctx.user.id);
+      await notificationPipeline.markAllAsRead(ctx.user.id);
       return { success: true };
     }),
     unreadNotifications: protectedProcedure.query(async ({ ctx }) => {
@@ -2316,7 +2348,7 @@ export const appRouter = router({
   // ===============================================================
   realtime: router({
     status: publicProcedure.query(async () => ({
-      onlineUsers: sseManager.getOnlineUsers().length,
+      onlineUsers: await getPublicOnlineUserCount(),
       connections: sseManager.getConnectionCount(),
       timestamp: new Date(),
     })),

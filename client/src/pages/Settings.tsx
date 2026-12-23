@@ -19,6 +19,7 @@ export default function Settings() {
   const [bio, setBio] = useState("");
   const [email, setEmail] = useState("");
   const [notifyTips, setNotifyTips] = useState(true);
+  const [notifyActivity, setNotifyActivity] = useState(true);
   const [notifyFollows, setNotifyFollows] = useState(true);
   const [notifyMessages, setNotifyMessages] = useState(true);
   const [notifySystem, setNotifySystem] = useState(true);
@@ -34,6 +35,30 @@ export default function Settings() {
     { enabled: !!user }
   );
 
+  const { data: preferences } = trpc.user.getPreferences.useQuery(undefined, { enabled: !!user });
+  const utils = trpc.useUtils();
+  const savePreferences = trpc.user.updatePreferences.useMutation({
+    onSuccess: (saved) => {
+      setNotifyTips(saved.notifyTips);
+      setNotifyActivity(saved.notifyActivity);
+      setNotifyFollows(saved.notifyFollows);
+      setNotifyMessages(saved.notifyMessages);
+      setNotifySystem(saved.notifySystem);
+      setPrivacyMode(saved.privacyMode);
+      setShowOnlineStatus(saved.showOnlineStatus);
+      setAllowDMs(saved.allowDMs);
+      utils.user.getPreferences.invalidate();
+      toast.success("Preferences saved.");
+    },
+    onError: (error) => {
+      utils.user.getPreferences.invalidate();
+      toast.error("Could not save preferences: " + error.message);
+    },
+  });
+  const changePreference = (key: "notifyTips" | "notifyActivity" | "notifyFollows" | "notifyMessages" | "notifySystem" | "privacyMode" | "showOnlineStatus" | "allowDMs", value: boolean) => {
+    savePreferences.mutate({ [key]: value });
+  };
+
   const updateProfile = trpc.user.updateProfile.useMutation({
     onSuccess: () => toast.success("Profile updated!"),
     onError: (err) => toast.error(err.message),
@@ -46,6 +71,18 @@ export default function Settings() {
       setEmail(profile.email || "");
     }
   }, [profile]);
+
+  useEffect(() => {
+    if (!preferences) return;
+    setNotifyTips(preferences.notifyTips);
+    setNotifyActivity(preferences.notifyActivity);
+    setNotifyFollows(preferences.notifyFollows);
+    setNotifyMessages(preferences.notifyMessages);
+    setNotifySystem(preferences.notifySystem);
+    setPrivacyMode(preferences.privacyMode);
+    setShowOnlineStatus(preferences.showOnlineStatus);
+    setAllowDMs(preferences.allowDMs);
+  }, [preferences]);
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -192,7 +229,7 @@ export default function Settings() {
             <Card className="bg-card/50 border-border">
               <CardHeader>
                 <CardTitle>Notification Preferences</CardTitle>
-                <CardDescription>Choose what notifications you receive</CardDescription>
+                <CardDescription>Notification preferences are saved to your account. Delivery filtering is being connected separately.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between">
@@ -200,7 +237,15 @@ export default function Settings() {
                     <Label>Tip Notifications</Label>
                     <p className="text-xs text-muted-foreground">When someone sends you a tip</p>
                   </div>
-                  <Switch checked={notifyTips} onCheckedChange={setNotifyTips} />
+                  <Switch checked={notifyTips} onCheckedChange={(value) => changePreference("notifyTips", value)} />
+                </div>
+                <Separator />
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label>Activity Notifications</Label>
+                    <p className="text-xs text-muted-foreground">Likes, comments, mentions, and reposts</p>
+                  </div>
+                  <Switch checked={notifyActivity} onCheckedChange={(value) => changePreference("notifyActivity", value)} />
                 </div>
                 <Separator />
                 <div className="flex items-center justify-between">
@@ -208,7 +253,7 @@ export default function Settings() {
                     <Label>Follow Notifications</Label>
                     <p className="text-xs text-muted-foreground">When someone follows you</p>
                   </div>
-                  <Switch checked={notifyFollows} onCheckedChange={setNotifyFollows} />
+                  <Switch checked={notifyFollows} onCheckedChange={(value) => changePreference("notifyFollows", value)} />
                 </div>
                 <Separator />
                 <div className="flex items-center justify-between">
@@ -216,7 +261,7 @@ export default function Settings() {
                     <Label>Message Notifications</Label>
                     <p className="text-xs text-muted-foreground">When you receive a direct message</p>
                   </div>
-                  <Switch checked={notifyMessages} onCheckedChange={setNotifyMessages} />
+                  <Switch checked={notifyMessages} onCheckedChange={(value) => changePreference("notifyMessages", value)} />
                 </div>
                 <Separator />
                 <div className="flex items-center justify-between">
@@ -224,7 +269,7 @@ export default function Settings() {
                     <Label>System Notifications</Label>
                     <p className="text-xs text-muted-foreground">Platform updates and announcements</p>
                   </div>
-                  <Switch checked={notifySystem} onCheckedChange={setNotifySystem} />
+                  <Switch checked={notifySystem} onCheckedChange={(value) => changePreference("notifySystem", value)} />
                 </div>
               </CardContent>
             </Card>
@@ -235,7 +280,7 @@ export default function Settings() {
             <Card className="bg-card/50 border-border">
               <CardHeader>
                 <CardTitle>Privacy Settings</CardTitle>
-                <CardDescription>Control who can see your activity</CardDescription>
+                <CardDescription>Privacy preferences are saved to your account. Server-side feed visibility, presence and DM enforcement are being connected separately.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between">
@@ -243,7 +288,7 @@ export default function Settings() {
                     <Label>Privacy Mode</Label>
                     <p className="text-xs text-muted-foreground">Hide your activity from public feeds</p>
                   </div>
-                  <Switch checked={privacyMode} onCheckedChange={setPrivacyMode} />
+                  <Switch checked={privacyMode} onCheckedChange={(value) => changePreference("privacyMode", value)} />
                 </div>
                 <Separator />
                 <div className="flex items-center justify-between">
@@ -251,7 +296,7 @@ export default function Settings() {
                     <Label>Show Online Status</Label>
                     <p className="text-xs text-muted-foreground">Let others see when you're online</p>
                   </div>
-                  <Switch checked={showOnlineStatus} onCheckedChange={setShowOnlineStatus} />
+                  <Switch checked={showOnlineStatus} onCheckedChange={(value) => changePreference("showOnlineStatus", value)} />
                 </div>
                 <Separator />
                 <div className="flex items-center justify-between">
@@ -259,7 +304,7 @@ export default function Settings() {
                     <Label>Allow Direct Messages</Label>
                     <p className="text-xs text-muted-foreground">Let anyone send you messages</p>
                   </div>
-                  <Switch checked={allowDMs} onCheckedChange={setAllowDMs} />
+                  <Switch checked={allowDMs} onCheckedChange={(value) => changePreference("allowDMs", value)} />
                 </div>
               </CardContent>
             </Card>
@@ -287,27 +332,27 @@ export default function Settings() {
             <Card className="bg-card/50 border-border">
               <CardHeader>
                 <CardTitle>Security</CardTitle>
-                <CardDescription>Protect your account</CardDescription>
+                <CardDescription>Security integrations are not connected. Do not treat these controls or device details as active account protections.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <Label>Two-Factor Authentication</Label>
+                    <Label>Two-Factor Authentication (not connected)</Label>
                     <p className="text-xs text-muted-foreground">Add an extra layer of security</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    {twoFactorEnabled && <Badge className="bg-purple-600/20 text-purple-400">Active</Badge>}
-                    <Switch checked={twoFactorEnabled} onCheckedChange={setTwoFactorEnabled} />
+                    {twoFactorEnabled && <Badge variant="outline">Unavailable</Badge>}
+                    <Switch checked={false} disabled aria-label="Two-factor authentication is not available" />
                   </div>
                 </div>
                 <Separator />
                 <div>
-                  <Label>Active Sessions</Label>
+                  <Label>Session management (not connected)</Label>
                   <div className="mt-2 space-y-2">
                     <div className="flex items-center justify-between p-3 rounded-lg bg-muted/30">
                       <div>
-                        <p className="text-sm font-medium">Current Session</p>
-                        <p className="text-xs text-muted-foreground">Chrome on macOS • Last active now</p>
+                        <p className="text-sm font-medium">Session details unavailable</p>
+                        <p className="text-xs text-muted-foreground">A verified device/session inventory is not connected.</p>
                       </div>
                       <Badge className="bg-purple-600/20 text-purple-400">Active</Badge>
                     </div>
@@ -315,9 +360,9 @@ export default function Settings() {
                 </div>
                 <Separator />
                 <div>
-                  <Label>Login History</Label>
+                  <Label>Login History (not connected)</Label>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Last login: {new Date().toLocaleDateString()} from your current device
+                    Verified login history is not available yet.
                   </p>
                 </div>
               </CardContent>
