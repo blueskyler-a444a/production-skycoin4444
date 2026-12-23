@@ -8,6 +8,7 @@ import { StreakChestTrack } from "@/components/StreakChestTrack";
 import { CharityBossGoalCard } from "@/components/CharityBossGoalCard";
 import { IMPACT_GAMES } from "@shared/ecosystem-impact";
 import { SKY444T_TOKEN } from "@shared/sky444t-treasury";
+import { CharityWagerVoicePanel } from "@/components/CharityWagerVoicePanel";
 
 export default function GamingHub() {
   const [gameId, setGameId] = useState<string | undefined>(undefined);
@@ -29,6 +30,7 @@ export default function GamingHub() {
           <p className="mt-2 max-w-2xl text-xs text-amber-200/80">{SKY444T_TOKEN.disclaimer} No fiat cash-out.</p>
         </div>
         <Sky444tTreasuryBanner compact />
+        <CharityWagerVoicePanel />
         <DailyQuestsPanel />
         <div className="grid gap-4 lg:grid-cols-2">
           <DailyWheelCard />
