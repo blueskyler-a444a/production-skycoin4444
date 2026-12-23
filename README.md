@@ -90,6 +90,7 @@ Local gates on `cursor/sprint-47-production-hardening-1c90` after merging GitHub
 - `/login` and `/signup` kept the interactive PGP walkthrough with PGPony as the default tab, and used a minimal top-bar instead of the full site navigation.
 - Home Live Resources now shows System Status (`/status`) and the flagship repository `https://github.com/blueskyler-a444a/production-skycoin4444`. The leftover archive cards and development-checkpoint footer line are gone.
 - GitHub CI now provisions MariaDB, a generated session secret, and Drizzle migrations so `pnpm test` can run without the local production database.
+- GitHub CI `verify` passed on `ad2a00b` after merging `main` `2650fea`.
 
 See [SPRINT_69.md](./SPRINT_69.md) for the merge notes, chrome changes, and remaining limitations. This repository is still an early-access evaluation candidate, not a production-ready service.
 

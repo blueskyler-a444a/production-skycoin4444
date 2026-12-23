@@ -63,19 +63,21 @@ GitHub CI `verify` on `5b5fca7` failed because application tests need `JWT_SECRE
 | Playwright desktop + 390px | 108/108 checks on `/`, `/social`, `/login`, `/signup`, `/boards`, and `/about` |
 | `/about` founder portraits | six founder images loaded on desktop and 390px; About source blob unchanged |
 | Home Live Resources | leftover archive cards and checkpoint footer absent; System Status opens `/status` |
+| GitHub CI `verify` | pass on `ad2a00b` ([run 51428247429](https://github.com/blueskyler-a444a/production-skycoin4444/actions/runs/51428247429)) |
 
 Playwright confirmed Home and Social cyber-shell chrome, hidden full navigation on login and signup, the focused top-bar, PGPony as the default walkthrough tab, zero horizontal overflow, and zero CSP console errors. Desktop and 390px Home checks also confirmed the leftover archive cards and checkpoint footer were gone, and that System Status links to `/status`. Clicking that card opened `/status`, which still reports unverified platform status and unpublished uptime history.
 
 ## Locally rehearsed vs unverified
 - Rehearsed locally: main merges through `2650fea`, walkthrough, Home/Social chrome, focused auth layout, leftover archive-card removal, typecheck, lint, Vitest, static, release-gate, build, smoke-verify, live health flags, HTTP 410 login, desktop/mobile smoke, and migrations `0020`–`0022` on the local production MariaDB.
-- Unverified from this sprint until GitHub reports it: CI `verify` on the follow-up commit, promoting this branch to `main`, Sentry event ingest, connected external monitor, and staging fail-closed flags.
+- GitHub CI `verify` passed on `ad2a00b`.
+- Unverified from this sprint: promoting this branch to `main`, Sentry event ingest, connected external monitor, and staging fail-closed flags.
 
 ## Limitations
 - Staging currently reports financial and PGP flags enabled. Production stays fail-closed.
 - The platform is still an early-access evaluation candidate, not production-ready.
 
 ## Next
-1. Keep PR #10 mergeable against `main` `2650fea` and confirm GitHub CI `verify` after the MariaDB, session-secret, and catalog-sort changes.
+1. PR #10 is mergeable against `main` `2650fea`, and GitHub CI `verify` passed on `ad2a00b`. Operator review remains before any merge.
 2. Operator review of staging `ENABLE_FINANCIAL_FEATURES` and `ENABLE_PGP_REGISTRATION` / `PGP_REGISTRATION_ENABLED`. Production must stay false.
 3. After promoting an approved sprint to `main`, exercise staging with the Railway Staging Verification Checklist.
 4. Keep `ENABLE_FINANCIAL_FEATURES=false` and PGP registration disabled in production until independent review.
