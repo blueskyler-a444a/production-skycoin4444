@@ -23,8 +23,9 @@ test('remaining live leftover mocks now present honest unpublished or disabled s
   assert.match(read('client/src/pages/Referrals.tsx'), /\/signup\?ref=/);
   assert.match(read('client/src/pages/Referrals.tsx'), /No bonus is issued/);
   assert.doesNotMatch(read('client/src/pages/Referrals.tsx'), /\/join\?ref=|you both get a bonus/);
-  assert.match(read('client/src/components/MobileBottomNav.tsx'), /href: "\/boards"/);
-  assert.match(read('client/src/components/MobileBottomNav.tsx'), /href: "\/staking"/);
+  assert.match(read('client/src/components/MobileBottomNav.tsx'), /More \/ All/);
+  assert.match(read('client/src/lib/navRegistry.ts'), /path: "\/boards"/);
+  assert.match(read('client/src/App.tsx'), /path="\/staking"/);
   assert.match(read('client/src/pages/StakingPortal.tsx'), /Staking is disabled/);
   assert.match(read('client/src/App.tsx'), /path="\/join"/);
   assert.match(read('client/src/App.tsx'), /path="\/charity-analytics"/);

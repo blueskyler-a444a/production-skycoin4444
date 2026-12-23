@@ -14,7 +14,7 @@ Add four viral-growth pillars: 5-person charity squads with weekly turf wars, co
 - `/impact-map` public receipt explorer with regional visualization, category breakdown, SHA-256 hashes, PGP signatures, Verify Receipt, and Share Impact.
 
 ## Guardrails
-- Migration `0029_sprint82_squads_chests_bounties_impact_map` follows `0028_sprint76_habit_loops_leaderboards`.
+- Migration `0030_sprint82_squads_chests_bounties_impact_map` follows `0029_sprint77_good_karma_mistake_jar`.
 - SKY444T remains a $0-value Sepolia testnet / in-app utility credit modeled at $0.44.
 - `/about` founder portraits and bio copy unchanged.
 - `ENABLE_FINANCIAL_FEATURES=false` and PGP registration disabled by default.

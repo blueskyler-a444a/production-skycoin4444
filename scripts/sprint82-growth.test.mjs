@@ -23,9 +23,10 @@ test("Sprint 82 registers squads, chests, bounties, and the impact map", () => {
   assert.match(read("shared/sprint82.ts"), /Mistake Jar Redemption/);
   assert.match(read("server/sprint82-router.ts"), /squadsRouter/);
   assert.match(read("server/routers.ts"), /impactMap: impactMapRouter/);
-  assert.match(read("client/src/lib/voiceCommandParser.ts"), /impact map/);
-  assert.equal(journal.entries.at(-1).tag, "0029_sprint82_squads_chests_bounties_impact_map");
-  assert.equal(existsSync(new URL("../drizzle/0029_sprint82_squads_chests_bounties_impact_map.sql", import.meta.url)), true);
+  assert.match(read("client/src/lib/navRegistry.ts"), /impact map/);
+  assert.match(read("client/src/lib/navRegistry.ts"), /path: "\/squads"/);
+  assert.equal(journal.entries.at(-1).tag, "0030_sprint82_squads_chests_bounties_impact_map");
+  assert.equal(existsSync(new URL("../drizzle/0030_sprint82_squads_chests_bounties_impact_map.sql", import.meta.url)), true);
 });
 
 test("Sprint 82 keeps About portraits, OAuth 410, fail-closed env defaults, and honest SKY444T copy", () => {

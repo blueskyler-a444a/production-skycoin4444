@@ -147,6 +147,7 @@ import { datingHubRouter, privateInboxRouter, universalTipsRouter } from "./spri
 import { activityRouter, charityBossProcedures, leaderboardsRouter, rewardsRouter } from "./habit-loops-router";
 import { guestSandboxRouter, sprint75NotificationsRouter, starterQuestsRouter } from "./sprint75-router";
 import { bountiesRouter, chestsRouter, impactMapRouter, squadsRouter } from "./sprint82-router";
+import { charityKarmaRouter } from "./sprint77-router";
 import { translationRouter } from "./translation-router";
 import { teachingRouter } from "./teaching-router";
 import { stripeRouter } from "./stripe-router";
@@ -1747,6 +1748,20 @@ export const appRouter = router({
         return { totalCampaigns, totalRaised, activeCampaigns, totalDonors };
       } catch { return { totalCampaigns: 0, totalRaised: 0, activeCampaigns: 0, totalDonors: 0 }; }
     }),
+    karmaCatalog: charityKarmaRouter.karmaCatalog,
+    getKarmaProfile: charityKarmaRouter.getKarmaProfile,
+    setRoundUpPreference: charityKarmaRouter.setRoundUpPreference,
+    previewRoundUp: charityKarmaRouter.previewRoundUp,
+    mistakeJar: charityKarmaRouter.mistakeJar,
+    dropMistakeJar: charityKarmaRouter.dropMistakeJar,
+    cheerMistakeJar: charityKarmaRouter.cheerMistakeJar,
+    matchMistakeJar: charityKarmaRouter.matchMistakeJar,
+    goodDeeds: charityKarmaRouter.goodDeeds,
+    postGoodDeed: charityKarmaRouter.postGoodDeed,
+    completeGoodDeed: charityKarmaRouter.completeGoodDeed,
+    upvoteGoodDeed: charityKarmaRouter.upvoteGoodDeed,
+    causeVoteBoard: charityKarmaRouter.causeVoteBoard,
+    castCauseVote: charityKarmaRouter.castCauseVote,
   }),
   // ===============================================================
   // GOVERNANCE (Governance Engine fully wired)

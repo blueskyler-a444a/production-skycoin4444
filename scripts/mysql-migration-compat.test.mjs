@@ -147,11 +147,24 @@ test('sprint 76 habit loops migration is journaled as 0028 and stays MySQL-compa
   assert.match(sql, /--> statement-breakpoint/);
 });
 
-test('sprint 82 squads chests bounties impact map migration is journaled as 0029 and stays MySQL-compatible', () => {
-  const sql = readFileSync(new URL('../drizzle/0029_sprint82_squads_chests_bounties_impact_map.sql', import.meta.url), 'utf8');
+test('sprint 77 good karma migration is journaled as 0029 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0029_sprint77_good_karma_mistake_jar.sql', import.meta.url), 'utf8');
   const tags = journal.entries.map(entry => entry.tag);
-  assert.equal(tags.includes('0029_sprint82_squads_chests_bounties_impact_map'), true);
-  assert.ok(tags.indexOf('0028_sprint76_habit_loops_leaderboards') < tags.indexOf('0029_sprint82_squads_chests_bounties_impact_map'));
+  assert.equal(tags.includes('0029_sprint77_good_karma_mistake_jar'), true);
+  assert.ok(tags.indexOf('0028_sprint76_habit_loops_leaderboards') < tags.indexOf('0029_sprint77_good_karma_mistake_jar'));
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `good_karma_profiles`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `mistake_jar_drops`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `good_deed_bounties`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `community_cause_votes`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+
+test('sprint 82 squads chests bounties impact map migration is journaled as 0030 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0030_sprint82_squads_chests_bounties_impact_map.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0030_sprint82_squads_chests_bounties_impact_map'), true);
+  assert.ok(tags.indexOf('0029_sprint77_good_karma_mistake_jar') < tags.indexOf('0030_sprint82_squads_chests_bounties_impact_map'));
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `charity_squads`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `coop_mystery_chests`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `micro_bounties`/);

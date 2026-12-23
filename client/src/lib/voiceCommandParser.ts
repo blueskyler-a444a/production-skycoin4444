@@ -1,10 +1,14 @@
 /**
  * Fuzzy / tolerant speech command parser for hands-free navigation.
  * Tolerates slurred, slow, quiet, or synthesized TTS transcripts.
+ * Navigation aliases are sourced from navRegistry so every ecosystem area stays reachable.
  */
+
+import { EXPLORE_VOICE_ALIASES, navVoiceEntries } from "./navRegistry";
 
 export type VoiceCommandKind =
   | "navigate"
+  | "explore"
   | "dating-focus"
   | "dating-prepare"
   | "dating-confirm"
@@ -86,28 +90,6 @@ const PHONETIC_ALIASES: Record<string, string> = {
   eyess: "eyes",
   eye: "eye",
 };
-
-const NAV_ROUTES: Array<{ phrases: string[]; route: string; label: string }> = [
-  { phrases: ["dating", "open dating", "go to dating", "spoil", "try spoil", "buy date", "date raffle", "charity date"], route: "/dating", label: "Dating & Spoil" },
-  { phrases: ["messages", "calls", "messages and calls", "open messages", "go to messages"], route: "/messages", label: "Messages & Calls" },
-  { phrases: ["litty", "go to litty", "open litty", "boards litty", "smokers lounge", "smoker lounge", "litty lounge"], route: "/boards/litty", label: "Litty Lounge" },
-  { phrases: ["boards", "open boards", "go to boards"], route: "/boards", label: "Boards" },
-  { phrases: ["gaming", "go to gaming", "open gaming", "gamble for charity", "charity gaming"], route: "/gaming", label: "Gaming for Charity" },
-  { phrases: ["shop", "super shop", "go to shop", "open shop", "marketplace"], route: "/shop", label: "Super Shop" },
-  { phrases: ["token store", "go to token store", "open token store"], route: "/token-store", label: "Token Store" },
-  { phrases: ["social", "go to social", "open social", "feed"], route: "/social", label: "Social" },
-  { phrases: ["live", "go to live", "open live"], route: "/live", label: "Live" },
-  { phrases: ["hope ai", "hope", "go to hope ai", "open hope"], route: "/hope-ai", label: "HOPE AI" },
-  { phrases: ["school", "sky school", "go to school", "open school"], route: "/school", label: "Sky School" },
-  { phrases: ["economy", "go to economy", "open economy"], route: "/economy", label: "Economy" },
-  { phrases: ["charity", "go to charity", "open charity"], route: "/charity", label: "Charity" },
-  { phrases: ["squads", "go to squads", "open squads", "turf wars", "crews"], route: "/squads", label: "Squads" },
-  { phrases: ["chests", "go to chests", "open chests", "mystery chest", "co-op chest"], route: "/chests", label: "Mystery Chests" },
-  { phrases: ["bounties", "go to bounties", "open bounties", "gig board", "micro bounty"], route: "/bounties", label: "Bounties" },
-  { phrases: ["impact map", "go to impact map", "open impact map", "proof of charity", "receipts"], route: "/impact-map", label: "Impact Map" },
-  { phrases: ["dashboard", "go to dashboard", "open dashboard"], route: "/dashboard", label: "Dashboard" },
-  { phrases: ["home", "go home", "go to home"], route: "/", label: "Home" },
-];
 
 export function levenshtein(a: string, b: string): number {
   if (a === b) return 0;
@@ -221,27 +203,26 @@ function matchNav(normalized: string): { route: string; label: string; focus?: P
     includesFuzzy(normalized, "date raffle") ||
     includesFuzzy(normalized, "charity date");
 
-  for (const entry of NAV_ROUTES) {
-    for (const phrase of entry.phrases) {
-      if (includesFuzzy(normalized, phrase) || normalized === phrase) {
-        if (entry.route === "/dating") {
-          const focus = includesFuzzy(normalized, "spoil") || includesFuzzy(normalized, "try spoil")
-            ? "spoil"
-            : datingFocus
-              ? "raffle"
-              : undefined;
-          return { route: entry.route, label: entry.label, focus };
-        }
-        return { route: entry.route, label: entry.label };
-      }
+  const navEntries = navVoiceEntries();
+  const exact = navEntries.find((entry) => normalized === entry.phrase || normalized.includes(entry.phrase));
+  const fuzzy = exact ?? navEntries.find((entry) => includesFuzzy(normalized, entry.phrase));
+  if (fuzzy) {
+    if (fuzzy.route === "/dating") {
+      const focus = includesFuzzy(normalized, "spoil") || includesFuzzy(normalized, "try spoil")
+        ? "spoil"
+        : datingFocus
+          ? "raffle"
+          : undefined;
+      return { route: fuzzy.route, label: fuzzy.label, focus };
     }
+    return { route: fuzzy.route, label: fuzzy.label };
   }
 
   const goTo = normalized.match(/^(?:go to|open|show)\s+(.+)$/);
   if (goTo) {
     const dest = goTo[1];
-    for (const entry of NAV_ROUTES) {
-      if (entry.phrases.some((phrase) => fuzzyEquals(dest, phrase, 2) || dest.includes(phrase))) {
+    for (const entry of navVoiceEntries()) {
+      if (fuzzyEquals(dest, entry.phrase, 2) || dest.includes(entry.phrase)) {
         return { route: entry.route, label: entry.label };
       }
     }
@@ -405,6 +386,10 @@ export function parseVoiceCommand(raw: string): ParsedVoiceCommand {
     return { ...base, kind: "history", label: "Go back" };
   }
 
+  if (EXPLORE_VOICE_ALIASES.some((alias) => normalized === alias || includesFuzzy(normalized, alias))) {
+    return { ...base, kind: "explore", label: "Explore all areas" };
+  }
+
   const nav = matchNav(normalized);
   if (nav) {
     if (nav.route === "/dating") {
@@ -426,6 +411,8 @@ export const VOICE_HELP_LINES = [
   "Go to dating, spoil, buy date, or date raffle",
   "Send girl 500, tip 500, spoil 500 — then say confirm or send it",
   "Go to gaming, bet 5, roll, spin, flip, play, check balance",
+  "Go to hangouts, reels, creator studio, leaderboards, quests, mistake jar, referrals, activity, litty, super shop, token store, sky school, or hope ai",
+  "Open explore to see every ecosystem area",
   "Hawking mode, switch mode, accessibility mode",
   "Track Eyes to enable dwell-to-click; say stop tracking eyes or eyes off to disable",
   "Scroll down, scroll up, top, bottom, go back, help",

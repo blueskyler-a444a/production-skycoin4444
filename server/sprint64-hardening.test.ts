@@ -132,10 +132,10 @@ describe("Sprint 64 admin procedure guards", () => {
   });
 });
 
-describe("journaled migrations 0000-0029", () => {
-  it("records exactly twenty-nine sequential journal entries", () => {
-    expect(journal.entries).toHaveLength(29);
-    expect(journal.entries.map((entry) => entry.idx)).toEqual([...Array(29).keys()]);
+describe("journaled migrations 0000-0030", () => {
+  it("records exactly thirty sequential journal entries", () => {
+    expect(journal.entries).toHaveLength(30);
+    expect(journal.entries.map((entry) => entry.idx)).toEqual([...Array(30).keys()]);
   });
 
   it.each(journal.entries)("journals $tag with a matching SQL file", (entry) => {
@@ -159,7 +159,8 @@ describe("journaled migrations 0000-0029", () => {
     expect(journal.entries[25]?.tag).toBe("0026_litty_smokers_lounge_board");
     expect(journal.entries[26]?.tag).toBe("0027_sprint75_pwa_push_starter_quests");
     expect(journal.entries[27]?.tag).toBe("0028_sprint76_habit_loops_leaderboards");
-    expect(journal.entries.at(-1)?.tag).toBe("0029_sprint82_squads_chests_bounties_impact_map");
+    expect(journal.entries[28]?.tag).toBe("0029_sprint77_good_karma_mistake_jar");
+    expect(journal.entries.at(-1)?.tag).toBe("0030_sprint82_squads_chests_bounties_impact_map");
     const latest = readFileSync(resolve(import.meta.dirname, "../drizzle/0014_supplier_product_submissions.sql"), "utf8");
     expect(latest).toContain("--> statement-breakpoint");
   });

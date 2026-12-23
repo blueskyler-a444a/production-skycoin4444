@@ -202,7 +202,14 @@
       "idx": 28,
       "version": "5",
       "when": 1798102800000,
-      "tag": "0029_sprint82_squads_chests_bounties_impact_map",
+      "tag": "0029_sprint77_good_karma_mistake_jar",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "5",
+      "when": 1798106400000,
+      "tag": "0030_sprint82_squads_chests_bounties_impact_map",
       "breakpoints": true
     }
   ]
