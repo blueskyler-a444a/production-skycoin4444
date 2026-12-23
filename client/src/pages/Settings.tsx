@@ -192,7 +192,7 @@ export default function Settings() {
             <Card className="bg-card/50 border-border">
               <CardHeader>
                 <CardTitle>Notification Preferences</CardTitle>
-                <CardDescription>Choose what notifications you receive</CardDescription>
+                <CardDescription>Notification controls are a local preview only. Changes are not saved to your account or enforced by notification delivery yet.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between">
@@ -235,7 +235,7 @@ export default function Settings() {
             <Card className="bg-card/50 border-border">
               <CardHeader>
                 <CardTitle>Privacy Settings</CardTitle>
-                <CardDescription>Control who can see your activity</CardDescription>
+                <CardDescription>Privacy controls are a local preview only. These switches do not currently change server-side visibility or messaging permissions.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between">
@@ -287,27 +287,27 @@ export default function Settings() {
             <Card className="bg-card/50 border-border">
               <CardHeader>
                 <CardTitle>Security</CardTitle>
-                <CardDescription>Protect your account</CardDescription>
+                <CardDescription>Security integrations are not connected. Do not treat these controls or device details as active account protections.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <Label>Two-Factor Authentication</Label>
+                    <Label>Two-Factor Authentication (not connected)</Label>
                     <p className="text-xs text-muted-foreground">Add an extra layer of security</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    {twoFactorEnabled && <Badge className="bg-purple-600/20 text-purple-400">Active</Badge>}
-                    <Switch checked={twoFactorEnabled} onCheckedChange={setTwoFactorEnabled} />
+                    {twoFactorEnabled && <Badge variant="outline">Unavailable</Badge>}
+                    <Switch checked={false} disabled aria-label="Two-factor authentication is not available" />
                   </div>
                 </div>
                 <Separator />
                 <div>
-                  <Label>Active Sessions</Label>
+                  <Label>Session management (not connected)</Label>
                   <div className="mt-2 space-y-2">
                     <div className="flex items-center justify-between p-3 rounded-lg bg-muted/30">
                       <div>
-                        <p className="text-sm font-medium">Current Session</p>
-                        <p className="text-xs text-muted-foreground">Chrome on macOS • Last active now</p>
+                        <p className="text-sm font-medium">Session details unavailable</p>
+                        <p className="text-xs text-muted-foreground">A verified device/session inventory is not connected.</p>
                       </div>
                       <Badge className="bg-purple-600/20 text-purple-400">Active</Badge>
                     </div>
@@ -315,9 +315,9 @@ export default function Settings() {
                 </div>
                 <Separator />
                 <div>
-                  <Label>Login History</Label>
+                  <Label>Login History (not connected)</Label>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Last login: {new Date().toLocaleDateString()} from your current device
+                    Verified login history is not available yet.
                   </p>
                 </div>
               </CardContent>
