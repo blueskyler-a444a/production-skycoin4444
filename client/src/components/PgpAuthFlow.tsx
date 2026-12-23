@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Copy, KeyRound, ShieldCheck } from "lucide-react";
+import { PgpWalkthrough } from "@/components/PgpWalkthrough";
 
 type PgpStatus = {
   registrationEnabled: boolean;
@@ -208,7 +209,7 @@ export function PgpAuthFlow({ initialMode }: { initialMode: "login" | "register"
 
   return (
     <main className="cyber-shell min-h-screen overflow-x-hidden px-4 py-8 text-[var(--noir-fg,#e8fff4)] sm:py-10">
-      <div className="mx-auto w-full max-w-2xl space-y-6">
+      <div className="mx-auto w-full max-w-6xl space-y-6">
         <div className="space-y-3">
           <div className="inline-flex items-center gap-2 border border-[#00ff9d]/30 bg-[#00ff9d]/10 px-3 py-1 font-mono text-xs tracking-[0.2em] text-[#00ff9d]">
             <ShieldCheck className="h-4 w-4" /> PGP 2-STEP ACCESS
@@ -219,7 +220,8 @@ export function PgpAuthFlow({ initialMode }: { initialMode: "login" | "register"
           <p className="text-sm text-zinc-300">{helper}</p>
         </div>
 
-        <section className="cyber-card space-y-4 p-5" data-testid="pgp-auth-card">
+        <div className="grid items-start gap-6 lg:grid-cols-2">
+          <section className="cyber-card space-y-4 p-5" data-testid="pgp-auth-card">
           {!status && <div className="h-10 animate-pulse border border-[#00ff9d]/15 bg-black/30" aria-busy="true" aria-label="Checking PGP enrollment status" />}
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant={mode === "login" ? "default" : "outline"} onClick={() => { setMode("login"); setStep(1); }}>
@@ -334,7 +336,7 @@ export function PgpAuthFlow({ initialMode }: { initialMode: "login" | "register"
                   onChange={event => setSignedMessage(event.target.value)}
                   rows={6}
                   className="bg-black/50 font-mono text-xs"
-                  placeholder="-----BEGIN PGP SIGNATURE-----"
+                  placeholder="-----BEGIN PGP SIGNED MESSAGE-----"
                 />
               </label>
               <div className="flex flex-wrap gap-2">
@@ -361,6 +363,16 @@ export function PgpAuthFlow({ initialMode }: { initialMode: "login" | "register"
             <KeyRound className="h-3.5 w-3.5" /> Private keys are never uploaded.
           </p>
         </section>
+          <PgpWalkthrough
+            step={step}
+            mode={mode}
+            challenge={challenge}
+            hasLocalKey={Boolean(privateKey)}
+            busy={busy}
+            onGenerateKey={() => { void generateKeypair(); }}
+            onSignLocally={() => { void signLocally(); }}
+          />
+        </div>
       </div>
     </main>
   );
