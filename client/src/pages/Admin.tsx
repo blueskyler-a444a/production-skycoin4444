@@ -46,11 +46,12 @@ export default function Admin() {
           </Badge>
         </div>
 
-        {user?.role === "admin" && (
-          <div className="mb-6 flex flex-wrap gap-3">
+        <div className="mb-6 flex flex-wrap gap-3">
+          {user?.role === "admin" && (
             <a href="/admin/charity-review"><Button variant="outline" className="gap-2"><Shield className="w-4 h-4" /> Charity application review</Button></a>
-          </div>
-        )}
+          )}
+          <a href="/economy"><Button variant="outline" className="gap-2"><Activity className="w-4 h-4" /> Economy dashboard</Button></a>
+        </div>
 
         {statsLoading ? (
           <div className="flex justify-center py-20">

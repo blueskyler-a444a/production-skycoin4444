@@ -3,10 +3,20 @@ import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Sky444tTreasuryBanner } from "@/components/Sky444tTreasuryBanner";
 import { SKY444T_TOKEN } from "@shared/sky444t-treasury";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 
 export default function SkySchool() {
   const { isAuthenticated } = useAuth();
   const catalog = trpc.skySchoolAcademy.catalog.useQuery();
+  const pricing = trpc.economyProfitability.schoolPricing.useQuery();
+  const checkout = trpc.economyProfitability.checkoutSchool.useMutation({
+    onSuccess: (result) => {
+      if (!result.success) toast.error(result.message);
+      else toast.success(result.message);
+      pricing.refetch();
+    },
+  });
   const tracks = catalog.data?.tracks ?? [];
   const badges = catalog.data?.badges ?? [];
   const milestones = catalog.data?.milestones ?? [];
@@ -27,6 +37,26 @@ export default function SkySchool() {
 
       <div className="container mx-auto space-y-8 px-4 py-8">
         <Sky444tTreasuryBanner compact />
+
+        <div>
+          <h2 className="text-lg font-semibold">Core tracks stay free. Sky School Pro and Certification tiers are optional.</h2>
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          {(pricing.data?.tiers ?? []).map((tier) => (
+            <div key={tier.id} className="rounded-3xl border border-white/10 p-5">
+              <p className="font-mono text-[10px] tracking-[0.2em] text-cyan-200">{tier.interval.toUpperCase()}</p>
+              <h2 className="mt-2 text-xl font-semibold">{tier.label}</h2>
+              <p className="mt-2 text-sm text-white/55">{tier.summary}</p>
+              <p className="mt-3 font-mono text-sm text-amber-200">{tier.priceCents === 0 ? "Free core access" : `${tier.priceSky444t} SKY444T · $${(tier.priceCents / 100).toFixed(2)} modeled`}</p>
+              {tier.id !== "core" && (
+                <Button className="mt-3" disabled={!isAuthenticated || checkout.isPending} onClick={() => checkout.mutate({ tierId: tier.id as "pro" | "certification" })}>
+                  {pricing.data?.financialSandboxEnabled ? "Sandbox checkout" : "Checkout fail-closed"}
+                </Button>
+              )}
+            </div>
+          ))}
+        </div>
+        <p className="text-xs text-white/45">Pro and Certification checkout is Stripe-ready in sandbox when ENABLE_FINANCIAL_FEATURES=true, and stays fail-closed when the flag is false. SKY444T has $0 cash value and no fiat cash-out.</p>
 
         {!isAuthenticated && (
           <p className="rounded-2xl border border-cyan-400/20 bg-cyan-400/5 p-4 text-sm text-white/70">

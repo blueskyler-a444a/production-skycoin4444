@@ -859,6 +859,137 @@ export const charityWagerCommits = mysqlTable("charity_wager_commits", {
   userIdx: index("charity_wager_commits_user_idx").on(t.userId),
 }));
 
+export const economyFeeConfig = mysqlTable("economy_fee_config", {
+  id: int("id").autoincrement().primaryKey(),
+  configKey: varchar("config_key", { length: 64 }).notNull(),
+  marketplacePlatformBps: int("marketplace_platform_bps").notNull().default(500),
+  marketplaceCharityBps: int("marketplace_charity_bps").notNull().default(200),
+  marketplaceVendorBps: int("marketplace_vendor_bps").notNull().default(9300),
+  creatorShareBps: int("creator_share_bps").notNull().default(8500),
+  creatorPlatformBps: int("creator_platform_bps").notNull().default(1000),
+  creatorCharityBps: int("creator_charity_bps").notNull().default(500),
+  wagerPlatformBps: int("wager_platform_bps").notNull().default(100),
+  wagerCharityBps: int("wager_charity_bps").notNull().default(100),
+  schoolProMonthlyCents: int("school_pro_monthly_cents").notNull().default(1200),
+  schoolCertificationCents: int("school_certification_cents").notNull().default(4900),
+  sinkBurnBps: int("sink_burn_bps").notNull().default(2000),
+  sinkRecycleBps: int("sink_recycle_bps").notNull().default(8000),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  keyIdx: uniqueIndex("economy_fee_config_key_uidx").on(t.configKey),
+}));
+
+export const economyRevenueLedger = mysqlTable("economy_revenue_ledger", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id"),
+  stream: varchar("stream", { length: 32 }).notNull(),
+  eventType: varchar("event_type", { length: 48 }).notNull(),
+  grossAmount: int("gross_amount").notNull(),
+  platformAmount: int("platform_amount").notNull().default(0),
+  charityAmount: int("charity_amount").notNull().default(0),
+  counterpartyAmount: int("counterparty_amount").notNull().default(0),
+  unit: varchar("unit", { length: 16 }).notNull().default("SKY444T"),
+  ref: varchar("ref", { length: 80 }),
+  sandbox: boolean("sandbox").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  streamIdx: index("economy_revenue_ledger_stream_idx").on(t.stream),
+  userIdx: index("economy_revenue_ledger_user_idx").on(t.userId),
+}));
+
+export const economyVendorProfiles = mysqlTable("economy_vendor_profiles", {
+  id: int("id").autoincrement().primaryKey(),
+  vendorName: varchar("vendor_name", { length: 120 }).notNull(),
+  vendorFingerprint: varchar("vendor_fingerprint", { length: 80 }).notNull(),
+  badgeTier: varchar("badge_tier", { length: 24 }).notNull().default("verified"),
+  trustScore: int("trust_score").notNull().default(0),
+  escrowRating: decimal("escrow_rating", { precision: 3, scale: 1 }).notNull().default("0.0"),
+  pgpVerified: boolean("pgp_verified").notNull().default(true),
+  featuredSlotId: varchar("featured_slot_id", { length: 32 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  fingerprintIdx: uniqueIndex("economy_vendor_profiles_fingerprint_uidx").on(t.vendorFingerprint),
+}));
+
+export const economyFeaturedSlots = mysqlTable("economy_featured_slots", {
+  id: int("id").autoincrement().primaryKey(),
+  slotId: varchar("slot_id", { length: 32 }).notNull(),
+  label: varchar("label", { length: 80 }).notNull(),
+  vendorFingerprint: varchar("vendor_fingerprint", { length: 80 }),
+  monthlySky444t: int("monthly_sky444t").notNull(),
+  status: varchar("status", { length: 24 }).notNull().default("available"),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  slotIdx: uniqueIndex("economy_featured_slots_slot_uidx").on(t.slotId),
+}));
+
+export const economyCreatorEarnings = mysqlTable("economy_creator_earnings", {
+  id: int("id").autoincrement().primaryKey(),
+  creatorId: int("creator_id").notNull(),
+  payerId: int("payer_id"),
+  offerId: varchar("offer_id", { length: 32 }).notNull(),
+  grossAmount: int("gross_amount").notNull(),
+  creatorAmount: int("creator_amount").notNull(),
+  platformAmount: int("platform_amount").notNull(),
+  charityAmount: int("charity_amount").notNull(),
+  sandbox: boolean("sandbox").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  creatorIdx: index("economy_creator_earnings_creator_idx").on(t.creatorId),
+}));
+
+export const economySchoolEnrollments = mysqlTable("economy_school_enrollments", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  tierId: varchar("tier_id", { length: 32 }).notNull(),
+  priceCents: int("price_cents").notNull(),
+  priceSky444t: int("price_sky444t").notNull(),
+  status: varchar("status", { length: 24 }).notNull().default("sandbox_recorded"),
+  checkoutMode: varchar("checkout_mode", { length: 24 }).notNull().default("sandbox"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userTierIdx: uniqueIndex("economy_school_enrollments_user_tier_uidx").on(t.userId, t.tierId),
+}));
+
+export const economyTokenSinkEvents = mysqlTable("economy_token_sink_events", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  sinkId: varchar("sink_id", { length: 32 }).notNull(),
+  amount: int("amount").notNull(),
+  burned: int("burned").notNull().default(0),
+  recycled: int("recycled").notNull().default(0),
+  ref: varchar("ref", { length: 80 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userIdx: index("economy_token_sink_events_user_idx").on(t.userId),
+  sinkIdx: index("economy_token_sink_events_sink_idx").on(t.sinkId),
+}));
+
+export const economyTreasuryRecycle = mysqlTable("economy_treasury_recycle", {
+  id: int("id").autoincrement().primaryKey(),
+  source: varchar("source", { length: 32 }).notNull(),
+  sourceRef: varchar("source_ref", { length: 80 }),
+  recycled: int("recycled").notNull().default(0),
+  burned: int("burned").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  sourceIdx: index("economy_treasury_recycle_source_idx").on(t.source),
+}));
+
+export const economyWagerPoolLedger = mysqlTable("economy_wager_pool_ledger", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  game: varchar("game", { length: 24 }).notNull(),
+  wager: int("wager").notNull(),
+  platformSustainability: int("platform_sustainability").notNull(),
+  charityPool: int("charity_pool").notNull(),
+  playerRewardPool: int("player_reward_pool").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userIdx: index("economy_wager_pool_ledger_user_idx").on(t.userId),
+}));
+
 export const charityWagerRounds = mysqlTable("charity_wager_rounds", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("user_id").notNull(),
@@ -951,6 +1082,15 @@ export const extendedSchema = {
   gamingPlayerStreaks,
   gamingChallengeCompletions,
   charityWagerCommits,
+  economyFeeConfig,
+  economyRevenueLedger,
+  economyVendorProfiles,
+  economyFeaturedSlots,
+  economyCreatorEarnings,
+  economySchoolEnrollments,
+  economyTokenSinkEvents,
+  economyTreasuryRecycle,
+  economyWagerPoolLedger,
 };
 
 // ─── COMMANDMENT ALIAS EXPORTS ───────────────────────────────────────────────

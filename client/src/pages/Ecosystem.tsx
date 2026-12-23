@@ -210,6 +210,7 @@ const sectors = [
       { label: "Charity Impact", href: "/charity" },
       { label: "Project briefing", href: "/investor" },
       { label: "Economics", href: "/economics" },
+      { label: "Economy dashboard", href: "/economy" },
     ],
     features: [
       "Proposal pages are preview-only",
@@ -252,6 +253,7 @@ const quickLinks = [
   { label: "Super Shop", href: "/marketplace", icon: Store },
   { label: "Language", href: "/language-exchange", icon: GraduationCap },
   { label: "Charity Impact", href: "/charity", icon: CheckCircle2 },
+  { label: "Economy", href: "/economy", icon: BarChart3 },
   { label: "AI Brain", href: "/ai-brain", icon: Bot },
   { label: "Security", href: "/security", icon: Lock },
 ];
@@ -507,6 +509,11 @@ export default function Ecosystem() {
             <Link href="/marketplace">
               <Button variant="outline" className="border-[oklch(0.72 0.28 305)]/30 gap-2">
                 <Store className="w-4 h-4" /> Marketplace
+              </Button>
+            </Link>
+            <Link href="/economy">
+              <Button variant="outline" className="border-[oklch(0.72 0.28 305)]/30 gap-2">
+                <BarChart3 className="w-4 h-4" /> Economy dashboard
               </Button>
             </Link>
           </div>

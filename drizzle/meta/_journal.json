@@ -134,6 +134,13 @@
       "when": 1798066800000,
       "tag": "0018_imageboards",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "5",
+      "when": 1798070400000,
+      "tag": "0019_economy_profitability_model",
+      "breakpoints": true
     }
   ]
 }
