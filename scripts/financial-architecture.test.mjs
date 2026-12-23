@@ -11,7 +11,7 @@ test('central financial status reports features disabled', () => {
   assert.match(routers, /staking: false/);
   assert.match(routers, /trading: false/);
   assert.match(routers, /rewards: false/);
-  assert.match(routers, /Real-money features/);
+  assert.match(routers, /Real-money transfers/);
 });
 
 test('economic simulation is separately available without enabling real-money rails', () => {
