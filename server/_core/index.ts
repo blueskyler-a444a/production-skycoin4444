@@ -31,7 +31,7 @@ async function findAvailablePort(startPort = 3000): Promise<number> {
   throw new Error(`No available port found starting from ${startPort}`);
 }
 
-const globalLimiter = rateLimit({ windowMs: 15*60*1000, max: 1000, standardHeaders: true, legacyHeaders: false, message: { error: "Too many requests." }, skip: (req) => req.path === "/api/health" });
+const globalLimiter = rateLimit({ windowMs: 15*60*1000, max: 1000, standardHeaders: true, legacyHeaders: false, message: { error: "Too many requests." }, skip: (req) => req.path === "/api/health" || req.path === "/api/live" || req.path === "/api/ready" });
 const authLimiter = rateLimit({ windowMs: 15*60*1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { error: "Too many auth attempts." } });
 const uploadLimiter = rateLimit({ windowMs: 60*1000, max: 20, message: { error: "Upload rate limit exceeded." } });
 const apiLimiter = rateLimit({ windowMs: 60*1000, max: 300, standardHeaders: true, legacyHeaders: false, message: { error: "API rate limit exceeded." } });
@@ -82,9 +82,29 @@ async function startServer() {
   app.use(canonicalHostRedirect);
   app.use(corsAllowlist);
   app.use(compression({ level: 6, threshold: 1024 }) as any);
-  app.use(isDev ? morgan("dev") : morgan("combined", { skip: (req) => req.path === "/api/health" }));
+  app.use(isDev ? morgan("dev") : morgan("combined", { skip: (req) => req.path === "/api/health" || req.path === "/api/live" || req.path === "/api/ready" }));
   app.use(globalLimiter);
   app.use(requestTimeout(30_000));
+
+  app.get("/api/live", (_req: Request, res: Response) => {
+    res.json({ status: "live", timestamp: new Date().toISOString() });
+  });
+
+  app.get("/api/ready", async (_req: Request, res: Response) => {
+    try {
+      const { getDb } = await import("../db");
+      const db = await getDb();
+      if (!db) {
+        res.status(503).json({ status: "not_ready", database: "unavailable" });
+        return;
+      }
+      await db.execute(sql`SELECT 1`);
+      res.json({ status: "ready", database: "healthy" });
+    } catch {
+      log("error", "ready.database_unavailable");
+      res.status(503).json({ status: "not_ready", database: "degraded" });
+    }
+  });
 
   app.get("/api/health", async (_req: Request, res: Response) => {
     let dbStatus = "unknown"; let dbLatencyMs = 0;

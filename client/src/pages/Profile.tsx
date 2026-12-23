@@ -186,7 +186,7 @@ export default function Profile() {
 
   if (!isAuthenticated && !username) {
     return (
-      <div className="mx-auto flex min-h-[50vh] max-w-lg items-center px-4">
+      <div className="mx-auto flex min-h-[50vh] max-w-lg items-center px-4 py-8">
         <EmptyState
           icon={UserPlus}
           title="Sign in to view your profile"

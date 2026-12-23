@@ -42,13 +42,13 @@ export default function About() {
         <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/10 via-purple-500/5 to-transparent" />
         <div className="absolute top-20 right-20 w-96 h-96 rounded-full bg-cyan-500/5 blur-3xl" />
         <div className="absolute bottom-0 left-20 w-64 h-64 rounded-full bg-purple-500/5 blur-3xl" />
-        <div className="max-w-6xl mx-auto px-4 py-24 relative">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+        <div className="max-w-6xl mx-auto px-4 py-12 sm:py-16 relative">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
             <div>
               <Badge className="mb-4 bg-cyan-500/10 border border-cyan-500/30 text-cyan-400">
                 Built by Skyler Blue
               </Badge>
-              <h1 className="text-5xl font-black leading-tight mb-6">
+              <h1 className="text-3xl sm:text-5xl font-black leading-tight mb-6">
                 One Platform.<br />
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-400">
                   Infinite Opportunity.
@@ -95,8 +95,8 @@ export default function About() {
 
       {/* Stats */}
       <section className="border-y border-white/5 bg-[#0d1220]/50">
-        <div className="max-w-6xl mx-auto px-4 py-12">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+        <div className="max-w-6xl mx-auto px-4 py-8 sm:py-12">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
             {STATS.map((stat, i) => (
               <div key={i} className="text-center">
                 <stat.icon className={`w-6 h-6 mx-auto mb-2 ${stat.color}`} />
@@ -109,9 +109,9 @@ export default function About() {
       </section>
 
       {/* Features */}
-      <section className="max-w-6xl mx-auto px-4 py-20">
-        <div className="text-center mb-12">
-          <h2 className="text-4xl font-black mb-4">Everything in One Place</h2>
+      <section className="max-w-6xl mx-auto px-4 py-12 sm:py-16">
+        <div className="text-center mb-8 sm:mb-12">
+          <h2 className="text-2xl sm:text-4xl font-black mb-4">Everything in One Place</h2>
           <p className="text-gray-400 text-lg">Learning, community, and preview tools. Token rewards and payouts stay disabled.</p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -129,9 +129,9 @@ export default function About() {
 
       {/* Founder Story */}
       <section className="bg-[#0d1220]/50 border-y border-white/5">
-        <div className="max-w-4xl mx-auto px-4 py-20">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl font-black mb-4">The Story</h2>
+        <div className="max-w-4xl mx-auto px-4 py-12 sm:py-16">
+          <div className="text-center mb-8 sm:mb-12">
+            <h2 className="text-2xl sm:text-4xl font-black mb-4">The Story</h2>
           </div>
           <div className="relative">
             <div className="absolute left-4 top-0 bottom-0 w-0.5 bg-gradient-to-b from-cyan-500 to-purple-500" />
@@ -151,18 +151,18 @@ export default function About() {
       </section>
 
       {/* CTA */}
-      <section className="max-w-4xl mx-auto px-4 py-20 text-center">
-        <div className="bg-gradient-to-r from-cyan-500/10 to-purple-500/10 border border-white/10 rounded-3xl p-12">
-          <h2 className="text-4xl font-black mb-4">Explore the evaluation build</h2>
-          <p className="text-gray-400 text-lg mb-8">Public pages are available without an account. Earnings, mining rewards, and user counts are unpublished.</p>
-          <div className="flex flex-wrap gap-4 justify-center">
+      <section className="max-w-4xl mx-auto px-4 py-12 sm:py-16 text-center">
+        <div className="bg-gradient-to-r from-cyan-500/10 to-purple-500/10 border border-white/10 rounded-3xl p-6 sm:p-12">
+          <h2 className="text-2xl sm:text-4xl font-black mb-4">Explore the evaluation build</h2>
+          <p className="text-gray-400 text-base sm:text-lg mb-8">Public pages are available without an account. Earnings, mining rewards, and user counts are unpublished.</p>
+          <div className="flex flex-wrap gap-3 sm:gap-4 justify-center">
             <Link href="/dashboard">
-              <Button className="bg-gradient-to-r from-cyan-500 to-purple-600 text-white font-bold px-8 py-4 rounded-xl text-lg">
+              <Button className="bg-gradient-to-r from-cyan-500 to-purple-600 text-white font-bold px-6 sm:px-8 py-3 sm:py-4 rounded-xl text-base sm:text-lg">
                 Create Account <ArrowRight className="w-5 h-5 ml-2" />
               </Button>
             </Link>
             <Link href="/mining">
-              <Button variant="outline" className="border-orange-500/40 text-orange-400 hover:bg-orange-500/10 px-8 py-4 rounded-xl text-lg">
+              <Button variant="outline" className="border-orange-500/40 text-orange-400 hover:bg-orange-500/10 px-6 sm:px-8 py-3 sm:py-4 rounded-xl text-base sm:text-lg">
                 <Cpu className="w-5 h-5 mr-2" />Mining preview
               </Button>
             </Link>

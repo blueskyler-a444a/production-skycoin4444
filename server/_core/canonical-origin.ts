@@ -55,7 +55,6 @@ export function getAllowedOrigins(): Set<string> {
   for (const value of [
     process.env.CANONICAL_ORIGIN,
     process.env.PUBLIC_URL,
-    process.env.STAGING_ORIGIN,
     process.env.VITE_PUBLIC_URL,
   ]) {
     const origin = trimOrigin(value);
@@ -129,7 +128,7 @@ function requestHostname(req: Request): string {
 }
 
 export function canonicalHostRedirect(req: Request, res: Response, next: NextFunction) {
-  if (req.path === "/api/health") {
+  if (req.path === "/api/health" || req.path === "/api/live" || req.path === "/api/ready") {
     next();
     return;
   }

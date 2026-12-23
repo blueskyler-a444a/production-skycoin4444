@@ -124,7 +124,7 @@ export default function Messages() {
 
   if (!isAuthenticated) {
     return (
-      <div className="mx-auto flex min-h-[50vh] max-w-lg items-center px-4">
+      <div className="mx-auto flex min-h-[50vh] max-w-lg items-center px-4 py-8">
         <EmptyState
           icon={Lock}
           title="Sign in to open messages"
@@ -137,7 +137,7 @@ export default function Messages() {
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-8.5rem)]">
+    <div className="flex min-h-[calc(100dvh-7rem)]">
       {/* New Chat Dialog */}
       <Dialog open={showNewChat} onOpenChange={setShowNewChat}>
         <DialogContent className="bg-[#0e0a1a] border-white/10 text-white max-w-sm">

@@ -74,14 +74,14 @@ export default function Governance() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#07050f] py-8 px-4">
-      <div className="max-w-5xl mx-auto space-y-6">
+    <div className="min-h-screen bg-[#07050f] py-6 sm:py-8 px-4">
+      <div className="max-w-5xl mx-auto space-y-5 sm:space-y-6">
         <div className="rounded-2xl border border-white/10 bg-white/5 p-5 text-sm text-slate-300">
           No genesis vote, token listing, or treasury allocation is published. Governance proposals appear here only after they are recorded.
         </div>
 
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-black text-white flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-600 to-violet-700 flex items-center justify-center">
@@ -89,7 +89,7 @@ export default function Governance() {
               </div>
               Governance
             </h1>
-            <p className="text-slate-500 text-sm mt-1">Shape the future of SKYCOIN4444 — vote on proposals, submit ideas, govern the protocol</p>
+            <p className="text-slate-500 text-sm mt-1">Preview only. Proposals appear here after they are recorded. Token voting and treasury actions stay unpublished.</p>
           </div>
           {isAuthenticated && (
             <Button onClick={() => setShowCreate(true)} className="bg-gradient-to-r from-purple-600 to-violet-600 text-white font-bold">
@@ -112,7 +112,7 @@ export default function Governance() {
         </div>
 
         {/* Filter */}
-        <div className="flex gap-1 bg-white/5 rounded-xl p-1 w-fit">
+        <div className="flex max-w-full gap-1 overflow-x-auto bg-white/5 rounded-xl p-1 w-fit">
           {["all", "active", "passed", "failed", "pending"].map(f => (
             <button key={f} onClick={() => setFilter(f)}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize transition-all ${filter === f ? "bg-purple-500/20 text-purple-300 border border-purple-500/30" : "text-slate-500 hover:text-slate-300"}`}>

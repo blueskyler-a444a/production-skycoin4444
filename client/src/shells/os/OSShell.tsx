@@ -6,7 +6,6 @@
  */
 import { useAppStore } from "@/shared/state/appStore";
 import { TopCommandBar } from "./TopCommandBar";
-import { QuickLaunchBar } from "./QuickLaunchBar";
 import { DiscoverMode } from "./modes/DiscoverMode";
 import { ExecuteMode } from "./modes/ExecuteMode";
 import { IdentityMode } from "./modes/IdentityMode";
@@ -17,7 +16,6 @@ export function OSShell() {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <TopCommandBar />
-      <QuickLaunchBar />
       <main className="flex-1">
         {mode === "discover" && <DiscoverMode />}
         {mode === "execute" && <ExecuteMode />}

@@ -158,7 +158,7 @@ This repository does not perform the nameserver swap.
 
 Do this on `https://staging.skycoin4444.com` before any production DNS change.
 
-1. `GET /api/health` returns `status: ok`, `financialFeaturesEnabled: false`, and `pgpRegistrationEnabled: false`.
+1. `GET /api/live` returns `live`, `GET /api/ready` returns `ready`, and `GET /api/health` returns `status: ok`, `financialFeaturesEnabled: false`, and `pgpRegistrationEnabled: false`.
 2. Browser loads `/`, `/explore`, `/social`, `/system-status`, and `/mining` with no mixed content.
 3. Response headers include HSTS, `X-Content-Type-Options: nosniff`, and the production CSP.
 4. `www` is not required on staging. Confirm `http://staging.skycoin4444.com` upgrades to HTTPS.
@@ -171,7 +171,16 @@ Do this on `https://staging.skycoin4444.com` before any production DNS change.
 
 ## Secret rotation checklist
 
-Rotate every secret that ever appeared in the original archive, chat, or an untracked laptop file.
+Rotate every secret that ever appeared in the original archive, chat, or an untracked laptop file. Generate replacements with `bash scripts/generate-secret.sh`. Never commit the output.
+
+Zero-downtime order:
+
+1. Create the new database password in MariaDB while the old password still works, or schedule a short maintenance window if the engine cannot keep two passwords.
+2. Update `DATABASE_URL`, `DB_PASSWORD`, and `DB_ROOT_PASSWORD` in the untracked env file.
+3. Restart the app, then confirm `/api/ready` and `/api/health`.
+4. Rotate `JWT_SECRET` last. This signs everyone out, so do it after the database restart is healthy.
+5. Rotate OAuth credentials and update the provider callback URLs for the host being rotated.
+6. Run `node scripts/check-prod-env.mjs --file .env.staging` or `--file .env.production`.
 
 - [ ] `JWT_SECRET` — at least 48 characters; rotating it signs everyone out
 - [ ] `DB_PASSWORD` and `DB_ROOT_PASSWORD`
@@ -181,6 +190,8 @@ Rotate every secret that ever appeared in the original archive, chat, or an untr
 - [ ] Optional provider keys (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, Stripe keys) remain unused while financial features are off
 - [ ] Old `.env` files removed from laptops and password managers that stored archive defaults
 - [ ] Confirm `.env.production` and `.env.staging` are untracked (`git status`)
+- [ ] Staging `PUBLIC_URL` / `CANONICAL_ORIGIN` stay `https://staging.skycoin4444.com`
+- [ ] Production `PUBLIC_URL` / `CANONICAL_ORIGIN` stay `https://skycoin4444.com`
 
 ## MySQL migration
 
@@ -228,7 +239,26 @@ openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
   | mariadb skycoin4444_restore_drill
 ```
 
-Retain 7–30 days. Run `pnpm db:backup-drill` in this repository for the local unencrypted restore check. Production encryption and off-host retention remain operator steps.
+Retain 7–30 days. Run `pnpm db:backup-drill` for the local unencrypted restore check and `pnpm db:encrypted-backup-drill` for the AES-256-GCM round trip. The encrypted drill dumps the source database, encrypts it, verifies checksums, decrypts, restores into a disposable database, then drops only that disposable copy. Production off-host retention remains an operator step.
+
+OpenSSL 3 `enc` does not support AES-GCM on this toolchain, so the drill uses Node's OpenSSL-backed `aes-256-gcm` helper in `scripts/encrypted-backup.mjs`.
+
+## Monitoring
+
+Probe these endpoints from staging before any production DNS change:
+
+- `GET /api/live` — process liveness, no database dependency
+- `GET /api/ready` — readiness; returns 503 when MariaDB is unavailable
+- `GET /api/health` — honest process and database status
+
+Suggested alert thresholds:
+
+- Liveness down for 2 minutes: critical
+- Readiness down for 5 minutes: critical
+- `/api/health` reporting `degraded` for 5 minutes: warning
+- Repeated 5xx or certificate errors during the first TTL window: page the operator
+
+Starter Prometheus/blackbox files live in `deploy/monitoring/`. They are templates only. No external monitor is connected from this repository.
 
 ## Go-live cutover
 

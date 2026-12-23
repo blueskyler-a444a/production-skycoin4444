@@ -18,6 +18,7 @@ import {
 import { getLoginUrl, getGoogleLoginUrl } from "@/const";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { VoiceMuteButton } from "@/components/AlwaysOnVoice";
+import { QUICK_GROUPS } from "@/shells/os/QuickLaunchBar";
 
 // ─── Mega-menu data ───────────────────────────────────────────────────────────
 const NAV_GROUPS = [
@@ -217,6 +218,7 @@ export function Navigation() {
   const [location] = useLocation();
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [exploreOpen, setExploreOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const navRef = useRef<HTMLElement>(null);
@@ -235,11 +237,14 @@ export function Navigation() {
     return () => window.removeEventListener("keydown", h);
   }, []);
 
-  useEffect(() => { setActiveMenu(null); setMobileOpen(false); }, [location]);
+  useEffect(() => { setActiveMenu(null); setMobileOpen(false); setExploreOpen(false); }, [location]);
 
   useEffect(() => {
     const h = (e: MouseEvent) => {
-      if (navRef.current && !navRef.current.contains(e.target as Node)) setActiveMenu(null);
+      if (navRef.current && !navRef.current.contains(e.target as Node)) {
+        setActiveMenu(null);
+        setExploreOpen(false);
+      }
     };
     document.addEventListener("mousedown", h);
     return () => document.removeEventListener("mousedown", h);
@@ -311,15 +316,44 @@ export function Navigation() {
             </div>
 
             <div className="hidden lg:flex items-center gap-2 ml-auto">
-              <Link href={PRIMARY_CTA.href}>
-                <Button
-                  size="sm"
-                  className="h-8 whitespace-nowrap rounded-lg border-0 bg-cyan-500 px-3.5 text-xs font-semibold text-slate-950 shadow-none hover:bg-cyan-400"
+              <div className="relative flex items-center">
+                <Link href={PRIMARY_CTA.href}>
+                  <Button
+                    size="sm"
+                    className="h-8 whitespace-nowrap rounded-l-lg rounded-r-none border-0 bg-cyan-500 px-3.5 text-xs font-semibold text-slate-950 shadow-none hover:bg-cyan-400"
+                  >
+                    <PRIMARY_CTA.icon className="mr-1.5 h-3.5 w-3.5 shrink-0" />
+                    {PRIMARY_CTA.label}
+                  </Button>
+                </Link>
+                <button
+                  type="button"
+                  aria-label="Open explore destinations"
+                  aria-expanded={exploreOpen}
+                  onClick={() => setExploreOpen(open => !open)}
+                  className="inline-flex h-8 items-center rounded-r-lg bg-cyan-500 px-1.5 text-slate-950 hover:bg-cyan-400"
                 >
-                  <PRIMARY_CTA.icon className="mr-1.5 h-3.5 w-3.5 shrink-0" />
-                  {PRIMARY_CTA.label}
-                </Button>
-              </Link>
+                  <ChevronDown className={`h-3.5 w-3.5 transition-transform ${exploreOpen ? "rotate-180" : ""}`} />
+                </button>
+                {exploreOpen && (
+                  <div className="absolute right-0 top-full z-[120] mt-2 w-64 rounded-xl border border-white/10 bg-[#080b12] p-2 shadow-2xl">
+                    {QUICK_GROUPS.map(group => (
+                      <Link key={group.id} href={group.href} onClick={() => setExploreOpen(false)}>
+                        <div className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-white/5">
+                          <group.icon className="h-3.5 w-3.5 text-cyan-400" />
+                          {group.label}
+                        </div>
+                      </Link>
+                    ))}
+                    <Link href="/platform-map" onClick={() => setExploreOpen(false)}>
+                      <div className="mt-1 flex items-center justify-between rounded-lg px-3 py-2 text-xs font-medium text-slate-400 hover:bg-white/5 hover:text-white">
+                        All features
+                        <ChevronRight className="h-3 w-3" />
+                      </div>
+                    </Link>
+                  </div>
+                )}
+              </div>
 
               <div className="mx-1 h-6 w-px bg-slate-700/60" />
 
@@ -428,6 +462,16 @@ export function Navigation() {
                   Social
                 </Button>
               </Link>
+            </div>
+            <div className="grid grid-cols-2 gap-1 px-3 pb-3">
+              {QUICK_GROUPS.map(group => (
+                <Link key={group.id} href={group.href} onClick={() => setMobileOpen(false)} className="block">
+                  <div className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm text-slate-200 hover:bg-slate-800/70">
+                    <group.icon className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
+                    <span className="truncate">{group.label}</span>
+                  </div>
+                </Link>
+              ))}
             </div>
 
             {/* Nav groups */}

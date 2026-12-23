@@ -12,10 +12,13 @@ test('header chrome uses one primary CTA and keeps HOPE AI on one line', () => {
   assert.doesNotMatch(nav, /h-16/);
 });
 
-test('quick launch bar is a compact secondary row and keeps investor preview', () => {
+test('quick launch destinations moved into the Explore drawer and keep investor preview', () => {
   const bar = readFileSync(new URL('../client/src/shells/os/QuickLaunchBar.tsx', import.meta.url), 'utf8');
+  const nav = readFileSync(new URL('../client/src/components/Navigation.tsx', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../client/src/App.tsx', import.meta.url), 'utf8');
   assert.match(bar, /Investor preview/);
-  assert.match(bar, /hidden/);
+  assert.match(nav, /Open explore destinations/);
+  assert.doesNotMatch(app, /<QuickLaunchBar \/>/);
   assert.doesNotMatch(bar, /drip-divider/);
   assert.doesNotMatch(bar, /text-rainbow/);
 });

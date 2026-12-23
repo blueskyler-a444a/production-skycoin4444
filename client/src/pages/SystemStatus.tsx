@@ -114,15 +114,15 @@ export default function SystemStatus() {
   const memPercent = rssUsed > 0 ? Math.min(100, Math.round((heapUsed / rssUsed) * 100)) : 0;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
+    <div className="max-w-6xl mx-auto px-4 py-6 sm:py-8 space-y-5 sm:space-y-6">
         {/* Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-3xl font-semibold tracking-tight text-white">
+            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">
               System Status
             </h1>
             <p className="text-muted-foreground mt-1">
-              Process health from /api/health. This is not an independent monitoring certification.
+              Process health from /api/health, /api/live, and /api/ready. This is not an independent monitoring certification.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">

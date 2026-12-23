@@ -1,6 +1,6 @@
 import { Suspense, lazy } from "react";
 import { Navigation } from "@/components/Navigation";
-import { PriceTicker } from "@/components/PriceTicker";
+import { MarketDataNotice } from "@/components/MarketDataNotice";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -9,7 +9,6 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { useAppStore } from "./shared/state/appStore";
 import { OSShell } from "./shells/os/OSShell";
-import { QuickLaunchBar } from "./shells/os/QuickLaunchBar";
 import { AlwaysOnVoice } from "./components/AlwaysOnVoice";
 import { HopeCompanion } from "./components/HopeCompanion";
 import { AchievementToastContainer } from "./components/AchievementToast";
@@ -207,8 +206,7 @@ function LegacyRouter() {
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
-      <QuickLaunchBar />
-      <PriceTicker />
+      <MarketDataNotice />
       <main id="main-content" className="pb-20 lg:pb-0">
     <Suspense fallback={<PageLoader />}>
       <ErrorBoundary>

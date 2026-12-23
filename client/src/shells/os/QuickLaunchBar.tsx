@@ -1,6 +1,6 @@
 /**
- * QuickLaunchBar — compact secondary destinations under the primary header.
- * Kept as a quiet desktop row so the first screen stays focused on page content.
+ * QuickLaunchBar — former secondary destinations, now opened from the Explore drawer.
+ * Kept as a data source so tests and the header share one destination list.
  */
 import { useLocation } from "wouter";
 import {
@@ -9,7 +9,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 
-const QUICK_GROUPS = [
+export const QUICK_GROUPS = [
   {
     id: "investors",
     label: "Investor preview",
@@ -88,7 +88,7 @@ export function QuickLaunchBar() {
   const [location, navigate] = useLocation();
 
   return (
-    <div className="sticky top-14 z-40 hidden border-b border-white/5 bg-[#080b12]/95 backdrop-blur-xl md:block">
+    <div className="hidden">
       <div className="mx-auto flex max-w-screen-xl items-center gap-1 overflow-x-auto px-4 py-1.5 scrollbar-hide lg:px-6">
         {QUICK_GROUPS.map((group) => {
           const Icon = group.icon;

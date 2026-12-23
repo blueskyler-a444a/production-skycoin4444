@@ -57,4 +57,15 @@ describe("canonical origin configuration", () => {
     const state = Buffer.from("https://skycoin4444.com/api/oauth/callback", "utf8").toString("base64");
     expect(decodeOAuthState(state)).toBe("https://skycoin4444.com/api/oauth/callback");
   });
+
+  it("keeps staging and production origins isolated", () => {
+    process.env.CANONICAL_ORIGIN = "https://staging.skycoin4444.com";
+    process.env.PUBLIC_URL = "https://staging.skycoin4444.com";
+    process.env.STAGING_ORIGIN = "https://staging.skycoin4444.com";
+    expect(isAllowedOrigin("https://staging.skycoin4444.com")).toBe(true);
+    expect(isAllowedOrigin("https://skycoin4444.com")).toBe(false);
+    expect(() =>
+      assertAllowedOAuthRedirectUri("https://skycoin4444.com/api/oauth/callback")
+    ).toThrow(/not an allowed origin/);
+  });
 });
