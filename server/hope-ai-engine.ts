@@ -334,6 +334,9 @@ Format: conversational, not listy. Feel like a real person, not a chatbot.`;
 
   try {
     const response = await invokeLLM({ messages });
+    if (response.usage) {
+      console.info("[HopeAI] Groq token usage", response.usage);
+    }
     const rawContent = response.choices?.[0]?.message?.content;
     const rawText = (typeof rawContent === "string" ? rawContent : null) || "I'm here. What's on your mind?";
 

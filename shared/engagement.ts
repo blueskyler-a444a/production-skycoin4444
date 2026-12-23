@@ -92,7 +92,7 @@ export type DailyQuestId = (typeof DAILY_QUESTS)[number]["id"];
 export const BOARD_REACTIONS = ["++", "fire", "based", "charity"] as const;
 export type BoardReaction = (typeof BOARD_REACTIONS)[number];
 
-export const WAGER_PRESET_CHIPS = [10, 50, 100, 250] as const;
+export const WAGER_PRESET_CHIPS = [1, 2, 5, 10, 50, 100, 250] as const;
 export const WAGER_MAX_AMOUNT = 500;
 
 export function rankFromXp(xp: number) {

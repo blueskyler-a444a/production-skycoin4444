@@ -344,7 +344,7 @@ export function PgpAuthFlow({ initialMode }: { initialMode: "login" | "register"
   };
 
   return (
-    <main className="cyber-shell min-h-screen overflow-x-hidden px-4 py-8 text-[var(--noir-fg,#e8fff4)] sm:py-10">
+    <div className="cyber-shell min-h-screen overflow-x-hidden px-4 py-8 text-[var(--noir-fg,#e8fff4)] sm:py-10">
       <div className="mx-auto w-full max-w-6xl space-y-6">
         <div className="space-y-3">
           <div className="inline-flex items-center gap-2 border border-[#00ff9d]/30 bg-[#00ff9d]/10 px-3 py-1 font-mono text-xs tracking-[0.2em] text-[#00ff9d]">
@@ -404,7 +404,7 @@ export function PgpAuthFlow({ initialMode }: { initialMode: "login" | "register"
               </label>
               <div className="flex flex-wrap gap-2">
                 <Button type="button" variant="outline" onClick={generateKeypair} disabled={busy} data-testid="pgp-generate-key">
-                  Generate New Test PGP Keypair in Browser
+                  Create Instant Browser PGP Key
                 </Button>
               </div>
               {preview && (
@@ -478,22 +478,29 @@ export function PgpAuthFlow({ initialMode }: { initialMode: "login" | "register"
                       </Button>
                     </div>
                   )}
-                  <label className="block space-y-1 text-sm">
-                    Enter Decrypted Code
-                    <Input
-                      data-testid="pgp-decrypt-code"
-                      value={decryptCode}
-                      onChange={event => setDecryptCode(event.target.value.toUpperCase())}
-                      placeholder="SKY-7K9M-2P4X"
-                      className="min-h-12 bg-black/50 font-mono text-lg tracking-[0.2em]"
-                    />
-                  </label>
-                  <div className="flex flex-wrap gap-2">
+                  {method !== "browser" && (
+                    <>
+                      <label className="block space-y-1 text-sm">
+                        Enter Decrypted Code
+                        <Input
+                          data-testid="pgp-decrypt-code"
+                          value={decryptCode}
+                          onChange={event => setDecryptCode(event.target.value.toUpperCase())}
+                          placeholder="SKY-7K9M-2P4X"
+                          className="min-h-12 bg-black/50 font-mono text-lg tracking-[0.2em]"
+                        />
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        <Button type="button" variant="outline" onClick={() => setStep(1)}>Back</Button>
+                        <Button type="button" onClick={finishDecrypt} disabled={busy || decryptCode.trim().length < 8} data-testid="pgp-submit">
+                          {busy ? "Verifying…" : mode === "register" ? "Verify code and create account" : "Verify code and sign in"}
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                  {method === "browser" && (
                     <Button type="button" variant="outline" onClick={() => setStep(1)}>Back</Button>
-                    <Button type="button" onClick={finishDecrypt} disabled={busy || decryptCode.trim().length < 8} data-testid="pgp-submit">
-                      {busy ? "Verifying…" : mode === "register" ? "Verify code and create account" : "Verify code and sign in"}
-                    </Button>
-                  </div>
+                  )}
                 </>
               )}
 
@@ -569,6 +576,6 @@ export function PgpAuthFlow({ initialMode }: { initialMode: "login" | "register"
           />
         </div>
       </div>
-    </main>
+    </div>
   );
 }

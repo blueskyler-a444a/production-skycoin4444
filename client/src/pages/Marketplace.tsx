@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -11,6 +11,8 @@ import { SUPER_SHOP_CATEGORIES, formatUsd, type SuperShopProduct, type SuperShop
 import { sky444tShopPrice } from "@shared/sky444t-treasury";
 import { Search, Shield, ShoppingCart, Lock, Star } from "lucide-react";
 import { DropshipCatalog } from "@/components/DropshipCatalog";
+import { ONBOARDING_SHOP_KEY, emitRewardBurst, markOnboardingFlag } from "@/lib/rewardFx";
+import { useModalLock } from "@/lib/modalLock";
 
 export default function Marketplace() {
   const { isAuthenticated } = useAuth();
@@ -39,6 +41,7 @@ export default function Marketplace() {
       if (!result.success) toast.error(result.message);
       else {
         toast.success(`${result.message} · +${result.xpAwarded ?? 15} XP`);
+        emitRewardBurst({ xp: result.xpAwarded ?? 15, sky444t: result.totalSky444t, label: "Super Shop" });
         setCheckoutNote(`Sandbox checkout confirmed. ${result.totalSky444t} SKY444T recorded. +${result.xpAwarded ?? 15} XP.`);
         cart.refetch();
         treasury.refetch();
@@ -54,6 +57,11 @@ export default function Marketplace() {
       }
     },
   });
+
+  useEffect(() => {
+    markOnboardingFlag(ONBOARDING_SHOP_KEY);
+  }, []);
+  useModalLock(Boolean(selected) || cartOpen);
 
   const products = catalog.data?.products ?? [];
   const sandbox = catalog.data?.financialSandboxEnabled ?? false;
@@ -226,7 +234,7 @@ export default function Marketplace() {
       </div>
 
       {cartOpen && (
-        <div className="fixed inset-y-0 right-0 z-50 w-full max-w-sm border-l border-cyan-500/20 bg-[#070b10] p-4 shadow-2xl">
+        <div className="fixed inset-y-0 right-0 z-[140] w-full max-w-sm overflow-y-auto border-l border-cyan-500/20 bg-[#070b10] p-4 pb-8 shadow-2xl">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="font-semibold">Cart drawer ({cartCount})</h2>
             <Button variant="outline" size="sm" onClick={() => setCartOpen(false)}>Close</Button>
@@ -244,7 +252,7 @@ export default function Marketplace() {
       )}
 
       {selected && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" onClick={() => setSelected(null)}>
+        <div className="fixed inset-0 z-[140] flex items-center justify-center bg-black/80 p-4" onClick={() => setSelected(null)}>
           <div className="w-full max-w-lg rounded-2xl border border-cyan-500/20 bg-[#0b1016] p-5" onClick={(e) => e.stopPropagation()}>
             <div className="mb-2 flex items-center gap-2 font-mono text-xs text-cyan-400"><Shield className="h-3 w-3" /> {selected.vendorName}</div>
             <h3 className="text-2xl font-bold">{selected.title}</h3>

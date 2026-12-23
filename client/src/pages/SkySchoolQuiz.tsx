@@ -4,6 +4,7 @@ import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { emitRewardBurst } from "@/lib/rewardFx";
 
 export default function SkySchoolQuiz() {
   const { isAuthenticated } = useAuth();
@@ -16,6 +17,11 @@ export default function SkySchoolQuiz() {
     onSuccess: (result) => {
       if (result.success) {
         toast.success(result.passed ? `Mastery unlocked · +${result.xpAwarded ?? 30} XP` : "Keep studying · quiz XP recorded");
+        emitRewardBurst({
+          xp: result.xpAwarded ?? 30,
+          sky444t: result.rewards?.reduce((sum, reward) => sum + reward.amount, 0),
+          label: result.passed ? "Quiz mastery" : "Quiz recorded",
+        });
         hud.refetch();
       }
     },
@@ -39,14 +45,26 @@ export default function SkySchoolQuiz() {
   const result = submit.data && submit.data.success ? submit.data : null;
 
   return (
-    <div className="min-h-screen bg-[#07050f] text-white">
+    <div className="cyber-shell min-h-screen overflow-x-hidden text-white">
       <div className="container mx-auto max-w-3xl space-y-6 px-4 py-8">
         <Link href={`/sky-school/track/${quiz.data.trackId}`} className="text-sm text-cyan-300">Back to track</Link>
         <div>
-          <p className="font-mono text-xs tracking-[0.25em] text-violet-300">MASTERY QUIZ</p>
-          <h1 className="mt-2 text-4xl font-black">{quiz.data.title}</h1>
+          <p className="font-mono text-xs tracking-[0.25em] text-[#00ff9d]">MASTERY QUIZ</p>
+          <h1 className="mt-2 text-3xl font-black sm:text-4xl">{quiz.data.title}</h1>
           <p className="mt-2 text-sm text-white/55">Pass mark {quiz.data.passPercent}%. Instant feedback appears after the server grades your answers.</p>
           <p className="mt-2 font-mono text-xs text-amber-200">Quiz streak {hud.data?.quizStreak ?? 0}</p>
+          <div className="mt-3">
+            <div className="flex justify-between font-mono text-[10px] text-zinc-400">
+              <span>Answered {Object.keys(answers).length}/{questions.length}</span>
+              <span>Streak fill {Math.min(100, (hud.data?.quizStreak ?? 0) * 20)}%</span>
+            </div>
+            <div className="mt-1 h-2 rounded-full bg-white/10">
+              <div className="quiz-progress-fill h-2 rounded-full bg-[#00ff9d]" style={{ width: `${questions.length ? Math.round((Object.keys(answers).length / questions.length) * 100) : 0}%` }} />
+            </div>
+            <div className="mt-1 h-1.5 rounded-full bg-white/10">
+              <div className="quiz-progress-fill h-1.5 rounded-full bg-amber-300" style={{ width: `${Math.min(100, (hud.data?.quizStreak ?? 0) * 20)}%` }} />
+            </div>
+          </div>
         </div>
         {questions.map((question, index) => {
           const graded = result?.results.find((item) => item.id === question.id);

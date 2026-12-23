@@ -16,6 +16,7 @@ import { HopeCompanion } from "./components/HopeCompanion";
 import { AchievementToastContainer } from "./components/AchievementToast";
 import { EngagementHud } from "./components/EngagementHud";
 import { GlobalPulse } from "./components/GlobalPulse";
+import { RewardToastLayer } from "./components/RewardToastLayer";
 
 // Lazy-loaded pages — each becomes its own chunk, preventing OOM at build time
 // Core
@@ -235,7 +236,7 @@ function LegacyRouter() {
           <MaintenanceBanner />
         </>
       )}
-      <main id="main-content" className={authFocus ? "overflow-x-hidden" : "pb-20 lg:pb-0"}>
+      <main id="main-content" className={authFocus ? "overflow-x-hidden" : "overflow-x-hidden pb-24 lg:pb-0"}>
     <Suspense fallback={<PageLoader />}>
       <ErrorBoundary>
       <Switch>
@@ -844,6 +845,7 @@ function AppCompanions() {
       <AlwaysOnVoice />
       <HopeCompanion />
       <AchievementToastContainer />
+      <RewardToastLayer />
     </>
   );
 }

@@ -7,6 +7,7 @@ import { useState, useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Heart, X, Minimize2, Maximize2, Send, Sparkles, Brain, MessageCircle } from "lucide-react";
+import { useModalOpen } from "@/lib/modalLock";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
@@ -41,6 +42,7 @@ const EMOTION_COLORS: Record<string, string> = {
 
 export function HopeCompanion() {
   const { user } = useAuth();
+  const modalOpen = useModalOpen();
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
   const [messages, setMessages] = useState<HopeMessage[]>([]);
@@ -146,7 +148,7 @@ export function HopeCompanion() {
     return responses[emotion || "neutral"] || responses.neutral;
   };
 
-  if (!user) return null;
+  if (!user || modalOpen) return null;
 
   return (
     <>
@@ -154,7 +156,7 @@ export function HopeCompanion() {
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
-          className={`fixed bottom-24 right-4 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-[#00ff9d] to-[#f59e0b] shadow-lg shadow-[#00ff9d]/30 flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 md:bottom-6 md:right-6 ${
+          className={`fixed bottom-[5.75rem] left-3 z-40 h-12 w-12 rounded-full bg-gradient-to-br from-[#00ff9d] to-[#f59e0b] shadow-lg shadow-[#00ff9d]/30 flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 md:bottom-6 md:left-auto md:right-6 md:h-14 md:w-14 ${
             pulseCount > 0 ? "animate-pulse" : ""
           }`}
           title="Talk to Hope"
@@ -169,7 +171,7 @@ export function HopeCompanion() {
       {/* Companion Panel */}
       {isOpen && (
         <div
-          className={`fixed bottom-24 right-4 z-50 w-80 max-w-[calc(100vw-2rem)] bg-[#10141c] border border-[#00ff9d]/30 rounded-2xl shadow-2xl shadow-[#00ff9d]/20 flex flex-col transition-all duration-300 md:bottom-6 md:right-6 ${
+          className={`fixed bottom-[5.75rem] left-3 z-40 w-80 max-w-[calc(100vw-2rem)] bg-[#10141c] border border-[#00ff9d]/30 rounded-2xl shadow-2xl shadow-[#00ff9d]/20 flex flex-col transition-all duration-300 md:bottom-6 md:left-auto md:right-6 ${
             isMinimized ? "h-14" : "h-[480px]"
           }`}
         >

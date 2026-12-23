@@ -1,5 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { Home, Globe, Coins, PlusCircle, User, Zap } from "lucide-react";
+import { useModalOpen } from "@/lib/modalLock";
 
 const TABS = [
   { icon: Home,       label: "Home",    href: "/" },
@@ -11,8 +12,10 @@ const TABS = [
 
 export function MobileBottomNav() {
   const [location] = useLocation();
+  const modalOpen = useModalOpen();
+  if (modalOpen) return null;
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 overflow-x-hidden md:hidden safe-area-pb">
+    <nav className="fixed bottom-0 left-0 right-0 z-40 overflow-x-hidden md:hidden safe-area-pb" data-testid="mobile-bottom-nav">
       <div className="absolute inset-0 border-t border-white/10 bg-[#080b12]/95 backdrop-blur-xl" />
       <div className="relative flex h-16 items-center justify-around px-1">
         {TABS.map(tab => {

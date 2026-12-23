@@ -10,7 +10,7 @@ export default function Canary() {
   const check = trpc.trust.checkDomain.useQuery({ domain }, { enabled: domain.trim().length > 0 });
 
   return (
-    <main className="cyber-shell min-h-screen px-4 py-10 text-[var(--noir-fg,#e8fff4)]">
+    <div className="cyber-shell min-h-screen overflow-x-hidden px-4 py-10 text-[var(--noir-fg,#e8fff4)]">
       <div className="mx-auto max-w-3xl space-y-6">
         <p className="font-mono text-xs tracking-[0.2em] text-[#00ff9d]">PGP WARRANT CANARY</p>
         <h1 className="font-mono text-3xl font-bold">Official domains and signed notice</h1>
@@ -42,6 +42,6 @@ export default function Canary() {
           )}
         </section>
       </div>
-    </main>
+    </div>
   );
 }

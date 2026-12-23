@@ -4,6 +4,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { SKY444T_TOKEN } from "@shared/sky444t-treasury";
+import { emitRewardBurst } from "@/lib/rewardFx";
 
 export function DailyQuestsPanel({ compact = false, onNavigate }: { compact?: boolean; onNavigate?: () => void }) {
   const { isAuthenticated } = useAuth();
@@ -12,7 +13,10 @@ export function DailyQuestsPanel({ compact = false, onNavigate }: { compact?: bo
   const claim = trpc.engagement.claimQuest.useMutation({
     onSuccess: (result) => {
       if (!result.success) toast.error(result.message);
-      else toast.success(`Faucet paid ${result.amount} SKY444T · ${result.multiplier}x streak`);
+      else {
+        toast.success(`Faucet paid ${result.amount} SKY444T · ${result.multiplier}x streak`);
+        emitRewardBurst({ sky444t: result.amount, label: "Daily faucet" });
+      }
       utils.engagement.quests.invalidate();
       utils.engagement.hud.invalidate();
       utils.ecosystemPillars.treasury.invalidate();
