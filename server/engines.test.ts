@@ -445,7 +445,14 @@ describe("NotificationPipeline", () => {
   beforeEach(() => {
     bus = new EventBus();
     sseManager = new SSEConnectionManager();
-    pipeline = new NotificationPipeline(sseManager, bus);
+    pipeline = new NotificationPipeline(sseManager, bus, async (userId) => ({
+      userId,
+      notifyMessages: true,
+      notifyActivity: true,
+      notifyFollows: true,
+      notifyTips: true,
+      notifySystem: true,
+    } as Awaited<ReturnType<typeof import("./db").getUserPreferences>>));
   });
 
   it("should send notifications", async () => {
