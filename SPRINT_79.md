@@ -14,7 +14,7 @@ Ship drop-in voice/video hangouts, vertical SkyReels with Tip Explosions, a watc
 - `/reels` full-viewport vertical player with wheel, swipe, arrow keys, mute, captions, inline comments, VIP CTA, and 5/25/100 Tip Explosions.
 - Jukebox panel in hangout rooms, linked from `/boards/litty`, with sanitized URLs, upvote/boost, tip-to-queue, bump-to-next, and idempotent ledger writes.
 - Creator VIP Clubs with monthly SKY444T passes, VIP Supporter Badge, gated lounge feed, supporter leaderboard, and 10% charity routing.
-- Migration `0030_sprint79_hangouts_reels_jukebox_vip` follows journaled `0029` from Sprint 77. Sprint 78 already reserved `/hangouts` in the nav registry; this sprint replaces the placeholder hub with live rooms.
+- Migration `0031_sprint79_hangouts_reels_jukebox_vip` follows journaled `0030` from Sprint 81. Sprint 78 already reserved `/hangouts` in the nav registry; this sprint replaces the placeholder hub with live rooms.
 
 ## Guardrails
 - SKY444T remains a $0-value Sepolia testnet / in-app utility credit modeled at $0.44.

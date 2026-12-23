@@ -26,16 +26,16 @@ test("Sprint 79 wires hangouts, SkyReels, jukebox, and VIP clubs", () => {
   assert.match(read(".env.example"), /ENABLE_FINANCIAL_FEATURES=false/);
 });
 
-test("Sprint 79 migration 0030 follows 0029 and stays MySQL-compatible", () => {
-  const sql = read("drizzle/0030_sprint79_hangouts_reels_jukebox_vip.sql");
+test("Sprint 79 migration 0031 follows 0030 and stays MySQL-compatible", () => {
+  const sql = read("drizzle/0031_sprint79_hangouts_reels_jukebox_vip.sql");
   const journal = JSON.parse(read("drizzle/meta/_journal.json"));
   const tags = journal.entries.map((entry) => entry.tag);
-  assert.equal(tags.includes("0030_sprint79_hangouts_reels_jukebox_vip"), true);
-  assert.ok(tags.indexOf("0029_sprint77_good_karma_mistake_jar") < tags.indexOf("0030_sprint79_hangouts_reels_jukebox_vip"));
+  assert.equal(tags.includes("0031_sprint79_hangouts_reels_jukebox_vip"), true);
+  assert.ok(tags.indexOf("0030_sprint81_arcade_messaging2_skyschool_viral") < tags.indexOf("0031_sprint79_hangouts_reels_jukebox_vip"));
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `hangout_rooms`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `sky_reels`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `jukebox_queue_items`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `creator_vip_clubs`/);
   assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
-  assert.equal(existsSync(new URL("../drizzle/0030_sprint79_hangouts_reels_jukebox_vip.sql", import.meta.url)), true);
+  assert.equal(existsSync(new URL("../drizzle/0031_sprint79_hangouts_reels_jukebox_vip.sql", import.meta.url)), true);
 });
