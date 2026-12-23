@@ -77,7 +77,7 @@ export const ecosystemPillarsRouter = router({
     .query(({ input }) => store.verifyFairRound(input)),
   wager: protectedProcedure
     .input(z.object({
-      game: z.enum(["dice", "wheel", "coinflip", "raffle"]),
+      game: z.enum(["dice", "wheel", "coinflip", "raffle", "highlow"]),
       wager: z.number().int().min(1).max(500),
       causeId: z.string().min(1).max(64),
       charityBoostBps: z.number().int().min(0).max(1000).default(0),

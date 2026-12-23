@@ -1010,6 +1010,65 @@ export const charityWagerRounds = mysqlTable("charity_wager_rounds", {
   userIdx: index("charity_wager_rounds_user_idx").on(t.userId),
 }));
 
+export const engagementProfiles = mysqlTable("engagement_profiles", {
+  userId: int("user_id").primaryKey(),
+  xp: int("xp").notNull().default(0),
+  rankId: varchar("rank_id", { length: 24 }).notNull().default("initiate"),
+  currentStreak: int("current_streak").notNull().default(0),
+  bestStreak: int("best_streak").notNull().default(0),
+  lastActiveDay: varchar("last_active_day", { length: 10 }),
+  lastSigninDay: varchar("last_signin_day", { length: 10 }),
+  winStreak: int("win_streak").notNull().default(0),
+  bestWinStreak: int("best_win_streak").notNull().default(0),
+  charityContributed: int("charity_contributed").notNull().default(0),
+  quizStreak: int("quiz_streak").notNull().default(0),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const engagementBadges = mysqlTable("engagement_badges", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  badgeId: varchar("badge_id", { length: 64 }).notNull(),
+  awardedAt: timestamp("awarded_at").defaultNow().notNull(),
+}, (t) => ({
+  userBadgeIdx: uniqueIndex("engagement_badges_user_badge_uidx").on(t.userId, t.badgeId),
+}));
+
+export const engagementQuestProgress = mysqlTable("engagement_quest_progress", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  questId: varchar("quest_id", { length: 32 }).notNull(),
+  dayStamp: varchar("day_stamp", { length: 10 }).notNull(),
+  progress: int("progress").notNull().default(0),
+  completed: boolean("completed").notNull().default(false),
+  claimed: boolean("claimed").notNull().default(false),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  userQuestDayIdx: uniqueIndex("engagement_quest_progress_user_quest_day_uidx").on(t.userId, t.questId, t.dayStamp),
+}));
+
+export const engagementActivityEvents = mysqlTable("engagement_activity_events", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id"),
+  kind: varchar("kind", { length: 32 }).notNull(),
+  message: varchar("message", { length: 240 }).notNull(),
+  xp: int("xp").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  createdIdx: index("engagement_activity_events_created_idx").on(t.createdAt),
+}));
+
+export const imageboardReactions = mysqlTable("imageboard_reactions", {
+  id: int("id").autoincrement().primaryKey(),
+  postId: int("post_id").notNull(),
+  userId: int("user_id"),
+  reaction: varchar("reaction", { length: 16 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  postUserReactionIdx: uniqueIndex("imageboard_reactions_post_user_reaction_uidx").on(t.postId, t.userId, t.reaction),
+  postIdx: index("imageboard_reactions_post_idx").on(t.postId),
+}));
+
 // ─── EXPORT ALL ──────────────────────────────────────────────────────────────
 
 export const extendedSchema = {
@@ -1091,6 +1150,11 @@ export const extendedSchema = {
   economyTokenSinkEvents,
   economyTreasuryRecycle,
   economyWagerPoolLedger,
+  engagementProfiles,
+  engagementBadges,
+  engagementQuestProgress,
+  engagementActivityEvents,
+  imageboardReactions,
 };
 
 // ─── COMMANDMENT ALIAS EXPORTS ───────────────────────────────────────────────

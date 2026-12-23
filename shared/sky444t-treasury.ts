@@ -33,7 +33,7 @@ export const SKY444T_REWARDS = {
 
 export type Sky444tRewardReason = keyof typeof SKY444T_REWARDS;
 
-export const CHARITY_WAGER_GAMES = ["dice", "wheel", "coinflip", "raffle"] as const;
+export const CHARITY_WAGER_GAMES = ["dice", "wheel", "coinflip", "raffle", "highlow"] as const;
 export type CharityWagerGame = (typeof CHARITY_WAGER_GAMES)[number];
 
 export const CHARITY_WAGER_HOUSE_EDGE_BPS = 200; // 2%

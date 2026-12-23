@@ -42,3 +42,13 @@ test('economy profitability migration follows imageboards and is MySQL-compatibl
   assert.doesNotMatch(economy, /ADD COLUMN IF NOT EXISTS/);
   assert.match(economy, /--> statement-breakpoint/);
 });
+
+test('engagement fun sprint migration follows economy model and is MySQL-compatible', () => {
+  const engagement = readFileSync(new URL('../drizzle/0020_engagement_fun_sprint.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0020_engagement_fun_sprint'), true);
+  assert.ok(tags.indexOf('0019_economy_profitability_model') < tags.indexOf('0020_engagement_fun_sprint'));
+  assert.match(engagement, /CREATE TABLE IF NOT EXISTS `engagement_profiles`/);
+  assert.doesNotMatch(engagement, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(engagement, /--> statement-breakpoint/);
+});
