@@ -92,6 +92,13 @@
       "when": 1797964800000,
       "tag": "0012_schema_extended_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "5",
+      "when": 1798041600000,
+      "tag": "0013_marketplace_supplier_workflow",
+      "breakpoints": true
     }
   ]
 }
