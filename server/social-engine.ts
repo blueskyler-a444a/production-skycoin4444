@@ -12,6 +12,7 @@
  */
 
 import { getDb } from "./db";
+import { TRPCError } from "@trpc/server";
 import * as schema from "../drizzle/schema";
 import { eq, and, desc, sql, gte, lte, isNull, or, like, inArray } from "drizzle-orm";
 
@@ -110,6 +111,21 @@ export class DirectMessageService {
     const db = await getDb();
     if (!db) return [];
 
+    // A channel ID is not an authorization credential: require current community membership.
+    const [membership] = await db
+      .select({ channelId: schema.channels.id })
+      .from(schema.channels)
+      .innerJoin(schema.communityMembers, eq(schema.communityMembers.communityId, schema.channels.communityId))
+      .where(and(
+        eq(schema.channels.id, channelId),
+        eq(schema.channels.type, "text"),
+        eq(schema.communityMembers.userId, userId)
+      ))
+      .limit(1);
+    if (!membership) {
+      throw new TRPCError({ code: "FORBIDDEN", message: "You do not have access to this channel." });
+    }
+
     const conditions = [eq(schema.channelMessages.channelId, channelId)];
     if (before) {
       conditions.push(sql`${schema.channelMessages.id} < ${before}`);
@@ -140,6 +156,35 @@ export class DirectMessageService {
   async sendMessage(channelId: number, senderId: number, content: string, mediaUrl?: string, replyToId?: number): Promise<DirectMessage | null> {
     const db = await getDb();
     if (!db) return null;
+
+    // Enforce the same membership boundary for writes as for reads.
+    const [membership] = await db
+      .select({ channelId: schema.channels.id })
+      .from(schema.channels)
+      .innerJoin(schema.communityMembers, eq(schema.communityMembers.communityId, schema.channels.communityId))
+      .where(and(
+        eq(schema.channels.id, channelId),
+        eq(schema.channels.type, "text"),
+        eq(schema.communityMembers.userId, senderId)
+      ))
+      .limit(1);
+    if (!membership) {
+      throw new TRPCError({ code: "FORBIDDEN", message: "You do not have access to this channel." });
+    }
+
+    if (replyToId) {
+      const [reply] = await db
+        .select({ id: schema.channelMessages.id })
+        .from(schema.channelMessages)
+        .where(and(
+          eq(schema.channelMessages.id, replyToId),
+          eq(schema.channelMessages.channelId, channelId)
+        ))
+        .limit(1);
+      if (!reply) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Reply target does not belong to this channel." });
+      }
+    }
 
     const [result] = await db.insert(schema.channelMessages).values({
       channelId,
