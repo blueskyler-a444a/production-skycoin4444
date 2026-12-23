@@ -115,6 +115,7 @@ const YieldFarming = lazy(() => import("@/pages/YieldFarming"));
 const WhaleMonitor = lazy(() => import("@/pages/WhaleMonitor"));
 const InvestorRoom = lazy(() => import("./pages/InvestorRoom"));
 const Ecosystem = lazy(() => import("./pages/Ecosystem"));
+const Economy = lazy(() => import("./pages/Economy"));
 const Economics = lazy(() => import("./pages/Economics"));
 const Growth = lazy(() => import("./pages/Growth"));
 const Retention = lazy(() => import("./pages/Retention"));
@@ -327,6 +328,7 @@ function LegacyRouter() {
         <Route path="/ai-market-agents" component={AIMarketAgents} />
         <Route path="/ai-agents-market" component={AIMarketAgents} />
         <Route path="/ecosystem" component={Ecosystem} />
+        <Route path="/economy" component={Economy} />
         <Route path="/platform-map" component={PlatformMap} />
         <Route path="/economics" component={Economics} />
         <Route path="/growth" component={Growth} />

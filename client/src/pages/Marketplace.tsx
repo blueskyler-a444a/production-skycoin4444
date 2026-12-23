@@ -18,6 +18,7 @@ export default function Marketplace() {
   const [sort, setSort] = useState<SuperShopSort>("featured");
   const [selected, setSelected] = useState<SuperShopProduct | null>(null);
   const catalog = trpc.ecosystemPillars.shopCatalog.useQuery({ query, category, sort });
+  const economy = trpc.economyProfitability.marketplace.useQuery();
   const cart = trpc.ecosystemPillars.cart.useQuery(undefined, { enabled: isAuthenticated });
   const treasury = trpc.ecosystemPillars.treasury.useQuery();
   const addToCart = trpc.ecosystemPillars.addToCart.useMutation({
@@ -61,6 +62,9 @@ export default function Marketplace() {
           <h1 className="mt-2 text-4xl font-black tracking-tight">Cyber-noir catalog</h1>
           <p className="mt-3 max-w-2xl text-sm text-zinc-400">
             Lawful privacy hardware, creator editions, and charity supporter bundles. Visual language is terminal-noir; every listing is an ethical product. Fiat checkout remains Unpublished.
+          </p>
+          <p className="mt-2 max-w-2xl text-xs text-cyan-200/80">
+            Transparent take-rate: 5% platform fee + 2% charity allocation + 93% vendor payout. Featured slots and verified PGP vendor badge tiers are listed below. SKY444T remains a $0-value Sepolia test token with no fiat cash-out.
           </p>
           <div className="mt-6"><Sky444tTreasuryBanner /></div>
         </div>
@@ -122,6 +126,37 @@ export default function Marketplace() {
             ))}
           </div>
         )}
+
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="rounded-2xl border border-white/10 bg-[#0b1016] p-5">
+            <h2 className="font-semibold">Verified PGP vendor badges</h2>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {(economy.data?.badgeTiers ?? []).map((tier) => (
+                <Badge key={tier.id} className="border-emerald-500/30 bg-emerald-500/10 text-emerald-300">{tier.label}</Badge>
+              ))}
+            </div>
+            <div className="mt-3 space-y-2">
+              {(economy.data?.vendors ?? []).slice(0, 6).map((vendor) => (
+                <div key={vendor.vendorFingerprint} className="flex items-center justify-between text-xs text-zinc-400">
+                  <span>{vendor.vendorName}</span>
+                  <span className="font-mono text-emerald-300">{vendor.badgeTier}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-[#0b1016] p-5">
+            <h2 className="font-semibold">Featured / promoted slots</h2>
+            <p className="mt-1 text-xs text-zinc-500">{economy.data?.takeRate.label}</p>
+            <div className="mt-3 space-y-2">
+              {(economy.data?.featuredSlots ?? []).map((slot: any) => (
+                <div key={slot.slotId} className="rounded-xl border border-white/10 p-3 text-xs">
+                  <div className="font-medium text-zinc-100">{slot.label}</div>
+                  <div className="text-zinc-500">{slot.status} · {slot.monthlySky444t} SKY444T</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
 
         <div className="rounded-2xl border border-white/10 bg-[#0b1016] p-5">
           <div className="mb-3 flex items-center justify-between">

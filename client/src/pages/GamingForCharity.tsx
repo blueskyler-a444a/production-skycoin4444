@@ -90,7 +90,7 @@ export default function GamingForCharity() {
 
         <div className="rounded-2xl border border-white/10 p-5 space-y-4">
           <h2 className="text-xl font-semibold">Charity wager games</h2>
-          <p className="text-sm text-white/50">Each wager splits a 2% house edge plus optional charity boost into the selected cause. Losing playable stake joins the unclaimed pool and also funds impact. Commit a server seed hash, then play. Seeds are revealed after each round.</p>
+          <p className="text-sm text-white/50">Each wager splits a platform sustainability share, a charity pool share, and a player reward pool, plus optional charity boost. Losing playable stake joins the unclaimed pool and also funds impact. Token sinks recycle SKY444T so the 1,000,000 treasury stays balanced. Commit a server seed hash, then play. Seeds are revealed after each round.</p>
           {!sandbox && <p className="text-sm text-amber-300">Wager games stay fail-closed while ENABLE_FINANCIAL_FEATURES is false.</p>}
           <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
             <select value={causeId} onChange={(e) => setCauseId(e.target.value as typeof causeId)} className="rounded-md border border-white/10 bg-black/40 px-3 py-2">

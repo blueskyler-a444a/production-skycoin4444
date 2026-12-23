@@ -242,13 +242,23 @@ async function creditLedger(userId: number | null, amount: number, reason: strin
   }, false);
 }
 
+export async function debitSky444t(userId: number, amount: number, reason: string, ref?: string) {
+  if (!Number.isInteger(amount) || amount < 1) {
+    return { success: false as const, message: "Debit amount must be a positive whole SKY444T value." };
+  }
+  const balance = await getUserSky444tBalance(userId);
+  if (balance < amount) return { success: false as const, message: "Insufficient SKY444T test-token balance." };
+  await creditLedger(userId, -amount, reason, ref);
+  return { success: true as const, balance: await getUserSky444tBalance(userId) };
+}
+
 async function distributedSupply() {
   const dbTotal = await withDb(async (db) => {
-    const rows = await db.select({ total: sql<number>`COALESCE(SUM(CASE WHEN ${sky444tLedger.amount} > 0 THEN ${sky444tLedger.amount} ELSE 0 END), 0)` }).from(sky444tLedger);
+    const rows = await db.select({ total: sql<number>`COALESCE(SUM(${sky444tLedger.amount}), 0)` }).from(sky444tLedger);
     return Number(rows[0]?.total ?? 0);
-  }, -1);
-  if (dbTotal >= 0) return dbTotal;
-  return memory.ledger.filter((row) => row.amount > 0).reduce((sum, row) => sum + row.amount, 0);
+  }, Number.NaN);
+  if (Number.isFinite(dbTotal)) return Math.max(0, dbTotal);
+  return Math.max(0, memory.ledger.reduce((sum, row) => sum + row.amount, 0));
 }
 
 export async function getUserSky444tBalance(userId: number) {
@@ -369,10 +379,17 @@ export async function checkoutSandboxCart(userId: number) {
     return true;
   }, false);
   await clearCart(userId);
+  try {
+    const economy = await import("./economy-profitability-store");
+    await economy.recordMarketplaceSettlement({ userId, grossSky444t: cart.totalSky444t, ref: "sandbox" });
+  } catch {
+    // Economy ledger tables may be unavailable before migration; checkout still records the sandbox order.
+  }
   return {
     success: true as const,
     totalSky444t: cart.totalSky444t,
     charityPoints,
+    split: (await import("./economy-profitability-store")).previewShopSplit(cart.items[0]?.product.priceCents ?? 0),
     balance: await getUserSky444tBalance(userId),
     message: "Sandbox checkout recorded with $0-value SKY444T test tokens. No fiat payment was processed.",
   };
@@ -573,6 +590,17 @@ export async function playCharityWager(input: {
 
   await creditLedger(input.userId, -split.wager, "charityWager", input.game);
   if (settled.payout > 0) await creditLedger(input.userId, settled.payout, "charityWagerPayout", input.game);
+  try {
+    const economy = await import("./economy-profitability-store");
+    await economy.recordWagerPoolSplit({
+      userId: input.userId,
+      game: input.game,
+      wager: split.wager,
+      charityBoostBps: input.charityBoostBps ?? 0,
+    });
+  } catch {
+    // Keep wager settlement available even if the economy ledger is not migrated yet.
+  }
   await recordImpact({
     userId: input.userId,
     source: "wager",

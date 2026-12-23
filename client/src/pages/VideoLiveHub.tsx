@@ -11,6 +11,36 @@ import { Sky444tTreasuryBanner } from "@/components/Sky444tTreasuryBanner";
 import { validateVideoSubmission } from "@shared/ecosystem-impact";
 import { Radio, Upload, Play, Users } from "lucide-react";
 
+function CreatorEconomyPanel() {
+  const { isAuthenticated } = useAuth();
+  const ledger = trpc.economyProfitability.creatorLedger.useQuery();
+  const offer = trpc.economyProfitability.creatorOffer.useMutation({
+    onSuccess: (result) => {
+      if (!result.success) toast.error(result.message);
+      else {
+        toast.success("Creator sandbox offer recorded.");
+        ledger.refetch();
+      }
+    },
+  });
+  const sandbox = ledger.data?.financialSandboxEnabled ?? false;
+  return (
+    <div className="rounded-2xl border border-white/10 p-4">
+      <h2 className="font-semibold">Creator earnings ledger</h2>
+      <p className="mt-1 text-xs text-white/45">Transparent 85/10/5 split. Premium streams and VOD stay gated until sandbox checkout is enabled.</p>
+      <p className="mt-2 font-mono text-xs text-cyan-200">Creator {ledger.data?.totals.creator ?? 0} · platform {ledger.data?.totals.platform ?? 0} · charity {ledger.data?.totals.charity ?? 0}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {(ledger.data?.offers ?? []).map((item) => (
+          <Button key={item.id} size="sm" variant="outline" disabled={!sandbox || !isAuthenticated || offer.isPending} onClick={() => offer.mutate({ creatorId: 1, offerId: item.id })}>
+            {item.label}
+          </Button>
+        ))}
+      </div>
+      {!sandbox && <p className="mt-2 text-xs text-amber-300">Creator monetization stays fail-closed while ENABLE_FINANCIAL_FEATURES is false.</p>}
+    </div>
+  );
+}
+
 export default function VideoLiveHub() {
   const { isAuthenticated } = useAuth();
   const [tab, setTab] = useState<"gallery" | "upload" | "live">("gallery");
@@ -46,8 +76,10 @@ export default function VideoLiveHub() {
           <p className="font-mono text-xs tracking-[0.25em] text-cyan-400">VIDEO & LIVE HUB</p>
           <h1 className="mt-2 text-4xl font-black">Upload, watch, and join live rooms</h1>
           <p className="mt-2 text-sm text-white/50">Uploads use HTTPS validation. Live rooms show persisted streams only.</p>
+          <p className="mt-2 text-xs text-cyan-200/80">Creator subscriptions and tips split 85% creator / 10% platform / 5% charity. Premium VOD and streams stay gated. Earnings are listed on the transparent creator ledger. SKY444T is a $0-value Sepolia test token with no fiat cash-out.</p>
         </div>
         <Sky444tTreasuryBanner compact />
+        <CreatorEconomyPanel />
         <div className="flex gap-2">
           {(["gallery", "upload", "live"] as const).map((id) => (
             <button key={id} onClick={() => setTab(id)} className={`rounded-full px-4 py-1.5 text-sm capitalize ${tab === id ? "bg-cyan-500/20 text-cyan-200" : "bg-white/5 text-white/50"}`}>{id}</button>
