@@ -18,7 +18,7 @@ import {
   isValidFingerprint,
   normalizeFingerprint,
   readArmoredPublicKey,
-  verifyDetachedSignature,
+  verifySignedChallenge,
 } from "./pgp-crypto";
 
 const challengeLifetimeMs = 5 * 60 * 1000;
@@ -117,7 +117,7 @@ export function registerPgpAuthRoutes(app: Express) {
     }
     try {
       const challengeId = String(req.body?.challengeId ?? "");
-      const signatureArmored = String(req.body?.signature ?? "");
+      const signatureArmored = String(req.body?.signature ?? req.body?.signedMessage ?? "");
       if (!/^[0-9a-f-]{36}$/i.test(challengeId) || signatureArmored.length < 100 || signatureArmored.length > 20000) {
         return fail(res, 400, "Registration requires a challenge ID and a detached OpenPGP signature.");
       }
@@ -130,10 +130,10 @@ export function registerPgpAuthRoutes(app: Express) {
         gt(pgpRegistrationChallenges.expiresAt, now),
       )).limit(1);
       if (!pending) return fail(res, 401, "Registration challenge expired or already used. Request a new one.");
-      const verified = await verifyDetachedSignature({
+      const verified = await verifySignedChallenge({
         publicKeyArmored: pending.publicKey,
         challenge: pending.challenge,
-        signatureArmored,
+        proof: signatureArmored,
       });
       if (!verified) return fail(res, 401, "Signature verification failed.");
       const consumedAt = new Date();
@@ -170,8 +170,42 @@ export function registerPgpAuthRoutes(app: Express) {
   });
 
   // Issue a short-lived, single-use challenge for the requested fingerprint.
+  app.post("/api/auth/pgp/preview", limiter, async (req: Request, res: Response) => {
+    try {
+      const publicKey = String(req.body?.publicKey ?? "");
+      const key = await readArmoredPublicKey(publicKey);
+      const fingerprint = fingerprintOf(key);
+      const db = await getDb();
+      if (!db) {
+        return res.json({ fingerprint, registered: false, username: null, handle: null });
+      }
+      const [identity] = await db.select().from(pgpIdentities).where(and(eq(pgpIdentities.fingerprint, fingerprint), isNull(pgpIdentities.revokedAt))).limit(1);
+      if (!identity) {
+        return res.json({ fingerprint, registered: false, username: null, handle: null });
+      }
+      const [user] = await db.select().from(users).where(eq(users.id, identity.userId)).limit(1);
+      const username = user?.username || user?.name || null;
+      res.json({
+        fingerprint,
+        registered: true,
+        username,
+        handle: username ? `@${username}` : null,
+      });
+    } catch (error) {
+      fail(res, 400, error instanceof Error ? error.message : "Could not read that public key.");
+    }
+  });
+
   app.post("/api/auth/pgp/challenge", limiter, async (req: Request, res: Response) => {
-    const fingerprint = normalizeFingerprint(String(req.body?.fingerprint ?? ""));
+    let fingerprint = normalizeFingerprint(String(req.body?.fingerprint ?? ""));
+    if (!isValidFingerprint(fingerprint) && req.body?.publicKey) {
+      try {
+        const key = await readArmoredPublicKey(String(req.body.publicKey));
+        fingerprint = fingerprintOf(key);
+      } catch (error) {
+        return fail(res, 400, error instanceof Error ? error.message : "Invalid PGP public key.");
+      }
+    }
     if (!isValidFingerprint(fingerprint)) return fail(res, 400, "Invalid PGP fingerprint.");
     const db = await getDb();
     if (!db) return fail(res, 503, "Identity database unavailable.");
@@ -188,7 +222,7 @@ export function registerPgpAuthRoutes(app: Express) {
   app.post("/api/auth/pgp/verify", limiter, async (req: Request, res: Response) => {
     try {
       const challengeId = String(req.body?.challengeId ?? "");
-      const signatureArmored = String(req.body?.signature ?? "");
+      const signatureArmored = String(req.body?.signature ?? req.body?.signedMessage ?? "");
       if (!/^[0-9a-f-]{36}$/i.test(challengeId) || signatureArmored.length < 100 || signatureArmored.length > 20000) return fail(res, 400, "Invalid challenge or signature.");
       const db = await getDb();
       if (!db) return fail(res, 503, "Identity database unavailable.");
@@ -197,10 +231,10 @@ export function registerPgpAuthRoutes(app: Express) {
       if (!challenge) return fail(res, 401, "Challenge expired or already used. Request a new one.");
       const [identity] = await db.select().from(pgpIdentities).where(and(eq(pgpIdentities.userId, challenge.userId), isNull(pgpIdentities.revokedAt))).limit(1);
       if (!identity) return fail(res, 401, "Identity is revoked or unavailable.");
-      const verified = await verifyDetachedSignature({
+      const verified = await verifySignedChallenge({
         publicKeyArmored: identity.publicKey,
         challenge: challenge.challenge,
-        signatureArmored,
+        proof: signatureArmored,
       });
       if (!verified) return fail(res, 401, "Signature verification failed.");
       // Re-check expiry after cryptographic verification. Using the timestamp

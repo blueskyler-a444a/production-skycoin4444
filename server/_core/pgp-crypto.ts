@@ -59,6 +59,49 @@ export async function verifyDetachedSignature(options: {
   return valid.some(Boolean);
 }
 
+export async function verifyClearSignedChallenge(options: {
+  publicKeyArmored: string;
+  challenge: string;
+  signedMessage: string;
+}): Promise<boolean> {
+  const key = await readArmoredPublicKey(options.publicKeyArmored);
+  const message = await openpgp.readCleartextMessage({
+    cleartextMessage: options.signedMessage,
+  });
+  const verification = await openpgp.verify({
+    message,
+    verificationKeys: key,
+  });
+  const valid = await Promise.all(
+    verification.signatures.map(item =>
+      item.verified.then(() => true).catch(() => false),
+    ),
+  );
+  if (!valid.some(Boolean)) return false;
+  return message.getText().replace(/\r\n/g, "\n").trim() === options.challenge.replace(/\r\n/g, "\n").trim();
+}
+
+/** Accept a detached signature or a clearsigned copy of the exact challenge. */
+export async function verifySignedChallenge(options: {
+  publicKeyArmored: string;
+  challenge: string;
+  proof: string;
+}): Promise<boolean> {
+  const proof = options.proof.trim();
+  if (proof.includes("BEGIN PGP SIGNED MESSAGE")) {
+    return verifyClearSignedChallenge({
+      publicKeyArmored: options.publicKeyArmored,
+      challenge: options.challenge,
+      signedMessage: proof,
+    });
+  }
+  return verifyDetachedSignature({
+    publicKeyArmored: options.publicKeyArmored,
+    challenge: options.challenge,
+    signatureArmored: proof,
+  });
+}
+
 export async function signChallengeForTests(options: {
   privateKeyArmored: string;
   challenge: string;
