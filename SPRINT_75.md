@@ -13,7 +13,7 @@ Let visitors feel the product in the first 60 seconds, install Skycoin4444 as a 
 - Welcome bonus credit is idempotent: max once per user.
 - `manifest.webmanifest`, `sw.js`, install prompt (Chrome + iOS Add to Home Screen), and push subscription tRPC endpoints with in-app fallback when VAPID is unset.
 - Starter quest widget with server-side `quests.getStarterProgress` and `quests.claimStarterStep`.
-- Migration `0025_sprint75_pwa_push_starter_quests` follows journaled `0024`.
+- Migration `0027_sprint75_pwa_push_starter_quests` follows journaled `0026`.
 
 ## Guardrails
 - SKY444T remains a $0-value Sepolia testnet / in-app utility credit.

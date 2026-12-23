@@ -20,12 +20,12 @@ test("Sprint 75 wires guest sandbox, PWA, push, and starter quests", () => {
   assert.match(read("client/src/pages/About.tsx"), /Founder of SKYCOIN4444 and Innovative Information Technology Resolutions LLC\./);
 });
 
-test("Sprint 75 migration 0025 follows 0024 and stays MySQL-compatible", () => {
-  const sql = read("drizzle/0025_sprint75_pwa_push_starter_quests.sql");
+test("Sprint 75 migration 0027 follows 0026 and stays MySQL-compatible", () => {
+  const sql = read("drizzle/0027_sprint75_pwa_push_starter_quests.sql");
   const journal = JSON.parse(read("drizzle/meta/_journal.json"));
   const tags = journal.entries.map((entry) => entry.tag);
-  assert.equal(tags.includes("0025_sprint75_pwa_push_starter_quests"), true);
-  assert.ok(tags.indexOf("0024_universal_tips_dating_calling") < tags.indexOf("0025_sprint75_pwa_push_starter_quests"));
+  assert.equal(tags.includes("0027_sprint75_pwa_push_starter_quests"), true);
+  assert.ok(tags.indexOf("0026_litty_smokers_lounge_board") < tags.indexOf("0027_sprint75_pwa_push_starter_quests"));
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `push_subscriptions`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `starter_quest_progress`/);
   assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);

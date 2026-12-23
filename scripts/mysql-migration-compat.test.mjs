@@ -93,12 +93,38 @@ test('universal tips dating calling migration is journaled as 0024 and stays MyS
   assert.match(sql, /--> statement-breakpoint/);
 });
 
-test('sprint 75 pwa push starter quests migration is journaled as 0025 and stays MySQL-compatible', () => {
-  const sql = readFileSync(new URL('../drizzle/0025_sprint75_pwa_push_starter_quests.sql', import.meta.url), 'utf8');
+test('skypulse autopost migration is journaled as 0025 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0025_skypulse_autopost_engine.sql', import.meta.url), 'utf8');
   const tags = journal.entries.map(entry => entry.tag);
-  assert.equal(tags.includes('0024_universal_tips_dating_calling'), true);
-  assert.equal(tags.includes('0025_sprint75_pwa_push_starter_quests'), true);
-  assert.ok(tags.indexOf('0024_universal_tips_dating_calling') < tags.indexOf('0025_sprint75_pwa_push_starter_quests'));
+  assert.equal(tags.includes('0025_skypulse_autopost_engine'), true);
+  assert.ok(tags.indexOf('0024_universal_tips_dating_calling') < tags.indexOf('0025_skypulse_autopost_engine'));
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `skypulse_settings`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `skypulse_audit_log`/);
+  assert.match(sql, /is_pulse_host/);
+  assert.match(sql, /information_schema.COLUMNS/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+
+test('litty smokers lounge migration is journaled as 0026 and stays MySQL-compatible', () => {
+  const litty = readFileSync(new URL('../drizzle/0026_litty_smokers_lounge_board.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0026_litty_smokers_lounge_board'), true);
+  assert.ok(tags.indexOf('0025_skypulse_autopost_engine') < tags.indexOf('0026_litty_smokers_lounge_board'));
+  assert.match(litty, /INSERT INTO `imageboards`/);
+  assert.match(litty, /'litty'/);
+  assert.match(litty, /CREATE TABLE IF NOT EXISTS `litty_lounge_presence`/);
+  assert.match(litty, /information_schema.COLUMNS/);
+  assert.doesNotMatch(litty, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(litty, /--> statement-breakpoint/);
+});
+
+test('sprint 75 pwa push starter quests migration is journaled as 0027 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0027_sprint75_pwa_push_starter_quests.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0026_litty_smokers_lounge_board'), true);
+  assert.equal(tags.includes('0027_sprint75_pwa_push_starter_quests'), true);
+  assert.ok(tags.indexOf('0026_litty_smokers_lounge_board') < tags.indexOf('0027_sprint75_pwa_push_starter_quests'));
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `push_subscriptions`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `starter_quest_progress`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `guest_sandbox_sessions`/);
