@@ -170,6 +170,17 @@ export async function sendUniversalTip(input: {
     // Tips stay available if starter quest tables are not migrated yet.
   }
   try {
+    const goals = await import("./tip-goal-store");
+    await goals.incrementTipGoal({
+      creatorId: input.recipientId,
+      senderId: input.senderId,
+      amount: split.amount,
+      source: input.surface,
+    });
+  } catch {
+    // Tip goals stay optional if Sprint 80 tables are not migrated yet.
+  }
+  try {
     const push = await import("./web-push-store");
     await push.sendPushToUser({
       userId: input.recipientId,

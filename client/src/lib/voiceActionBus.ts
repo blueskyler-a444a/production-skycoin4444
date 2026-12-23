@@ -11,6 +11,7 @@ export type VoiceActionMap = {
   "dating:prepare": { kind: "tip" | "spoil" | "raffle"; amount: number };
   "dating:confirm": Record<string, never>;
   "a11y:announce": { text: string };
+  "easter:open": { eggKey: "kids" | "kaylee" };
 };
 
 type Handler<K extends keyof VoiceActionMap> = (payload: VoiceActionMap[K]) => void;

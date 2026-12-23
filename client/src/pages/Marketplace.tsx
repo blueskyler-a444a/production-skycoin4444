@@ -14,10 +14,24 @@ import { DropshipCatalog } from "@/components/DropshipCatalog";
 import { ONBOARDING_SHOP_KEY, emitRewardBurst, markOnboardingFlag } from "@/lib/rewardFx";
 import { useModalLock } from "@/lib/modalLock";
 import { GuestBrowseCta } from "@/components/GuestBrowseCta";
+import { WishlistPanel } from "@/components/WishlistPanel";
 import { RoundUpToggle } from "@/components/RoundUpToggle";
 
 export default function Marketplace() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
+  const addWishlist = trpc.wishlist.add.useMutation({
+    onSuccess: (result) => {
+      if (!result.success) toast.error(result.message);
+      else toast.success(result.alreadyAdded ? "Already on your wishlist" : "Added to wishlist");
+    },
+  });
+  const saveShipping = trpc.wishlist.saveShipping.useMutation({
+    onSuccess: (result) => {
+      if (!result.success) toast.error(result.message);
+      else toast.success("Private shipping saved. Buyers never see this address.");
+    },
+  });
+  const [shipping, setShipping] = useState({ shippingName: "", shippingLine1: "", shippingCity: "", shippingRegion: "", shippingPostal: "", shippingCountry: "US" });
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [sort, setSort] = useState<SuperShopSort>("featured");
@@ -207,6 +221,25 @@ export default function Marketplace() {
           </div>
         </div>
 
+        {isAuthenticated && user?.id ? (
+          <div className="space-y-3">
+            <WishlistPanel userId={user.id} canEdit />
+            <div className="rounded-2xl border border-white/10 bg-[#0b1016] p-4" data-testid="wishlist-shipping-form">
+              <h2 className="font-semibold">Private gift shipping</h2>
+              <p className="mt-1 text-xs text-zinc-500">Saved only for /admin fulfillment. Spoil-from-Shop buyers never see this address.</p>
+              <div className="mt-3 grid gap-2 md:grid-cols-2">
+                <Input placeholder="Name" value={shipping.shippingName} onChange={(e) => setShipping({ ...shipping, shippingName: e.target.value })} />
+                <Input placeholder="Address" value={shipping.shippingLine1} onChange={(e) => setShipping({ ...shipping, shippingLine1: e.target.value })} />
+                <Input placeholder="City" value={shipping.shippingCity} onChange={(e) => setShipping({ ...shipping, shippingCity: e.target.value })} />
+                <Input placeholder="Region" value={shipping.shippingRegion} onChange={(e) => setShipping({ ...shipping, shippingRegion: e.target.value })} />
+                <Input placeholder="Postal" value={shipping.shippingPostal} onChange={(e) => setShipping({ ...shipping, shippingPostal: e.target.value })} />
+                <Input placeholder="Country" value={shipping.shippingCountry} onChange={(e) => setShipping({ ...shipping, shippingCountry: e.target.value })} />
+              </div>
+              <Button className="mt-3" size="sm" onClick={() => saveShipping.mutate(shipping)}>Save private address</Button>
+            </div>
+          </div>
+        ) : null}
+
         <DropshipCatalog />
 
         <div className="rounded-2xl border border-white/10 bg-[#0b1016] p-5">
@@ -269,6 +302,10 @@ export default function Marketplace() {
                 if (!isAuthenticated) { window.location.href = "/login"; return; }
                 addToCart.mutate({ sku: selected.sku, quantity: 1 });
               }}>{sandbox ? "Add to cart" : "Cart fail-closed"}</Button>
+              <Button variant="outline" data-testid="add-to-wishlist" onClick={() => {
+                if (!isAuthenticated) { window.location.href = "/login"; return; }
+                addWishlist.mutate({ sku: selected.sku });
+              }}>Add to wishlist</Button>
               <Button variant="outline" onClick={() => setSelected(null)}>Close</Button>
             </div>
           </div>
