@@ -151,7 +151,7 @@ async function getICOStats(): Promise<{
   currentTier: string; progress: number; burnedTokens: number;
 }> {
   const db = await getDb();
-  if (!db) return { totalRaised: 0, totalInvestors: 0, tokensSold: 0, currentTier: "pre", progress: 0, burnedTokens: 0 };
+  if (!db) return { totalRaised: 0, totalInvestors: 0, tokensSold: 0, currentTier: "unpublished", progress: 0, burnedTokens: 0 };
   try {
     const [raised, burned] = await Promise.all([
       db.execute(`SELECT COALESCE(SUM(usd_amount),0) as total, COUNT(DISTINCT user_id) as investors, COALESCE(SUM(token_amount + bonus_tokens),0) as tokens FROM ico_purchases WHERE status = 'completed'`),
@@ -161,18 +161,15 @@ async function getICOStats(): Promise<{
     const b = (burned as any).rows?.[0];
     const totalRaised = Number(r?.total ?? 0);
     const tokensSold = Number(r?.tokens ?? 0);
-    const currentTier = TOKENOMICS.tiers.find(t => t.status === "active")?.id ?? "pre";
-    const activeTier = TOKENOMICS.tiers.find(t => t.id === currentTier);
-    const progress = activeTier ? Math.min(100, (totalRaised / activeTier.hardCap) * 100) : 0;
     return {
       totalRaised,
       totalInvestors: Number(r?.investors ?? 0),
       tokensSold,
-      currentTier,
-      progress,
+      currentTier: "unpublished",
+      progress: 0,
       burnedTokens: Number(b?.total ?? 0),
     };
-  } catch { return { totalRaised: 0, totalInvestors: 0, tokensSold: 0, currentTier: "pre", progress: 0, burnedTokens: 0 }; }
+  } catch { return { totalRaised: 0, totalInvestors: 0, tokensSold: 0, currentTier: "unpublished", progress: 0, burnedTokens: 0 }; }
 }
 
 // ─── Router ───────────────────────────────────────────────────────────────────
@@ -182,7 +179,10 @@ export const icoEconomicsRouter = router({
   // ── Public endpoints ────────────────────────────────────────────────────────
 
   /** Full tokenomics data */
-  tokenomics: publicProcedure.query(() => TOKENOMICS),
+  tokenomics: publicProcedure.query(() => ({
+    unpublished: true,
+    message: "Tokenomics, ICO tiers, and supply figures are unpublished. No ICO, presale, whitelist, or public token offering is open.",
+  })),
 
   /** Live ICO stats */
   stats: publicProcedure.query(async () => {
@@ -192,24 +192,7 @@ export const icoEconomicsRouter = router({
 
   /** All ICO tiers with live progress */
   tiers: publicProcedure.query(async () => {
-    await ensureICOTables();
-    const db = await getDb();
-    if (!db) return TOKENOMICS.tiers;
-    try {
-      const rows = await db.execute(
-        `SELECT tier_id, COALESCE(SUM(usd_amount),0) as raised, COUNT(DISTINCT user_id) as investors FROM ico_purchases WHERE status = 'completed' GROUP BY tier_id`
-      );
-      const tierMap = new Map<string, { raised: number; investors: number }>();
-      for (const row of ((rows as any).rows || [])) {
-        tierMap.set(row.tier_id, { raised: Number(row.raised), investors: Number(row.investors) });
-      }
-      return TOKENOMICS.tiers.map(t => ({
-        ...t,
-        raised: tierMap.get(t.id)?.raised ?? 0,
-        investors: tierMap.get(t.id)?.investors ?? 0,
-        progress: t.hardCap > 0 ? Math.min(100, ((tierMap.get(t.id)?.raised ?? 0) / t.hardCap) * 100) : 0,
-      }));
-    } catch { return TOKENOMICS.tiers; }
+    return [];
   }),
 
   /** Burn log */
@@ -512,17 +495,15 @@ export const icoEconomicsRouter = router({
       ]);
       const totalRaised = Number((raised as any).rows?.[0]?.total ?? 0);
       const burnedTokens = Number((burned as any).rows?.[0]?.total ?? 0);
-      const currentPrice = TOKENOMICS.tiers.find(t => t.status === "active")?.price ?? 0.005;
-      const circulatingSupply = TOKENOMICS.totalSupply - burnedTokens - TOKENOMICS.distribution.team.tokens - TOKENOMICS.distribution.treasury.tokens;
-      const marketCap = circulatingSupply * currentPrice;
       return {
         totalRaised,
         burnedTokens,
-        circulatingSupply,
-        marketCap,
-        currentPrice,
-        fullyDilutedValuation: TOKENOMICS.totalSupply * currentPrice,
-        treasuryReserve: TOKENOMICS.distribution.treasury.tokens * currentPrice,
+        circulatingSupply: 0,
+        marketCap: 0,
+        currentPrice: 0,
+        fullyDilutedValuation: 0,
+        treasuryReserve: 0,
+        unpublished: true,
       };
     } catch { return { totalRaised: 0, burnedTokens: 0, circulatingSupply: 0, marketCap: 0 }; }
   }),

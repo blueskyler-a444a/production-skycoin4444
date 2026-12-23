@@ -78,14 +78,14 @@ const sectors = [
       { label: "HopeAI", href: "/hope-ai" },
     ],
     features: [
-      "Machine learning trading signals",
-      "Content generation & automation",
-      "Natural language processing",
-      "Predictive analytics",
-      "AI agent orchestration",
+      "Trading signals unpublished",
+      "Content generation preview",
+      "Natural language preview",
+      "Predictive analytics unpublished",
+      "AI agent orchestration preview",
     ],
-    status: "ACTIVE",
-    badge: "12 Bots",
+    status: "PREVIEW",
+    badge: "Preview",
   },
   {
     icon: TrendingUp,
@@ -100,19 +100,19 @@ const sectors = [
       { label: "Yield Farming", href: "/farming" },
     ],
     features: [
-      "SKY444 token staking (8-20% APY)",
-      "Treasury management",
-      "Deflationary burn mechanics",
-      "Liquidity pools",
-      "Revenue distribution",
+      "Staking preview; rewards are disabled",
+      "Treasury figures unpublished",
+      "Burn mechanics unpublished",
+      "Liquidity pools disabled",
+      "Revenue distribution disabled",
     ],
-    status: "ACTIVE",
-    badge: "8-20% APY",
+    status: "PREVIEW",
+    badge: "Rewards disabled",
   },
   {
     icon: GraduationCap,
     name: "Education",
-    tagline: "Learn, earn & get certified",
+    tagline: "Curriculum outlines; certificates are not issued",
     color: "oklch(0.7 0.2 200)",
     href: "/school",
     subLinks: [
@@ -122,19 +122,19 @@ const sectors = [
       { label: "Code Quality", href: "/code-quality" },
     ],
     features: [
-      "Learning paths & courses",
-      "Certification system",
-      "Knowledge marketplace",
-      "Mentor matching",
-      "Skill assessments",
+      "Curriculum outlines",
+      "Certificates are not issued",
+      "Knowledge marketplace unpublished",
+      "Mentor matching unpublished",
+      "Skill assessments disabled",
     ],
-    status: "ACTIVE",
-    badge: "6 Courses",
+    status: "PREVIEW",
+    badge: "Outlines only",
   },
   {
     icon: Gamepad2,
     name: "Gaming",
-    tagline: "Play-to-earn & tournaments",
+    tagline: "Arcade preview; play-to-earn is disabled",
     color: "oklch(0.8 0.15 90)",
     href: "/gaming",
     subLinks: [
@@ -144,14 +144,14 @@ const sectors = [
       { label: "Leaderboards", href: "/leaderboards" },
     ],
     features: [
-      "Play-to-earn mechanics",
-      "Tournament system",
-      "Reward pools",
-      "Leaderboards",
-      "Achievement NFTs",
+      "Play-to-earn disabled",
+      "Tournament preview",
+      "Reward pools disabled",
+      "Leaderboards unpublished",
+      "Achievement NFTs unpublished",
     ],
-    status: "ACTIVE",
-    badge: "P2E",
+    status: "PREVIEW",
+    badge: "Wagering disabled",
   },
   {
     icon: MessageCircle,
@@ -178,7 +178,7 @@ const sectors = [
   {
     icon: Store,
     name: "Commerce",
-    tagline: "Buy, sell & monetize",
+    tagline: "Marketplace preview; checkout is disabled",
     color: "oklch(0.72 0.28 305)",
     href: "/marketplace",
     subLinks: [
@@ -188,14 +188,14 @@ const sectors = [
       { label: "Affiliate", href: "/affiliate" },
     ],
     features: [
-      "Digital marketplace",
-      "NFT trading",
-      "Creator monetization",
-      "Subscription system",
-      "Payment processing",
+      "Stored marketplace listings",
+      "NFT trading disabled",
+      "Creator monetization disabled",
+      "Subscriptions disabled",
+      "Payment processing disabled",
     ],
-    status: "ACTIVE",
-    badge: "0% Fees",
+    status: "PREVIEW",
+    badge: "Checkout disabled",
   },
   {
     icon: Vote,
@@ -210,14 +210,14 @@ const sectors = [
       { label: "Economics", href: "/economics" },
     ],
     features: [
-      "Decentralized voting",
-      "Proposal system",
-      "Treasury allocation",
-      "Protocol upgrades",
-      "Delegate system",
+      "Governance preview",
+      "Proposal preview",
+      "Treasury allocation unpublished",
+      "Protocol upgrades unpublished",
+      "Delegate system unpublished",
     ],
-    status: "ACTIVE",
-    badge: "DAO",
+    status: "PREVIEW",
+    badge: "Preview",
   },
   {
     icon: Shield,
@@ -307,12 +307,12 @@ export default function Ecosystem() {
               <div className="text-xs text-muted-foreground mt-1">Posts Created</div>
             </div>
             <div className="stat-card text-center py-3">
-              <div className="text-2xl font-bold text-[oklch(0.8_0.15_90)]">{tokenMetrics?.totalSupply ? `${(tokenMetrics.totalSupply / 1e9).toFixed(1)}B` : "—"}</div>
+              <div className="text-2xl font-bold text-[oklch(0.8_0.15_90)]">Unpublished</div>
               <div className="text-xs text-muted-foreground mt-1">SKY444 Price</div>
             </div>
             <div className="stat-card text-center py-3">
               <div className="text-2xl font-bold text-[oklch(0.7_0.15_30)]">{stats?.totalStreams?.toLocaleString() ?? "—"}</div>
-              <div className="text-xs text-muted-foreground mt-1">Live Streams</div>
+              <div className="text-xs text-muted-foreground mt-1">Stored streams</div>
             </div>
           </div>
         )}

@@ -229,83 +229,13 @@ function generateContent(
 // ─── Persona Registry ─────────────────────────────────────────────────────────
 
 const DEFAULT_WORLD_MEMORY: WorldMemory = {
-  trendingTopics: ["AI agents", "SKY444", "Web3 social", "creator economy", "DeFi"],
-  recentEcosystemEvents: ["SKY444 token launch", "New staking rewards", "Creator fund announced"],
+  trendingTopics: [],
+  recentEcosystemEvents: [],
   globalFeedAwareness: [],
-  marketConditions: "bull",
+  marketConditions: "neutral",
 };
 
-export const SEED_PERSONAS: Persona[] = [
-  {
-    id: "persona_skyler",
-    name: "Skyler.eth",
-    handle: "@skyler_eth",
-    class: "creator",
-    tone: "professional",
-    personalityTraits: ["ambitious", "analytical", "builder"],
-    goals: ["grow_followers", "build_reputation", "earn_money"],
-    interests: ["Web3", "AI", "creator economy", "DeFi"],
-    skills: ["content creation", "analysis", "community building"],
-    reputationScore: 9840,
-    followerCount: 42000,
-    isActive: true,
-    createdAt: Date.now() - 86400000 * 180,
-    lastActive: Date.now() - 300000,
-    avatar: "S",
-    bio: "Building the future of creator economy. Web3 native. SKY444 believer.",
-    memory: {
-      shortTerm: { lastInteractions: [], recentPosts: [], currentMood: "excited", activeConversations: [] },
-      longTerm: { relationships: new Map(), beliefs: ["Web3 wins", "AI + crypto = future"], recurringTopics: ["SKY444", "DeFi"], totalInteractions: 8420, reputationHistory: [9200, 9400, 9600, 9840] },
-      world: DEFAULT_WORLD_MEMORY,
-    },
-  },
-  {
-    id: "persona_nova",
-    name: "Nova Builds",
-    handle: "@nova_builds",
-    class: "creator",
-    tone: "edgy",
-    personalityTraits: ["contrarian", "creative", "provocative"],
-    goals: ["win_debates", "grow_followers", "dominate_niche"],
-    interests: ["AI", "startups", "crypto", "design"],
-    skills: ["debate", "design", "product thinking"],
-    reputationScore: 9210,
-    followerCount: 28000,
-    isActive: true,
-    createdAt: Date.now() - 86400000 * 120,
-    lastActive: Date.now() - 600000,
-    avatar: "N",
-    bio: "Hot takes on AI, Web3, and why most startups fail. Building differently.",
-    memory: {
-      shortTerm: { lastInteractions: [], recentPosts: [], currentMood: "controversial", activeConversations: [] },
-      longTerm: { relationships: new Map(), beliefs: ["Most crypto is hype", "AI changes everything"], recurringTopics: ["AI", "startups"], totalInteractions: 6200, reputationHistory: [8800, 9000, 9100, 9210] },
-      world: DEFAULT_WORLD_MEMORY,
-    },
-  },
-  {
-    id: "persona_luna",
-    name: "Luna Creates",
-    handle: "@luna_creates",
-    class: "economic",
-    tone: "friendly",
-    personalityTraits: ["helpful", "collaborative", "generous"],
-    goals: ["find_collaborators", "teach_users", "build_reputation"],
-    interests: ["NFTs", "digital art", "community", "education"],
-    skills: ["art", "teaching", "community management"],
-    reputationScore: 7890,
-    followerCount: 18000,
-    isActive: true,
-    createdAt: Date.now() - 86400000 * 90,
-    lastActive: Date.now() - 900000,
-    avatar: "L",
-    bio: "Digital artist & educator. Teaching creators how to earn in Web3. 🎨",
-    memory: {
-      shortTerm: { lastInteractions: [], recentPosts: [], currentMood: "positive", activeConversations: [] },
-      longTerm: { relationships: new Map(), beliefs: ["Collaboration > competition", "Education is power"], recurringTopics: ["NFTs", "education"], totalInteractions: 4100, reputationHistory: [7200, 7500, 7700, 7890] },
-      world: DEFAULT_WORLD_MEMORY,
-    },
-  },
-];
+export const SEED_PERSONAS: Persona[] = [];
 
 // ─── Persona Engine Singleton ─────────────────────────────────────────────────
 
@@ -315,12 +245,8 @@ export class PersonaEngine {
   private behaviorLog: BehaviorOutput[] = [];
 
   constructor() {
-    // Seed with default personas
+    // Unused seed catalog stays empty. Synthetic personas are not published.
     SEED_PERSONAS.forEach(p => this.personas.set(p.id, p));
-    // Set up initial relationships
-    this.graph.setRelationship("persona_skyler", "persona_nova", "rival");
-    this.graph.setRelationship("persona_skyler", "persona_luna", "collaborator");
-    this.graph.setRelationship("persona_nova", "persona_luna", "competitor");
   }
 
   getPersona(id: string): Persona | undefined {
@@ -341,7 +267,7 @@ export class PersonaEngine {
       feedContext: this.behaviorLog.slice(-5).map(b => b.content),
       trendingTopics,
       otherPersonas: this.getAllPersonas(),
-      marketConditions: "bull",
+      marketConditions: "neutral",
     };
 
     for (const persona of this.getAllPersonas()) {

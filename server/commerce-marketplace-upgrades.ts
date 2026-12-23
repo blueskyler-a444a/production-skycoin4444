@@ -1,92 +1,54 @@
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 
+const DISABLED = "Commerce marketplace upgrades are disabled in this preview.";
+
 export const commerceMarketplaceRouter = router({
-  // NFT minting
   mintNFT: protectedProcedure
     .input(z.object({ name: z.string(), metadata: z.record(z.string(), z.any()) }))
-    .mutation(async ({ input }) => ({
-      tokenId: `nft-${Date.now()}`,
-      contractAddress: "0x123...",
-      status: "minted",
-    })),
+    .mutation(async () => ({ success: false, error: DISABLED })),
 
-  // Listing management
   createListing: protectedProcedure
     .input(z.object({ itemId: z.string(), price: z.number(), duration: z.number() }))
-    .mutation(async ({ input }) => ({
-      listingId: `listing-${Date.now()}`,
-      status: "active",
-      expiresAt: Date.now() + input.duration,
-    })),
+    .mutation(async () => ({ success: false, error: DISABLED })),
 
-  // Auctions
   startAuction: protectedProcedure
     .input(z.object({ itemId: z.string(), startPrice: z.number() }))
-    .mutation(async ({ input }) => ({
-      auctionId: `auction-${Date.now()}`,
-      status: "active",
-      currentBid: input.startPrice,
-    })),
+    .mutation(async () => ({ success: false, error: DISABLED })),
 
-  // Escrow protection
   releaseEscrow: protectedProcedure
     .input(z.object({ escrowId: z.string() }))
-    .mutation(async ({ input }) => ({
-      success: true,
-      released: true,
-    })),
+    .mutation(async () => ({ success: false, error: DISABLED })),
 
-  // Review system
   submitReview: protectedProcedure
     .input(z.object({ sellerId: z.string(), rating: z.number(), comment: z.string() }))
-    .mutation(async ({ input }) => ({
-      success: true,
-      reviewId: `review-${Date.now()}`,
-    })),
+    .mutation(async () => ({ success: false, error: DISABLED })),
 
-  // Seller ratings
   getSellerRating: publicProcedure
     .input(z.object({ sellerId: z.string() }))
-    .query(async ({ input }) => ({
-      rating: 4.8,
-      reviews: 1000,
-      trustScore: 95,
+    .query(async () => ({
+      rating: 0,
+      reviews: 0,
+      trustScore: 0,
+      unpublished: true,
     })),
 
-  // Multi-token support
   getTokens: publicProcedure.query(async () => ({
-    tokens: [
-      { symbol: "SKY444", balance: Math.random() * 1000 },
-      { symbol: "ETH", balance: Math.random() * 10 },
-      { symbol: "USDC", balance: Math.random() * 100000 },
-    ],
+    tokens: [] as Array<{ symbol: string; balance: number }>,
+    unpublished: true,
   })),
 
-  // Liquidity pools
   getLiquidityPools: publicProcedure.query(async () => ({
-    pools: Array.from({ length: 10 }, (_, i) => ({
-      id: `pool-${i}`,
-      tvl: Math.random() * 1000000,
-      apy: 20 + Math.random() * 80,
-    })),
+    pools: [] as Array<{ id: string; tvl: number; apy: number }>,
+    unpublished: true,
   })),
 
-  // Price feeds
   getPrices: publicProcedure.query(async () => ({
-    prices: {
-      BTC: 67420,
-      ETH: 3891,
-      SKY444: 12.45,
-    },
+    prices: {} as Record<string, number>,
+    unpublished: true,
   })),
 
-  // Atomic swaps
   initiateSwap: protectedProcedure
     .input(z.object({ fromToken: z.string(), toToken: z.string(), amount: z.number() }))
-    .mutation(async ({ input }) => ({
-      swapId: `swap-${Date.now()}`,
-      status: "pending",
-      rate: 1.05,
-    })),
+    .mutation(async () => ({ success: false, error: DISABLED })),
 });

@@ -1164,16 +1164,15 @@ export async function getTokenMetrics() {
   const [userCount] = await db.select({ count: count() }).from(users);
   const [stakingCount] = await db.select({ count: count() }).from(stakingPositions).where(eq(stakingPositions.status, "active"));
   const totalStaked = Number(stakingSum?.total || 0);
-  const totalSupply = 1000000000; // Fixed tokenomics
-  const circulatingSupply = totalSupply - totalStaked;
   return {
-    totalSupply,
-    circulatingSupply,
-    burnedTokens: 0, // Will be tracked via transactions of type 'burn'
-    stakingRatio: totalSupply > 0 ? (totalStaked / totalSupply) * 100 : 0,
+    totalSupply: 0,
+    circulatingSupply: 0,
+    burnedTokens: 0,
+    stakingRatio: 0,
     totalStaked,
     uniqueHolders: userCount?.count || 0,
     stakingParticipants: stakingCount?.count || 0,
+    status: "unpublished",
   };
 }
 

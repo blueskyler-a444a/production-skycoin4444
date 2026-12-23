@@ -13,7 +13,6 @@ import { economicRouter } from "./economic-router";
 import { trustSafetyRouter } from "./trust-safety-router";
 import { codeIntelligenceRouter } from "./code-intelligence-router";
 import { aiIntelligenceRouter } from "./ai-intelligence-engine";
-import { aiRouter } from "./real-ai-engine-v2";
 import { voiceCommandsRouter } from "./voice-commands-router";
 import { voiceMacrosRouter } from "./voice-macros-router";
 import { voiceAnalyticsRouter } from "./voice-analytics-router";
@@ -1304,7 +1303,10 @@ export const appRouter = router({
         return result;
       }),
     // Liquidity
-    liquidityPools: publicProcedure.query(async () => swapEngine.getPools()),
+    liquidityPools: publicProcedure.query(async () => {
+      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return [];
+      return swapEngine.getPools();
+    }),
     addLiquidity: protectedProcedure
       .input(z.object({ poolId: z.string(), amountA: z.number().min(0), amountB: z.number().min(0) }))
       .mutation(async ({ ctx, input }) => {
@@ -1346,6 +1348,7 @@ export const appRouter = router({
     priceHistory: publicProcedure
       .input(z.object({ token: z.string(), period: z.enum(["1h", "24h", "7d", "30d", "1y"]).default("24h") }))
       .query(async ({ input }) => {
+        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return [];
         const days = input.period === "1h" ? 1 : input.period === "24h" ? 1 : input.period === "7d" ? 7 : input.period === "30d" ? 30 : 365;
         return priceOracle.getPriceHistory(days);
       }),
@@ -3325,6 +3328,7 @@ export const appRouter = router({
     getBalance: protectedProcedure
       .input(z.object({ address: z.string() }))
       .query(async ({ input }) => {
+        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { balance: 0, status: "unpublished" };
         const { sky444Token } = await import("./sky444-chain-economy");
         return (sky444Token as any).getBalance(input.address);
       }),
@@ -3359,11 +3363,15 @@ export const appRouter = router({
     getStakingPositions: protectedProcedure
       .input(z.object({ walletAddress: z.string() }))
       .query(async ({ input }) => {
+        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return [];
         const { stakingContract } = await import("./sky444-chain-economy");
         return (stakingContract as any).getPositions(input.walletAddress);
       }),
     getTreasuryStats: publicProcedure
       .query(async () => {
+        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+          return { balance: 0, totalTransactions: 0, totalOutflow: 0, totalInflow: 0, pendingApprovals: 0, status: "unpublished" };
+        }
         const { treasuryContract } = await import("./sky444-chain-economy");
         return (treasuryContract as any).getStats();
       }),
@@ -3376,45 +3384,57 @@ export const appRouter = router({
       }),
     getBurnStats: publicProcedure
       .query(async () => {
+        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+          return { totalBurned: 0, totalBurnedFormatted: "0", burnEvents: 0, last30DaysBurned: 0, burnRate: 0, recentBurns: [], status: "unpublished" };
+        }
         const { burnContract } = await import("./sky444-chain-economy");
         return (burnContract as any).getStats();
       }),
     getFarmingPools: publicProcedure
       .query(async () => {
+        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return [];
         const { farmingContract } = await import("./sky444-chain-economy");
         return farmingContract.getPools();
       }),
     depositToFarm: protectedProcedure
       .input(z.object({ poolId: z.string(), walletAddress: z.string(), amount: z.number() }))
       .mutation(async ({ input }) => {
+        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Yield farming is disabled in this preview." };
         const { farmingContract } = await import("./sky444-chain-economy");
         return (farmingContract as any).deposit(input.poolId, Number(input.walletAddress) || 0, input.amount);
       }),
     harvestFarm: protectedProcedure
       .input(z.object({ positionId: z.string() }))
       .mutation(async ({ input }) => {
+        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Yield farming is disabled in this preview." };
         const { farmingContract } = await import("./sky444-chain-economy");
         return (farmingContract as any).harvest(input.positionId, 0);
       }),
     getEmissionsSchedule: publicProcedure
       .query(async () => {
+        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return [];
         const { emissionsEngine } = await import("./sky444-chain-economy");
         return (emissionsEngine as any).getSchedule();
       }),
     getVestingSchedules: protectedProcedure
       .input(z.object({ walletAddress: z.string() }))
       .query(async ({ input }) => {
+        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return [];
         const { vestingEngine } = await import("./sky444-chain-economy");
         return (vestingEngine as any).getSchedules(input.walletAddress);
       }),
     claimVested: protectedProcedure
       .input(z.object({ scheduleId: z.string() }))
       .mutation(async ({ input }) => {
+        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Token vesting is disabled in this preview." };
         const { vestingEngine } = await import("./sky444-chain-economy");
         return (vestingEngine as any).claim(input.scheduleId);
       }),
     getTokenAnalytics: publicProcedure
       .query(async () => {
+        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+          return { price: 0, marketCap: 0, volume24h: 0, holders: 0, status: "unpublished" };
+        }
         const { sky444Token } = await import("./sky444-chain-economy");
         return (sky444Token as any).getAnalytics();
       }),
@@ -3425,18 +3445,21 @@ export const appRouter = router({
     mintNFT: protectedProcedure
       .input(z.object({ creatorId: z.number(), collectionId: z.string(), metadata: z.object({ name: z.string(), description: z.string(), image: z.string(), attributes: z.array(z.object({ trait_type: z.string(), value: z.string() })).optional() }), recipientAddress: z.string() }))
       .mutation(async ({ input }) => {
+        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "NFT minting is disabled in this preview." };
         const { nftMinting } = await import("./nft-ownership-engine");
         return (nftMinting as any).mint(input.creatorId, input.collectionId, input.metadata, input.recipientAddress);
       }),
     createDrop: protectedProcedure
       .input(z.object({ creatorId: z.number(), name: z.string(), description: z.string(), totalSupply: z.number(), price: z.number(), currency: z.string(), startTime: z.string(), endTime: z.string() }))
       .mutation(async ({ input, ctx }) => {
+        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "NFT drops are disabled in this preview." };
         const { creatorDrops } = await import("./nft-ownership-engine");
         return (creatorDrops as any).createDrop(input.creatorId, { ...input, startTime: new Date(input.startTime), endTime: new Date(input.endTime), creatorAddress: (ctx.user as any).walletAddress || "" });
       }),
     mintFromDrop: protectedProcedure
       .input(z.object({ dropId: z.string(), buyerAddress: z.string(), quantity: z.number() }))
       .mutation(async ({ input }) => {
+        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "NFT drops are disabled in this preview." };
         const { creatorDrops } = await import("./nft-ownership-engine");
         return (creatorDrops as any).mintFromDrop(input.dropId, input.buyerAddress, input.quantity);
       }),
@@ -3455,18 +3478,21 @@ export const appRouter = router({
     settleNFTSale: protectedProcedure
       .input(z.object({ tokenId: z.string(), collectionId: z.string(), fromAddress: z.string(), toAddress: z.string(), salePrice: z.number() }))
       .mutation(async ({ input }) => {
+        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "NFT settlement is disabled in this preview." };
         const { nftSettlement } = await import("./nft-ownership-engine");
         return (nftSettlement as any).settle(input.tokenId, input.collectionId, input.fromAddress, input.toAddress, input.salePrice);
       }),
     mintDonorNFT: protectedProcedure
       .input(z.object({ donorId: z.number(), campaignId: z.string(), amount: z.number(), donorAddress: z.string() }))
       .mutation(async ({ input }) => {
+        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "NFT minting is disabled in this preview." };
         const { specialNFTs } = await import("./nft-ownership-engine");
         return (specialNFTs as any).mintDonorNFT(input.donorId, input.campaignId, input.amount, input.donorAddress);
       }),
     mintAchievementNFT: protectedProcedure
       .input(z.object({ userId: z.number(), achievementType: z.string(), userAddress: z.string() }))
       .mutation(async ({ input }) => {
+        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "NFT minting is disabled in this preview." };
         const { specialNFTs } = await import("./nft-ownership-engine");
         return (specialNFTs as any).mintAchievementNFT(input.userId, input.achievementType, input.userAddress);
       }),
@@ -4845,7 +4871,7 @@ ${input.code}`;
   }),
 
   // ===============================================================
-  // LIVE PRICE FEED (CoinGecko + SKY444)
+  // LIVE PRICE FEED (CoinGecko only; SKY444 stays unpublished)
   // ===============================================================
   prices: router({
     live: publicProcedure.query(async () => {

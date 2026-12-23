@@ -131,7 +131,6 @@ const GeneratedApiExplorer = lazy(() => import("./pages/GeneratedApiExplorer"));
 const GeneratedGallery = lazy(() => import("./pages/GeneratedGallery"));
 
 // Education & Features
-const School = lazy(() => import("./pages/School"));
 const Learning = lazy(() => import("./pages/Learning"));
 const Features = lazy(() => import("./pages/Features"));
 const ProofVault = lazy(() => import("./pages/ProofVault"));
@@ -353,7 +352,7 @@ function LegacyRouter() {
         <Route path="/gallery" component={GeneratedGallery} />
 
         {/* Education & Features */}
-        <Route path="/school" component={School} />
+        <Route path="/school" component={SkySchool} />
         <Route path="/learning" component={Learning} />
         <Route path="/features" component={Features} />
         <Route path="/proof-vault" component={ProofVault} />

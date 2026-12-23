@@ -113,43 +113,7 @@ export class SwapEngine {
   private readonly SWAP_FEE = 0.003; // 0.3% swap fee
 
   constructor() {
-    // Initialize default pools
-    this.pools.set("SKY444-USDT", {
-      id: "SKY444-USDT",
-      tokenA: "SKY444",
-      tokenB: "USDT",
-      reserveA: 1000000,
-      reserveB: 50000,
-      totalLpTokens: 223606,
-      fee: 0.003,
-      apy: 45.2,
-      volume24h: 125000,
-      tvl: 100000,
-    });
-    this.pools.set("SKY444-ETH", {
-      id: "SKY444-ETH",
-      tokenA: "SKY444",
-      tokenB: "ETH",
-      reserveA: 500000,
-      reserveB: 15,
-      totalLpTokens: 2738,
-      fee: 0.003,
-      apy: 62.8,
-      volume24h: 85000,
-      tvl: 75000,
-    });
-    this.pools.set("SKY444-BTC", {
-      id: "SKY444-BTC",
-      tokenA: "SKY444",
-      tokenB: "BTC",
-      reserveA: 2000000,
-      reserveB: 1.5,
-      totalLpTokens: 1732,
-      fee: 0.003,
-      apy: 38.5,
-      volume24h: 200000,
-      tvl: 150000,
-    });
+    // Seed liquidity pools stay empty. Invented reserves, APY, and TVL are not published.
   }
 
   getQuote(inputToken: string, outputToken: string, inputAmount: number): SwapQuote {
@@ -526,12 +490,8 @@ export class TokenomicsService {
   async getSnapshot(): Promise<TokenomicsSnapshot> {
     const db = await getDb();
 
-    const TOTAL_SUPPLY = 1000000000; // 1 billion
     const locked = this.vestingService.getTotalLocked();
-    const released = this.vestingService.getTotalReleased();
-
     let stakedTokens = 0;
-    let burnedTokens = 0;
 
     if (db) {
       const [staked] = await db
@@ -540,36 +500,19 @@ export class TokenomicsService {
         .where(eq(schema.stakingPositions.status, "active"));
 
       stakedTokens = parseFloat(String(staked?.total || "0"));
-
-      // Get burned tokens from transactions
-      const [burned] = await db
-        .select({ total: sql<string>`COALESCE(SUM(ABS(CAST(${schema.transactions.amount} AS DECIMAL(20,2)))), 0)` })
-        .from(schema.transactions)
-        .where(eq(schema.transactions.type, "transfer")); // Burns recorded as transfers to null
-
-      burnedTokens = parseFloat(String(burned?.total || "0"));
     }
 
-    const circulatingSupply = released - stakedTokens - burnedTokens;
-    const liquidityPooled = 3500000; // From swap engine pools
-
     return {
-      totalSupply: TOTAL_SUPPLY,
-      circulatingSupply,
-      burnedTokens,
+      totalSupply: 0,
+      circulatingSupply: 0,
+      burnedTokens: 0,
       stakedTokens,
       lockedInVesting: locked,
-      liquidityPooled,
-      treasuryBalance: 150000000,
-      velocity: circulatingSupply > 0 ? (125000 * 365) / circulatingSupply : 0, // Annual volume / supply
-      inflationRate: 0, // Fixed supply
-      distribution: [
-        { category: "Community Rewards", amount: 300000000, percent: 30 },
-        { category: "Ecosystem Development", amount: 250000000, percent: 25 },
-        { category: "Platform Treasury", amount: 200000000, percent: 20 },
-        { category: "Core Team", amount: 150000000, percent: 15 },
-        { category: "Early Investors", amount: 100000000, percent: 10 },
-      ],
+      liquidityPooled: 0,
+      treasuryBalance: 0,
+      velocity: 0,
+      inflationRate: 0,
+      distribution: [],
     };
   }
 }
@@ -580,28 +523,10 @@ export class TokenomicsService {
 
 export class PriceOracle {
   private priceHistory: PricePoint[] = [];
-  private currentPrice = 0.05; // $0.05 per SKY444
+  private currentPrice = 0;
 
   constructor() {
-    // Generate 30 days of price history
-    for (let d = 30; d >= 0; d--) {
-      const basePrice = 0.05;
-      const volatility = 0.02;
-      const trend = 0.001 * (30 - d); // Slight uptrend
-      const noise = (Math.random() - 0.5) * volatility;
-      const price = basePrice + trend + noise;
-
-      this.priceHistory.push({
-        timestamp: new Date(Date.now() - d * 24 * 60 * 60 * 1000),
-        open: price - Math.random() * 0.005,
-        high: price + Math.random() * 0.01,
-        low: price - Math.random() * 0.01,
-        close: price,
-        volume: 50000 + Math.random() * 100000,
-      });
-    }
-
-    this.currentPrice = this.priceHistory[this.priceHistory.length - 1].close;
+    // No invented SKY444 price history is published.
   }
 
   getCurrentPrice(): number {
@@ -610,6 +535,7 @@ export class PriceOracle {
 
   getTWAP(periods = 24): number {
     const recent = this.priceHistory.slice(-periods);
+    if (recent.length === 0) return 0;
     return recent.reduce((sum, p) => sum + p.close, 0) / recent.length;
   }
 
@@ -635,7 +561,7 @@ export class PriceOracle {
   }
 
   getMarketCap(): number {
-    return this.currentPrice * 1000000000; // Total supply * price
+    return 0;
   }
 }
 

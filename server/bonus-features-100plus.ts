@@ -1,328 +1,200 @@
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 
-// Admin procedures fallback to protected for now
 const adminProcedure = protectedProcedure;
+const DISABLED = "Bonus feature previews are disabled. No invented balances, trading signals, or operating metrics are published.";
 
-/**
- * BONUS FEATURES: 100+ Market-Leading Upgrades
- * These are the "dangerous" differentiators that make SKYCOIN4444 unstoppable
- */
+const disabledQuery = { unpublished: true, message: DISABLED };
+const disabledMutation = { success: false, error: DISABLED };
 
 export const bonusFeaturesRouter = router({
-  // ============ AI AUTONOMY (20 features) ============
-  
-  // Autonomous trading
   deployAutonomousTrader: protectedProcedure
     .input(z.object({ capital: z.number(), riskLevel: z.enum(["low", "medium", "high"]) }))
-    .mutation(async ({ input }) => ({
-      traderId: `trader-${Date.now()}`,
-      status: "active",
-      expectedROI: "15-25%",
-      riskManagement: "active",
-    })),
+    .mutation(async () => disabledMutation),
 
-  // Predictive market analysis
   getPredictiveAnalysis: publicProcedure.query(async () => ({
-    predictions: [
-      { asset: "BTC", direction: "up", confidence: 0.85, timeframe: "24h" },
-      { asset: "ETH", direction: "up", confidence: 0.72, timeframe: "7d" },
-    ],
+    predictions: [] as Array<{ asset: string; direction: string; confidence: number; timeframe: string }>,
+    ...disabledQuery,
   })),
 
-  // Sentiment analysis
   getSentimentAnalysis: publicProcedure.query(async () => ({
-    overall: 0.75,
-    sources: {
-      twitter: 0.8,
-      reddit: 0.7,
-      news: 0.75,
-    },
+    overall: 0,
+    sources: { twitter: 0, reddit: 0, news: 0 },
+    ...disabledQuery,
   })),
 
-  // Anomaly detection
   detectAnomalies: adminProcedure.query(async () => ({
-    anomalies: [
-      { type: "unusual_volume", severity: "high", asset: "SKY444" },
-    ],
+    anomalies: [] as Array<{ type: string; severity: string; asset: string }>,
+    ...disabledQuery,
   })),
 
-  // Pattern recognition
   findPatterns: publicProcedure.query(async () => ({
-    patterns: [
-      { name: "Cup and Handle", confidence: 0.92, asset: "BTC" },
-    ],
+    patterns: [] as Array<{ name: string; confidence: number; asset: string }>,
+    ...disabledQuery,
   })),
 
-  // Whale watching
   getWhaleActivity: publicProcedure.query(async () => ({
-    whales: [
-      { address: "0x123...", activity: "bought 1000 BTC", impact: "high" },
-    ],
+    whales: [] as Array<{ address: string; activity: string; impact: string }>,
+    ...disabledQuery,
   })),
 
-  // Market making
-  enableMarketMaking: protectedProcedure.mutation(async () => ({
-    status: "active",
-    spreads: "0.1-0.5%",
-    liquidity: "high",
-  })),
+  enableMarketMaking: protectedProcedure.mutation(async () => disabledMutation),
 
-  // Arbitrage detection
   findArbitrage: publicProcedure.query(async () => ({
-    opportunities: [
-      { from: "exchange_a", to: "exchange_b", profit: "2.5%", volume: 100000 },
-    ],
+    opportunities: [] as Array<{ from: string; to: string; profit: string; volume: number }>,
+    ...disabledQuery,
   })),
 
-  // Flash loan opportunities
   getFlashLoanOps: publicProcedure.query(async () => ({
-    opportunities: [
-      { protocol: "Aave", available: 1000000, fee: 0.05 },
-    ],
+    opportunities: [] as Array<{ protocol: string; available: number; fee: number }>,
+    ...disabledQuery,
   })),
 
-  // MEV protection
-  enableMEVProtection: protectedProcedure.mutation(async () => ({
-    status: "active",
-    protection: "sandwich_attack_prevention",
-  })),
+  enableMEVProtection: protectedProcedure.mutation(async () => disabledMutation),
 
-  // ============ NETWORK EFFECTS (20 features) ============
-
-  // Viral referral system
   getReferralStats: protectedProcedure.query(async () => ({
-    referrals: Math.floor(Math.random() * 1000),
-    earnings: Math.random() * 10000,
-    tier: "gold",
+    referrals: 0,
+    earnings: 0,
+    tier: "unpublished",
+    ...disabledQuery,
   })),
 
-  // Invite codes
-  generateInviteCode: protectedProcedure.mutation(async () => ({
-    code: `SKY${Math.random().toString(36).substring(7).toUpperCase()}`,
-    bonus: 100,
-  })),
+  generateInviteCode: protectedProcedure.mutation(async () => disabledMutation),
 
-  // Referral leaderboard
   getReferralLeaderboard: publicProcedure.query(async () => ({
-    leaderboard: Array.from({ length: 10 }, (_, i) => ({
-      rank: i + 1,
-      user: `referrer${i}`,
-      referrals: Math.floor(Math.random() * 10000),
-      earnings: Math.random() * 100000,
-    })),
+    leaderboard: [] as Array<{ rank: number; user: string; referrals: number; earnings: number }>,
+    ...disabledQuery,
   })),
 
-  // Social sharing hooks
   shareToSocial: protectedProcedure
     .input(z.object({ platform: z.enum(["twitter", "discord", "telegram"]), message: z.string() }))
-    .mutation(async ({ input }) => ({
-      success: true,
-      url: "https://twitter.com/...",
-    })),
+    .mutation(async () => disabledMutation),
 
-  // Viral loops
-  triggerViralLoop: protectedProcedure.mutation(async () => ({
-    loop: "share_and_earn",
-    reward: 50,
-    status: "active",
-  })),
+  triggerViralLoop: protectedProcedure.mutation(async () => disabledMutation),
 
-  // Creator onboarding
-  startCreatorOnboarding: protectedProcedure.mutation(async () => ({
-    onboardingId: `onboard-${Date.now()}`,
-    steps: ["Profile", "Verification", "First Post", "Monetization"],
-    currentStep: 1,
-  })),
+  startCreatorOnboarding: protectedProcedure.mutation(async () => disabledMutation),
 
-  // Creator dashboard
   getCreatorDashboard: protectedProcedure.query(async () => ({
-    followers: Math.floor(Math.random() * 100000),
-    engagement: Math.random() * 100,
-    earnings: Math.random() * 50000,
-    growth: "+25% this month",
+    followers: 0,
+    engagement: 0,
+    earnings: 0,
+    growth: "unpublished",
+    ...disabledQuery,
   })),
 
-  // Community building
   createCommunity: protectedProcedure
     .input(z.object({ name: z.string(), description: z.string() }))
-    .mutation(async ({ input }) => ({
-      communityId: `community-${Date.now()}`,
-      status: "active",
-      members: 1,
-    })),
+    .mutation(async () => disabledMutation),
 
-  // Engagement loops
   getEngagementLoops: publicProcedure.query(async () => ({
-    loops: [
-      { name: "Daily Streak", reward: 10, active: true },
-      { name: "Social Share", reward: 50, active: true },
-    ],
+    loops: [] as Array<{ name: string; reward: number; active: boolean }>,
+    ...disabledQuery,
   })),
 
-  // Retention mechanics
   getRetentionMetrics: protectedProcedure.query(async () => ({
-    d1: 0.85,
-    d7: 0.65,
-    d30: 0.45,
-    churn: 0.05,
+    d1: 0,
+    d7: 0,
+    d30: 0,
+    churn: 0,
+    ...disabledQuery,
   })),
 
-  // ============ COMPETITIVE MOATS (20 features) ============
-
-  // Proprietary data
   getProprietaryInsights: protectedProcedure.query(async () => ({
-    insights: [
-      { type: "market_trend", confidence: 0.95, value: "bullish" },
-      { type: "user_behavior", confidence: 0.88, value: "high_engagement" },
-    ],
+    insights: [] as Array<{ type: string; confidence: number; value: string }>,
+    ...disabledQuery,
   })),
 
-  // Network effects
   getNetworkValue: publicProcedure.query(async () => ({
-    users: Math.floor(Math.random() * 1000000),
-    transactions: Math.floor(Math.random() * 10000000),
-    tvl: Math.random() * 1000000000,
-    networkValue: "Metcalfe's Law: n²",
+    users: 0,
+    transactions: 0,
+    tvl: 0,
+    networkValue: "unpublished",
+    ...disabledQuery,
   })),
 
-  // Brand loyalty
   getLoyaltyProgram: protectedProcedure.query(async () => ({
-    tier: "platinum",
-    points: Math.floor(Math.random() * 100000),
-    benefits: ["Early access", "Exclusive NFTs", "Premium support"],
+    tier: "unpublished",
+    points: 0,
+    benefits: [] as string[],
+    ...disabledQuery,
   })),
 
-  // Switching costs
   getAccountLocking: protectedProcedure.query(async () => ({
-    locked: true,
-    reason: "Staking rewards",
-    unlockDate: Date.now() + 30 * 86400000,
+    locked: false,
+    reason: DISABLED,
+    unlockDate: 0,
+    ...disabledQuery,
   })),
 
-  // Regulatory compliance
   getComplianceStatus: adminProcedure.query(async () => ({
-    status: "compliant",
-    certifications: ["SOC2", "GDPR", "CCPA", "PCI-DSS"],
-    lastAudit: Date.now() - 7 * 86400000,
+    status: "unpublished",
+    certifications: [] as string[],
+    lastAudit: 0,
+    ...disabledQuery,
   })),
 
-  // Patent portfolio
   getPatents: adminProcedure.query(async () => ({
-    patents: [
-      { id: "US123456", title: "AI Trading Algorithm", status: "granted" },
-    ],
+    patents: [] as Array<{ id: string; title: string; status: string }>,
+    ...disabledQuery,
   })),
 
-  // Talent acquisition
   getTeamMetrics: adminProcedure.query(async () => ({
-    headcount: 150,
-    avgTenure: 2.5,
-    retention: 0.95,
-    topTalent: true,
+    headcount: 0,
+    avgTenure: 0,
+    retention: 0,
+    topTalent: false,
+    ...disabledQuery,
   })),
 
-  // Capital efficiency
   getCapitalMetrics: adminProcedure.query(async () => ({
-    runway: 36,
-    burnRate: 500000,
-    revenue: 2000000,
-    profitability: true,
+    runway: 0,
+    burnRate: 0,
+    revenue: 0,
+    profitability: false,
+    ...disabledQuery,
   })),
 
-  // Distribution channels
   getDistribution: adminProcedure.query(async () => ({
-    channels: [
-      { name: "Direct", users: 100000, cost: "low" },
-      { name: "Referral", users: 200000, cost: "medium" },
-      { name: "Partnerships", users: 150000, cost: "high" },
-    ],
+    channels: [] as Array<{ name: string; users: number; cost: string }>,
+    ...disabledQuery,
   })),
 
-  // Strategic partnerships
   getPartnerships: adminProcedure.query(async () => ({
-    partners: [
-      { name: "Stripe", integration: "payments" },
-      { name: "Chainlink", integration: "oracles" },
-    ],
+    partners: [] as Array<{ name: string; integration: string }>,
+    ...disabledQuery,
   })),
 
-  // ============ DANGEROUS FEATURES (20+ features) ============
-
-  // Autonomous agents
   deployAgent: protectedProcedure
     .input(z.object({ type: z.string(), instructions: z.string() }))
-    .mutation(async ({ input }) => ({
-      agentId: `agent-${Date.now()}`,
-      status: "deployed",
-      autonomy: "high",
-    })),
+    .mutation(async () => disabledMutation),
 
-  // Self-healing infrastructure
-  enableSelfHealing: adminProcedure.mutation(async () => ({
-    status: "active",
-      detection: "real-time",
-      recovery: "automatic",
-    })),
+  enableSelfHealing: adminProcedure.mutation(async () => disabledMutation),
+  enablePredictiveScaling: adminProcedure.mutation(async () => disabledMutation),
+  runChaosTest: adminProcedure.mutation(async () => disabledMutation),
 
-  // Predictive scaling
-  enablePredictiveScaling: adminProcedure.mutation(async () => ({
-      status: "active",
-      model: "ML-based",
-      accuracy: 0.92,
-    })),
-
-  // Chaos engineering
-  runChaosTest: adminProcedure.mutation(async () => ({
-      testId: `chaos-${Date.now()}`,
-      status: "running",
-      resilience: "high",
-    })),
-
-  // Zero-knowledge proofs
   generateZKProof: protectedProcedure
     .input(z.object({ data: z.string() }))
-    .mutation(async ({ input }) => ({
-      proof: "zk-proof-...",
-      verified: true,
-    })),
+    .mutation(async () => disabledMutation),
 
-  // Quantum-resistant encryption
-  enableQuantumResistance: adminProcedure.mutation(async () => ({
-      status: "active",
-      algorithm: "lattice-based",
-    })),
+  enableQuantumResistance: adminProcedure.mutation(async () => disabledMutation),
 
-  // Decentralized governance
   createGovernanceProposal: protectedProcedure
     .input(z.object({ title: z.string(), description: z.string() }))
-    .mutation(async ({ input }) => ({
-      proposalId: `prop-${Date.now()}`,
-      status: "voting",
-      votingPower: Math.random() * 1000000,
-    })),
+    .mutation(async () => disabledMutation),
 
-  // DAO treasury
   getTreasuryBalance: publicProcedure.query(async () => ({
-      balance: Math.random() * 100000000,
-      allocation: {
-        development: 0.4,
-        marketing: 0.3,
-        reserves: 0.3,
-      },
-    })),
+    balance: 0,
+    allocation: { development: 0, marketing: 0, reserves: 0 },
+    ...disabledQuery,
+  })),
 
-  // Cross-chain bridges
   bridgeAssets: protectedProcedure
     .input(z.object({ from: z.string(), to: z.string(), amount: z.number() }))
-    .mutation(async ({ input }) => ({
-      bridgeId: `bridge-${Date.now()}`,
-      status: "bridging",
-    })),
+    .mutation(async () => disabledMutation),
 
-  // Interoperability layer
   getInteropStatus: publicProcedure.query(async () => ({
-      chains: ["Ethereum", "Polygon", "Arbitrum", "Optimism", "Solana"],
-      status: "connected",
-    })),
+    chains: [] as string[],
+    status: "unpublished",
+    ...disabledQuery,
+  })),
 });

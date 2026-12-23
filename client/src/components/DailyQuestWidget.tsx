@@ -2,20 +2,14 @@ import { Link } from "wouter";
 import { CheckCircle2, Circle, Zap, Gift } from "lucide-react";
 import { useState } from "react";
 
-const DAILY_QUESTS = [
-  { id: 1, label: "Post something today", xp: 50, done: false },
-  { id: 2, label: "Like 3 posts", xp: 30, done: false },
-  { id: 3, label: "Follow a creator", xp: 40, done: false },
-  { id: 4, label: "Stake SKY444 tokens", xp: 100, done: false },
-  { id: 5, label: "Visit the Arcade", xp: 25, done: false },
-];
+const DAILY_QUESTS: Array<{ id: number; label: string; xp: number; done: boolean }> = [];
 
 export function DailyQuestWidget() {
   const [quests, setQuests] = useState(DAILY_QUESTS);
   const completed = quests.filter(q => q.done).length;
   const totalXP = quests.filter(q => q.done).reduce((sum, q) => sum + q.xp, 0);
   const maxXP = quests.reduce((sum, q) => sum + q.xp, 0);
-  const pct = Math.round((completed / quests.length) * 100);
+  const pct = quests.length === 0 ? 0 : Math.round((completed / quests.length) * 100);
 
   return (
     <div className="bg-card border border-border rounded-xl p-4">
@@ -62,7 +56,11 @@ export function DailyQuestWidget() {
         ))}
       </div>
 
-      {completed === quests.length && (
+      {quests.length === 0 && (
+        <p className="text-xs text-muted-foreground">No daily quests are published. XP rewards stay disabled.</p>
+      )}
+
+      {quests.length > 0 && completed === quests.length && (
         <div className="mt-3 flex items-center gap-2 p-2 bg-purple-600/10 rounded-lg border border-purple-500/20">
           <Gift className="w-4 h-4 text-purple-400" />
           <span className="text-xs text-purple-400 font-medium">All quests complete! Claim your reward →</span>

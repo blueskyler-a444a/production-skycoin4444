@@ -157,8 +157,10 @@ Run these only after the operator deploys staging. This sprint does not perform 
 - [ ] `GET /api/health` returns `status: ok`, `financialFeaturesEnabled: false`, and `pgpRegistrationEnabled: false`
 - [ ] Response headers include the production CSP, `X-Content-Type-Options: nosniff`, and HSTS on HTTPS
 - [ ] Sign-in cookies are `HttpOnly`, `SameSite=Lax`, and `Secure` on `https://staging.skycoin4444.com`
-- [ ] Anonymous `/explore`, `/social`, `/wallet`, `/about`, `/system-status`, `/mining`, `/language-partners`, and `/webhooks` return 200
+- [ ] Anonymous `/explore`, `/social`, `/wallet`, `/about`, `/system-status`, `/mining`, `/school`, `/language-partners`, and `/webhooks` return 200
 - [ ] `/mining` shows **Rewards disabled** and does not publish earned SKY444 figures
+- [ ] `/school` shows curriculum outlines and does not publish student counts, certificates, or SKY444 lesson rewards
+- [ ] `/privacy` and `/ghost-mode` stay unpublished and do not claim invisibility, fingerprint masking, or invented privacy scores
 - [ ] `/wallet` shows the market-data notice; non-market pages do not
 - [ ] PGP registration and Stripe webhook remain 503
 - [ ] `node scripts/check-prod-env.mjs --from-env --railway-staging` passes against the Railway variables
@@ -349,7 +351,7 @@ This repository does not connect a monitor. After a host is reachable, create tw
 
 Local rehearsal: `SMOKE_BASE_URL=http://127.0.0.1:3000 node scripts/smoke-verify.mjs`
 
-The smoke script also checks that rewritten honest unpublished catalog shells such as `/dating`, `/nsfw-feed`, `/sentiment`, `/devops`, `/language-partners`, `/video-chat`, `/webhooks`, `/game/dice`, `/mining`, `/vesting`, and `/admin-orders` return HTTP 200 with CSP. Those pages must keep financial features and PGP registration disabled.
+The smoke script also checks that rewritten honest unpublished catalog shells such as `/dating`, `/nsfw-feed`, `/sentiment`, `/devops`, `/language-partners`, `/video-chat`, `/webhooks`, `/game/dice`, `/mining`, `/vesting`, `/admin-orders`, `/school`, `/crm`, `/audit-log`, `/token`, `/ai-trading`, `/privacy`, and `/ghost-mode` return HTTP 200 with CSP. Those pages must keep financial features and PGP registration disabled.
 
 Starter Prometheus/blackbox files live in `deploy/monitoring/`. They are templates only. No external monitor is connected from this repository. See `deploy/monitoring/README.md` for probe intervals, TLS checks, and how to wire an uptime monitor.
 

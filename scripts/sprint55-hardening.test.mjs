@@ -65,6 +65,9 @@ test('high-visibility leftover modules present honest disabled or unpublished st
   assert.match(read('server/dhgate-router.ts'), /Marketplace orders are disabled/);
   assert.match(read('server/dhgate-router.ts'), /\/media\/photo-placeholder\.svg/);
   assert.doesNotMatch(read('server/dhgate-engine.ts'), /images\.unsplash\.com/);
+  assert.match(read('server/dhgate-engine.ts'), /export const DHGATE_PRODUCTS: DHgateProduct\[\] = \[\]/);
+  assert.match(read('server/dhgate-engine.ts'), /export const DHGATE_REVIEWS: DHgateReview\[\] = \[\]/);
+  assert.doesNotMatch(read('server/dhgate-engine.ts'), /Designer Tote Bag|Sarah M\.|soldCount: 15420/);
 });
 
 test('BullMQ 5 still cannot take patched cron-parser without a major upgrade', () => {

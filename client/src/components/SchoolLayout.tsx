@@ -19,7 +19,7 @@ const SCHOOL_NAV = [
     label: "My Courses",
     href: "/school",
     icon: BookOpen,
-    badge: "3 active",
+    badge: null,
   },
   {
     label: "Browse Catalog",
@@ -31,7 +31,7 @@ const SCHOOL_NAV = [
     label: "Certificates",
     href: "/school/certificate/1",
     icon: Award,
-    badge: "2 earned",
+    badge: null,
   },
   {
     label: "Leaderboard",
@@ -47,11 +47,7 @@ const SCHOOL_NAV = [
   },
 ];
 
-const ACTIVE_COURSES = [
-  { title: "Blockchain Fundamentals", progress: 68, slug: "blockchain-fundamentals", emoji: "🔗", xp: 1240 },
-  { title: "DeFi Mastery", progress: 24, slug: "defi-mastery", emoji: "💎", xp: 480 },
-  { title: "Solidity Smart Contracts", progress: 5, slug: "solidity-smart-contracts", emoji: "⚡", xp: 100 },
-];
+const ACTIVE_COURSES: Array<{ title: string; progress: number; slug: string; emoji: string; xp: number }> = [];
 
 interface SchoolLayoutProps {
   children: React.ReactNode;
@@ -134,6 +130,9 @@ export default function SchoolLayout({ children, title, breadcrumbs }: SchoolLay
             </button>
             {coursesExpanded && (
               <div className="space-y-1 mt-1">
+                {ACTIVE_COURSES.length === 0 && (
+                  <p className="px-3 py-2 text-xs text-muted-foreground">No enrolled courses are published. Lesson rewards stay disabled.</p>
+                )}
                 {ACTIVE_COURSES.map(course => (
                   <Link key={course.slug} href={`/school/course/${course.slug}`}>
                     <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-card/80 cursor-pointer transition-all group">
