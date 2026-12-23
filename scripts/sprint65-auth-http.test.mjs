@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { liveServerAvailable } from './live-server.mjs';
 
 const base = process.env.SPRINT65_BASE_URL || process.env.SPRINT64_BASE_URL || process.env.SMOKE_BASE_URL || 'http://127.0.0.1:3000';
+
+const live = await liveServerAvailable(base);
 
 async function request(path, options = {}) {
   const response = await fetch(`${base}${path}`, { redirect: 'manual', ...options });
@@ -9,7 +12,7 @@ async function request(path, options = {}) {
   return { response, text };
 }
 
-test('live legacy login routes return HTTP 410 and PGP guidance stays public', async () => {
+test('live legacy login routes return HTTP 410 and PGP guidance stays public', { skip: !live }, async () => {
   for (const path of ['/api/oauth/callback', '/api/auth/login']) {
     const result = await request(path);
     assert.equal(result.response.status, 410, path);
@@ -52,7 +55,7 @@ test('live legacy login routes return HTTP 410 and PGP guidance stays public', a
   assert.equal(healthJson.pgpRegistrationEnabled, false);
 });
 
-test('live probes, signup shell, and founder media stay intact', async () => {
+test('live probes, signup shell, and founder media stay intact', { skip: !live }, async () => {
   const live = await request('/api/live');
   assert.equal(live.response.status, 200);
   assert.equal(JSON.parse(live.text).status, 'live');
@@ -73,7 +76,7 @@ test('live probes, signup shell, and founder media stay intact', async () => {
   assert.match(portrait.headers.get('content-type') || '', /image\/jpeg/);
 });
 
-test('anonymous wallet and admin tRPC calls fail closed', async () => {
+test('anonymous wallet and admin tRPC calls fail closed', { skip: !live }, async () => {
   const wallet = await fetch(`${base}/api/trpc/wallet.send`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },

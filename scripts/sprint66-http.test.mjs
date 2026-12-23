@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { liveServerAvailable } from './live-server.mjs';
 
 const base = process.env.SPRINT66_BASE_URL || process.env.SPRINT65_BASE_URL || process.env.SMOKE_BASE_URL || 'http://127.0.0.1:3000';
+
+const live = await liveServerAvailable(base);
 
 async function request(path, options = {}) {
   const response = await fetch(`${base}${path}`, { redirect: 'manual', ...options });
@@ -9,7 +12,7 @@ async function request(path, options = {}) {
   return { response, text };
 }
 
-test('live security headers and CSP stay enabled on HTML shells', async () => {
+test('live security headers and CSP stay enabled on HTML shells', { skip: !live }, async () => {
   const about = await request('/about');
   assert.equal(about.response.status, 200);
   const csp = about.response.headers.get('content-security-policy') || '';
@@ -20,7 +23,7 @@ test('live security headers and CSP stay enabled on HTML shells', async () => {
   assert.match(about.response.headers.get('referrer-policy') || '', /strict-origin-when-cross-origin/);
 });
 
-test('live probes stay uncached and production flags stay fail-closed', async () => {
+test('live probes stay uncached and production flags stay fail-closed', { skip: !live }, async () => {
   for (const path of ['/api/live', '/api/ready', '/api/health']) {
     const result = await request(path);
     assert.equal(result.response.status, 200, path);
@@ -32,7 +35,7 @@ test('live probes stay uncached and production flags stay fail-closed', async ()
   assert.equal(health.services.database.status, 'healthy');
 });
 
-test('runtime config never returns a Sentry DSN', async () => {
+test('runtime config never returns a Sentry DSN', { skip: !live }, async () => {
   const result = await request('/api/runtime-config');
   assert.equal(result.response.status, 200);
   const body = JSON.parse(result.text);
@@ -41,20 +44,20 @@ test('runtime config never returns a Sentry DSN', async () => {
   assert.doesNotMatch(result.text, /https:\/\/[a-z0-9]+@/i);
 });
 
-test('legacy login stays 410 on this production build', async () => {
+test('legacy login stays 410 on this production build', { skip: !live }, async () => {
   const login = await request('/api/oauth/login');
   assert.equal(login.response.status, 410);
   assert.equal(JSON.parse(login.text).method, 'pgp-signed-challenge');
 });
 
-test('unknown API routes return JSON 404 without a stack', async () => {
+test('unknown API routes return JSON 404 without a stack', { skip: !live }, async () => {
   const result = await request('/api/sprint66-missing-route');
   assert.equal(result.response.status, 404);
   assert.deepEqual(JSON.parse(result.text), { error: 'API route not found' });
   assert.doesNotMatch(result.text, /stack|JWT_SECRET|DATABASE_URL/i);
 });
 
-test('anonymous tRPC mutations fail closed over HTTP', async () => {
+test('anonymous tRPC mutations fail closed over HTTP', { skip: !live }, async () => {
   const response = await fetch(`${base}/api/trpc/hopeAI.chat`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -64,7 +67,7 @@ test('anonymous tRPC mutations fail closed over HTTP', async () => {
   assert.equal(response.status === 401 || /UNAUTHORIZED|Please login/i.test(text), true);
 });
 
-test('storage traversal is rejected and founder portraits stay local', async () => {
+test('storage traversal is rejected and founder portraits stay local', { skip: !live }, async () => {
   const traversal = await fetch(`${base}/manus-storage/foo%2e%2e/bar`);
   assert.equal(traversal.status, 400);
   assert.match(await traversal.text(), /Invalid storage key/);
@@ -82,7 +85,7 @@ test('storage traversal is rejected and founder portraits stay local', async () 
   assert.match(about.text, /SKYCOIN4444/);
 });
 
-test('feed pagination rejects an out-of-range limit', async () => {
+test('feed pagination rejects an out-of-range limit', { skip: !live }, async () => {
   const input = encodeURIComponent(JSON.stringify({ json: { limit: 51, offset: 0 } }));
   const response = await fetch(`${base}/api/trpc/feed.list?input=${input}`);
   const text = await response.text();

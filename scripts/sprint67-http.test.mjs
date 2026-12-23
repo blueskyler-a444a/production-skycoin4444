@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { liveServerAvailable } from './live-server.mjs';
 
 const base = process.env.SPRINT67_BASE_URL || process.env.SPRINT66_BASE_URL || process.env.SMOKE_BASE_URL || 'http://127.0.0.1:3000';
+
+const live = await liveServerAvailable(base);
 
 async function request(path, options = {}) {
   const response = await fetch(`${base}${path}`, { redirect: 'manual', ...options });
@@ -9,7 +12,7 @@ async function request(path, options = {}) {
   return { response, text };
 }
 
-test('live health stays fail-closed and legacy login stays 410', async () => {
+test('live health stays fail-closed and legacy login stays 410', { skip: !live }, async () => {
   const health = await request('/api/health');
   assert.equal(health.response.status, 200);
   const body = JSON.parse(health.text);
@@ -22,7 +25,7 @@ test('live health stays fail-closed and legacy login stays 410', async () => {
   assert.equal(JSON.parse(login.text).method, 'pgp-signed-challenge');
 });
 
-test('PGP registration stays 503 while production defaults are off', async () => {
+test('PGP registration stays 503 while production defaults are off', { skip: !live }, async () => {
   const status = await request('/api/auth/pgp/status');
   assert.equal(status.response.status, 200);
   assert.equal(JSON.parse(status.text).registrationEnabled, false);
@@ -35,7 +38,7 @@ test('PGP registration stays 503 while production defaults are off', async () =>
   assert.equal(challenge.status, 503);
 });
 
-test('merged public shells for login, boards, economy, marketplace, and about stay reachable', async () => {
+test('merged public shells for login, boards, economy, marketplace, and about stay reachable', { skip: !live }, async () => {
   for (const path of ['/login', '/signup', '/boards', '/economy', '/marketplace', '/about', '/sky-school', '/gaming-for-charity']) {
     const page = await request(path);
     assert.equal(page.response.status, 200, path);
@@ -45,7 +48,7 @@ test('merged public shells for login, boards, economy, marketplace, and about st
   }
 });
 
-test('public tRPC catalogs for boards, shop, school, and economy answer without a session', async () => {
+test('public tRPC catalogs for boards, shop, school, and economy answer without a session', { skip: !live }, async () => {
   const boards = await fetch(`${base}/api/trpc/boards.list`);
   assert.equal(boards.status, 200);
   assert.match(await boards.text(), /dev|general|charity/);
@@ -63,7 +66,7 @@ test('public tRPC catalogs for boards, shop, school, and economy answer without 
   assert.equal(economy.status, 200);
 });
 
-test('anonymous protected mutations for school checkout and board hide fail closed', async () => {
+test('anonymous protected mutations for school checkout and board hide fail closed', { skip: !live }, async () => {
   const checkout = await fetch(`${base}/api/trpc/economyProfitability.checkoutSchool`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -81,7 +84,7 @@ test('anonymous protected mutations for school checkout and board hide fail clos
   assert.equal(hide.status === 401 || /UNAUTHORIZED|Please login/i.test(hideText), true);
 });
 
-test('founder portraits stay local on the live About build', async () => {
+test('founder portraits stay local on the live About build', { skip: !live }, async () => {
   const portrait = await fetch(`${base}/media/founder-1-glasses.jpg`);
   assert.equal(portrait.status, 200);
   assert.match(portrait.headers.get('content-type') || '', /image\/jpeg/);

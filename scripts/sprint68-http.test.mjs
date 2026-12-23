@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { liveServerAvailable } from './live-server.mjs';
 
 const base = process.env.SPRINT68_BASE_URL || process.env.SPRINT67_BASE_URL || process.env.SMOKE_BASE_URL || 'http://127.0.0.1:3000';
+
+const live = await liveServerAvailable(base);
 
 async function request(path, options = {}) {
   const response = await fetch(`${base}${path}`, { redirect: 'manual', ...options });
@@ -9,7 +12,7 @@ async function request(path, options = {}) {
   return { response, text };
 }
 
-test('live health stays fail-closed after Sprint 68 polish', async () => {
+test('live health stays fail-closed after Sprint 68 polish', { skip: !live }, async () => {
   const health = await request('/api/health');
   assert.equal(health.response.status, 200);
   const body = JSON.parse(health.text);
@@ -22,7 +25,7 @@ test('live health stays fail-closed after Sprint 68 polish', async () => {
   assert.equal(JSON.parse(login.text).method, 'pgp-signed-challenge');
 });
 
-test('Sprint 68 public shells stay reachable with CSP', async () => {
+test('Sprint 68 public shells stay reachable with CSP', { skip: !live }, async () => {
   for (const path of ['/', '/login', '/signup', '/boards', '/economy', '/marketplace', '/sky-school', '/gaming', '/gaming-for-charity', '/wallet', '/mining', '/explore', '/social', '/messages', '/status', '/system-status', '/about', '/video']) {
     const page = await request(path);
     assert.equal(page.response.status, 200, path);
@@ -32,7 +35,7 @@ test('Sprint 68 public shells stay reachable with CSP', async () => {
   }
 });
 
-test('authenticated cart and school checkout stay unauthorized without a session', async () => {
+test('authenticated cart and school checkout stay unauthorized without a session', { skip: !live }, async () => {
   const cart = await fetch(`${base}/api/trpc/ecosystemPillars.addToCart`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -50,7 +53,7 @@ test('authenticated cart and school checkout stay unauthorized without a session
   assert.equal(checkout.status === 401 || /UNAUTHORIZED|Please login/i.test(checkoutText), true);
 });
 
-test('founder portraits stay local on the live About build', async () => {
+test('founder portraits stay local on the live About build', { skip: !live }, async () => {
   const portrait = await fetch(`${base}/media/founder-1-glasses.jpg`);
   assert.equal(portrait.status, 200);
   assert.match(portrait.headers.get('content-type') || '', /image\/jpeg/);

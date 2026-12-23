@@ -75,19 +75,19 @@ A credible demo should show a few real end-to-end journeys, identify which parts
 
 See [RELEASE_CANDIDATE_PLAN.md](./RELEASE_CANDIDATE_PLAN.md) for the ordered release gates and [RELEASE_EVIDENCE_REGISTER.md](./RELEASE_EVIDENCE_REGISTER.md) for evidence tracking. Run `pnpm release:gate` after configuring a staging `.env`. A passing configuration gate is not a security audit, certification, or production approval.
 
-## Sprint 68 verification evidence
+## Sprint 69 verification evidence
 
-Local gates on `cursor/sprint-47-production-hardening-1c90` after Sprint 67:
+Local gates on `cursor/sprint-47-production-hardening-1c90` after merging GitHub `main` `35ca880`:
 
 - `pnpm check`, `pnpm lint`, and `pnpm build` passed.
-- `pnpm test` executed 4452/4452 Vitest tests.
-- `pnpm test:static` executed 405/405 tests against the live local server.
-- `pnpm release:gate:test` executed 272/272 tests.
-- Combined executed count is 5129.
+- `pnpm test` executed 4455/4455 Vitest tests.
+- `pnpm test:static` executed 418/418 tests against the live local server.
+- `pnpm release:gate:test` executed 285/285 tests.
+- Combined executed count is 5158.
 - Local `/api/health` reported `financialFeaturesEnabled=false` and `pgpRegistrationEnabled=false`.
-- Local `/api/oauth/login` returned HTTP 410.
-- Playwright desktop and 390px smoke passed on `/`, `/login`, `/signup`, `/boards`, `/economy`, `/marketplace`, `/sky-school`, `/status`, `/mining`, `/wallet`, `/explore`, `/social`, `/messages`, and `/about`. Founder portraits on `/about` were unchanged.
-- A follow-up pass closed remaining Home, Explore, Economy, Ecosystem, Marketplace, and status-route honesty and polish gaps from the Sprint 68 audits.
+- Local `/api/oauth/login` and `/api/auth/login` returned HTTP 410.
+- Playwright desktop and 390px smoke passed 102/102 checks on `/`, `/social`, `/login`, `/signup`, `/boards`, and `/about`. Founder portraits and founder bio copy on `/about` were unchanged.
+- `/login` and `/signup` kept the interactive PGP walkthrough with PGPony as the default tab, and used a minimal top-bar instead of the full site navigation.
 
-See [SPRINT_68.md](./SPRINT_68.md) for the polish notes and remaining limitations. This repository is still an early-access evaluation candidate, not a production-ready service.
+See [SPRINT_69.md](./SPRINT_69.md) for the merge notes, chrome changes, and remaining limitations. This repository is still an early-access evaluation candidate, not a production-ready service.
 
