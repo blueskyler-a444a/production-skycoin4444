@@ -9,7 +9,7 @@ import {
   tournaments, tournamentParticipants, quests, questProgress,
   achievements, userAchievements, seasons,
   charityCampaigns, charityCampaignReviews, charityDonations, charityVotes,
-  notifications, moderationLogs, payouts, platformMetrics, aiAnalytics,
+  notifications, userPreferences, moderationLogs, payouts, platformMetrics, aiAnalytics,
   hopeAIChatHistory, contentReports, userBlocks, moderationSnapshots, moderationAppeals,
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
