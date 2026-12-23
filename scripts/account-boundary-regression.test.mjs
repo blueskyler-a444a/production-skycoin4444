@@ -43,3 +43,17 @@ test('settings clearly disclose preferences that are not persisted', () => {
   assert.match(settings, /Security integrations are not connected/);
   assert.match(settings, /Verified login history is not available yet/);
 });
+
+test('preference endpoints derive account ownership from authenticated context', () => {
+  assert.match(routers, /getPreferences: protectedProcedure\.query\(async \(\{ ctx \}\) => db\.getUserPreferences\(ctx\.user\.id\)\)/);
+  assert.match(routers, /updatePreferences: protectedProcedure[\s\S]*?db\.updateUserPreferences\(ctx\.user\.id, input\)/);
+});
+
+test('settings load and persist privacy and notification preferences', () => {
+  const settings = readFileSync(new URL('../client/src/pages/Settings.tsx', import.meta.url), 'utf8');
+  assert.match(settings, /trpc\.user\.getPreferences\.useQuery/);
+  assert.match(settings, /trpc\.user\.updatePreferences\.useMutation/);
+  for (const key of ['notifyTips', 'notifyFollows', 'notifyMessages', 'notifySystem', 'privacyMode', 'showOnlineStatus', 'allowDMs']) {
+    assert.match(settings, new RegExp('changePreference\\("' + key + '"'));
+  }
+});
