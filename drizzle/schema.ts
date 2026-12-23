@@ -1208,6 +1208,42 @@ export const dmMessages = mysqlTable("dmMessages", {
 });
 
 // ─── DHgate Marketplace ───────────────────────────────────────────────────────
+
+/** Persistent supplier applications and review audit events. */
+export const marketplaceSuppliers = mysqlTable("marketplace_suppliers", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull().unique(),
+  businessName: varchar("business_name", { length: 160 }).notNull(),
+  contactName: varchar("contact_name", { length: 120 }).notNull(),
+  contactEmail: varchar("contact_email", { length: 320 }).notNull(),
+  website: varchar("website", { length: 500 }),
+  country: varchar("country", { length: 80 }).notNull(),
+  businessRegistrationReference: varchar("business_registration_reference", { length: 120 }),
+  fulfillmentRegions: json("fulfillment_regions").notNull(),
+  status: mysqlEnum("status", ["pending", "verified", "rejected", "suspended"]).default("pending").notNull(),
+  reviewReason: text("review_reason"),
+  reviewedBy: int("reviewed_by"),
+  reviewedAt: timestamp("reviewed_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({ statusIdx: index("marketplace_suppliers_status_idx").on(t.status) }));
+
+export const marketplaceSupplierAuditEvents = mysqlTable("marketplace_supplier_audit_events", {
+  id: int("id").autoincrement().primaryKey(),
+  supplierId: int("supplier_id").notNull(),
+  actorUserId: int("actor_user_id").notNull(),
+  action: varchar("action", { length: 40 }).notNull(),
+  previousStatus: varchar("previous_status", { length: 20 }),
+  nextStatus: varchar("next_status", { length: 20 }),
+  reason: text("reason"),
+  metadata: json("metadata"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  supplierIdx: index("marketplace_supplier_audit_supplier_idx").on(t.supplierId),
+  actorIdx: index("marketplace_supplier_audit_actor_idx").on(t.actorUserId),
+  createdIdx: index("marketplace_supplier_audit_created_idx").on(t.createdAt),
+}));
+
 export const dhgateProducts = mysqlTable("dhgateProducts", {
   id: varchar("id", { length: 128 }).primaryKey(),
   title: varchar("title", { length: 500 }).notNull(),
