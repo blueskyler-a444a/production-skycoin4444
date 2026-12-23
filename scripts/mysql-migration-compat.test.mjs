@@ -187,3 +187,15 @@ test('sprint 81 arcade messaging school viral migration is journaled as 0030 and
   assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
   assert.match(sql, /--> statement-breakpoint/);
 });
+
+test('sprint 79 hangouts reels jukebox vip migration is journaled as 0031 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0031_sprint79_hangouts_reels_jukebox_vip.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0030_sprint81_arcade_messaging2_skyschool_viral'), true);
+  assert.equal(tags.includes('0031_sprint79_hangouts_reels_jukebox_vip'), true);
+  assert.ok(tags.indexOf('0030_sprint81_arcade_messaging2_skyschool_viral') < tags.indexOf('0031_sprint79_hangouts_reels_jukebox_vip'));
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `hangout_rooms`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `creator_vip_memberships`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});

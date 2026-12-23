@@ -1952,6 +1952,212 @@ export const viralShareEvents = mysqlTable("viral_share_events", {
   userIdx: index("viral_share_events_user_idx").on(t.userId, t.createdAt),
 }));
 
+export const hangoutRooms = mysqlTable("hangout_rooms", {
+  id: int("id").autoincrement().primaryKey(),
+  slug: varchar("slug", { length: 80 }).notNull(),
+  title: varchar("title", { length: 120 }).notNull(),
+  topic: varchar("topic", { length: 240 }).notNull(),
+  category: varchar("category", { length: 40 }).notNull(),
+  hostUserId: int("host_user_id").notNull(),
+  hostName: varchar("host_name", { length: 80 }).notNull(),
+  ageGated: boolean("age_gated").default(false).notNull(),
+  jukeboxSplit: varchar("jukebox_split", { length: 16 }).default("creator").notNull(),
+  listenerCount: int("listener_count").default(0).notNull(),
+  speakerCount: int("speaker_count").default(1).notNull(),
+  tipTotal: int("tip_total").default(0).notNull(),
+  status: varchar("status", { length: 16 }).default("live").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  slugUidx: uniqueIndex("hangout_rooms_slug_uidx").on(t.slug),
+  categoryIdx: index("hangout_rooms_category_idx").on(t.category, t.status),
+  hostIdx: index("hangout_rooms_host_idx").on(t.hostUserId),
+}));
+
+export const hangoutMembers = mysqlTable("hangout_members", {
+  id: int("id").autoincrement().primaryKey(),
+  roomId: int("room_id").notNull(),
+  userId: int("user_id").notNull(),
+  displayName: varchar("display_name", { length: 80 }).notNull(),
+  role: varchar("role", { length: 16 }).default("listener").notNull(),
+  ageConfirmed: boolean("age_confirmed").default(false).notNull(),
+  joinedAt: timestamp("joined_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  roomUserUidx: uniqueIndex("hangout_members_room_user_uidx").on(t.roomId, t.userId),
+  roomRoleIdx: index("hangout_members_room_role_idx").on(t.roomId, t.role),
+}));
+
+export const hangoutChatMessages = mysqlTable("hangout_chat_messages", {
+  id: int("id").autoincrement().primaryKey(),
+  roomId: int("room_id").notNull(),
+  userId: int("user_id").notNull(),
+  displayName: varchar("display_name", { length: 80 }).notNull(),
+  body: varchar("body", { length: 240 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  roomIdx: index("hangout_chat_room_idx").on(t.roomId, t.id),
+}));
+
+export const hangoutReactions = mysqlTable("hangout_reactions", {
+  id: int("id").autoincrement().primaryKey(),
+  roomId: int("room_id").notNull(),
+  userId: int("user_id").notNull(),
+  emoji: varchar("emoji", { length: 8 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  roomIdx: index("hangout_reactions_room_idx").on(t.roomId, t.id),
+}));
+
+export const hangoutSignals = mysqlTable("hangout_signals", {
+  id: int("id").autoincrement().primaryKey(),
+  roomId: int("room_id").notNull(),
+  senderId: int("sender_id").notNull(),
+  targetId: int("target_id"),
+  kind: varchar("kind", { length: 24 }).notNull(),
+  payload: text("payload").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  roomIdx: index("hangout_signals_room_idx").on(t.roomId, t.id),
+}));
+
+export const hangoutRoomTips = mysqlTable("hangout_room_tips", {
+  id: int("id").autoincrement().primaryKey(),
+  roomId: int("room_id").notNull(),
+  senderId: int("sender_id").notNull(),
+  recipientId: int("recipient_id").notNull(),
+  amount: int("amount").notNull(),
+  recipientAmount: int("recipient_amount").notNull(),
+  platformAmount: int("platform_amount").notNull(),
+  charityAmount: int("charity_amount").notNull(),
+  clientRequestId: varchar("client_request_id", { length: 80 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  idempotencyUidx: uniqueIndex("hangout_room_tips_idempotency_uidx").on(t.senderId, t.clientRequestId),
+  roomIdx: index("hangout_room_tips_room_idx").on(t.roomId, t.createdAt),
+}));
+
+export const skyReels = mysqlTable("sky_reels", {
+  id: varchar("id", { length: 64 }).primaryKey(),
+  creatorId: int("creator_id").notNull(),
+  creatorName: varchar("creator_name", { length: 80 }).notNull(),
+  caption: varchar("caption", { length: 240 }).notNull(),
+  videoUrl: varchar("video_url", { length: 512 }).notNull(),
+  poster: varchar("poster", { length: 120 }).notNull(),
+  tipTotal: int("tip_total").default(0).notNull(),
+  commentCount: int("comment_count").default(0).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  creatorIdx: index("sky_reels_creator_idx").on(t.creatorId, t.createdAt),
+}));
+
+export const skyReelComments = mysqlTable("sky_reel_comments", {
+  id: int("id").autoincrement().primaryKey(),
+  reelId: varchar("reel_id", { length: 64 }).notNull(),
+  userId: int("user_id").notNull(),
+  displayName: varchar("display_name", { length: 80 }).notNull(),
+  body: varchar("body", { length: 240 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  reelIdx: index("sky_reel_comments_reel_idx").on(t.reelId, t.id),
+}));
+
+export const skyReelTips = mysqlTable("sky_reel_tips", {
+  id: int("id").autoincrement().primaryKey(),
+  reelId: varchar("reel_id", { length: 64 }).notNull(),
+  senderId: int("sender_id").notNull(),
+  recipientId: int("recipient_id").notNull(),
+  amount: int("amount").notNull(),
+  recipientAmount: int("recipient_amount").notNull(),
+  platformAmount: int("platform_amount").notNull(),
+  charityAmount: int("charity_amount").notNull(),
+  clientRequestId: varchar("client_request_id", { length: 80 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  idempotencyUidx: uniqueIndex("sky_reel_tips_idempotency_uidx").on(t.senderId, t.clientRequestId),
+  reelIdx: index("sky_reel_tips_reel_idx").on(t.reelId, t.createdAt),
+}));
+
+export const jukeboxQueueItems = mysqlTable("jukebox_queue_items", {
+  id: int("id").autoincrement().primaryKey(),
+  roomId: int("room_id").notNull(),
+  queuedBy: int("queued_by").notNull(),
+  title: varchar("title", { length: 120 }).notNull(),
+  mediaUrl: varchar("media_url", { length: 512 }).notNull(),
+  upvotes: int("upvotes").default(0).notNull(),
+  boostSky444t: int("boost_sky444t").default(0).notNull(),
+  score: int("score").default(0).notNull(),
+  bumped: boolean("bumped").default(false).notNull(),
+  status: varchar("status", { length: 16 }).default("queued").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  roomIdx: index("jukebox_queue_room_idx").on(t.roomId, t.status, t.score),
+}));
+
+export const jukeboxTips = mysqlTable("jukebox_tips", {
+  id: int("id").autoincrement().primaryKey(),
+  roomId: int("room_id").notNull(),
+  itemId: int("item_id"),
+  senderId: int("sender_id").notNull(),
+  amount: int("amount").notNull(),
+  recipientAmount: int("recipient_amount").notNull(),
+  platformAmount: int("platform_amount").notNull(),
+  charityAmount: int("charity_amount").notNull(),
+  action: varchar("action", { length: 16 }).notNull(),
+  clientRequestId: varchar("client_request_id", { length: 80 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  idempotencyUidx: uniqueIndex("jukebox_tips_idempotency_uidx").on(t.senderId, t.clientRequestId),
+  roomIdx: index("jukebox_tips_room_idx").on(t.roomId, t.createdAt),
+}));
+
+export const jukeboxVotes = mysqlTable("jukebox_votes", {
+  id: int("id").autoincrement().primaryKey(),
+  itemId: int("item_id").notNull(),
+  userId: int("user_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  itemUserUidx: uniqueIndex("jukebox_votes_item_user_uidx").on(t.itemId, t.userId),
+}));
+
+export const creatorVipClubs = mysqlTable("creator_vip_clubs", {
+  id: int("id").autoincrement().primaryKey(),
+  creatorId: int("creator_id").notNull(),
+  name: varchar("name", { length: 80 }).notNull(),
+  perksJson: text("perks_json").notNull(),
+  monthlyPassSky444t: int("monthly_pass_sky444t").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  creatorUidx: uniqueIndex("creator_vip_clubs_creator_uidx").on(t.creatorId),
+}));
+
+export const creatorVipMemberships = mysqlTable("creator_vip_memberships", {
+  id: int("id").autoincrement().primaryKey(),
+  clubId: int("club_id").notNull(),
+  creatorId: int("creator_id").notNull(),
+  userId: int("user_id").notNull(),
+  amount: int("amount").notNull(),
+  creatorAmount: int("creator_amount").notNull(),
+  charityAmount: int("charity_amount").notNull(),
+  clientRequestId: varchar("client_request_id", { length: 80 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  clubUserUidx: uniqueIndex("creator_vip_memberships_club_user_uidx").on(t.clubId, t.userId),
+  idempotencyUidx: uniqueIndex("creator_vip_memberships_idempotency_uidx").on(t.userId, t.clientRequestId),
+  creatorIdx: index("creator_vip_memberships_creator_idx").on(t.creatorId, t.amount),
+}));
+
+export const creatorVipUpdates = mysqlTable("creator_vip_updates", {
+  id: int("id").autoincrement().primaryKey(),
+  clubId: int("club_id").notNull(),
+  creatorId: int("creator_id").notNull(),
+  body: varchar("body", { length: 500 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  clubIdx: index("creator_vip_updates_club_idx").on(t.clubId, t.id),
+}));
+
 // ─── SPRINT 77: GOOD KARMA, MISTAKE JAR, ROUND-UP, BOUNTIES, CAUSE VOTES ─────
 
 export const goodKarmaProfiles = mysqlTable("good_karma_profiles", {
