@@ -13,12 +13,12 @@ import {
 const QUICK_GROUPS = [
   {
     id: "investors",
-    label: "Investors / ICO",
+    label: "Investor preview",
     icon: Rocket,
     href: "/investor-portal",
     gradient: "from-amber-500 via-orange-500 to-red-500",
     activeGlow: "0 0 20px oklch(0.80 0.30 40 / 0.7), 0 0 40px oklch(0.80 0.30 40 / 0.4)",
-    badge: "🔥 LIVE",
+    badge: "Preview",
     badgeColor: "bg-orange-500/20 text-orange-300",
   },
   {
@@ -38,7 +38,7 @@ const QUICK_GROUPS = [
     href: "/gaming",
     gradient: "from-green-500 via-emerald-500 to-teal-500",
     activeGlow: "0 0 20px oklch(0.72 0.28 160 / 0.7), 0 0 40px oklch(0.72 0.28 160 / 0.4)",
-    badge: "P2E",
+    badge: null,
     badgeColor: "bg-green-500/20 text-green-300",
   },
   {
@@ -48,7 +48,7 @@ const QUICK_GROUPS = [
     href: "/school",
     gradient: "from-blue-500 via-indigo-500 to-violet-500",
     activeGlow: "0 0 20px oklch(0.72 0.28 260 / 0.7), 0 0 40px oklch(0.72 0.28 260 / 0.4)",
-    badge: "Earn",
+    badge: null,
     badgeColor: "bg-blue-500/20 text-blue-300",
   },
   {
@@ -58,7 +58,7 @@ const QUICK_GROUPS = [
     href: "/streaming",
     gradient: "from-red-500 via-rose-500 to-pink-500",
     activeGlow: "0 0 20px oklch(0.72 0.28 10 / 0.7), 0 0 40px oklch(0.72 0.28 10 / 0.4)",
-    badge: "● LIVE",
+    badge: null,
     badgeColor: "bg-red-500/20 text-red-300",
   },
   {
@@ -137,7 +137,7 @@ export function QuickLaunchBar() {
   const [location, navigate] = useLocation();
 
   return (
-    <div className="sticky top-12 z-40 bg-[#07050f]/95 backdrop-blur-xl border-b border-slate-800/50">
+    <div className="sticky top-16 z-40 bg-[#07050f]/95 backdrop-blur-xl border-b border-slate-800/50">
       {/* Rainbow neon drip top border */}
       <div className="drip-divider-thick" />
 

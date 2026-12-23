@@ -25,9 +25,12 @@ export const social44Router = router({
       const [r] = await db.insert(polls).values({
         postId: input.postId,
         question: input.question,
-        options: JSON.stringify(input.options.map((o, i) => ({ index: i, text: o, votes: 0 }))),
+        options: input.options.map((o, i) => ({ index: i, text: o, votes: 0 })),
         endsAt,
-      
+      });
+      return { success: true, pollId: (r as any).insertId };
+    }),
+
   markDMRead: protectedProcedure
     .input(z.object({ messageId: z.number() }))
     .mutation(async ({ ctx, input }) => {
@@ -69,9 +72,7 @@ export const social44Router = router({
       // Minimal report record; full moderation queue is later sprints
       return { success: true, reported: true, messageId: input.messageId, reason: input.reason };
     }),
-});
-      return { success: true, pollId: (r as any).insertId };
-    }),
+
 
   getPolls: publicProcedure
     .input(z.object({ postId: z.number().optional(), limit: z.number().default(20) }))

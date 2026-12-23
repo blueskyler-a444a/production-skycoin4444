@@ -395,7 +395,15 @@ export default function Home() {
                     src="/manus-storage/skyler-tesla_b5964549.png"
                     alt="Skyler Blue Spillers — Tesla"
                     className="w-full h-52 object-cover object-center"
+                    onError={(event) => {
+                      event.currentTarget.style.display = "none";
+                      const fallback = event.currentTarget.nextElementSibling as HTMLElement | null;
+                      if (fallback) fallback.hidden = false;
+                    }}
                   />
+                  <div hidden className="flex h-52 items-center justify-center bg-slate-900/80 px-4 text-center text-sm text-slate-400">
+                    Founder photo unavailable — media storage is not configured.
+                  </div>
                 </div>
                 {/* Real Profile Photo */}
                 <div className="relative shrink-0">
@@ -404,7 +412,15 @@ export default function Home() {
                       src="/manus-storage/skyler-spillers-profile_06dba1f2.png"
                       alt="Skyler Blue Spillers"
                       className="w-full h-full object-cover object-top"
+                      onError={(event) => {
+                        event.currentTarget.style.display = "none";
+                        const fallback = event.currentTarget.nextElementSibling as HTMLElement | null;
+                        if (fallback) fallback.hidden = false;
+                      }}
                     />
+                    <div hidden className="flex h-full items-center justify-center bg-slate-900/80 px-3 text-center text-xs text-slate-400">
+                      Photo unavailable
+                    </div>
                   </div>
                   <div className="absolute -bottom-2 -right-2 w-8 h-8 rounded-full bg-emerald-500 border-2 border-background flex items-center justify-center">
                     <CheckCircle2 className="w-4 h-4 text-white" />

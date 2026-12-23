@@ -16,6 +16,7 @@ test('CI caches pnpm using the committed lockfile as its key', () => {
 test('CI refuses lockfile drift and runs tests, typecheck, and production build', () => {
   assert.match(workflow, /pnpm install --frozen-lockfile/);
   assert.match(workflow, /pnpm release:gate:test/);
+  assert.match(workflow, /pnpm test:static/);
   assert.match(workflow, /pnpm test/);
   assert.match(workflow, /pnpm check/);
   assert.match(workflow, /pnpm build/);

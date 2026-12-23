@@ -1,6 +1,5 @@
 import { Suspense, lazy } from "react";
 import { Navigation } from "@/components/Navigation";
-import { BottomTabBar } from "@/components/BottomTabBar";
 import { PriceTicker } from "@/components/PriceTicker";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { Toaster } from "@/components/ui/sonner";
@@ -200,9 +199,8 @@ function LegacyRouter() {
     <div className="min-h-screen bg-background">
       <Navigation />
       <QuickLaunchBar />
-      <BottomTabBar />
       <PriceTicker />
-      <main id="main-content" className="pt-16 pb-20 lg:pb-0">
+      <main id="main-content" className="pb-20 lg:pb-0">
     <Suspense fallback={<PageLoader />}>
       <ErrorBoundary>
       <Switch>
@@ -520,8 +518,7 @@ function LegacyRouter() {
           <Route path="/automation-workflows" component={AutomationWorkflows} />
           <Route path="/unified-identity" component={UnifiedIdentity} />
           <Route path="/payment-ledger" component={UnifiedPaymentLedger} />
-          <Route path="/system-status">{() => <Redirect to="/status" />}</Route>
-          <Route path="/status" component={SystemStatus} />
+          <Route path="/system-status" component={SystemStatus} />
           <Route path="/trending" component={Trending} />
           <Route path="/channels" component={Channels} />
           <Route path="/events" component={Events} />

@@ -199,6 +199,11 @@ export const hopeAIRouter = router({
       overrideTone: z.enum(["empathetic", "hype", "mentor", "savage", "poetic", "clinical", "playful", "spiritual", "strategic", "raw", "visionary", "unhinged"]).optional(),
       signals: z.object({
         lastEmotionalState: z.enum(["calm", "focused", "anxious", "excited", "frustrated", "sad", "confident", "lost", "inspired", "tired", "neutral"]).optional(),
+        typingWpm: z.number().min(0).max(400).optional(),
+        backspaceRate: z.number().min(0).max(100).optional(),
+        sessionDurationMs: z.number().min(0).max(24 * 60 * 60 * 1000).optional(),
+        timeOfDay: z.number().int().min(0).max(23).optional(),
+        dayOfWeek: z.number().int().min(0).max(6).optional(),
       }).strict().optional(),
     }))
     .mutation(async ({ input, ctx }) => {

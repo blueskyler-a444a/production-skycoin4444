@@ -8,7 +8,6 @@ import {
   Activity, Database, Server, Cpu, MemoryStick, Clock, RefreshCw,
   CheckCircle, AlertTriangle, XCircle, Wifi, Shield, Zap, Globe
 } from "lucide-react";
-import AppLayout from "@/components/AppLayout";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 
 interface HealthData {
@@ -27,7 +26,7 @@ interface MetricsData {
   memory: { heapUsedMB: number; heapTotalMB: number; rssMB: number };
   cpu: { userMs: number; systemMs: number };
   nodeVersion: string;
-  pid: number;
+  pid?: number;
 }
 
 interface HistoryPoint {
@@ -110,30 +109,29 @@ export default function SystemStatus() {
   }, [autoRefresh, fetchStatus]);
 
   const services = [
-    { name: "API Server", icon: <Server className="w-4 h-4" />, status: health?.services.server.status || "unknown", detail: `PID ${metrics?.pid || "—"}` },
+    { name: "API Server", icon: <Server className="w-4 h-4" />, status: health?.services.server.status || "unknown", detail: metrics ? `Heap ${metrics.memory.heapUsedMB} MB` : "Metrics unavailable" },
     { name: "Database", icon: <Database className="w-4 h-4" />, status: health?.services.database.status || "unknown", detail: `${health?.services.database.latencyMs || 0}ms latency` },
-    { name: "tRPC Layer", icon: <Zap className="w-4 h-4" />, status: health?.status === "ok" ? "healthy" : "degraded", detail: "Procedures active" },
-    { name: "Auth System", icon: <Shield className="w-4 h-4" />, status: "healthy", detail: "OAuth + JWT active" },
-    { name: "Storage", icon: <Globe className="w-4 h-4" />, status: "healthy", detail: "S3 proxy active" },
-    { name: "Rate Limiter", icon: <Activity className="w-4 h-4" />, status: "healthy", detail: "All routes protected" },
+    { name: "tRPC Layer", icon: <Zap className="w-4 h-4" />, status: health?.status === "ok" ? "healthy" : "unknown", detail: "Checked only through /api/health" },
+    { name: "Auth System", icon: <Shield className="w-4 h-4" />, status: "unknown", detail: "Not independently verified" },
+    { name: "Storage", icon: <Globe className="w-4 h-4" />, status: "unknown", detail: "Not independently verified" },
+    { name: "Rate Limiter", icon: <Activity className="w-4 h-4" />, status: "unknown", detail: "Configured in process; not probed here" },
   ];
 
   const memPercent = metrics ? Math.round((metrics.memory.heapUsedMB / metrics.memory.heapTotalMB) * 100) : 0;
 
   return (
-    <AppLayout>
-      <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
+    <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-3xl font-bold bg-gradient-to-r from-purple-400 via-pink-400 to-cyan-400 bg-clip-text text-transparent">
               System Status
             </h1>
             <p className="text-muted-foreground mt-1">
-              Real-time infrastructure health for ShadowChat / SKYCOIN4444
+              Process health from /api/health. This is not an independent monitoring certification.
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {lastUpdated && (
               <span className="text-xs text-muted-foreground">
                 Updated {lastUpdated.toLocaleTimeString()}
@@ -146,7 +144,7 @@ export default function SystemStatus() {
               className={autoRefresh ? "border-green-500/50 text-green-400" : ""}
             >
               <Wifi className="w-3 h-3 mr-1" />
-              {autoRefresh ? "Live" : "Paused"}
+              {autoRefresh ? "Auto-refresh" : "Paused"}
             </Button>
             <Button variant="outline" size="sm" onClick={fetchStatus} disabled={loading}>
               <RefreshCw className={`w-3 h-3 mr-1 ${loading ? "animate-spin" : ""}`} />
@@ -157,12 +155,12 @@ export default function SystemStatus() {
 
         {/* Overall Status Banner */}
         <Card className={`border-2 ${health?.status === "ok" ? "border-green-500/30 bg-green-500/5" : health?.status === "degraded" ? "border-yellow-500/30 bg-yellow-500/5" : "border-red-500/30 bg-red-500/5"}`}>
-          <CardContent className="py-4 flex items-center justify-between">
+          <CardContent className="py-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
               <StatusIcon status={health?.status || "unknown"} />
               <div>
                 <div className="font-semibold text-lg">
-                  {health?.status === "ok" ? "All Systems Operational" : health?.status === "degraded" ? "Partial Outage" : loading ? "Checking..." : "Monitoring Not Connected"}
+                  {health?.status === "ok" ? "Process responding" : health?.status === "degraded" ? "Degraded — some services unavailable" : loading ? "Checking..." : "Monitoring Not Connected"}
                 </div>
                 <div className="text-sm text-muted-foreground">
                   Environment: {health?.environment || "—"} · Uptime: {health ? formatUptime(health.uptime) : "—"}
@@ -174,14 +172,14 @@ export default function SystemStatus() {
         </Card>
 
         {/* Service Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
           {services.map((svc) => (
             <Card key={svc.name} className="border border-border/50 hover:border-purple-500/30 transition-colors">
               <CardContent className="py-4">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2 text-sm font-medium">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-2">
+                  <div className="flex items-center gap-2 text-sm font-medium min-w-0">
                     <span className="text-muted-foreground">{svc.icon}</span>
-                    {svc.name}
+                    <span className="truncate">{svc.name}</span>
                   </div>
                   <StatusBadge status={svc.status} />
                 </div>
@@ -245,7 +243,7 @@ export default function SystemStatus() {
                 {health ? formatUptime(health.uptime) : "—"}
               </div>
               <div className="text-xs text-muted-foreground mt-2">
-                Node {metrics?.nodeVersion || "—"} · PID {metrics?.pid || "—"}
+                Node {metrics?.nodeVersion || "—"}
               </div>
             </CardContent>
           </Card>
@@ -344,7 +342,6 @@ export default function SystemStatus() {
             </div>
           </CardContent>
         </Card>
-      </div>
-    </AppLayout>
+    </div>
   );
 }

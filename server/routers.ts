@@ -26,6 +26,7 @@ import { enterpriseRouter } from "./enterprise-router";
 import { blockchainRouter } from "./blockchain-router";
 import { orchestratorRouter } from "./orchestrator-router";
 import { COOKIE_NAME } from "@shared/const";
+import { sql } from "drizzle-orm";
 import { social44Router } from "./social44-routes";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
@@ -159,6 +160,7 @@ export const appRouter = router({
     message: "Real-money features (transfers, staking, trading, rewards) remain disabled until security, compliance, and operational requirements are met. Demonstrations must not claim funds were moved.",
   })),
   system: systemRouter,
+  social44: social44Router,
   languageExchange: languageExchangeRouter,
   translation: translationRouter,
   teaching: teachingRouter,
@@ -212,15 +214,27 @@ export const appRouter = router({
         version: "development",
       };
     }),
-    health: publicProcedure.query(() => ({
-      status: "unknown",
-      timestamp: new Date(),
-      version: "development",
-      uptime: null,
-      database: "not verified",
-      websocket: "not verified",
-      realtime: "not verified",
-    })),
+    health: publicProcedure.query(async () => {
+      let database = "unavailable";
+      try {
+        const dbConn = await db.getDb();
+        if (dbConn) {
+          await dbConn.execute(sql`SELECT 1`);
+          database = "healthy";
+        }
+      } catch {
+        database = "degraded";
+      }
+      return {
+        status: database === "healthy" ? "healthy" : "unknown",
+        timestamp: new Date(),
+        version: "development",
+        uptime: Math.floor(process.uptime()),
+        database,
+        websocket: "not verified",
+        realtime: "not verified",
+      };
+    }),
     activity: publicProcedure.query(async () => {
       return liveActivityFeed.getRecent(30);
     }),
@@ -1476,8 +1490,7 @@ export const appRouter = router({
         const dbConn = await db.getDb();
         if (!dbConn) throw new Error("DB unavailable");
         await dbConn.execute(
-          `UPDATE users SET xp = xp + ? WHERE id = ?`,
-          [input.amount, ctx.user.id]
+          sql`UPDATE users SET xp = xp + ${input.amount} WHERE id = ${ctx.user.id}`
         );
         return { success: true, xpAwarded: input.amount, reason: input.reason, note: "XP only — no token or financial reward." };
       }),
@@ -1487,11 +1500,10 @@ export const appRouter = router({
         const dbConn = await db.getDb();
         if (!dbConn) return [];
         try {
-          const [rows] = await (dbConn as any).execute(
-            `SELECT id, name, username, xp, level FROM users ORDER BY xp DESC LIMIT ?`,
-            [input.limit]
+          const rows = await dbConn.execute(
+            sql`SELECT id, name, username, xp, level FROM users ORDER BY xp DESC LIMIT ${input.limit}`
           );
-          return rows;
+          return Array.isArray(rows) ? rows[0] ?? rows : rows;
         } catch { return []; }
       }),
 

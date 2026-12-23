@@ -38,10 +38,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 </div>
               </div>
               <p className="text-sm text-white/50 mb-4 leading-relaxed max-w-xs">
-                A fully integrated AI-powered Web3 social ecosystem. One platform. One vision. Unlimited potential.
+                Independent digital community for learning, creating, connecting, and playing. Financial features remain disabled.
               </p>
               <p className="text-xs text-white/30 italic mb-4">
-                Built by Skyler Blue Spillers — AI mines for me 24/7
+                Early-access evaluation build. Not a live production service.
               </p>
               <div className="flex flex-wrap gap-2">
                 {["Web3", "AI-Powered", "Open Source", "Decentralized"].map(t => (
@@ -131,7 +131,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             </p>
             <div className="flex items-center gap-3">
               <p className="text-xs text-white/20 font-mono">
-                SKY444 &middot; ICO: Apr 24, 2027 &middot; 212,986+ lines &middot; 966+ screens &middot; 305+ endpoints
+                Evaluation build &middot; financial features disabled &middot; not independently audited
               </p>
               <div className="flex items-center gap-1 text-xs text-purple-400 font-mono">
                 <Mic className="w-3 h-3" />

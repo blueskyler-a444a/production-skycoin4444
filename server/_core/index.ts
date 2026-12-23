@@ -7,12 +7,14 @@ import compression from "compression";
 import morgan from "morgan";
 import rateLimit from "express-rate-limit";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
+import { sql } from "drizzle-orm";
 import { registerOAuthRoutes } from "./oauth";
 import { registerPgpAuthRoutes } from "./pgp-auth";
 import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
+import { log } from "./structured-log";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -42,7 +44,32 @@ function requestTimeout(ms: number) {
   };
 }
 
+async function requireAdmin(req: Request, res: Response): Promise<boolean> {
+  try {
+    const { sdk } = await import("./sdk");
+    const sessionUser = await sdk.authenticateRequest(req as any);
+    const { getUserByOpenId } = await import("../db");
+    const user = await getUserByOpenId(sessionUser.openId);
+    if (!user || user.role !== "admin") {
+      res.status(403).json({ error: "Admin access required." });
+      return false;
+    }
+    return true;
+  } catch {
+    res.status(401).json({ error: "Unauthorized" });
+    return false;
+  }
+}
+
 async function startServer() {
+  if (process.env.NODE_ENV === "production") {
+    const secret = process.env.JWT_SECRET ?? "";
+    if (secret.length < 48) {
+      log("error", "JWT_SECRET must contain at least 48 characters in production");
+      process.exit(1);
+    }
+  }
+
   const app = express();
   app.set("trust proxy", 1); // Trust first proxy (load balancer / reverse proxy)
   const server = createServer(app);
@@ -59,7 +86,8 @@ async function startServer() {
     try {
       const { getDb } = await import("../db");
       const db = await getDb();
-      if (db) { const t0 = Date.now(); await db.execute("SELECT 1"); dbLatencyMs = Date.now() - t0; dbStatus = "healthy"; }
+      if (db) { const t0 = Date.now(); await db.execute(sql`SELECT 1`); dbLatencyMs = Date.now() - t0; dbStatus = "healthy"; }
+      else { dbStatus = "unavailable"; }
     } catch { dbStatus = "degraded"; }
     const mem = process.memoryUsage();
     res.json({
@@ -77,17 +105,27 @@ async function startServer() {
     });
   });
 
-  app.get("/api/cache-stats", (_req: Request, res: Response) => {
-    const { cacheStats, getSlowQueryLog } = require("../query-cache");
+  app.get("/api/cache-stats", async (req: Request, res: Response) => {
+    if (!(await requireAdmin(req, res))) return;
+    const { cacheStats, getSlowQueryLog } = await import("../query-cache");
     res.json({ cache: cacheStats(), slowQueries: getSlowQueryLog().slice(-20) });
   });
 
   app.get("/api/metrics", (_req: Request, res: Response) => {
     const mem = process.memoryUsage(); const cpu = process.cpuUsage();
-    res.json({ uptime: process.uptime(), memory: { heapUsedMB: Math.round(mem.heapUsed/1024/1024), heapTotalMB: Math.round(mem.heapTotal/1024/1024), rssMB: Math.round(mem.rss/1024/1024) }, cpu: { userMs: Math.round(cpu.user/1000), systemMs: Math.round(cpu.system/1000) }, nodeVersion: process.version, pid: process.pid });
+    res.json({
+      uptime: process.uptime(),
+      memory: { heapUsedMB: Math.round(mem.heapUsed/1024/1024), heapTotalMB: Math.round(mem.heapTotal/1024/1024), rssMB: Math.round(mem.rss/1024/1024) },
+      cpu: { userMs: Math.round(cpu.user/1000), systemMs: Math.round(cpu.system/1000) },
+      nodeVersion: process.version,
+    });
   });
 
   app.post("/api/stripe/webhook", express.raw({ type: "application/json" }), async (req: Request, res: Response) => {
+    if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+      res.status(503).json({ error: "Payment webhooks are disabled in this preview." });
+      return;
+    }
     const sig = req.headers["stripe-signature"] as string;
     const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
     if (!webhookSecret) { res.status(400).json({ error: "Webhook secret not configured" }); return; }
@@ -95,15 +133,18 @@ async function startServer() {
       const Stripe = (await import("stripe")).default;
       const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "");
       const event = stripe.webhooks.constructEvent(req.body, sig, webhookSecret);
-      if (event.id.startsWith("evt_test_")) { console.log("[Webhook] Test event detected"); res.json({ verified: true }); return; }
-      console.log(`[Stripe Webhook] ${event.type} — ${event.id}`);
+      if (event.id.startsWith("evt_test_")) { log("info", "stripe.webhook.test_event", { eventId: event.id }); res.json({ verified: true }); return; }
+      log("info", "stripe.webhook.received", { type: event.type, eventId: event.id });
       if (event.type === "checkout.session.completed") {
         const session = event.data.object as any;
         const { handleCheckoutSessionCompleted } = await import("../stripe-skycoin");
         await handleCheckoutSessionCompleted(session);
       }
       res.json({ received: true });
-    } catch (err: any) { console.error("[Stripe Webhook] Error:", err.message); res.status(400).json({ error: err.message }); }
+    } catch (err: any) {
+      log("error", "stripe.webhook.failed", { message: err?.message || "unknown" });
+      res.status(400).json({ error: "Webhook verification failed" });
+    }
   });
 
   app.use(express.json({ limit: "10mb" }));
@@ -202,13 +243,13 @@ async function startServer() {
   app.use("/api/trpc", apiLimiter, createExpressMiddleware({
     router: appRouter,
     createContext,
-    onError: ({ error, path }) => { if (error.code !== "UNAUTHORIZED" && error.code !== "NOT_FOUND") console.error(`[tRPC Error] ${path}:`, error.message); },
+    onError: ({ error, path }) => { if (error.code !== "UNAUTHORIZED" && error.code !== "NOT_FOUND") log("error", "trpc.error", { path, message: error.message, code: error.code }); },
   }));
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
     const message = status < 500 ? err.message : "Internal server error";
-    if (status >= 500) console.error("[Server Error]", err);
+    if (status >= 500) log("error", "server.error", { status, message: err?.message || "unknown" });
     if (!res.headersSent) res.status(status).json({ error: message });
   });
 
@@ -220,20 +261,20 @@ async function startServer() {
   if (isDev) { await setupVite(app, server); } else { serveStatic(app); }
 
   const shutdown = (signal: string) => {
-    console.log(`[Server] ${signal} — graceful shutdown`);
-    server.close(() => { console.log("[Server] Closed"); process.exit(0); });
-    setTimeout(() => { console.error("[Server] Forced shutdown"); process.exit(1); }, 10_000);
+    log("info", "server.shutdown", { signal });
+    server.close(() => { log("info", "server.closed"); process.exit(0); });
+    setTimeout(() => { log("error", "server.forced_shutdown"); process.exit(1); }, 10_000);
   };
   process.on("SIGTERM", () => shutdown("SIGTERM"));
   process.on("SIGINT", () => shutdown("SIGINT"));
-  process.on("unhandledRejection", (reason) => console.error("[Server] Unhandled Rejection:", reason));
-  process.on("uncaughtException", (err) => { console.error("[Server] Uncaught Exception:", err); process.exit(1); });
+  process.on("unhandledRejection", (reason) => log("error", "server.unhandled_rejection", { reason: String(reason) }));
+  process.on("uncaughtException", (err) => { log("error", "server.uncaught_exception", { message: err.message }); process.exit(1); });
 
   const preferredPort = parseInt(process.env.PORT || "3000");
   const port = await findAvailablePort(preferredPort);
   if (port !== preferredPort) console.log(`[Server] Port ${preferredPort} busy, using ${port}`);
   server.listen(port, () => {
-    console.log(`[Server] Running on http://localhost:${port}/ (${process.env.NODE_ENV || "production"})`);
+    log("info", "server.started", { port, env: process.env.NODE_ENV || "production" });
     // Boot autonomous engines (non-blocking)
     void (async () => {
       try {
@@ -250,4 +291,4 @@ async function startServer() {
   });
 }
 
-startServer().catch(err => { console.error("[Server] Fatal startup error:", err); process.exit(1); });
+startServer().catch(err => { log("error", "server.fatal_startup", { message: err?.message || String(err) }); process.exit(1); });

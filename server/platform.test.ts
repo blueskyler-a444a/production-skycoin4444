@@ -248,7 +248,8 @@ describe("Platform Router: Public Procedures", () => {
     const health = await caller.platform.health();
     expect(health).toHaveProperty("status");
     expect(health).toHaveProperty("uptime");
-    expect(health.status).toBe("healthy");
+    expect(["healthy", "degraded", "unknown"]).toContain(health.status);
+    expect(health.database).toBeDefined();
   });
 
   it("token.metrics returns real token data", async () => {

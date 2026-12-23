@@ -84,10 +84,10 @@ export default function Mining() {
           background: "linear-gradient(135deg, oklch(0.85 0.25 60), oklch(0.85 0.25 305), oklch(0.85 0.25 340))",
           WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text",
         }}>
-          Mine SKY444
+          Mining preview
         </h1>
         <p className="text-slate-400 text-xl max-w-2xl mx-auto">
-          Earn free SKY444 tokens by engaging with the platform. No hardware required — just participate.
+          Token mining and engagement rewards are disabled. This page is a non-financial preview only.
         </p>
 
         {/* Live stats */}
@@ -158,8 +158,8 @@ export default function Mining() {
               <h3 className="font-bold text-white mb-1">{label}</h3>
               <p className="text-xs text-slate-500 mb-3">{desc}</p>
               <div className="flex items-center justify-between">
-                <span className="text-yellow-400 font-black text-lg">+{reward}</span>
-                <span className="text-xs text-slate-600">SKY444</span>
+                <span className="text-yellow-400 font-black text-lg">Off</span>
+                <span className="text-xs text-slate-600">rewards disabled</span>
               </div>
               <p className="text-xs text-slate-600 mt-1">Daily limit: {limit}x</p>
             </button>
@@ -174,7 +174,7 @@ export default function Mining() {
               className="px-8 py-4 text-lg font-black"
               style={{ background: "linear-gradient(135deg, oklch(0.72 0.28 305), oklch(0.72 0.28 340))" }}
             >
-              <Zap className="w-5 h-5 mr-2" /> Sign In to Start Mining
+              <Zap className="w-5 h-5 mr-2" /> Sign In to view preview
             </Button>
           </div>
         )}
@@ -197,15 +197,15 @@ export default function Mining() {
             <div className="grid grid-cols-2 gap-3 mb-4">
               <div className="p-3 rounded-xl bg-slate-900/60">
                 <p className="text-xs text-slate-500">Total Supply</p>
-                <p className="font-bold text-white">{(pool.totalSupply / 1_000_000).toFixed(0)}M SKY</p>
+                <p className="font-bold text-white">{pool.totalSupply == null ? "—" : `${(pool.totalSupply / 1_000_000).toFixed(0)}M SKY`}</p>
               </div>
               <div className="p-3 rounded-xl bg-slate-900/60">
                 <p className="text-xs text-slate-500">Mining Reserve</p>
-                <p className="font-bold text-yellow-400">{(pool.miningReserve / 1_000_000).toFixed(0)}M SKY</p>
+                <p className="font-bold text-yellow-400">{pool.miningReserve == null ? "—" : `${(pool.miningReserve / 1_000_000).toFixed(0)}M SKY`}</p>
               </div>
               <div className="p-3 rounded-xl bg-slate-900/60">
                 <p className="text-xs text-slate-500">Circulating</p>
-                <p className="font-bold text-green-400">{(pool.circulatingSupply / 1_000_000).toFixed(2)}M SKY</p>
+                <p className="font-bold text-green-400">{pool.circulatingSupply == null ? "—" : `${(pool.circulatingSupply / 1_000_000).toFixed(2)}M SKY`}</p>
               </div>
               <div className="p-3 rounded-xl bg-slate-900/60">
                 <p className="text-xs text-slate-500">Algorithm</p>
@@ -222,12 +222,12 @@ export default function Mining() {
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center">
               <Crown className="w-5 h-5 text-white" />
             </div>
-            <h3 className="font-bold text-white">Top Miners</h3>
+            <h3 className="font-bold text-white">Progress preview</h3>
           </div>
           {!leaderboard || leaderboard.length === 0 ? (
             <div className="text-center py-8">
               <Star className="w-10 h-10 text-slate-700 mx-auto mb-3" />
-              <p className="text-slate-500">Be the first to mine SKY444!</p>
+              <p className="text-slate-500">Mining leaderboards are disabled in this preview.</p>
             </div>
           ) : (
             <div className="space-y-3">
