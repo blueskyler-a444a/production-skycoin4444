@@ -112,7 +112,7 @@ const sectors = [
   {
     icon: GraduationCap,
     name: "Education",
-    tagline: "Learn, earn & get certified",
+    tagline: "Learn with published outlines",
     color: "oklch(0.7 0.2 200)",
     href: "/school",
     subLinks: [
@@ -174,13 +174,13 @@ const sectors = [
       "Blocking and moderation queues",
       "End-to-end encryption is not claimed",
     ],
-    status: "LIVE",
+    status: "STORED",
     badge: "Sign-in required",
   },
   {
     icon: Store,
     name: "Commerce",
-    tagline: "Buy, sell & monetize",
+    tagline: "Browse the catalog; checkout stays off",
     color: "oklch(0.72 0.28 305)",
     href: "/marketplace",
     subLinks: [
@@ -285,7 +285,7 @@ export default function Ecosystem() {
             The <span className="text-[oklch(0.72 0.28 305)]">SKYCOIN4444</span> Ecosystem
           </h1>
           <p className="text-lg text-muted-foreground max-w-3xl mx-auto mb-8">
-            Eight product sectors with live, preview, or disabled status. Click any card to open that section. Hosted on Railway with Cloudflare DNS.
+            Eight product sectors with stored, preview, or disabled status. Click any card to open that section. Hosted on Railway with Cloudflare DNS.
           </p>
           {/* Quick nav pills */}
           <div className="flex flex-wrap justify-center gap-2 mb-4">
@@ -301,7 +301,7 @@ export default function Ecosystem() {
           </div>
         </div>
 
-        {/* Live Stats Bar */}
+        {/* Stored platform counts */}
         {(stats || tokenMetrics) && (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-12">
             <div className="stat-card text-center py-3">

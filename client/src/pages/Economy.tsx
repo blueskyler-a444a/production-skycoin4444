@@ -95,21 +95,23 @@ export default function Economy() {
             <button type="button" className="ml-3 underline" onClick={() => dashboard.refetch()}>Retry</button>
           </div>
         )}
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {[
-            { label: "Gross Merchandise Value", value: ledger?.grossMerchandiseValue ?? 0, icon: Store },
-            { label: "Net Platform Revenue", value: ledger?.netPlatformRevenue ?? 0, icon: BarChart3 },
-            { label: "Charity Impact Generated", value: ledger?.charityImpactGenerated ?? 0, icon: Heart },
-            { label: "Creator / vendor allocations", value: ledger?.creatorOrVendorPayouts ?? 0, icon: Radio },
-          ].map((card) => (
-            <div key={card.label} className="cyber-card p-4">
-              <card.icon className="mb-2 h-4 w-4 text-[#00ff9d]" />
-              <div className="text-xs text-zinc-500">{card.label}</div>
-              <div className="mt-1 font-mono text-2xl text-[#00ff9d]">{card.value.toLocaleString()} SKY444T</div>
-              <div className="text-[11px] text-[#f59e0b]/80">$0-value test tokens · ledger total</div>
-            </div>
-          ))}
-        </div>
+        {!dashboard.isLoading && !dashboard.isError && (
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {[
+              { label: "Sandbox Gross Merchandise Value", value: ledger?.grossMerchandiseValue ?? 0, icon: Store },
+              { label: "Sandbox Net Platform Revenue", value: ledger?.netPlatformRevenue ?? 0, icon: BarChart3 },
+              { label: "Charity Impact Generated", value: ledger?.charityImpactGenerated ?? 0, icon: Heart },
+              { label: "Creator / vendor allocations", value: ledger?.creatorOrVendorPayouts ?? 0, icon: Radio },
+            ].map((card) => (
+              <div key={card.label} className="cyber-card p-4">
+                <card.icon className="mb-2 h-4 w-4 text-[#00ff9d]" />
+                <div className="text-xs text-zinc-500">{card.label}</div>
+                <div className="mt-1 font-mono text-2xl text-[#00ff9d]">{card.value.toLocaleString()} SKY444T</div>
+                <div className="text-[11px] text-[#f59e0b]/80">$0-value test tokens · ledger total</div>
+              </div>
+            ))}
+          </div>
+        )}
 
         <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
           <div className="cyber-card p-5">

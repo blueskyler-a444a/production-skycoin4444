@@ -154,7 +154,7 @@ export function HopeCompanion() {
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
-          className={`fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-purple-600 to-pink-600 shadow-lg shadow-purple-500/30 flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 ${
+          className={`fixed bottom-24 right-4 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-purple-600 to-pink-600 shadow-lg shadow-purple-500/30 flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 md:bottom-6 md:right-6 ${
             pulseCount > 0 ? "animate-pulse" : ""
           }`}
           title="Talk to Hope"
@@ -169,7 +169,7 @@ export function HopeCompanion() {
       {/* Companion Panel */}
       {isOpen && (
         <div
-          className={`fixed bottom-6 right-6 z-50 w-80 bg-[#0d0d1a] border border-purple-500/30 rounded-2xl shadow-2xl shadow-purple-500/20 flex flex-col transition-all duration-300 ${
+          className={`fixed bottom-24 right-4 z-50 w-80 max-w-[calc(100vw-2rem)] bg-[#0d0d1a] border border-purple-500/30 rounded-2xl shadow-2xl shadow-purple-500/20 flex flex-col transition-all duration-300 md:bottom-6 md:right-6 ${
             isMinimized ? "h-14" : "h-[480px]"
           }`}
         >

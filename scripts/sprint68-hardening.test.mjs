@@ -34,7 +34,13 @@ test('Sprint 68 keeps leftover dating, age-gated, and AI-ops pages honest', () =
 
 test('Sprint 68 polishes core and merged routes without changing About portraits', () => {
   assert.match(read('client/src/pages/Home.tsx'), /stored video rooms/);
+  assert.match(read('client/src/pages/Home.tsx'), /Stored sessions/);
+  assert.doesNotMatch(read('client/src/pages/Home.tsx'), /Join live|Online now/);
   assert.match(read('client/src/pages/Explore.tsx'), /Stored trending posts/);
+  assert.match(read('client/src/pages/Explore.tsx'), /surface-card/);
+  assert.doesNotMatch(read('client/src/pages/Explore.tsx'), /className="card"/);
+  assert.match(read('client/src/pages/Ecosystem.tsx'), /Browse the catalog; checkout stays off/);
+  assert.doesNotMatch(read('client/src/pages/Ecosystem.tsx'), /Buy, sell & monetize|Learn, earn & get certified/);
   assert.match(read('client/src/pages/VideoLiveHub.tsx'), /Stored record/);
   assert.match(read('client/src/components/PgpAuthFlow.tsx'), /overflow-x-hidden/);
   assert.match(read('client/src/pages/About.tsx'), /FOUNDER_GALLERY/);

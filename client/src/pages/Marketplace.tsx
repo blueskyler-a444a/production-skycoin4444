@@ -118,7 +118,7 @@ export default function Marketplace() {
                   <span className="flex items-center gap-1 text-xs text-amber-300"><Star className="h-3 w-3" />catalog {product.trustScore}</span>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {product.pgpVerified && <Badge className="border-emerald-500/30 bg-emerald-500/10 text-emerald-300">PGP verified</Badge>}
+                  {product.pgpVerified && <Badge className="border-emerald-500/30 bg-emerald-500/10 text-emerald-300">Catalog PGP verified</Badge>}
                   <Badge variant="outline" className="border-white/10 text-zinc-400">Escrow preview {product.escrowRating}</Badge>
                   {product.charityCauseId && <Badge className="border-amber-500/30 bg-amber-500/10 text-amber-200">{product.charityAllocationBps / 100}% impact</Badge>}
                 </div>
@@ -130,6 +130,9 @@ export default function Marketplace() {
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="rounded-2xl border border-white/10 bg-[#0b1016] p-5">
             <h2 className="font-semibold">Verified PGP vendor badges</h2>
+            <p className="mt-1 text-xs text-zinc-500">Catalog preview badges, not a live vendor accreditation.</p>
+            {economy.isLoading && <p className="mt-3 text-sm text-zinc-500">Loading catalog vendor badges…</p>}
+            {economy.isError && <p className="mt-3 text-sm text-amber-200">Catalog vendor badges could not load.</p>}
             <div className="mt-3 flex flex-wrap gap-2">
               {(economy.data?.badgeTiers ?? []).map((tier) => (
                 <Badge key={tier.id} className="border-emerald-500/30 bg-emerald-500/10 text-emerald-300">{tier.label}</Badge>
@@ -146,7 +149,9 @@ export default function Marketplace() {
           </div>
           <div className="rounded-2xl border border-white/10 bg-[#0b1016] p-5">
             <h2 className="font-semibold">Featured / promoted slots</h2>
-            <p className="mt-1 text-xs text-zinc-500">{economy.data?.takeRate.label}</p>
+            <p className="mt-1 text-xs text-zinc-500">{economy.data?.takeRate.label ?? "Catalog preview slots. Featured placement is not a live paid promotion."}</p>
+            {economy.isLoading && <p className="mt-3 text-sm text-zinc-500">Loading catalog slots…</p>}
+            {economy.isError && <p className="mt-3 text-sm text-amber-200">Catalog slots could not load.</p>}
             <div className="mt-3 space-y-2">
               {(economy.data?.featuredSlots ?? []).map((slot: any) => (
                 <div key={slot.slotId} className="rounded-xl border border-white/10 p-3 text-xs">

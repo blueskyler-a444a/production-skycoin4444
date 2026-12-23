@@ -200,7 +200,7 @@ export default function Boards() {
               </p>
             )}
             {catalog.data?.threads.length === 0 && <p className="text-sm text-zinc-400">No threads yet. Start the first lawful topic.</p>}
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
               {catalog.data?.threads.map(item => (
                 <Link key={item.id} href={`/boards/${slug}/${item.id}`} className="cyber-card block overflow-hidden" data-testid="board-thread-card">
                   <div className="flex h-28 items-center justify-center bg-black/50">

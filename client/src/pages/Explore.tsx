@@ -125,14 +125,14 @@ export default function Explore() {
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {(liveStreams as any[]).slice(0, 3).map((s: any) => (
               <Link key={s.id} href="/streaming">
-                <div className="card overflow-hidden hover:border-red-500/40 transition-all cursor-pointer group">
+                <div className="surface-card overflow-hidden hover:border-red-500/40 transition-all cursor-pointer group">
                   <div className="aspect-video bg-gradient-to-br from-zinc-800 to-zinc-900 relative flex items-center justify-center">
                     <Radio className="w-8 h-8 text-red-400 opacity-60" />
                     <Badge className="absolute top-2 left-2 bg-slate-700 text-white text-xs" aria-label="Stored stream record, not a verified live broadcast">Stored</Badge>
                   </div>
                   <div className="p-3">
                     <div className="font-semibold text-sm truncate">{s.title}</div>
-                    <div className="text-xs text-muted-foreground mt-1">{s.category || "Live Stream"}</div>
+                    <div className="text-xs text-muted-foreground mt-1">{s.category || "Stored stream"}</div>
                   </div>
                 </div>
               </Link>
@@ -186,7 +186,7 @@ export default function Explore() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {(trending as any[]).slice(0, 4).map((tag: any) => (
-              <div key={tag.id || tag.tag || tag.hashtag} className="card p-4 hover:border-primary/30 transition-all">
+              <div key={tag.id || tag.tag || tag.hashtag} className="surface-card p-4 hover:border-primary/30 transition-all">
                 <div className="font-semibold text-sm">#{tag.tag || tag.hashtag}</div>
                 <p className="text-sm text-muted-foreground mt-1">{tag.postCount ?? tag.count ?? 0} posts</p>
               </div>
@@ -206,7 +206,7 @@ export default function Explore() {
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
             {(suggestions as any[]).slice(0, 5).map((u: any) => (
               <Link key={u.id} href={`/creator/${u.handle || u.id}`}>
-                <div className="card p-4 text-center hover:border-primary/40 transition-all cursor-pointer group">
+                <div className="surface-card p-4 text-center hover:border-primary/40 transition-all cursor-pointer group">
                   <Avatar className="w-12 h-12 mx-auto mb-2">
                     <AvatarFallback className="text-sm">{(u.name || u.username || "U")[0]}</AvatarFallback>
                   </Avatar>

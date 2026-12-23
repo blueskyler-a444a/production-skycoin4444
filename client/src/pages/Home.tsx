@@ -65,7 +65,7 @@ const DEMO_COMMANDS = [
 
 export default function Home() {
   const [, navigate] = useLocation();
-  const { data: stats, isLoading } = trpc.platform.stats.useQuery();
+  const { data: stats, isLoading, isError: statsError, refetch: refetchStats } = trpc.platform.stats.useQuery();
   const [heroCommand, setHeroCommand] = useState("");
   const [demoIdx, setDemoIdx] = useState(0);
   const [isTyping, setIsTyping] = useState(false);
@@ -174,7 +174,7 @@ export default function Home() {
                     { label: "🎮 Find a game", cmd: "Recommend a fun logic game for a quick break" },
                     { label: "✍️ Create a post", cmd: "Help me write a positive community introduction" },
                     { label: "🤖 Ask HOPE", cmd: "Explain a difficult topic in simple steps" },
-                    { label: "🎙️ Join live", cmd: "Help me plan a welcoming live discussion" },
+                    { label: "🎙️ Plan a room", cmd: "Help me plan a welcoming stored discussion room" },
                     { label: "📚 Study plan", cmd: "Build me a 15-minute daily learning plan" },
                     { label: "💡 Brainstorm", cmd: "Help me turn an idea into a practical project" },
                   ].map(chip => (
@@ -231,35 +231,40 @@ export default function Home() {
 
           {/* Platform counts from the database. These are not live market figures. */}
           <p className="mb-3 text-xs uppercase tracking-wider text-muted-foreground">Platform counts</p>
+          {statsError && (
+            <p className="mb-3 text-sm text-amber-200">
+              Platform counts could not load.
+              <button type="button" className="ml-2 underline" onClick={() => { void refetchStats(); }}>Retry</button>
+            </p>
+          )}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto">
             <div className="stat-card">
               <Users className="w-5 h-5 text-[oklch(0.72_0.28_305)] mx-auto mb-2" />
               <div className="text-2xl md:text-3xl font-mono font-bold">
-                {isLoading ? <span className="skeleton mx-auto block h-8 w-16" /> : membersCount.toLocaleString()}
+                {isLoading ? <span className="skeleton mx-auto block h-8 w-16" /> : statsError ? "—" : membersCount.toLocaleString()}
               </div>
               <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Members</div>
             </div>
             <div className="stat-card">
               <MessageSquare className="w-5 h-5 text-[oklch(0.72_0.28_340)] mx-auto mb-2" />
               <div className="text-2xl md:text-3xl font-mono font-bold">
-                {isLoading ? <span className="skeleton mx-auto block h-8 w-16" /> : postsCount.toLocaleString()}
+                {isLoading ? <span className="skeleton mx-auto block h-8 w-16" /> : statsError ? "—" : postsCount.toLocaleString()}
               </div>
               <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Posts</div>
             </div>
             <div className="stat-card">
               <Globe className="w-5 h-5 text-[oklch(0.7_0.2_200)] mx-auto mb-2" />
               <div className="text-2xl md:text-3xl font-mono font-bold">
-                {isLoading ? <span className="skeleton mx-auto block h-8 w-16" /> : communitiesCount.toLocaleString()}
+                {isLoading ? <span className="skeleton mx-auto block h-8 w-16" /> : statsError ? "—" : communitiesCount.toLocaleString()}
               </div>
               <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Communities</div>
             </div>
             <div className="stat-card">
               <Activity className="w-5 h-5 text-[oklch(0.8_0.15_90)] mx-auto mb-2" />
               <div className="text-2xl md:text-3xl font-mono font-bold flex items-center justify-center gap-1.5">
-                {isLoading ? <span className="skeleton mx-auto block h-8 w-16" /> : onlineCount.toLocaleString()}
-                {!isLoading && (stats?.onlineUsers || 0) > 0 && <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse inline-block" />}
+                {isLoading ? <span className="skeleton mx-auto block h-8 w-16" /> : statsError ? "—" : onlineCount.toLocaleString()}
               </div>
-              <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Online now</div>
+              <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Stored sessions</div>
             </div>
           </div>
         </div>

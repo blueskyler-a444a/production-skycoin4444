@@ -220,6 +220,7 @@ export function PgpAuthFlow({ initialMode }: { initialMode: "login" | "register"
         </div>
 
         <section className="cyber-card space-y-4 p-5" data-testid="pgp-auth-card">
+          {!status && <div className="h-10 animate-pulse border border-[#00ff9d]/15 bg-black/30" aria-busy="true" aria-label="Checking PGP enrollment status" />}
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant={mode === "login" ? "default" : "outline"} onClick={() => { setMode("login"); setStep(1); }}>
               Log in

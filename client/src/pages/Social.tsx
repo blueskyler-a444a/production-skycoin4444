@@ -733,7 +733,7 @@ export default function Social() {
               </div>
             )}
             {/* Feed header: tabs + NSFW toggle */}
-            <div className="flex items-center gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <div className="flex items-center gap-1 bg-[#0e0a1a]/90 border border-white/5 rounded-2xl p-1.5 flex-1">
                 {tabs.map(t => {
                   if (t.auth && !isAuthenticated) return null;
