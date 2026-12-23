@@ -1,54 +1,49 @@
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 
-const DISABLED = "Commerce marketplace upgrades are disabled in this preview.";
+/**
+ * Commerce endpoints are deliberately fail-closed until persistent storage,
+ * verified supplier data, payment-provider webhooks, and audited settlement
+ * flows are connected. Never return success-shaped placeholder transactions.
+ */
+const unavailable = (feature: string) => ({
+  status: "unavailable" as const,
+  feature,
+  message: "This feature is not connected to a verified production service.",
+});
 
 export const commerceMarketplaceRouter = router({
   mintNFT: protectedProcedure
     .input(z.object({ name: z.string(), metadata: z.record(z.string(), z.any()) }))
-    .mutation(async () => ({ success: false, error: DISABLED })),
+    .mutation(() => unavailable("NFT minting")),
 
   createListing: protectedProcedure
-    .input(z.object({ itemId: z.string(), price: z.number(), duration: z.number() }))
-    .mutation(async () => ({ success: false, error: DISABLED })),
+    .input(z.object({ itemId: z.string(), price: z.number().positive(), duration: z.number().positive() }))
+    .mutation(() => unavailable("Marketplace listing creation")),
 
   startAuction: protectedProcedure
-    .input(z.object({ itemId: z.string(), startPrice: z.number() }))
-    .mutation(async () => ({ success: false, error: DISABLED })),
+    .input(z.object({ itemId: z.string(), startPrice: z.number().positive() }))
+    .mutation(() => unavailable("Auctions")),
 
   releaseEscrow: protectedProcedure
-    .input(z.object({ escrowId: z.string() }))
-    .mutation(async () => ({ success: false, error: DISABLED })),
+    .input(z.object({ escrowId: z.string().min(1) }))
+    .mutation(() => unavailable("Escrow release")),
 
   submitReview: protectedProcedure
-    .input(z.object({ sellerId: z.string(), rating: z.number(), comment: z.string() }))
-    .mutation(async () => ({ success: false, error: DISABLED })),
+    .input(z.object({ sellerId: z.string().min(1), rating: z.number().int().min(1).max(5), comment: z.string().min(1) }))
+    .mutation(() => unavailable("Verified-purchase reviews")),
 
   getSellerRating: publicProcedure
-    .input(z.object({ sellerId: z.string() }))
-    .query(async () => ({
-      rating: 0,
-      reviews: 0,
-      trustScore: 0,
-      unpublished: true,
-    })),
+    .input(z.object({ sellerId: z.string().min(1) }))
+    .query(() => unavailable("Seller ratings")),
 
-  getTokens: publicProcedure.query(async () => ({
-    tokens: [] as Array<{ symbol: string; balance: number }>,
-    unpublished: true,
-  })),
+  getTokens: publicProcedure.query(() => unavailable("Wallet balances")),
 
-  getLiquidityPools: publicProcedure.query(async () => ({
-    pools: [] as Array<{ id: string; tvl: number; apy: number }>,
-    unpublished: true,
-  })),
+  getLiquidityPools: publicProcedure.query(() => unavailable("Liquidity pool data")),
 
-  getPrices: publicProcedure.query(async () => ({
-    prices: {} as Record<string, number>,
-    unpublished: true,
-  })),
+  getPrices: publicProcedure.query(() => unavailable("Live asset prices")),
 
   initiateSwap: protectedProcedure
-    .input(z.object({ fromToken: z.string(), toToken: z.string(), amount: z.number() }))
-    .mutation(async () => ({ success: false, error: DISABLED })),
+    .input(z.object({ fromToken: z.string().min(1), toToken: z.string().min(1), amount: z.number().positive() }))
+    .mutation(() => unavailable("Token swaps")),
 });

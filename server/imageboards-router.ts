@@ -1,0 +1,74 @@
+import { z } from "zod";
+import { TRPCError } from "@trpc/server";
+import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
+import * as db from "./db";
+import * as store from "./imageboards-store";
+
+async function actorFromCtx(ctx: { user: { id: number; role: string; username?: string | null; name?: string | null } | null }) {
+  if (!ctx.user) return null;
+  const identity = await db.getDb().then(async conn => {
+    if (!conn) return null;
+    const { pgpIdentities } = await import("../drizzle/schema");
+    const { and, eq, isNull } = await import("drizzle-orm");
+    const [row] = await conn.select().from(pgpIdentities).where(and(eq(pgpIdentities.userId, ctx.user!.id), isNull(pgpIdentities.revokedAt))).limit(1);
+    return row ?? null;
+  }).catch(() => null);
+  return {
+    userId: ctx.user.id,
+    role: ctx.user.role,
+    username: ctx.user.username || ctx.user.name || null,
+    fingerprint: identity?.fingerprint ?? null,
+  };
+}
+
+export const imageboardsRouter = router({
+  list: publicProcedure.query(async () => store.listBoards()),
+  catalog: publicProcedure
+    .input(z.object({ slug: z.string().min(1).max(32) }))
+    .query(async ({ ctx, input }) => {
+      const catalog = await store.getCatalog(input.slug, await actorFromCtx(ctx));
+      if (!catalog) throw new TRPCError({ code: "NOT_FOUND", message: "Board not found." });
+      return catalog;
+    }),
+  thread: publicProcedure
+    .input(z.object({ threadId: z.number().int().positive() }))
+    .query(async ({ ctx, input }) => {
+      const thread = await store.getThread(input.threadId, await actorFromCtx(ctx));
+      if (!thread) throw new TRPCError({ code: "NOT_FOUND", message: "Thread not found." });
+      return thread;
+    }),
+  createThread: publicProcedure
+    .input(z.object({
+      slug: z.string().min(1).max(32),
+      subject: z.string().max(160).default(""),
+      content: z.string().max(4000).default(""),
+      mediaUrl: z.string().max(600_000).nullable().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => store.createThread({ ...input, actor: await actorFromCtx(ctx) })),
+  reply: publicProcedure
+    .input(z.object({
+      threadId: z.number().int().positive(),
+      content: z.string().max(4000).default(""),
+      mediaUrl: z.string().max(600_000).nullable().optional(),
+      sage: z.boolean().optional(),
+    }))
+    .mutation(async ({ ctx, input }) => store.replyToThread({ ...input, actor: await actorFromCtx(ctx) })),
+  report: publicProcedure
+    .input(z.object({
+      postId: z.number().int().positive(),
+      reason: z.string().min(1).max(64),
+      details: z.string().max(500).optional(),
+    }))
+    .mutation(async ({ ctx, input }) => store.reportPost({ ...input, actor: await actorFromCtx(ctx) })),
+  hide: protectedProcedure
+    .input(z.object({ postId: z.number().int().positive(), hidden: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      const actor = await actorFromCtx(ctx);
+      if (!actor) throw new TRPCError({ code: "UNAUTHORIZED" });
+      return store.setPostHidden(input.postId, input.hidden, actor);
+    }),
+  reports: adminProcedure.query(async ({ ctx }) => store.listReports({
+    userId: ctx.user.id,
+    role: ctx.user.role,
+  })),
+});

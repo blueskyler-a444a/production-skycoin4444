@@ -2,7 +2,7 @@ import { useState, useRef, useCallback } from "react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { getLoginUrl } from "@/const";
+import { Sky444tTreasuryBanner } from "@/components/Sky444tTreasuryBanner";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -120,7 +120,7 @@ function PostCard({ post, onLike, onComment, onBookmark, showNSFW }: {
   );
 
   const handleLike = () => {
-    if (!user) { window.location.href = getLoginUrl(); return; }
+    if (!user) { window.location.href = "/login"; return; }
     setLiked(p => !p);
     setLikeCount((c: number) => liked ? c - 1 : c + 1);
     onLike(post.id);
@@ -161,6 +161,9 @@ function PostCard({ post, onLike, onComment, onBookmark, showNSFW }: {
                     {post.author?.displayName || post.author?.name || "User"}
                   </span>
                   {post.author?.level >= 5 && <Crown className="w-3 h-3 text-yellow-400" />}
+                  {(post.author?.pgpVerified || post.author?.verified) && (
+                    <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-1.5 py-0.5 text-[10px] font-mono text-emerald-300">PGP</span>
+                  )}
                 </div>
                 <div className="flex items-center gap-1.5 text-xs text-white/40">
                   <span>@{post.author?.username || `user${post.authorId}`}</span>
@@ -355,7 +358,7 @@ function PostComposer({ user, onPost }: { user: any; onPost: () => void }) {
     return (
       <div className="bg-[#0e0a1a]/90 border border-white/5 rounded-2xl p-5 text-center">
         <p className="text-white/50 text-sm mb-3">Sign in to share your thoughts</p>
-        <a href={getLoginUrl()}>
+        <a href="/login">
           <Button size="sm" className="bg-gradient-to-r from-purple-600 to-pink-600 hover:opacity-90 text-white border-0">Sign In</Button>
         </a>
       </div>
@@ -548,6 +551,8 @@ type FeedTab = "foryou" | "following" | "trending";
 export default function Social() {
   const { user, isAuthenticated } = useAuth();
   const [tab, setTab] = useState<FeedTab>("foryou");
+  const [topic, setTopic] = useState("all");
+  const award = trpc.ecosystemPillars.award.useMutation();
   const [showNSFW, setShowNSFW] = useState(false);
   const [showStoryModal, setShowStoryModal] = useState(false);
   const [storyCaption, setStoryCaption] = useState("");
@@ -585,9 +590,12 @@ export default function Social() {
   const { data: stories } = trpc.story.feed.useQuery(undefined, { enabled: isAuthenticated, retry: false });
   const { data: reels } = trpc.socialCore.reelsFeed.useQuery({ limit: 8 }, { retry: false });
 
-  const likePost = trpc.feed.like.useMutation({ onError: () => toast.error("Failed to like") });
+  const likePost = trpc.feed.like.useMutation({
+    onSuccess: () => { if (isAuthenticated) award.mutate({ reason: "socialEngage" }); },
+    onError: () => toast.error("Failed to like"),
+  });
   const addComment = trpc.feed.comment.useMutation({
-    onSuccess: () => { publicFeed.refetch(); forYouFeed.refetch(); },
+    onSuccess: () => { publicFeed.refetch(); forYouFeed.refetch(); if (isAuthenticated) award.mutate({ reason: "socialEngage" }); },
     onError: () => toast.error("Failed to comment"),
   });
   const bookmarkPost = trpc.feed.bookmark.useMutation({
@@ -602,9 +610,11 @@ export default function Social() {
       : publicFeed;
 
   const rawPosts: any[] = activeFeed.data || publicFeed.data || [];
-  const posts: any[] = tab === "trending"
+  const rankedPosts: any[] = tab === "trending"
     ? [...rawPosts].sort((a, b) => ((b.likeCount || 0) + (b.commentCount || 0)) - ((a.likeCount || 0) + (a.commentCount || 0)))
     : rawPosts;
+  const topicTags = Array.from(new Set(rankedPosts.flatMap((post) => Array.isArray(post.hashtags) ? post.hashtags : []))).slice(0, 8);
+  const posts: any[] = topic === "all" ? rankedPosts : rankedPosts.filter((post) => Array.isArray(post.hashtags) && post.hashtags.includes(topic));
   const isLoading = activeFeed.isLoading;
 
   const handleRefresh = useCallback(() => {
@@ -666,6 +676,7 @@ export default function Social() {
       </Dialog>
 
       <div className="max-w-screen-xl mx-auto px-4 py-6">
+        <div className="mb-4"><Sky444tTreasuryBanner compact /></div>
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6">
 
           {/* Main feed */}
@@ -756,8 +767,23 @@ export default function Social() {
               </div>
             </div>
 
+            <div className="flex flex-wrap items-center gap-2">
+              <Link href="/boards" className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 font-mono text-xs text-emerald-300">
+                Open topic boards
+              </Link>
+            </div>
+
+            {topicTags.length > 0 && (
+              <div className="flex gap-2 overflow-x-auto">
+                <button onClick={() => setTopic("all")} className={`rounded-full px-3 py-1 text-xs ${topic === "all" ? "bg-purple-500/20 text-purple-200" : "bg-white/5 text-white/40"}`}>All topics</button>
+                {topicTags.map((tag) => (
+                  <button key={tag} onClick={() => setTopic(tag)} className={`rounded-full px-3 py-1 text-xs ${topic === tag ? "bg-purple-500/20 text-purple-200" : "bg-white/5 text-white/40"}`}>#{tag}</button>
+                ))}
+              </div>
+            )}
+
             {/* Composer */}
-            <PostComposer user={user} onPost={handleRefresh} />
+            <PostComposer user={user} onPost={() => { handleRefresh(); if (isAuthenticated) award.mutate({ reason: "socialPost" }); }} />
 
             {/* Feed */}
             {isLoading ? (

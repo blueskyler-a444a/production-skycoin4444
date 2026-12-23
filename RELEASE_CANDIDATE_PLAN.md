@@ -14,9 +14,9 @@
 
 ### Gate 0 — Source and dependency integrity
 
-- [ ] Reconcile `package.json` and `pnpm-lock.yaml` (`openpgp` is declared but missing from the reviewed lockfile).
-- [ ] Run `pnpm install --frozen-lockfile` in clean CI.
-- [ ] Pin CI Node and pnpm versions; enable dependency caching and provenance.
+- [x] Reconcile `package.json` and `pnpm-lock.yaml`; latest GitHub Actions run confirms the importer is current.
+- [x] Run `pnpm install --frozen-lockfile` in clean GitHub Actions run `51329400397`.
+- [x] Pin CI Node and pnpm versions and enable dependency caching. Build provenance/SBOM remains open.
 - [ ] Run dependency vulnerability and license scans; triage every critical/high issue.
 - [ ] Generate an SBOM and archive the exact source commit and build artifact digest.
 
@@ -67,19 +67,20 @@
 
 ## Current known blockers from the reviewed package
 
-1. `openpgp` appears in `package.json` but not in `pnpm-lock.yaml`; frozen lockfile installation is not yet proven.
-2. Dependencies are not installed in the review environment, so typecheck, tests, and production build have not been verified.
-3. `.env` and provider credentials are not present; OAuth, database, AI provider, and deployment connectivity cannot be verified.
-4. PGP enrollment and financial operations are intentionally disabled pending implementation and review.
-5. No independent security audit, legal opinion, compliance attestation, production deployment, or restore-drill evidence is included.
+1. The latest clean CI run passes dependency metadata checks, dependency audit, and frozen-lockfile installation.
+2. The release regression suite is blocked by an invalid regular expression in `scripts/ci-workflow.test.mjs`; the remaining CI quality steps were skipped.
+3. Staging `.env` and provider credentials are not configured; OAuth, database, AI provider, and deployment connectivity remain unverified.
+4. PGP enrollment and financial operations remain intentionally disabled pending implementation and independent review.
+5. No independent security audit, legal opinion, compliance attestation, production deployment, or staging restore-drill evidence is included.
 
 ## Evidence required for a release decision
 
 Store CI logs, SBOM, vulnerability scan, test reports, E2E recordings, migration/restore logs, security test report, legal approvals, operational runbooks, and signed release checklist in a controlled evidence repository. Each artifact must identify the exact commit and build digest. A missing artifact is **not verified**, never a pass.
 
-## Latest hardening delta — 22 December 2026
+## Latest hardening delta — 23 December 2026
 
 - The release gate now cross-checks every direct dependency in `package.json` against the pnpm lockfile importer and validates safe feature defaults in `.env.example`.
 - Regression coverage is available through `pnpm release:gate:test` (4 isolated cases).
-- Current live gate result remains BLOCKED: `openpgp` lockfile importer entry missing; staging `.env` not configured.
-- The pinned pnpm executable could not be downloaded in the restricted environment. Do not hand-author package resolution metadata; run `pnpm install --lockfile-only` in a network-enabled environment, then verify with `pnpm install --frozen-lockfile` in clean CI.
+- GitHub Actions run `51329400397` confirms the pinned pnpm setup, dependency audit, and frozen-lockfile install pass.
+- The release regression suite currently fails because `scripts/ci-workflow.test.mjs` contains malformed regex literals; the remaining quality steps were skipped.
+- Staging `.env` is still not configured. Keep production release blocked until full CI and staging evidence are available.

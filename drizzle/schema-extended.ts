@@ -628,6 +628,388 @@ export const videoTranscodeJobs = mysqlTable("video_transcode_jobs", {
   statusIdx: index("video_transcode_jobs_status_idx").on(t.status),
 }));
 
+// ─── ECOSYSTEM SUPER SHOP, IMPACT LEDGER, SKY444T TESTNET REWARDS ────────────
+
+export const superShopProducts = mysqlTable("super_shop_products", {
+  id: int("id").autoincrement().primaryKey(),
+  sku: varchar("sku", { length: 64 }).notNull(),
+  title: varchar("title", { length: 200 }).notNull(),
+  description: text("description").notNull(),
+  category: varchar("category", { length: 64 }).notNull(),
+  priceCents: int("price_cents").notNull(),
+  currency: varchar("currency", { length: 8 }).default("USD").notNull(),
+  vendorName: varchar("vendor_name", { length: 120 }).notNull(),
+  vendorFingerprint: varchar("vendor_fingerprint", { length: 80 }).notNull(),
+  pgpVerified: boolean("pgp_verified").default(true).notNull(),
+  escrowRating: decimal("escrow_rating", { precision: 3, scale: 1 }).notNull(),
+  trustScore: int("trust_score").notNull(),
+  charityCauseId: varchar("charity_cause_id", { length: 64 }),
+  charityAllocationBps: int("charity_allocation_bps").default(0).notNull(),
+  glyph: varchar("glyph", { length: 16 }).notNull(),
+  tags: json("tags").$type<string[]>().notNull(),
+  stock: int("stock").default(0).notNull(),
+  featured: boolean("featured").default(false).notNull(),
+  status: varchar("status", { length: 24 }).default("active").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  skuIdx: uniqueIndex("super_shop_products_sku_uidx").on(t.sku),
+  categoryIdx: index("super_shop_products_category_idx").on(t.category),
+}));
+
+export const superShopCartItems = mysqlTable("super_shop_cart_items", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  sku: varchar("sku", { length: 64 }).notNull(),
+  quantity: int("quantity").default(1).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  userSkuIdx: uniqueIndex("super_shop_cart_user_sku_uidx").on(t.userId, t.sku),
+}));
+
+export const superShopSandboxOrders = mysqlTable("super_shop_sandbox_orders", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  items: json("items").notNull(),
+  totalSky444t: int("total_sky444t").notNull(),
+  charityPoints: int("charity_points").default(0).notNull(),
+  status: varchar("status", { length: 24 }).default("sandbox_recorded").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userIdx: index("super_shop_sandbox_orders_user_idx").on(t.userId),
+}));
+
+export const charityImpactEvents = mysqlTable("charity_impact_events", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id"),
+  source: varchar("source", { length: 32 }).notNull(),
+  sourceRef: varchar("source_ref", { length: 80 }),
+  causeId: varchar("cause_id", { length: 64 }).notNull(),
+  points: int("points").notNull(),
+  sandbox: boolean("sandbox").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  causeIdx: index("charity_impact_events_cause_idx").on(t.causeId),
+  sourceIdx: index("charity_impact_events_source_idx").on(t.source),
+}));
+
+export const gamingImpactScores = mysqlTable("gaming_impact_scores", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id"),
+  displayName: varchar("display_name", { length: 80 }),
+  gameId: varchar("game_id", { length: 64 }).notNull(),
+  score: int("score").notNull(),
+  points: int("points").notNull(),
+  causeId: varchar("cause_id", { length: 64 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  gameIdx: index("gaming_impact_scores_game_idx").on(t.gameId),
+  scoreIdx: index("gaming_impact_scores_score_idx").on(t.score),
+}));
+
+export const languagePracticeMessages = mysqlTable("language_practice_messages", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id"),
+  roomId: varchar("room_id", { length: 64 }).notNull(),
+  pairId: varchar("pair_id", { length: 16 }).notNull(),
+  role: varchar("role", { length: 16 }).notNull(),
+  content: text("content").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  roomIdx: index("language_practice_messages_room_idx").on(t.roomId),
+}));
+
+export const sky444tLedger = mysqlTable("sky444t_ledger", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id"),
+  amount: int("amount").notNull(),
+  reason: varchar("reason", { length: 64 }).notNull(),
+  ref: varchar("ref", { length: 80 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userIdx: index("sky444t_ledger_user_idx").on(t.userId),
+  reasonIdx: index("sky444t_ledger_reason_idx").on(t.reason),
+}));
+
+export const skySchoolAcademyTracks = mysqlTable("sky_school_academy_tracks", {
+  id: int("id").autoincrement().primaryKey(),
+  slug: varchar("slug", { length: 64 }).notNull(),
+  title: varchar("title", { length: 160 }).notNull(),
+  summary: text("summary").notNull(),
+  accent: varchar("accent", { length: 24 }).notNull(),
+  glyph: varchar("glyph", { length: 16 }).notNull(),
+  courseId: varchar("course_id", { length: 64 }).notNull(),
+  badgeId: varchar("badge_id", { length: 64 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  slugIdx: uniqueIndex("sky_school_academy_tracks_slug_uidx").on(t.slug),
+}));
+
+export const skySchoolAcademyLessons = mysqlTable("sky_school_academy_lessons", {
+  id: int("id").autoincrement().primaryKey(),
+  slug: varchar("slug", { length: 80 }).notNull(),
+  trackId: varchar("track_id", { length: 64 }).notNull(),
+  courseId: varchar("course_id", { length: 64 }).notNull(),
+  title: varchar("title", { length: 200 }).notNull(),
+  summary: text("summary").notNull(),
+  minutes: int("minutes").notNull(),
+  orderIndex: int("order_index").notNull(),
+  body: json("body").$type<string[]>().notNull(),
+  keyPoints: json("key_points").$type<string[]>().notNull(),
+  practice: text("practice").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  slugIdx: uniqueIndex("sky_school_academy_lessons_slug_uidx").on(t.slug),
+  trackIdx: index("sky_school_academy_lessons_track_idx").on(t.trackId),
+}));
+
+export const skySchoolAcademyQuizzes = mysqlTable("sky_school_academy_quizzes", {
+  id: int("id").autoincrement().primaryKey(),
+  slug: varchar("slug", { length: 80 }).notNull(),
+  trackId: varchar("track_id", { length: 64 }).notNull(),
+  courseId: varchar("course_id", { length: 64 }).notNull(),
+  title: varchar("title", { length: 200 }).notNull(),
+  passPercent: int("pass_percent").notNull(),
+  questions: json("questions").$type<Array<{ id: string; prompt: string; options: string[]; correctIndex: number; explanation: string }>>().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  slugIdx: uniqueIndex("sky_school_academy_quizzes_slug_uidx").on(t.slug),
+}));
+
+export const skySchoolLessonProgress = mysqlTable("sky_school_lesson_progress", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  lessonId: varchar("lesson_id", { length: 80 }).notNull(),
+  trackId: varchar("track_id", { length: 64 }).notNull(),
+  completedAt: timestamp("completed_at").defaultNow().notNull(),
+}, (t) => ({
+  userLessonIdx: uniqueIndex("sky_school_lesson_progress_user_lesson_uidx").on(t.userId, t.lessonId),
+  userTrackIdx: index("sky_school_lesson_progress_user_track_idx").on(t.userId, t.trackId),
+}));
+
+export const skySchoolQuizAttempts = mysqlTable("sky_school_quiz_attempts", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  quizId: varchar("quiz_id", { length: 80 }).notNull(),
+  trackId: varchar("track_id", { length: 64 }).notNull(),
+  answers: json("answers").$type<number[]>().notNull(),
+  percent: int("percent").notNull(),
+  passed: boolean("passed").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userQuizIdx: index("sky_school_quiz_attempts_user_quiz_idx").on(t.userId, t.quizId),
+}));
+
+export const skySchoolMasteryBadges = mysqlTable("sky_school_mastery_badges", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  badgeId: varchar("badge_id", { length: 64 }).notNull(),
+  trackId: varchar("track_id", { length: 64 }).notNull(),
+  awardedAt: timestamp("awarded_at").defaultNow().notNull(),
+}, (t) => ({
+  userBadgeIdx: uniqueIndex("sky_school_mastery_badges_user_badge_uidx").on(t.userId, t.badgeId),
+}));
+
+export const skySchoolRewardClaims = mysqlTable("sky_school_reward_claims", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  milestoneId: varchar("milestone_id", { length: 80 }).notNull(),
+  reason: varchar("reason", { length: 64 }).notNull(),
+  amount: int("amount").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userMilestoneIdx: uniqueIndex("sky_school_reward_claims_user_milestone_uidx").on(t.userId, t.milestoneId),
+}));
+
+export const gamingPlayerStreaks = mysqlTable("gaming_player_streaks", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  currentStreak: int("current_streak").notNull().default(0),
+  bestStreak: int("best_streak").notNull().default(0),
+  lastPlayDay: varchar("last_play_day", { length: 10 }),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  userIdx: uniqueIndex("gaming_player_streaks_user_uidx").on(t.userId),
+}));
+
+export const gamingChallengeCompletions = mysqlTable("gaming_challenge_completions", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  challengeId: varchar("challenge_id", { length: 64 }).notNull(),
+  dayStamp: varchar("day_stamp", { length: 10 }).notNull(),
+  progress: int("progress").notNull().default(0),
+  completed: boolean("completed").notNull().default(false),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  userChallengeDayIdx: uniqueIndex("gaming_challenge_completions_user_challenge_day_uidx").on(t.userId, t.challengeId, t.dayStamp),
+}));
+
+export const charityWagerCommits = mysqlTable("charity_wager_commits", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  serverSeed: varchar("server_seed", { length: 64 }).notNull(),
+  serverSeedHash: varchar("server_seed_hash", { length: 64 }).notNull(),
+  consumed: boolean("consumed").notNull().default(false),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userIdx: index("charity_wager_commits_user_idx").on(t.userId),
+}));
+
+export const economyFeeConfig = mysqlTable("economy_fee_config", {
+  id: int("id").autoincrement().primaryKey(),
+  configKey: varchar("config_key", { length: 64 }).notNull(),
+  marketplacePlatformBps: int("marketplace_platform_bps").notNull().default(500),
+  marketplaceCharityBps: int("marketplace_charity_bps").notNull().default(200),
+  marketplaceVendorBps: int("marketplace_vendor_bps").notNull().default(9300),
+  creatorShareBps: int("creator_share_bps").notNull().default(8500),
+  creatorPlatformBps: int("creator_platform_bps").notNull().default(1000),
+  creatorCharityBps: int("creator_charity_bps").notNull().default(500),
+  wagerPlatformBps: int("wager_platform_bps").notNull().default(100),
+  wagerCharityBps: int("wager_charity_bps").notNull().default(100),
+  schoolProMonthlyCents: int("school_pro_monthly_cents").notNull().default(1200),
+  schoolCertificationCents: int("school_certification_cents").notNull().default(4900),
+  sinkBurnBps: int("sink_burn_bps").notNull().default(2000),
+  sinkRecycleBps: int("sink_recycle_bps").notNull().default(8000),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  keyIdx: uniqueIndex("economy_fee_config_key_uidx").on(t.configKey),
+}));
+
+export const economyRevenueLedger = mysqlTable("economy_revenue_ledger", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id"),
+  stream: varchar("stream", { length: 32 }).notNull(),
+  eventType: varchar("event_type", { length: 48 }).notNull(),
+  grossAmount: int("gross_amount").notNull(),
+  platformAmount: int("platform_amount").notNull().default(0),
+  charityAmount: int("charity_amount").notNull().default(0),
+  counterpartyAmount: int("counterparty_amount").notNull().default(0),
+  unit: varchar("unit", { length: 16 }).notNull().default("SKY444T"),
+  ref: varchar("ref", { length: 80 }),
+  sandbox: boolean("sandbox").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  streamIdx: index("economy_revenue_ledger_stream_idx").on(t.stream),
+  userIdx: index("economy_revenue_ledger_user_idx").on(t.userId),
+}));
+
+export const economyVendorProfiles = mysqlTable("economy_vendor_profiles", {
+  id: int("id").autoincrement().primaryKey(),
+  vendorName: varchar("vendor_name", { length: 120 }).notNull(),
+  vendorFingerprint: varchar("vendor_fingerprint", { length: 80 }).notNull(),
+  badgeTier: varchar("badge_tier", { length: 24 }).notNull().default("verified"),
+  trustScore: int("trust_score").notNull().default(0),
+  escrowRating: decimal("escrow_rating", { precision: 3, scale: 1 }).notNull().default("0.0"),
+  pgpVerified: boolean("pgp_verified").notNull().default(true),
+  featuredSlotId: varchar("featured_slot_id", { length: 32 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  fingerprintIdx: uniqueIndex("economy_vendor_profiles_fingerprint_uidx").on(t.vendorFingerprint),
+}));
+
+export const economyFeaturedSlots = mysqlTable("economy_featured_slots", {
+  id: int("id").autoincrement().primaryKey(),
+  slotId: varchar("slot_id", { length: 32 }).notNull(),
+  label: varchar("label", { length: 80 }).notNull(),
+  vendorFingerprint: varchar("vendor_fingerprint", { length: 80 }),
+  monthlySky444t: int("monthly_sky444t").notNull(),
+  status: varchar("status", { length: 24 }).notNull().default("available"),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  slotIdx: uniqueIndex("economy_featured_slots_slot_uidx").on(t.slotId),
+}));
+
+export const economyCreatorEarnings = mysqlTable("economy_creator_earnings", {
+  id: int("id").autoincrement().primaryKey(),
+  creatorId: int("creator_id").notNull(),
+  payerId: int("payer_id"),
+  offerId: varchar("offer_id", { length: 32 }).notNull(),
+  grossAmount: int("gross_amount").notNull(),
+  creatorAmount: int("creator_amount").notNull(),
+  platformAmount: int("platform_amount").notNull(),
+  charityAmount: int("charity_amount").notNull(),
+  sandbox: boolean("sandbox").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  creatorIdx: index("economy_creator_earnings_creator_idx").on(t.creatorId),
+}));
+
+export const economySchoolEnrollments = mysqlTable("economy_school_enrollments", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  tierId: varchar("tier_id", { length: 32 }).notNull(),
+  priceCents: int("price_cents").notNull(),
+  priceSky444t: int("price_sky444t").notNull(),
+  status: varchar("status", { length: 24 }).notNull().default("sandbox_recorded"),
+  checkoutMode: varchar("checkout_mode", { length: 24 }).notNull().default("sandbox"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userTierIdx: uniqueIndex("economy_school_enrollments_user_tier_uidx").on(t.userId, t.tierId),
+}));
+
+export const economyTokenSinkEvents = mysqlTable("economy_token_sink_events", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  sinkId: varchar("sink_id", { length: 32 }).notNull(),
+  amount: int("amount").notNull(),
+  burned: int("burned").notNull().default(0),
+  recycled: int("recycled").notNull().default(0),
+  ref: varchar("ref", { length: 80 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userIdx: index("economy_token_sink_events_user_idx").on(t.userId),
+  sinkIdx: index("economy_token_sink_events_sink_idx").on(t.sinkId),
+}));
+
+export const economyTreasuryRecycle = mysqlTable("economy_treasury_recycle", {
+  id: int("id").autoincrement().primaryKey(),
+  source: varchar("source", { length: 32 }).notNull(),
+  sourceRef: varchar("source_ref", { length: 80 }),
+  recycled: int("recycled").notNull().default(0),
+  burned: int("burned").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  sourceIdx: index("economy_treasury_recycle_source_idx").on(t.source),
+}));
+
+export const economyWagerPoolLedger = mysqlTable("economy_wager_pool_ledger", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  game: varchar("game", { length: 24 }).notNull(),
+  wager: int("wager").notNull(),
+  platformSustainability: int("platform_sustainability").notNull(),
+  charityPool: int("charity_pool").notNull(),
+  playerRewardPool: int("player_reward_pool").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userIdx: index("economy_wager_pool_ledger_user_idx").on(t.userId),
+}));
+
+export const charityWagerRounds = mysqlTable("charity_wager_rounds", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  game: varchar("game", { length: 24 }).notNull(),
+  wager: int("wager").notNull(),
+  charityBoostBps: int("charity_boost_bps").default(0).notNull(),
+  causeId: varchar("cause_id", { length: 64 }).notNull(),
+  serverSeedHash: varchar("server_seed_hash", { length: 64 }).notNull(),
+  serverSeed: varchar("server_seed", { length: 64 }),
+  clientSeed: varchar("client_seed", { length: 64 }).notNull(),
+  nonce: int("nonce").notNull(),
+  outcome: varchar("outcome", { length: 64 }).notNull(),
+  won: boolean("won").notNull(),
+  payout: int("payout").default(0).notNull(),
+  charityPoints: int("charity_points").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userIdx: index("charity_wager_rounds_user_idx").on(t.userId),
+}));
+
 // ─── EXPORT ALL ──────────────────────────────────────────────────────────────
 
 export const extendedSchema = {
@@ -682,6 +1064,33 @@ export const extendedSchema = {
   // Media
   mediaAssets,
   videoTranscodeJobs,
+  superShopProducts,
+  superShopCartItems,
+  superShopSandboxOrders,
+  charityImpactEvents,
+  gamingImpactScores,
+  languagePracticeMessages,
+  sky444tLedger,
+  charityWagerRounds,
+  skySchoolAcademyTracks,
+  skySchoolAcademyLessons,
+  skySchoolAcademyQuizzes,
+  skySchoolLessonProgress,
+  skySchoolQuizAttempts,
+  skySchoolMasteryBadges,
+  skySchoolRewardClaims,
+  gamingPlayerStreaks,
+  gamingChallengeCompletions,
+  charityWagerCommits,
+  economyFeeConfig,
+  economyRevenueLedger,
+  economyVendorProfiles,
+  economyFeaturedSlots,
+  economyCreatorEarnings,
+  economySchoolEnrollments,
+  economyTokenSinkEvents,
+  economyTreasuryRecycle,
+  economyWagerPoolLedger,
 };
 
 // ─── COMMANDMENT ALIAS EXPORTS ───────────────────────────────────────────────

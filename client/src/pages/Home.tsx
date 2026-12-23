@@ -604,7 +604,7 @@ export default function Home() {
                 {[
                   { label: "Product status", status: "EARLY ACCESS" },
                   { label: "Authentication", status: "CONFIGURATION REQUIRED" },
-                  { label: "PGP identity", status: "DEVELOPMENT" },
+                  { label: "PGP identity", status: "GATED BY DEFAULT" },
                   { label: "AI provider", status: "KEY REQUIRED" },
                   { label: "Payments", status: "DISABLED BY DEFAULT" },
                   { label: "Crypto features", status: "REVIEW REQUIRED" },

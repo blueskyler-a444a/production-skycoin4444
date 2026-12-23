@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 
 function GitHubSection() {
-  const { data: repos, isLoading, isError } = trpc.feed.github.useQuery();
+  const { data: repos } = trpc.feed.github.useQuery();
   return (
     <div className="mb-20">
       <div className="text-center mb-8">
@@ -52,16 +52,13 @@ function GitHubSection() {
             </div>
           </a>
         ))}
-        {isLoading && [0,1,2].map(i => (
+        {!repos && [0,1,2].map(i => (
           <div key={i} className="stat-card animate-pulse">
             <div className="h-4 bg-white/10 rounded mb-2 w-3/4" />
             <div className="h-3 bg-white/10 rounded mb-3" />
             <div className="h-3 bg-white/10 rounded w-1/2" />
           </div>
         ))}
-        {!isLoading && (isError || (repos || []).length === 0) && (
-          <p className="col-span-full text-center text-sm text-muted-foreground">Open-source repository stats are unpublished until GitHub returns a live listing.</p>
-        )}
       </div>
     </div>
   );
@@ -81,19 +78,19 @@ const sectors = [
       { label: "HopeAI", href: "/hope-ai" },
     ],
     features: [
-      "Trading signals unpublished",
-      "Content generation preview",
-      "Natural language preview",
-      "Predictive analytics unpublished",
-      "AI agent orchestration preview",
+      "HOPE AI assistant routes",
+      "OpenAI-compatible provider via BUILT_IN_FORGE_API_URL",
+      "Optional LLM_MODEL override for Groq and OpenRouter",
+      "Provider key required before live completions",
+      "Safety evaluation still unpublished",
     ],
-    status: "PREVIEW",
-    badge: "Preview",
+    status: "KEY REQUIRED",
+    badge: "HOPE AI",
   },
   {
     icon: TrendingUp,
     name: "Finance & DeFi",
-    tagline: "Staking, swaps & yield farming",
+    tagline: "Wallet and market previews; transfers disabled",
     color: "oklch(0.7 0.15 280)",
     href: "/crypto",
     subLinks: [
@@ -103,58 +100,59 @@ const sectors = [
       { label: "Yield Farming", href: "/farming" },
     ],
     features: [
-      "Staking preview; rewards are disabled",
-      "Treasury figures unpublished",
-      "Burn mechanics unpublished",
-      "Liquidity pools disabled",
-      "Revenue distribution disabled",
+      "Financial features stay disabled by default",
+      "No live staking, swaps, or yield payouts",
+      "No verified token price source is connected",
+      "Treasury actions remain fail-closed",
+      "Independent review required before any value movement",
     ],
-    status: "PREVIEW",
-    badge: "Rewards disabled",
+    status: "DISABLED",
+    badge: "Review required",
   },
   {
     icon: GraduationCap,
     name: "Education",
-    tagline: "Curriculum outlines; certificates are not issued",
+    tagline: "Learn, earn & get certified",
     color: "oklch(0.7 0.2 200)",
     href: "/school",
     subLinks: [
       { label: "SKYCOIN Academy", href: "/school" },
+      { label: "Language Exchange", href: "/language-exchange" },
       { label: "Learning Paths", href: "/learning" },
       { label: "Developer Area", href: "/developer" },
       { label: "Code Quality", href: "/code-quality" },
     ],
     features: [
-      "Curriculum outlines",
-      "Certificates are not issued",
-      "Knowledge marketplace unpublished",
-      "Mentor matching unpublished",
-      "Skill assessments disabled",
+      "Course outlines are published",
+      "Enrollment and certificates are not issued here",
+      "Token rewards stay disconnected",
+      "Learning paths are curriculum previews",
+      "Mentor matching is not a live marketplace",
     ],
-    status: "PREVIEW",
-    badge: "Outlines only",
+    status: "OUTLINES",
+    badge: "Preview",
   },
   {
     icon: Gamepad2,
     name: "Gaming",
-    tagline: "Arcade preview; play-to-earn is disabled",
+    tagline: "Casual games; token payouts disabled",
     color: "oklch(0.8 0.15 90)",
     href: "/gaming",
     subLinks: [
+      { label: "Gaming for Charity", href: "/gaming-for-charity" },
       { label: "Arcade", href: "/arcade" },
       { label: "Tournaments", href: "/tournaments" },
-      { label: "Quest Board", href: "/quests" },
       { label: "Leaderboards", href: "/leaderboards" },
     ],
     features: [
-      "Play-to-earn disabled",
-      "Tournament preview",
-      "Reward pools disabled",
-      "Leaderboards unpublished",
-      "Achievement NFTs unpublished",
+      "Arcade and casual game previews",
+      "Play-to-earn payouts are disabled",
+      "Tournament pages do not award tokens",
+      "Leaderboards use stored scores when present",
+      "Achievement NFTs are not minted",
     ],
     status: "PREVIEW",
-    badge: "Wagering disabled",
+    badge: "No payouts",
   },
   {
     icon: MessageCircle,
@@ -164,41 +162,42 @@ const sectors = [
     href: "/social",
     subLinks: [
       { label: "Social Feed", href: "/social" },
+      { label: "Video & Live", href: "/video" },
       { label: "Communities", href: "/community" },
       { label: "Stories", href: "/stories" },
       { label: "Messages", href: "/messages" },
     ],
     features: [
-      "Community governance",
-      "Encrypted messaging",
+      "Public feed and community pages",
+      "Direct messages require sign-in",
       "Creator profiles",
-      "Content feeds",
-      "Reputation system",
+      "Blocking and moderation queues",
+      "End-to-end encryption is not claimed",
     ],
-    status: "ACTIVE",
-    badge: "Live",
+    status: "LIVE",
+    badge: "Sign-in required",
   },
   {
     icon: Store,
     name: "Commerce",
-    tagline: "Marketplace preview; checkout is disabled",
+    tagline: "Buy, sell & monetize",
     color: "oklch(0.72 0.28 305)",
     href: "/marketplace",
     subLinks: [
-      { label: "Marketplace", href: "/marketplace" },
+      { label: "Super Shop", href: "/marketplace" },
       { label: "Escrow Shop", href: "/shop" },
       { label: "Creator Studio", href: "/creator-studio" },
       { label: "Affiliate", href: "/affiliate" },
     ],
     features: [
-      "Stored marketplace listings",
-      "NFT trading disabled",
-      "Creator monetization disabled",
-      "Subscriptions disabled",
-      "Payment processing disabled",
+      "Catalog browsing and supplier applications",
+      "Checkout stays fail-closed until payments are verified",
+      "Creator subscriptions and tips are disabled",
+      "NFT trading is not live",
+      "Admin review is required before listings publish",
     ],
-    status: "PREVIEW",
-    badge: "Checkout disabled",
+    status: "CATALOG",
+    badge: "Checkout off",
   },
   {
     icon: Vote,
@@ -208,24 +207,25 @@ const sectors = [
     href: "/governance",
     subLinks: [
       { label: "Governance", href: "/governance" },
-      { label: "Charity", href: "/charity" },
+      { label: "Charity Impact", href: "/charity" },
       { label: "Project briefing", href: "/investor" },
       { label: "Economics", href: "/economics" },
+      { label: "Economy dashboard", href: "/economy" },
     ],
     features: [
-      "Governance preview",
-      "Proposal preview",
-      "Treasury allocation unpublished",
-      "Protocol upgrades unpublished",
-      "Delegate system unpublished",
+      "Proposal pages are preview-only",
+      "Token voting is unpublished",
+      "Treasury allocation is disabled",
+      "Charity campaigns require review",
+      "No DAO treasury actions execute here",
     ],
     status: "PREVIEW",
-    badge: "Preview",
+    badge: "Voting off",
   },
   {
     icon: Shield,
     name: "Security",
-    tagline: "Security features in development",
+    tagline: "PGP signed-challenge login; independent review pending",
     color: "oklch(0.7 0.2 0)",
     href: "/security",
     subLinks: [
@@ -235,13 +235,13 @@ const sectors = [
       { label: "2FA Setup", href: "/2fa" },
     ],
     features: [
-      "WAF protection",
-      "End-to-end encryption",
-      "Audit logging",
-      "Rate limiting",
-      "Compliance frameworks",
+      "PGP challenge/verify endpoints",
+      "Registration gated by ENABLE_PGP_REGISTRATION",
+      "Rate limiting on auth routes",
+      "No SOC 2 or pentest certification claimed",
+      "Independent review still required",
     ],
-    status: "IN DEVELOPMENT",
+    status: "GATED",
     badge: "Review required",
   },
 ];
@@ -250,7 +250,10 @@ const quickLinks = [
   { label: "Dashboard", href: "/dashboard", icon: BarChart3 },
   { label: "Social Feed", href: "/social", icon: Users },
   { label: "Staking", href: "/staking", icon: Zap },
-  { label: "Marketplace", href: "/marketplace", icon: Store },
+  { label: "Super Shop", href: "/marketplace", icon: Store },
+  { label: "Language", href: "/language-exchange", icon: GraduationCap },
+  { label: "Charity Impact", href: "/charity", icon: CheckCircle2 },
+  { label: "Economy", href: "/economy", icon: BarChart3 },
   { label: "AI Brain", href: "/ai-brain", icon: Bot },
   { label: "Security", href: "/security", icon: Lock },
 ];
@@ -260,8 +263,8 @@ const techStack = [
   { icon: Layers, label: "tRPC + Express", category: "Backend" },
   { icon: Database, label: "MySQL + Redis", category: "Data" },
   { icon: Cpu, label: "Node.js Runtime", category: "Runtime" },
-  { icon: Globe, label: "Cloud Run + CDN", category: "Infrastructure" },
-  { icon: Shield, label: "OAuth + JWT", category: "Security" },
+  { icon: Globe, label: "Railway + Cloudflare", category: "Infrastructure" },
+  { icon: Shield, label: "PGP + JWT", category: "Security" },
 ];
 
 export default function Ecosystem() {
@@ -282,7 +285,7 @@ export default function Ecosystem() {
             The <span className="text-[oklch(0.72 0.28 305)]">SKYCOIN4444</span> Ecosystem
           </h1>
           <p className="text-lg text-muted-foreground max-w-3xl mx-auto mb-8">
-            Eight sectors. Open a card to see whether that section is live, unpublished, or disabled.
+            Eight product sectors with live, preview, or disabled status. Click any card to open that section. Hosted on Railway with Cloudflare DNS.
           </p>
           {/* Quick nav pills */}
           <div className="flex flex-wrap justify-center gap-2 mb-4">
@@ -311,11 +314,11 @@ export default function Ecosystem() {
             </div>
             <div className="stat-card text-center py-3">
               <div className="text-2xl font-bold text-[oklch(0.8_0.15_90)]">Unpublished</div>
-              <div className="text-xs text-muted-foreground mt-1">SKY444 Price</div>
+              <div className="text-xs text-muted-foreground mt-1">Token supply</div>
             </div>
             <div className="stat-card text-center py-3">
               <div className="text-2xl font-bold text-[oklch(0.7_0.15_30)]">{stats?.totalStreams?.toLocaleString() ?? "—"}</div>
-              <div className="text-xs text-muted-foreground mt-1">Stored streams</div>
+              <div className="text-xs text-muted-foreground mt-1">Live Streams</div>
             </div>
           </div>
         )}
@@ -395,7 +398,7 @@ export default function Ecosystem() {
               Technology <span className="text-[oklch(0.72 0.28 305)]">Stack</span>
             </h2>
             <p className="text-muted-foreground">
-              Built on modern, battle-tested infrastructure designed for scale.
+              React, tRPC, MySQL, Railway, and Cloudflare. Scale and uptime are not independently certified.
             </p>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
@@ -426,11 +429,11 @@ export default function Ecosystem() {
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-red-500/70" />
-                    Separate vendors and duplicated build work
+                    Separate vendors and logins
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-red-500/70" />
-                    12–24 months build time
+                    Status is hard to compare across products
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-red-500/70" />
@@ -459,11 +462,11 @@ export default function Ecosystem() {
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 text-[oklch(0.72 0.28 305)]" />
-                    Seamless cross-sector integration
+                    Shared navigation across sectors
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 text-[oklch(0.72 0.28 305)]" />
-                    Single codebase, infinite scale
+                    One codebase, with disabled features labeled
                   </li>
                 </ul>
               </div>
@@ -480,7 +483,7 @@ export default function Ecosystem() {
             Explore the Platform
           </h2>
           <p className="text-muted-foreground mb-8 max-w-lg mx-auto">
-            Open a sector to see whether it is live, unpublished, or disabled in this preview.
+            Open any sector. Financial movement stays disabled, and each card reports the current live, preview, or gated status.
           </p>
           <div className="flex flex-wrap justify-center gap-3">
             <Link href="/proof-vault">
@@ -506,6 +509,11 @@ export default function Ecosystem() {
             <Link href="/marketplace">
               <Button variant="outline" className="border-[oklch(0.72 0.28 305)]/30 gap-2">
                 <Store className="w-4 h-4" /> Marketplace
+              </Button>
+            </Link>
+            <Link href="/economy">
+              <Button variant="outline" className="border-[oklch(0.72 0.28 305)]/30 gap-2">
+                <BarChart3 className="w-4 h-4" /> Economy dashboard
               </Button>
             </Link>
           </div>

@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs';
 const course = readFileSync(new URL('../client/src/pages/SchoolCourse.tsx', import.meta.url), 'utf8');
 const catalog = readFileSync(new URL('../client/src/pages/SkySchool.tsx', import.meta.url), 'utf8');
 const lesson = readFileSync(new URL('../client/src/pages/SchoolLesson.tsx', import.meta.url), 'utf8');
+const academyLesson = readFileSync(new URL('../client/src/pages/SkySchoolLesson.tsx', import.meta.url), 'utf8');
+const academyCatalog = readFileSync(new URL('../shared/sky-school-catalog.ts', import.meta.url), 'utf8');
 
 test('course detail page contains outline data and clearly discloses unavailable delivery', () => {
   assert.match(course, /COURSE_OUTLINES/);
@@ -26,8 +28,16 @@ test('lesson route does not simulate content, progress, notes, discussions, or X
 });
 
 
-test('Sky School catalog does not display unverified XP, token earnings, lesson counts, or time estimates', () => {
-  assert.doesNotMatch(catalog, /Your XP|SKY444 Earned|totalSkyEarned|totalXp|\{course\.lessons\} lessons|\{course\.duration\}/);
-  assert.match(catalog, /Learn, Explore, Build/);
-  assert.match(catalog, /Open course outline/);
+test('Sky School catalog publishes the five live tracks without invented popularity claims', () => {
+  assert.doesNotMatch(catalog, /Your XP|SKY444 Earned|totalSkyEarned|totalXp|students:\s*\d+|rating:\s*[0-9.]+/);
+  assert.match(catalog, /Full-Stack Engineering|Five tracks/);
+  assert.match(catalog, /skySchoolAcademy\.catalog/);
+  assert.match(catalog, /\$0-value|SKY444T_TOKEN\.disclaimer/);
+  assert.match(academyCatalog, /Full-Stack Engineering/);
+  assert.match(academyCatalog, /DevOps & Cloud Security/);
+  assert.match(academyCatalog, /AI Integration/);
+  assert.match(academyCatalog, /Cryptography & PGP/);
+  assert.match(academyCatalog, /Web3 Testnet Basics/);
+  assert.match(academyLesson, /HOPE AI Study Tutor/);
+  assert.doesNotMatch(academyCatalog, /lorem ipsum|TODO lesson/i);
 });

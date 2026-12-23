@@ -62,9 +62,11 @@ test('Sprint 64 leftover honesty and admin guards stay in source', () => {
   assert.match(read('server/_core/runtime-config.ts'), /productionCspConnectSrc/);
 });
 
-test('journaled migrations 0000-0014 remain present', () => {
+test('journaled migrations 0000-0019 remain present', () => {
   const journal = JSON.parse(read('drizzle/meta/_journal.json'));
-  assert.equal(journal.entries.length, 15);
+  assert.equal(journal.entries.length, 20);
+  assert.equal(journal.entries[14].tag, '0014_supplier_product_submissions');
+  assert.equal(journal.entries[19].tag, '0019_economy_profitability_model');
   for (const entry of journal.entries) {
     assert.equal(existsSync(new URL(`../drizzle/${entry.tag}.sql`, import.meta.url)), true, entry.tag);
   }

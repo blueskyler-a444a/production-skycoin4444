@@ -147,9 +147,10 @@ describe("journaled migrations 0000-0014", () => {
     expect(sql).not.toMatch(/DROP DATABASE/i);
   });
 
-  it("keeps supplier workflow migrations 0013 and 0014 at the end of the journal", () => {
+  it("keeps supplier workflow migrations 0013 and 0014 journaled before later ecosystem migrations", () => {
     expect(journal.entries[13]?.tag).toBe("0013_marketplace_supplier_workflow");
     expect(journal.entries[14]?.tag).toBe("0014_supplier_product_submissions");
+    expect(journal.entries.at(-1)?.tag).toBe("0019_economy_profitability_model");
     const latest = readFileSync(resolve(import.meta.dirname, "../drizzle/0014_supplier_product_submissions.sql"), "utf8");
     expect(latest).toContain("--> statement-breakpoint");
   });

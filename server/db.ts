@@ -149,15 +149,29 @@ export async function getFeed(options: { limit?: number; offset?: number; userId
     conditions = and(conditions, sql`${posts.id} < ${options.cursor}`);
   }
   
-  const result = await db.select().from(posts)
-    .where(conditions!)
-    .orderBy(desc(posts.createdAt))
-    .limit(limit).offset(offset);
+  let result;
+  try {
+    result = await db.select().from(posts)
+      .where(conditions!)
+      .orderBy(desc(posts.createdAt))
+      .limit(limit).offset(offset);
+  } catch {
+    return [];
+  }
   
   // Attach author info
   const authorIds = Array.from(new Set(result.map(p => p.authorId)));
   const authors = authorIds.length > 0 ? await db.select().from(users).where(sql`${users.id} IN (${sql.raw(authorIds.join(","))})`) : [];
-  const authorMap = new Map(authors.map(a => [a.id, a]));
+  let pgpVerifiedIds = new Set<number>();
+  try {
+    if (authorIds.length > 0) {
+      const identities = await db.select({ userId: pgpIdentities.userId, revokedAt: pgpIdentities.revokedAt }).from(pgpIdentities).where(sql`${pgpIdentities.userId} IN (${sql.raw(authorIds.join(","))})`);
+      pgpVerifiedIds = new Set(identities.filter((row) => !row.revokedAt).map((row) => row.userId));
+    }
+  } catch {
+    pgpVerifiedIds = new Set();
+  }
+  const authorMap = new Map(authors.map(a => [a.id, { ...a, pgpVerified: pgpVerifiedIds.has(a.id) }]));
   
   // Attach original post for reposts/quotes
   const repostIds = Array.from(new Set(result.filter(p => (p.isRepost || p.isQuote) && p.parentId).map(p => p.parentId!)));
@@ -644,7 +658,12 @@ export async function createStream(data: { streamerId: number; title: string; de
 export async function getLiveStreams(limit = 20) {
   const db = await getDb();
   if (!db) return [];
-  const result = await db.select().from(streams).where(eq(streams.status, "live")).orderBy(desc(streams.viewerCount)).limit(limit);
+  let result;
+  try {
+    result = await db.select().from(streams).where(eq(streams.status, "live")).orderBy(desc(streams.viewerCount)).limit(limit);
+  } catch {
+    return [];
+  }
   const streamerIds = Array.from(new Set(result.map(s => s.streamerId)));
   const streamers = streamerIds.length > 0 ? await db.select().from(users).where(sql`${users.id} IN (${sql.raw(streamerIds.join(","))})`) : [];
   const streamerMap = new Map(streamers.map(s => [s.id, s]));
@@ -1145,7 +1164,11 @@ export async function getPlatformStats() {
 export async function getTrendingHashtags(limit = 10) {
   const db = await getDb();
   if (!db) return [];
-  return db.select().from(hashtags).where(eq(hashtags.isTrending, true)).orderBy(desc(hashtags.trendScore)).limit(limit);
+  try {
+    return await db.select().from(hashtags).where(eq(hashtags.isTrending, true)).orderBy(desc(hashtags.trendScore)).limit(limit);
+  } catch {
+    return [];
+  }
 }
 
 export async function searchUsers(query: string, limit = 20) {

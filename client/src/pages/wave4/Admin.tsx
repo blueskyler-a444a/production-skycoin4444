@@ -183,7 +183,7 @@ export default function AdminPage() {
         {/* Logs Tab */}
         <TabsContent value="logs">
           <Card className="p-6">
-            <p className="text-gray-600">Audit events are unpublished.</p>
+            <p className="text-gray-600">This admin view does not load a live audit-log feed. Use the moderation tools that are already connected, or the dedicated audit-log page when you have admin access.</p>
           </Card>
         </TabsContent>
       </Tabs>

@@ -11,8 +11,6 @@ export function useAuth() {
   };
 }
 
-export function getLoginUrl(returnPath?: string) {
-  const origin = window.location.origin;
-  const state = btoa(JSON.stringify({ origin, returnPath }));
-  return `${process.env.VITE_OAUTH_PORTAL_URL}?state=${state}`;
+export function getLoginUrl(_returnPath?: string) {
+  return "/login";
 }

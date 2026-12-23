@@ -22,7 +22,6 @@ jobs:
       - name: Set up pinned pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: 10.4.1
           run_install: false
       - name: Set up Node.js
         uses: actions/setup-node@v4

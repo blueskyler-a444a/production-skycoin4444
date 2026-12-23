@@ -73,15 +73,18 @@ test('fail-closed production defaults and PGP registration stay locked', () => {
   assert.match(read('.env.example'), /ENABLE_FINANCIAL_FEATURES=false/);
   assert.match(read('.env.example'), /PGP_REGISTRATION_ENABLED=false/);
   assert.match(read('server/_core/pgp-auth.ts'), /503/);
-  assert.doesNotMatch(read('server/_core/pgp-auth.ts'), /PGP_REGISTRATION_ENABLED/);
+  assert.match(read('server/_core/pgp-auth.ts'), /isPgpRegistrationEnabled/);
+  assert.match(read('server/_core/pgp-flag.ts'), /flag === "true"/);
+  assert.match(read('.env.example'), /ENABLE_PGP_REGISTRATION=false/);
   assert.match(read('server/_core/index.ts'), /pgpRegistrationEnabled: false/);
   assert.match(read('server/_core/index.ts'), /financialFeaturesEnabled: process\.env\.ENABLE_FINANCIAL_FEATURES === "true"/);
 });
 
-test('schema journal still ends at supplier migration 0014', () => {
+test('schema journal still includes supplier migration 0014 and ends at 0019', () => {
   const journal = JSON.parse(read('drizzle/meta/_journal.json'));
-  assert.equal(journal.entries.length, 15);
+  assert.equal(journal.entries.length, 20);
   assert.equal(journal.entries[14].tag, '0014_supplier_product_submissions');
+  assert.equal(journal.entries[19].tag, '0019_economy_profitability_model');
   assert.match(read('drizzle/0014_supplier_product_submissions.sql'), /--> statement-breakpoint/);
 });
 

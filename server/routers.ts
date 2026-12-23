@@ -28,6 +28,7 @@ import { COOKIE_NAME, UNAUTHED_ERR_MSG } from "@shared/const";
 import { TRPCError } from "@trpc/server";
 import { sql } from "drizzle-orm";
 import { social44Router } from "./social44-routes";
+import { imageboardsRouter } from "./imageboards-router";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, protectedProcedure, adminProcedure, router } from "./_core/trpc";
@@ -135,6 +136,9 @@ import { icoEconomicsRouter } from "./ico-economics-engine";
 import { aiMarketRouter } from "./ai-market-router";
 import { gamificationRouter } from "./gamification-router";
 import { languageExchangeRouter } from "./language-exchange-router";
+import { ecosystemPillarsRouter } from "./ecosystem-pillars-router";
+import { skySchoolAcademyRouter } from "./sky-school-academy-router";
+import { economyProfitabilityRouter } from "./economy-profitability-router";
 import { translationRouter } from "./translation-router";
 import { teachingRouter } from "./teaching-router";
 import { stripeRouter } from "./stripe-router";
@@ -147,7 +151,7 @@ import { strategicEnginesRouters } from "./strategic-engines-routers";
 export const appRouter = router({
   integrationStatus: publicProcedure.query(() => ({
     stripe: { configured: Boolean(process.env.STRIPE_SECRET_KEY), webhooksEnabled: false, note: "Credentials must be stored in environment variables only. No keys are logged or returned." },
-    oauth: { configured: Boolean(process.env.OAUTH_SERVER_URL), note: "OAuth server URL is optional." },
+    oauth: { configured: false, note: "OAuth login is disabled. Skycoin4444 uses PGP key signed-challenge authentication only." },
     llm: { configured: Boolean(process.env.OPENAI_API_KEY || process.env.ANTHROPIC_API_KEY), note: "Provider keys stay in env. Failures return clear errors, not partial results." },
     failureHandling: "External calls fail closed. Missing credentials or errors do not invent success.",
   })),
@@ -161,7 +165,11 @@ export const appRouter = router({
   })),
   system: systemRouter,
   social44: social44Router,
+  boards: imageboardsRouter,
   languageExchange: languageExchangeRouter,
+  ecosystemPillars: ecosystemPillarsRouter,
+  skySchoolAcademy: skySchoolAcademyRouter,
+  economyProfitability: economyProfitabilityRouter,
   translation: translationRouter,
   teaching: teachingRouter,
   stripe: stripeRouter,
@@ -868,7 +876,7 @@ export const appRouter = router({
     operationalStatus: adminProcedure.query(async () => ({
       database: Boolean(await db.getDb()),
       financialFeaturesEnabled: process.env.ENABLE_FINANCIAL_FEATURES === "true",
-      pgpRegistrationEnabled: false,
+      pgpRegistrationEnabled: process.env.ENABLE_PGP_REGISTRATION === "true" || process.env.PGP_REGISTRATION_ENABLED === "true",
       timestamp: new Date().toISOString(),
       note: "Operational snapshot for support. Does not include secrets.",
     })),

@@ -44,7 +44,8 @@ describe("journaled migration integrity", () => {
   it("uses the MySQL dialect and sequential journal indexes", () => {
     expect(journal.dialect).toBe("mysql");
     expect(journal.entries.map((entry) => entry.idx)).toEqual([...Array(journal.entries.length).keys()]);
-    expect(journal.entries).toHaveLength(15);
+    expect(journal.entries).toHaveLength(20);
+    expect(journal.entries[19]?.tag).toBe("0019_economy_profitability_model");
   });
 
   it.each(journal.entries)("keeps $tag journaled with a non-destructive SQL file", (entry) => {

@@ -28,6 +28,7 @@ const NAV_GROUPS = [
     color: "text-cyan-400",
     items: [
       { label: "Feed",        href: "/social",         icon: Home,         desc: "Personalized social feed"       },
+      { label: "Boards",      href: "/boards",         icon: Hash,         desc: "Lawful topic imageboards"       },
       { label: "Explore",     href: "/explore",        icon: Hash,         desc: "Discover trending content"      },
       { label: "Reels",       href: "/reels",          icon: Video,        desc: "Short-form video"               },
       { label: "Stories",     href: "/stories",        icon: Camera,       desc: "24-hour story updates"          },
@@ -35,6 +36,8 @@ const NAV_GROUPS = [
       { label: "Communities", href: "/community",      icon: Users,        desc: "Topic communities"              },
       { label: "Creators",    href: "/creator-studio", icon: Star,         desc: "Creator tools & studio"         },
       { label: "Streaming",   href: "/streaming",      icon: Radio,        desc: "Live streams & VOD"             },
+      { label: "Video Hub",   href: "/video",          icon: Video,        desc: "Upload, watch, and live rooms"  },
+      { label: "Language",    href: "/language-exchange", icon: BookOpen,  desc: "Language exchange rooms"        },
     ],
   },
   {
@@ -58,9 +61,10 @@ const NAV_GROUPS = [
     color: "text-purple-400",
     items: [
       { label: "Mining preview", href: "/mining",      icon: Cpu,          desc: "Mining rewards are disabled"    },
-      { label: "Marketplace", href: "/marketplace",    icon: ShoppingBag,  desc: "Checkout is disabled"           },
+      { label: "Super Shop", href: "/marketplace",    icon: ShoppingBag,  desc: "Cyber-noir catalog"           },
+      { label: "Economy",     href: "/economy",        icon: BarChart3,    desc: "Unit economics and take-rates" },
       { label: "Tournaments", href: "/tournaments",    icon: Trophy,       desc: "Prize payouts are disabled"     },
-      { label: "Gaming",      href: "/gaming",         icon: Gamepad2,     desc: "Casual games preview"           },
+      { label: "Gaming",      href: "/gaming",         icon: Gamepad2,     desc: "Play-to-impact games"           },
       { label: "Referrals",   href: "/referrals",      icon: Gift,         desc: "Referral rewards are disabled"  },
       { label: "Leaderboards",href: "/leaderboards",   icon: Crown,        desc: "Preview rankings only"          },
       { label: "Charity",     href: "/charity",        icon: Heart,        desc: "Donations are disabled"         },
@@ -393,17 +397,15 @@ export function Navigation() {
                   </Link>
                 </Button>
               ) : (
-                <div className="flex items-center gap-1.5">
-                  <Button
-                    asChild
-                    size="sm"
-                    className="h-8 rounded-lg border border-white/15 bg-white/5 px-3.5 text-xs font-semibold text-white shadow-none hover:bg-white/10"
-                  >
-                    <Link href={getLoginUrl()}>
-                      <LogIn className="w-3.5 h-3.5 mr-1.5" />Sign In
-                    </Link>
-                  </Button>
-                </div>
+                <Button
+                  asChild
+                  size="sm"
+                  className="h-8 rounded-lg border border-white/15 bg-white/5 px-3.5 text-xs font-semibold text-white shadow-none hover:bg-white/10"
+                >
+                  <Link href={getLoginUrl()}>
+                    <LogIn className="w-3.5 h-3.5 mr-1.5" />Sign In
+                  </Link>
+                </Button>
               )}
             </div>
 

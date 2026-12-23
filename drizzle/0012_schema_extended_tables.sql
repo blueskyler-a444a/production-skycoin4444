@@ -592,66 +592,66 @@ CREATE TABLE IF NOT EXISTS `video_transcode_jobs` (
 	INDEX `video_transcode_jobs_status_idx` (`status`)
 );
 --> statement-breakpoint
-ALTER TABLE `users` ADD COLUMN IF NOT EXISTS `shadowId` varchar(20);
+ALTER TABLE `users` ADD COLUMN `shadowId` varchar(20);
 --> statement-breakpoint
-ALTER TABLE `users` ADD COLUMN IF NOT EXISTS `identityMode` enum('shadow','semi','social','public') NOT NULL DEFAULT 'social';
+ALTER TABLE `users` ADD COLUMN `identityMode` enum('shadow','semi','social','public') NOT NULL DEFAULT 'social';
 --> statement-breakpoint
-ALTER TABLE `users` ADD COLUMN IF NOT EXISTS `behaviorScore` int NOT NULL DEFAULT 50;
+ALTER TABLE `users` ADD COLUMN `behaviorScore` int NOT NULL DEFAULT 50;
 --> statement-breakpoint
-ALTER TABLE `users` ADD COLUMN IF NOT EXISTS `toxicityScore` int NOT NULL DEFAULT 0;
+ALTER TABLE `users` ADD COLUMN `toxicityScore` int NOT NULL DEFAULT 0;
 --> statement-breakpoint
-ALTER TABLE `users` ADD COLUMN IF NOT EXISTS `contributionScore` int NOT NULL DEFAULT 0;
+ALTER TABLE `users` ADD COLUMN `contributionScore` int NOT NULL DEFAULT 0;
 --> statement-breakpoint
-ALTER TABLE `users` ADD COLUMN IF NOT EXISTS `reliabilityScore` int NOT NULL DEFAULT 50;
+ALTER TABLE `users` ADD COLUMN `reliabilityScore` int NOT NULL DEFAULT 50;
 --> statement-breakpoint
-ALTER TABLE `users` ADD COLUMN IF NOT EXISTS `verifiedReveal` boolean NOT NULL DEFAULT false;
+ALTER TABLE `users` ADD COLUMN `verifiedReveal` boolean NOT NULL DEFAULT false;
 --> statement-breakpoint
-ALTER TABLE `streams` ADD COLUMN IF NOT EXISTS `streamKey` varchar(64);
+ALTER TABLE `streams` ADD COLUMN `streamKey` varchar(64);
 --> statement-breakpoint
-ALTER TABLE `streams` ADD COLUMN IF NOT EXISTS `hlsUrl` text;
+ALTER TABLE `streams` ADD COLUMN `hlsUrl` text;
 --> statement-breakpoint
-ALTER TABLE `streams` ADD COLUMN IF NOT EXISTS `rtmpUrl` text;
+ALTER TABLE `streams` ADD COLUMN `rtmpUrl` text;
 --> statement-breakpoint
-ALTER TABLE `dhgateProducts` ADD COLUMN IF NOT EXISTS `price` decimal(10,2) NOT NULL DEFAULT 0;
+ALTER TABLE `dhgateProducts` ADD COLUMN `price` decimal(10,2) NOT NULL DEFAULT 0;
 --> statement-breakpoint
-ALTER TABLE `dhgateProducts` ADD COLUMN IF NOT EXISTS `originalPrice` decimal(10,2);
+ALTER TABLE `dhgateProducts` ADD COLUMN `originalPrice` decimal(10,2);
 --> statement-breakpoint
-ALTER TABLE `dhgateProducts` ADD COLUMN IF NOT EXISTS `currency` varchar(10) NOT NULL DEFAULT 'USD';
+ALTER TABLE `dhgateProducts` ADD COLUMN `currency` varchar(10) NOT NULL DEFAULT 'USD';
 --> statement-breakpoint
-ALTER TABLE `dhgateProducts` ADD COLUMN IF NOT EXISTS `subCategory` varchar(100);
+ALTER TABLE `dhgateProducts` ADD COLUMN `subCategory` varchar(100);
 --> statement-breakpoint
-ALTER TABLE `dhgateProducts` ADD COLUMN IF NOT EXISTS `images` json;
+ALTER TABLE `dhgateProducts` ADD COLUMN `images` json;
 --> statement-breakpoint
-ALTER TABLE `dhgateProducts` ADD COLUMN IF NOT EXISTS `stock` int DEFAULT 0;
+ALTER TABLE `dhgateProducts` ADD COLUMN `stock` int DEFAULT 0;
 --> statement-breakpoint
-ALTER TABLE `dhgateProducts` ADD COLUMN IF NOT EXISTS `supplier` varchar(255);
+ALTER TABLE `dhgateProducts` ADD COLUMN `supplier` varchar(255);
 --> statement-breakpoint
-ALTER TABLE `dhgateProducts` ADD COLUMN IF NOT EXISTS `supplierRating` decimal(3,2) DEFAULT 0;
+ALTER TABLE `dhgateProducts` ADD COLUMN `supplierRating` decimal(3,2) DEFAULT 0;
 --> statement-breakpoint
-ALTER TABLE `dhgateProducts` ADD COLUMN IF NOT EXISTS `shippingFrom` varchar(100);
+ALTER TABLE `dhgateProducts` ADD COLUMN `shippingFrom` varchar(100);
 --> statement-breakpoint
-ALTER TABLE `dhgateProducts` ADD COLUMN IF NOT EXISTS `shippingDays` int DEFAULT 7;
+ALTER TABLE `dhgateProducts` ADD COLUMN `shippingDays` int DEFAULT 7;
 --> statement-breakpoint
-ALTER TABLE `dhgateProducts` ADD COLUMN IF NOT EXISTS `shippingCost` decimal(10,2) DEFAULT 0;
+ALTER TABLE `dhgateProducts` ADD COLUMN `shippingCost` decimal(10,2) DEFAULT 0;
 --> statement-breakpoint
-ALTER TABLE `dhgateReviews` ADD COLUMN IF NOT EXISTS `helpful` int DEFAULT 0;
+ALTER TABLE `dhgateReviews` ADD COLUMN `helpful` int DEFAULT 0;
 --> statement-breakpoint
-ALTER TABLE `dhgateReviews` ADD COLUMN IF NOT EXISTS `verified` boolean DEFAULT true;
+ALTER TABLE `dhgateReviews` ADD COLUMN `verified` boolean DEFAULT true;
 --> statement-breakpoint
-ALTER TABLE `dhgateReviews` ADD COLUMN IF NOT EXISTS `images` json;
+ALTER TABLE `dhgateReviews` ADD COLUMN `images` json;
 --> statement-breakpoint
-ALTER TABLE `dhgateOrders` ADD COLUMN IF NOT EXISTS `unitPrice` decimal(10,2) NOT NULL DEFAULT 0;
+ALTER TABLE `dhgateOrders` ADD COLUMN `unitPrice` decimal(10,2) NOT NULL DEFAULT 0;
 --> statement-breakpoint
-ALTER TABLE `dhgateOrders` ADD COLUMN IF NOT EXISTS `totalPrice` decimal(10,2) NOT NULL DEFAULT 0;
+ALTER TABLE `dhgateOrders` ADD COLUMN `totalPrice` decimal(10,2) NOT NULL DEFAULT 0;
 --> statement-breakpoint
-ALTER TABLE `dhgateOrders` ADD COLUMN IF NOT EXISTS `adminFee` decimal(10,2) DEFAULT 0;
+ALTER TABLE `dhgateOrders` ADD COLUMN `adminFee` decimal(10,2) DEFAULT 0;
 --> statement-breakpoint
-ALTER TABLE `dhgateOrders` ADD COLUMN IF NOT EXISTS `supplierPayout` decimal(10,2) DEFAULT 0;
+ALTER TABLE `dhgateOrders` ADD COLUMN `supplierPayout` decimal(10,2) DEFAULT 0;
 --> statement-breakpoint
-ALTER TABLE `dhgateOrders` ADD COLUMN IF NOT EXISTS `currency` varchar(10) DEFAULT 'USD';
+ALTER TABLE `dhgateOrders` ADD COLUMN `currency` varchar(10) DEFAULT 'USD';
 --> statement-breakpoint
-ALTER TABLE `dhgateOrders` ADD COLUMN IF NOT EXISTS `shippingAddress` json;
+ALTER TABLE `dhgateOrders` ADD COLUMN `shippingAddress` json;
 --> statement-breakpoint
-ALTER TABLE `dhgateOrders` ADD COLUMN IF NOT EXISTS `trackingNumber` varchar(255);
+ALTER TABLE `dhgateOrders` ADD COLUMN `trackingNumber` varchar(255);
 --> statement-breakpoint
-ALTER TABLE `dhgateOrders` ADD COLUMN IF NOT EXISTS `notes` text;
+ALTER TABLE `dhgateOrders` ADD COLUMN `notes` text;

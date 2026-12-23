@@ -1,0 +1,285 @@
+import { useMemo, useState } from "react";
+import { Link, useRoute } from "wouter";
+import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { IMAGEBOARD_SEED } from "@shared/imageboards";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
+
+function renderPostBody(content: string, onQuote: (id: number) => void) {
+  return content.split("\n").map((line, index) => {
+    const greentext = line.startsWith(">");
+    const parts = line.split(/(>>\d{1,10})/g);
+    return (
+      <p key={index} className={greentext ? "text-[#00ff9d]" : "text-zinc-200"}>
+        {parts.map((part, partIndex) => {
+          const quote = /^>>(\d{1,10})$/.exec(part);
+          if (!quote) return <span key={partIndex}>{part}</span>;
+          const id = Number(quote[1]);
+          return (
+            <button
+              key={partIndex}
+              type="button"
+              className="font-mono text-[#f59e0b] underline"
+              onClick={() => onQuote(id)}
+            >
+              {part}
+            </button>
+          );
+        })}
+      </p>
+    );
+  });
+}
+
+async function fileToDataUrl(file: File): Promise<string> {
+  if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) {
+    throw new Error("Only PNG, JPEG, WEBP, or GIF images are allowed.");
+  }
+  if (file.size > 400_000) throw new Error("Images must be 400 KB or smaller.");
+  return await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(new Error("Could not read that image."));
+    reader.readAsDataURL(file);
+  });
+}
+
+function Composer({
+  submitLabel,
+  onSubmit,
+}: {
+  submitLabel: string;
+  onSubmit: (input: { subject: string; content: string; mediaUrl: string | null; sage: boolean }) => Promise<void>;
+}) {
+  const [subject, setSubject] = useState("");
+  const [content, setContent] = useState("");
+  const [mediaUrl, setMediaUrl] = useState<string | null>(null);
+  const [sage, setSage] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  return (
+    <form
+      className="cyber-card space-y-3 p-4"
+      onSubmit={async event => {
+        event.preventDefault();
+        setBusy(true);
+        try {
+          await onSubmit({ subject, content, mediaUrl, sage });
+          setSubject("");
+          setContent("");
+          setMediaUrl(null);
+          setSage(false);
+        } catch (error) {
+          toast.error(error instanceof Error ? error.message : "Could not post.");
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <Input value={subject} onChange={event => setSubject(event.target.value)} placeholder="Subject" className="bg-black/40 font-mono" />
+      <Textarea
+        value={content}
+        onChange={event => setContent(event.target.value)}
+        placeholder={"Write a lawful post. Lines starting with > render as greentext. Quote with >>postId."}
+        rows={4}
+        className="bg-black/40 font-mono text-sm"
+      />
+      <div className="flex flex-wrap items-center gap-3">
+        <input
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/gif"
+          onChange={async event => {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            try {
+              setMediaUrl(await fileToDataUrl(file));
+            } catch (error) {
+              toast.error(error instanceof Error ? error.message : "Invalid image.");
+            }
+          }}
+        />
+        <label className="flex items-center gap-2 font-mono text-xs text-zinc-400">
+          <input type="checkbox" checked={sage} onChange={event => setSage(event.target.checked)} />
+          sage (do not bump)
+        </label>
+        <Button type="submit" disabled={busy}>{busy ? "Posting…" : submitLabel}</Button>
+      </div>
+      {mediaUrl && <img src={mediaUrl} alt="Attachment preview" className="max-h-40 border border-[#00ff9d]/20" />}
+    </form>
+  );
+}
+
+export default function Boards() {
+  const [, boardParams] = useRoute("/boards/:slug");
+  const [, threadParams] = useRoute("/boards/:slug/:threadId");
+  const slug = threadParams?.slug || boardParams?.slug || "";
+  const threadId = threadParams?.threadId ? Number(threadParams.threadId) : null;
+  const { user } = useAuth();
+  const isMod = user?.role === "admin" || user?.role === "moderator";
+  const boards = trpc.boards.list.useQuery();
+  const catalog = trpc.boards.catalog.useQuery({ slug }, { enabled: Boolean(slug) && !threadId });
+  const thread = trpc.boards.thread.useQuery({ threadId: threadId || 0 }, { enabled: Boolean(threadId) });
+  const createThread = trpc.boards.createThread.useMutation();
+  const reply = trpc.boards.reply.useMutation();
+  const report = trpc.boards.report.useMutation();
+  const hide = trpc.boards.hide.useMutation();
+
+  const boardMeta = useMemo(
+    () => IMAGEBOARD_SEED.find(board => board.slug === slug) ?? catalog.data?.board,
+    [slug, catalog.data],
+  );
+
+  const jumpTo = (id: number) => {
+    document.getElementById(`post-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
+  return (
+    <div className="cyber-shell min-h-screen px-3 py-6 text-zinc-100 sm:px-4" data-testid="boards-page">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+        <header className="cyber-card p-4">
+          <p className="font-mono text-[11px] tracking-[0.28em] text-[#00ff9d]">SKYCOIN4444 IMAGEBOARDS</p>
+          <h1 className="mt-1 font-mono text-2xl font-bold sm:text-3xl">Lawful topic boards</h1>
+          <p className="mt-2 max-w-3xl text-sm text-zinc-400">
+            Catalog and thread views with greentext, quotes, optional PGP tripcodes, and moderation. Anonymous posting is allowed. Keep every board clean and ethical.
+          </p>
+          <nav className="mt-4 flex flex-wrap gap-2" data-testid="boards-nav">
+            <Link href="/boards" className="border border-[#00ff9d]/30 px-2 py-1 font-mono text-xs text-[#00ff9d]">/boards</Link>
+            {IMAGEBOARD_SEED.map(board => (
+              <Link key={board.slug} href={`/boards/${board.slug}`} className="border border-white/10 px-2 py-1 font-mono text-xs text-zinc-200 hover:border-[#f59e0b]/50">
+                {board.path} {board.title}
+              </Link>
+            ))}
+          </nav>
+        </header>
+
+        {!slug && (
+          <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="boards-index">
+            {(boards.data ?? IMAGEBOARD_SEED).map((board: any) => (
+              <Link key={board.slug} href={`/boards/${board.slug}`} className="cyber-card block p-4 hover:border-[#00ff9d]/40">
+                <div className="font-mono text-[#f59e0b]">{board.path}</div>
+                <h2 className="mt-1 text-lg font-semibold">{board.title}</h2>
+                <p className="mt-2 text-sm text-zinc-400">{board.description}</p>
+              </Link>
+            ))}
+          </section>
+        )}
+
+        {slug && !threadId && (
+          <section className="space-y-4" data-testid="boards-catalog">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <p className="font-mono text-[#f59e0b]">{boardMeta?.path}</p>
+                <h2 className="text-xl font-bold">{boardMeta?.title}</h2>
+              </div>
+              <Link href="/boards" className="font-mono text-xs text-[#00ff9d]">All boards</Link>
+            </div>
+            <Composer
+              submitLabel="New thread"
+              onSubmit={async input => {
+                const result = await createThread.mutateAsync({ slug, subject: input.subject, content: input.content, mediaUrl: input.mediaUrl });
+                if (!result.success) throw new Error(result.error);
+                toast.success("Thread posted");
+                catalog.refetch();
+              }}
+            />
+            {catalog.isLoading && <p className="font-mono text-sm text-zinc-400">Loading catalog…</p>}
+            {catalog.data?.threads.length === 0 && <p className="text-sm text-zinc-400">No threads yet. Start the first lawful topic.</p>}
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+              {catalog.data?.threads.map(item => (
+                <Link key={item.id} href={`/boards/${slug}/${item.id}`} className="cyber-card block overflow-hidden" data-testid="board-thread-card">
+                  <div className="flex h-28 items-center justify-center bg-black/50">
+                    {item.thumbnailUrl ? (
+                      <img src={item.thumbnailUrl} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="font-mono text-xs text-zinc-500">No image</span>
+                    )}
+                  </div>
+                  <div className="space-y-1 p-3">
+                    <div className="truncate font-mono text-sm text-[#00ff9d]">{item.subject}</div>
+                    <p className="line-clamp-3 text-xs text-zinc-400">{item.excerpt}</p>
+                    <p className="font-mono text-[11px] text-[#f59e0b]">{item.replyCount} replies · {item.imageCount} images</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {threadId && (
+          <section className="space-y-4" data-testid="boards-thread">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <Link href={`/boards/${slug}`} className="font-mono text-xs text-[#00ff9d]">← Catalog</Link>
+                <h2 className="text-xl font-bold">{thread.data?.thread.subject || "Thread"}</h2>
+              </div>
+            </div>
+            {thread.data?.posts.map(post => (
+              <article key={post.id} id={`post-${post.id}`} className="cyber-card space-y-2 p-4">
+                <header className="flex flex-wrap items-center gap-2 font-mono text-xs">
+                  <span className="text-[#00ff9d]">{post.displayName}</span>
+                  {post.tripcode && <span className="text-[#f59e0b]">{post.tripcode}</span>}
+                  <button type="button" className="text-zinc-400" onClick={() => jumpTo(post.id)}>No.{post.id}</button>
+                  <span className="text-zinc-500">{new Date(post.createdAt).toLocaleString()}</span>
+                </header>
+                {post.mediaUrl && <img src={post.mediaUrl} alt="" className="max-h-72 border border-white/10" />}
+                <div className="space-y-1 text-sm leading-6">{renderPostBody(post.content, jumpTo)}</div>
+                {post.backlinks.length > 0 && (
+                  <p className="font-mono text-[11px] text-zinc-500">
+                    Replies: {post.backlinks.map(id => (
+                      <button key={id} type="button" className="mr-2 text-[#f59e0b]" onClick={() => jumpTo(id)}>&gt;&gt;{id}</button>
+                    ))}
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={async () => {
+                      const result = await report.mutateAsync({ postId: post.id, reason: "spam" });
+                      if (!result.success) toast.error(result.error);
+                      else toast.success(result.hidden ? "Post hidden after reports" : "Report submitted");
+                      thread.refetch();
+                    }}
+                  >
+                    Report
+                  </Button>
+                  {isMod && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={async () => {
+                        await hide.mutateAsync({ postId: post.id, hidden: !post.hidden });
+                        thread.refetch();
+                      }}
+                    >
+                      {post.hidden ? "Unhide" : "Hide"}
+                    </Button>
+                  )}
+                </div>
+              </article>
+            ))}
+            <Composer
+              submitLabel="Reply"
+              onSubmit={async input => {
+                const result = await reply.mutateAsync({
+                  threadId,
+                  content: input.content,
+                  mediaUrl: input.mediaUrl,
+                  sage: input.sage,
+                });
+                if (!result.success) throw new Error(result.error);
+                toast.success("Reply posted");
+                thread.refetch();
+              }}
+            />
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}

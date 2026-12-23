@@ -24,10 +24,12 @@ const NotificationsHub = lazy(() => import("./pages/NotificationsHub"));
 const Messages = lazy(() => import("./pages/Messages"));
 const Onboarding = lazy(() => import("./pages/Onboarding"));
 const SignUp = lazy(() => import("./pages/SignUp"));
+const PgpLogin = lazy(() => import("./pages/PgpLogin"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 // Social
 const Social = lazy(() => import("./pages/Social"));
+const Boards = lazy(() => import("./pages/Boards"));
 const SocialMedia = lazy(() => import("./pages/SocialMedia"));
 const Community = lazy(() => import("./pages/Community"));
 const Guilds = lazy(() => import("./pages/Guilds"));
@@ -37,10 +39,8 @@ const Discover = lazy(() => import("./pages/Discover"));
 
 // Streaming & Video
 const Streaming = lazy(() => import("./pages/Streaming"));
-const VideoArea = lazy(() => import("./pages/VideoArea"));
 const CreatorDashboard = lazy(() => import("./pages/CreatorDashboard"));
 const CreatorStudio = lazy(() => import("./pages/CreatorStudio"));
-const Live = lazy(() => import("./pages/Live"));
 
 // Marketplace & Commerce
 const Marketplace = lazy(() => import("./pages/Marketplace"));
@@ -74,6 +74,9 @@ const MissionControl = lazy(() => import("./pages/MissionControl"));
 const GlobalOperationsCenter = lazy(() => import("./pages/GlobalOperationsCenter"));
 const AIToolsHub = lazy(() => import("./pages/AIToolsHub"));
 const SkySchool = lazy(() => import("./pages/SkySchool"));
+const SkySchoolTrack = lazy(() => import("./pages/SkySchoolTrack"));
+const SkySchoolLesson = lazy(() => import("./pages/SkySchoolLesson"));
+const SkySchoolQuiz = lazy(() => import("./pages/SkySchoolQuiz"));
 const TradingTerminal = lazy(() => import("./pages/TradingTerminal"));
 const SocialFeedV2 = lazy(() => import("./pages/SocialFeedV2"));
 const Tournaments = lazy(() => import("./pages/Tournaments"));
@@ -111,6 +114,7 @@ const YieldFarming = lazy(() => import("@/pages/YieldFarming"));
 const WhaleMonitor = lazy(() => import("@/pages/WhaleMonitor"));
 const InvestorRoom = lazy(() => import("./pages/InvestorRoom"));
 const Ecosystem = lazy(() => import("./pages/Ecosystem"));
+const Economy = lazy(() => import("./pages/Economy"));
 const Economics = lazy(() => import("./pages/Economics"));
 const Growth = lazy(() => import("./pages/Growth"));
 const Retention = lazy(() => import("./pages/Retention"));
@@ -222,11 +226,15 @@ function LegacyRouter() {
         <Route path="/onboarding" component={Onboarding} />
         <Route path="/signup" component={SignUp} />
         <Route path="/join">{() => <Redirect to={`/signup${typeof window !== "undefined" ? window.location.search : ""}`} />}</Route>
-        <Route path="/login">{() => <Redirect to={`/signup${typeof window !== "undefined" ? window.location.search : ""}`} />}</Route>
+        <Route path="/login" component={PgpLogin} />
+        <Route path="/pgp-login" component={PgpLogin} />
         <Route path="/home">{() => <Redirect to="/" />}</Route>
 
         {/* Social */}
         <Route path="/social" component={Social} />
+        <Route path="/boards/:slug/:threadId" component={Boards} />
+        <Route path="/boards/:slug" component={Boards} />
+        <Route path="/boards" component={Boards} />
         <Route path="/feed" component={SocialMedia} />
         <Route path="/social-media">{() => <Redirect to="/social" />}</Route>
         <Route path="/community" component={Community} />
@@ -237,8 +245,8 @@ function LegacyRouter() {
 
         {/* Streaming & Video */}
         <Route path="/streaming" component={Streaming} />
-        <Route path="/live" component={Live} />
-        <Route path="/video" component={VideoArea} />
+        <Route path="/live" component={VideoLiveHub} />
+        <Route path="/video" component={VideoLiveHub} />
         <Route path="/videos">{() => <Redirect to="/video" />}</Route>
         <Route path="/creator" component={CreatorDashboard} />
         <Route path="/creator-dashboard" component={CreatorDashboard} />
@@ -269,8 +277,8 @@ function LegacyRouter() {
 
         {/* GameFi */}
         <Route path="/arcade" component={Arcade} />
-        <Route path="/gaming" component={Gaming} />
-        <Route path="/games" component={Gaming} />
+        <Route path="/gaming" component={GamingHub} />
+        <Route path="/games" component={GamingHub} />
         <Route path="/game/crash" component={GameCrash} />
         <Route path="/game/slots" component={GameSlots} />
         <Route path="/game/blackjack" component={GameBlackjack} />
@@ -285,7 +293,10 @@ function LegacyRouter() {
         <Route path="/global-operations-center">{() => <Redirect to="/global-ops" />}</Route>
         <Route path="/ai-tools" component={AIToolsHub} />
         <Route path="/ai-agent" component={AIAgent} />
-        <Route path="/sky-school">{() => <Redirect to="/school" />}</Route>
+        <Route path="/sky-school" component={SkySchool} />
+        <Route path="/sky-school/track/:id" component={SkySchoolTrack} />
+        <Route path="/sky-school/lesson/:id" component={SkySchoolLesson} />
+        <Route path="/sky-school/quiz/:id" component={SkySchoolQuiz} />
         <Route path="/trading-terminal" component={TradingTerminal} />
         <Route path="/social-v2">{() => <Redirect to="/social" />}</Route>
         <Route path="/tournaments" component={Tournaments} />
@@ -323,6 +334,7 @@ function LegacyRouter() {
         <Route path="/ai-market-agents" component={AIMarketAgents} />
         <Route path="/ai-agents-market" component={AIMarketAgents} />
         <Route path="/ecosystem" component={Ecosystem} />
+        <Route path="/economy" component={Economy} />
         <Route path="/platform-map" component={PlatformMap} />
         <Route path="/economics" component={Economics} />
         <Route path="/growth" component={Growth} />
@@ -357,11 +369,12 @@ function LegacyRouter() {
         <Route path="/gallery" component={GeneratedGallery} />
 
         {/* Education & Features */}
-        <Route path="/school" component={SkySchool} />
+        <Route path="/school">{() => <Redirect to="/sky-school" />}</Route>
         <Route path="/learning" component={Learning} />
         <Route path="/features" component={Features} />
         <Route path="/proof-vault" component={ProofVault} />
         <Route path="/components" component={ComponentShowcase} />
+        <Route path="/language-exchange" component={LanguageExchange} />
         <Route path="/language-partners" component={LanguagePartnerDiscovery} />
         <Route path="/practice-sessions" component={PracticeSessions} />
         <Route path="/progress-tracking" component={ProgressTracking} />
@@ -402,6 +415,7 @@ function LegacyRouter() {
           <Route path="/games/crypto-quiz" component={GameCryptoQuiz} />
           <Route path="/games/token-tap" component={GameTokenTap} />
           <Route path="/games/block-builder" component={GameBlockBuilder} />
+          <Route path="/games/signal-match" component={GameSignalMatch} />
           <Route path="/creator-onboarding" component={CreatorOnboarding} />
           <Route path="/create/article" component={CreateArticle} />
           <Route path="/create/audio" component={CreateAudio} />
@@ -771,6 +785,10 @@ const TranslationEnabledCommunity = lazy(() => import("./pages/TranslationEnable
 const UnifiedPlatformDashboard = lazy(() => import("./pages/UnifiedPlatformDashboard"));
 const TeachingOpportunities = lazy(() => import("./pages/TeachingOpportunities"));
 const LanguageExchangeAdmin = lazy(() => import("./pages/LanguageExchangeAdmin"));
+const LanguageExchange = lazy(() => import("./pages/LanguageExchange"));
+const GameSignalMatch = lazy(() => import("./pages/GameSignalMatch"));
+const VideoLiveHub = lazy(() => import("./pages/VideoLiveHub"));
+const GamingHub = lazy(() => import("./pages/GamingHub"));
 // ─── New Engine Pages ─────────────────────────────────────────────────────────
 const BlockchainCustody = lazy(() => import("./pages/BlockchainCustody"));
 const FreeWillDashboard = lazy(() => import("./pages/FreeWillDashboard"));

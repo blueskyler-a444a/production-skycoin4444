@@ -90,7 +90,7 @@ test('domain env templates keep financial and PGP gates closed', () => {
   assert.match(stagingExample, /CADDYFILE=Caddyfile\.staging/);
 });
 
-test('server and client wire canonical origin for listen, CORS, and OAuth', () => {
+test('server and client wire canonical origin for listen, CORS, and PGP login', () => {
   assert.match(index, /canonicalHostRedirect/);
   assert.match(index, /corsAllowlist/);
   assert.match(index, /server\.listen\(preferredPort, "0\.0\.0\.0"/);
@@ -98,7 +98,8 @@ test('server and client wire canonical origin for listen, CORS, and OAuth', () =
   assert.doesNotMatch(index, /from "\.\/vite"/);
   assert.match(oauth, /status\(410\)/);
   assert.match(oauth, /pgp-signed-challenge/);
-  assert.match(clientConst, /"\/login"/);
+  assert.match(oauth, /PGP key signed-challenge authentication only/);
+  assert.match(clientConst, /LOGIN_PATH = "\/login"/);
 });
 
 test('managed host templates stay unpublished and fail closed', () => {

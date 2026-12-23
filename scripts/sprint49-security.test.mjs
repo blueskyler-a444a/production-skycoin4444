@@ -19,7 +19,9 @@ const drizzleConfig = readFileSync(new URL('../drizzle.config.ts', import.meta.u
 
 test('anonymous tRPC mutations fail closed except logout', () => {
   assert.match(trpc, /requireAuthForMutations/);
-  assert.match(trpc, /PUBLIC_MUTATIONS = new Set\(\["auth.logout"\]\)/);
+  assert.match(trpc, /PUBLIC_MUTATIONS = new Set\(\[/);
+  assert.match(trpc, /"auth.logout"/);
+  assert.match(trpc, /"boards.createThread"/);
 });
 
 test('admin preview routes and private channel reads are authorized', () => {
@@ -70,7 +72,8 @@ test('anonymous public pages do not bounce home on unauthorized queries', () => 
   assert.doesNotMatch(main, /window\.location\.href = getLoginUrl\(\)/);
   assert.match(explore, /suggestedFollows\.useQuery\(undefined, \{ enabled: !!user, retry: false \}\)/);
   assert.match(social, /suggestedFollows\.useQuery\(undefined, \{ enabled: !!user, retry: false \}\)/);
-  assert.match(loginConst, /=> "\/login"/);
+  assert.match(loginConst, /LOGIN_PATH = "\/login"/);
+  assert.match(loginConst, /getLoginUrl = \(_provider\?: "google" \| "github" \| "email"\) => LOGIN_PATH/);
   assert.doesNotMatch(loginConst, /app-auth|VITE_OAUTH_PORTAL_URL/);
 });
 

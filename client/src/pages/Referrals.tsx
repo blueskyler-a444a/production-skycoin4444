@@ -51,7 +51,7 @@ export default function Referrals() {
           <Lock className="w-12 h-12 mx-auto mb-4 opacity-30" style={{ color: 'oklch(0.72 0.28 305)' }} />
           <h2 className="text-xl font-bold text-white mb-2">Sign In Required</h2>
           <p className="text-sm mb-4" style={{ color: 'oklch(0.50 0.020 275)' }}>Sign in to view your referral link. Referral rewards are disabled.</p>
-          <Link href="/"><Button style={{ background: 'oklch(0.72 0.28 305)', color: 'white' }}>Sign In</Button></Link>
+          <Link href="/login"><Button style={{ background: 'oklch(0.72 0.28 305)', color: 'white' }}>Sign In</Button></Link>
         </div>
       </div>
     );
