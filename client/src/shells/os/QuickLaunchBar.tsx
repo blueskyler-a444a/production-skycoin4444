@@ -6,7 +6,7 @@ import { useLocation } from "wouter";
 import {
   Rocket, Heart, Gamepad2, GraduationCap, Radio, Globe,
   Newspaper, Compass, Sparkles, Coins, ShoppingBag, Star,
-  ChevronRight,
+  ChevronRight, MessageSquare, Hash, BarChart3, LayoutDashboard,
 } from "lucide-react";
 
 export const QUICK_GROUPS = [
@@ -15,6 +15,24 @@ export const QUICK_GROUPS = [
     label: "Investor preview",
     icon: Rocket,
     href: "/investor-portal",
+  },
+  {
+    id: "dating",
+    label: "Dating & Spoil",
+    icon: Heart,
+    href: "/dating",
+  },
+  {
+    id: "messages",
+    label: "Messages",
+    icon: MessageSquare,
+    href: "/messages",
+  },
+  {
+    id: "boards",
+    label: "Boards",
+    icon: Hash,
+    href: "/boards",
   },
   {
     id: "charity",
@@ -38,7 +56,7 @@ export const QUICK_GROUPS = [
     id: "live",
     label: "Live",
     icon: Radio,
-    href: "/streaming",
+    href: "/live",
   },
   {
     id: "social",
@@ -74,7 +92,25 @@ export const QUICK_GROUPS = [
     id: "marketplace",
     label: "Marketplace",
     icon: ShoppingBag,
-    href: "/marketplace",
+    href: "/shop",
+  },
+  {
+    id: "token-store",
+    label: "Token Store",
+    icon: Coins,
+    href: "/token-store",
+  },
+  {
+    id: "economy",
+    label: "Economy",
+    icon: BarChart3,
+    href: "/economy",
+  },
+  {
+    id: "dashboard",
+    label: "Dashboard",
+    icon: LayoutDashboard,
+    href: "/dashboard",
   },
   {
     id: "creator",

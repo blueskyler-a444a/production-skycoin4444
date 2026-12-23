@@ -25,9 +25,13 @@ async function actorFromCtx(ctx: { user: { id: number; role: string; username?: 
 export const imageboardsRouter = router({
   list: publicProcedure.query(async () => store.listBoards()),
   catalog: publicProcedure
-    .input(z.object({ slug: z.string().min(1).max(32), sort: z.enum(["hot", "new", "top"]).optional() }))
+    .input(z.object({
+      slug: z.string().min(1).max(32),
+      sort: z.enum(["hot", "new", "top"]).optional(),
+      flair: z.string().max(32).optional(),
+    }))
     .query(async ({ ctx, input }) => {
-      const catalog = await store.getCatalog(input.slug, await actorFromCtx(ctx), input.sort ?? "hot");
+      const catalog = await store.getCatalog(input.slug, await actorFromCtx(ctx), input.sort ?? "hot", input.flair);
       if (!catalog) throw new TRPCError({ code: "NOT_FOUND", message: "Board not found." });
       const { decorateBoardPosts } = await import("./growth-store");
       return { ...catalog, threads: await decorateBoardPosts(catalog.threads) };
@@ -46,6 +50,7 @@ export const imageboardsRouter = router({
       subject: z.string().max(160).default(""),
       content: z.string().max(4000).default(""),
       mediaUrl: z.string().max(600_000).nullable().optional(),
+      flair: z.string().max(32).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       try {
@@ -96,4 +101,13 @@ export const imageboardsRouter = router({
     userId: ctx.user.id,
     role: ctx.user.role,
   })),
+  littyRotation: publicProcedure
+    .input(z.object({ visitorKey: z.string().max(64).optional() }).optional())
+    .query(async ({ input }) => store.getLittyRotation(input?.visitorKey)),
+  toggleLittyRotation: publicProcedure
+    .input(z.object({ visitorKey: z.string().min(8).max(64) }))
+    .mutation(async ({ input }) => store.toggleLittyRotation(input.visitorKey)),
+  heartbeatLittyRotation: publicProcedure
+    .input(z.object({ visitorKey: z.string().min(8).max(64) }))
+    .mutation(async ({ input }) => store.heartbeatLittyRotation(input.visitorKey)),
 });

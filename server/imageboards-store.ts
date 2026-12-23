@@ -2,11 +2,17 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import {
   IMAGEBOARD_AUTO_HIDE_REPORTS,
   IMAGEBOARD_SEED,
+  LITTY_ROTATION_TTL_MS,
+  LITTY_STARTER_THREADS,
   extractQuoteIds,
   isImageboardSlug,
+  isLittyBoard,
+  isLittyVisitorKey,
+  normalizeLittyFlair,
   tripcodeFromFingerprint,
   validateBoardContent,
   validateBoardMedia,
+  validateLittyLoungeContent,
 } from "@shared/imageboards";
 import { getDb } from "./db";
 import {
@@ -16,7 +22,7 @@ import {
   imageboards,
   pgpIdentities,
 } from "../drizzle/schema";
-import { imageboardReactions } from "../drizzle/schema-extended";
+import { imageboardReactions, littyLoungePresence } from "../drizzle/schema-extended";
 import { BOARD_REACTIONS, isBoardReaction, type BoardReaction } from "@shared/engagement";
 
 export type BoardActor = {
@@ -36,6 +42,7 @@ type MemoryThread = {
   imageCount: number;
   lastBumpAt: Date;
   hidden: boolean;
+  flair: string | null;
   createdAt: Date;
 };
 type MemoryPost = {
@@ -72,6 +79,7 @@ const memory = {
   posts: [] as MemoryPost[],
   reports: [] as MemoryReport[],
   reactions: [] as Array<{ id: number; postId: number; userId: number | null; reaction: BoardReaction; createdAt: Date }>,
+  presence: [] as Array<{ visitorKey: string; active: boolean; lastSeenAt: Date }>,
   nextBoard: 1,
   nextThread: 1,
   nextPost: 1,
@@ -161,8 +169,124 @@ async function withDb<T>(fn: (db: NonNullable<Awaited<ReturnType<typeof getDb>>>
   }
 }
 
+function contentForBoard(slug: string, content: string, hasMedia: boolean) {
+  return isLittyBoard(slug) ? validateLittyLoungeContent(content, hasMedia) : validateBoardContent(content, hasMedia);
+}
+
+function pushMemoryPost(input: {
+  boardId: number;
+  threadId: number;
+  displayName: string;
+  content: string;
+  sage?: boolean;
+}) {
+  const postId = memory.nextPost++;
+  memory.posts.push({
+    id: postId,
+    boardId: input.boardId,
+    threadId: input.threadId,
+    authorUserId: null,
+    displayName: input.displayName,
+    tripcode: null,
+    content: input.content,
+    mediaUrl: null,
+    mediaMime: null,
+    sage: Boolean(input.sage),
+    hidden: false,
+    reportCount: 0,
+    isPulseHost: false,
+    authorBadge: null,
+    createdAt: new Date(),
+  });
+  return postId;
+}
+
+function seedMemoryLittyThreads(board: MemoryBoard) {
+  if (memory.threads.some(thread => thread.boardId === board.id)) return;
+  for (const starter of LITTY_STARTER_THREADS) {
+    const threadId = memory.nextThread++;
+    const now = new Date();
+    const postId = pushMemoryPost({
+      boardId: board.id,
+      threadId,
+      displayName: starter.displayName,
+      content: starter.content,
+    });
+    memory.threads.push({
+      id: threadId,
+      boardId: board.id,
+      opPostId: postId,
+      subject: starter.subject,
+      replyCount: starter.replies.length,
+      imageCount: 0,
+      lastBumpAt: now,
+      hidden: false,
+      flair: starter.flair,
+      createdAt: now,
+    });
+    for (const reply of starter.replies) {
+      pushMemoryPost({
+        boardId: board.id,
+        threadId,
+        displayName: reply.displayName,
+        content: reply.content.replace(">>OP", `>>${postId}`),
+      });
+    }
+  }
+}
+
+function seedMemoryWelcomeThread(board: MemoryBoard) {
+  if (memory.threads.some(thread => thread.boardId === board.id)) return;
+  const threadId = memory.nextThread++;
+  const postId = memory.nextPost++;
+  const now = new Date();
+  memory.threads.push({
+    id: threadId,
+    boardId: board.id,
+    opPostId: postId,
+    subject: `Welcome to ${board.path}`,
+    replyCount: 0,
+    imageCount: 0,
+    lastBumpAt: now,
+    hidden: false,
+    flair: null,
+    createdAt: now,
+  });
+  memory.posts.push({
+    id: postId,
+    boardId: board.id,
+    threadId,
+    authorUserId: null,
+    displayName: "Anonymous",
+    tripcode: null,
+    content: `Lawful ${board.title} board. Keep posts ethical, on-topic, and free of private data.\n>catalog and thread views are live`,
+    mediaUrl: null,
+    mediaMime: null,
+    sage: false,
+    hidden: false,
+    reportCount: 0,
+    isPulseHost: false,
+    authorBadge: null,
+    createdAt: now,
+  });
+}
+
 function seedMemory() {
-  if (memory.seeded) return;
+  if (memory.seeded) {
+    for (const board of IMAGEBOARD_SEED) {
+      if (memory.boards.some(item => item.slug === board.slug)) continue;
+      memory.boards.push({
+        id: memory.nextBoard++,
+        slug: board.slug,
+        path: board.path,
+        title: board.title,
+        description: board.description,
+      });
+    }
+    const litty = memory.boards.find(board => board.slug === "litty");
+    if (litty) seedMemoryLittyThreads(litty);
+    return;
+  }
   memory.boards = IMAGEBOARD_SEED.map((board, index) => ({
     id: index + 1,
     slug: board.slug,
@@ -172,42 +296,65 @@ function seedMemory() {
   }));
   memory.nextBoard = memory.boards.length + 1;
   for (const board of memory.boards) {
-    const threadId = memory.nextThread++;
-    const postId = memory.nextPost++;
-    const now = new Date();
-    memory.threads.push({
-      id: threadId,
-      boardId: board.id,
-      opPostId: postId,
-      subject: `Welcome to ${board.path}`,
-      replyCount: 0,
-      imageCount: 0,
-      lastBumpAt: now,
-      hidden: false,
-      createdAt: now,
-    });
-    memory.posts.push({
-      id: postId,
-      boardId: board.id,
-      threadId,
-      authorUserId: null,
-      displayName: "Anonymous",
-      tripcode: null,
-      content: `Lawful ${board.title} board. Keep posts ethical, on-topic, and free of private data.\n>catalog and thread views are live`,
-      mediaUrl: null,
-      mediaMime: null,
-      sage: false,
-      hidden: false,
-      reportCount: 0,
-      isPulseHost: false,
-      authorBadge: null,
-      createdAt: now,
-    });
+    if (isLittyBoard(board.slug)) seedMemoryLittyThreads(board);
+    else seedMemoryWelcomeThread(board);
   }
   memory.seeded = true;
 }
 
-export async function seedImageboards() {
+async function seedLittyLoungeThreads(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, boardId: number) {
+  const existing = await db.select().from(imageboardThreads).where(eq(imageboardThreads.boardId, boardId));
+  const subjects = new Set(existing.map(thread => thread.subject));
+  for (const starter of LITTY_STARTER_THREADS) {
+    if (subjects.has(starter.subject)) continue;
+    const threadInsert = await db.insert(imageboardThreads).values({
+      boardId,
+      subject: starter.subject,
+      replyCount: starter.replies.length,
+      imageCount: 0,
+      flair: starter.flair,
+    });
+    const threadId = insertId(threadInsert);
+    const postInsert = await db.insert(imageboardPosts).values({
+      boardId,
+      threadId,
+      displayName: starter.displayName,
+      content: starter.content,
+    });
+    const postId = insertId(postInsert);
+    await db.update(imageboardThreads).set({ opPostId: postId }).where(eq(imageboardThreads.id, threadId));
+    for (const reply of starter.replies) {
+      await db.insert(imageboardPosts).values({
+        boardId,
+        threadId,
+        displayName: reply.displayName,
+        content: reply.content.replace(">>OP", `>>${postId}`),
+      });
+    }
+  }
+}
+
+async function noteBoardReport(postId: number, reason: string, hidden: boolean, actorUserId: number | null) {
+  try {
+    const trust = await import("./trust-store");
+    await trust.appendModlog({
+      action: hidden ? "board.hide" : "board.report",
+      targetType: "board-post",
+      targetId: String(postId),
+      reasonCode: reason.slice(0, 48) || "other",
+      reason: hidden
+        ? `Board post #${postId} hidden after reports (${reason}).`
+        : `Board post #${postId} reported for ${reason}.`,
+      actorUserId,
+    });
+  } catch {
+    // Reporting still succeeds if the public modlog is unavailable.
+  }
+}
+
+let seedInFlight: Promise<{ seeded: number; source: "database" | "memory" }> | null = null;
+
+async function seedImageboardsOnce() {
   const dbResult = await withDb(async db => {
     for (const board of IMAGEBOARD_SEED) {
       await db.insert(imageboards).values({
@@ -221,6 +368,10 @@ export async function seedImageboards() {
     }
     const rows = await db.select().from(imageboards);
     for (const board of rows) {
+      if (isLittyBoard(board.slug)) {
+        await seedLittyLoungeThreads(db, board.id);
+        continue;
+      }
       const [existing] = await db.select().from(imageboardThreads).where(eq(imageboardThreads.boardId, board.id)).limit(1);
       if (existing) continue;
       const threadInsert = await db.insert(imageboardThreads).values({
@@ -246,6 +397,16 @@ export async function seedImageboards() {
   return { seeded: memory.boards.length, source: "memory" as const };
 }
 
+export async function seedImageboards() {
+  if (!seedInFlight) {
+    seedInFlight = seedImageboardsOnce().catch(error => {
+      seedInFlight = null;
+      throw error;
+    });
+  }
+  return seedInFlight;
+}
+
 export async function listBoards() {
   await seedImageboards();
   const dbResult = await withDb(async db => db.select().from(imageboards));
@@ -265,15 +426,16 @@ async function getBoardBySlug(slug: string) {
   return memory.boards.find(board => board.slug === slug) ?? null;
 }
 
-export async function getCatalog(slug: string, actor?: BoardActor | null, sort: CatalogSort = "hot") {
+export async function getCatalog(slug: string, actor?: BoardActor | null, sort: CatalogSort = "hot", flair?: string | null) {
   if (!isImageboardSlug(slug)) return null;
   const board = await getBoardBySlug(slug);
   if (!board) return null;
   const moderator = isModerator(actor);
+  const mood = isLittyBoard(slug) ? normalizeLittyFlair(flair) : null;
   const dbResult = await withDb(async db => {
     const threads = sortCatalogThreads(await db.select().from(imageboardThreads)
       .where(moderator ? eq(imageboardThreads.boardId, board.id) : and(eq(imageboardThreads.boardId, board.id), eq(imageboardThreads.hidden, false)))
-      .limit(100), sort);
+      .limit(100), sort).filter(thread => !mood || thread.flair === mood);
     const opIds = threads.map(thread => thread.opPostId).filter((id): id is number => Boolean(id));
     const ops = opIds.length ? await db.select().from(imageboardPosts).where(inArray(imageboardPosts.id, opIds)) : [];
     const opById = new Map(ops.map(post => [post.id, post]));
@@ -297,7 +459,7 @@ export async function getCatalog(slug: string, actor?: BoardActor | null, sort: 
   if (dbResult) return dbResult;
   seedMemory();
   const threads = sortCatalogThreads(
-    memory.threads.filter(thread => thread.boardId === board.id && (moderator || !thread.hidden)),
+    memory.threads.filter(thread => thread.boardId === board.id && (moderator || !thread.hidden) && (!mood || thread.flair === mood)),
     sort,
   );
   return {
@@ -378,15 +540,17 @@ export async function createThread(input: {
   subject: string;
   content: string;
   mediaUrl?: string | null;
+  flair?: string | null;
   actor?: BoardActor | null;
   pulse?: { displayName: string } | null;
 }) {
   if (!isImageboardSlug(input.slug)) return { success: false as const, error: "Unknown board." };
   const media = validateBoardMedia(input.mediaUrl);
   if (!media.ok) return { success: false as const, error: media.error };
-  const content = validateBoardContent(input.content, Boolean(media.mediaUrl));
+  const content = contentForBoard(input.slug, input.content, Boolean(media.mediaUrl));
   if (!content.ok) return { success: false as const, error: content.error };
   const subject = input.subject.trim().slice(0, 160) || content.content.slice(0, 80) || "Untitled thread";
+  const flair = isLittyBoard(input.slug) ? normalizeLittyFlair(input.flair) : null;
   const actor = await resolveActorFingerprint(input.actor);
   const identity = identityFor(actor, input.pulse);
   await seedImageboards();
@@ -399,6 +563,7 @@ export async function createThread(input: {
       subject,
       replyCount: 0,
       imageCount: media.mediaUrl ? 1 : 0,
+      flair,
     });
     const threadId = insertId(threadInsert);
     const postInsert = await db.insert(imageboardPosts).values({
@@ -433,6 +598,7 @@ export async function createThread(input: {
     imageCount: media.mediaUrl ? 1 : 0,
     lastBumpAt: now,
     hidden: false,
+    flair,
     createdAt: now,
   });
   memory.posts.push({
@@ -466,8 +632,6 @@ export async function replyToThread(input: {
 }) {
   const media = validateBoardMedia(input.mediaUrl);
   if (!media.ok) return { success: false as const, error: media.error };
-  const content = validateBoardContent(input.content, Boolean(media.mediaUrl));
-  if (!content.ok) return { success: false as const, error: content.error };
   const actor = await resolveActorFingerprint(input.actor);
   const identity = identityFor(actor, input.pulse);
   await seedImageboards();
@@ -475,6 +639,9 @@ export async function replyToThread(input: {
   const dbResult = await withDb(async db => {
     const [thread] = await db.select().from(imageboardThreads).where(eq(imageboardThreads.id, input.threadId)).limit(1);
     if (!thread || thread.hidden) return { success: false as const, error: "Thread unavailable." };
+    const [board] = await db.select().from(imageboards).where(eq(imageboards.id, thread.boardId)).limit(1);
+    const content = contentForBoard(board?.slug ?? "", input.content, Boolean(media.mediaUrl));
+    if (!content.ok) return { success: false as const, error: content.error };
     const postInsert = await db.insert(imageboardPosts).values({
       boardId: thread.boardId,
       threadId: thread.id,
@@ -512,6 +679,9 @@ export async function replyToThread(input: {
   seedMemory();
   const thread = memory.threads.find(item => item.id === input.threadId);
   if (!thread || thread.hidden) return { success: false as const, error: "Thread unavailable." };
+  const board = memory.boards.find(item => item.id === thread.boardId);
+  const content = contentForBoard(board?.slug ?? "", input.content, Boolean(media.mediaUrl));
+  if (!content.ok) return { success: false as const, error: content.error };
   const postId = memory.nextPost++;
   memory.posts.push({
     id: postId,
@@ -608,6 +778,7 @@ export async function reportPost(input: {
         await db.update(imageboardThreads).set({ hidden: true }).where(eq(imageboardThreads.id, thread.id));
       }
     }
+    await noteBoardReport(post.id, reason, hidden, input.actor?.userId ?? null);
     return { success: true as const, hidden, reportCount };
   });
   if (dbResult) return dbResult;
@@ -630,6 +801,7 @@ export async function reportPost(input: {
     const thread = memory.threads.find(item => item.id === post.threadId);
     if (thread?.opPostId === post.id) thread.hidden = true;
   }
+  await noteBoardReport(post.id, reason, post.hidden, input.actor?.userId ?? null);
   return { success: true as const, hidden: post.hidden, reportCount: post.reportCount };
 }
 
@@ -661,4 +833,74 @@ export async function listReports(actor: BoardActor) {
   if (dbResult) return dbResult;
   seedMemory();
   return [...memory.reports].reverse();
+}
+
+function presenceIsLive(row: { active: boolean; lastSeenAt: Date }) {
+  return row.active && Date.now() - row.lastSeenAt.getTime() <= LITTY_ROTATION_TTL_MS;
+}
+
+function summarizePresence(rows: Array<{ visitorKey: string; active: boolean; lastSeenAt: Date }>, visitorKey?: string | null) {
+  const live = rows.filter(presenceIsLive);
+  return {
+    count: live.length,
+    joined: Boolean(visitorKey && live.some(row => row.visitorKey === visitorKey)),
+  };
+}
+
+export async function getLittyRotation(visitorKey?: string | null) {
+  const key = isLittyVisitorKey(visitorKey) ? visitorKey : null;
+  const dbResult = await withDb(async db => {
+    const rows = await db.select().from(littyLoungePresence);
+    return summarizePresence(rows, key);
+  });
+  if (dbResult) return dbResult;
+  seedMemory();
+  return summarizePresence(memory.presence, key);
+}
+
+export async function toggleLittyRotation(visitorKey: string) {
+  if (!isLittyVisitorKey(visitorKey)) return { success: false as const, error: "Lounge visitor key is invalid." };
+  const now = new Date();
+  const dbResult = await withDb(async db => {
+    const [existing] = await db.select().from(littyLoungePresence).where(eq(littyLoungePresence.visitorKey, visitorKey)).limit(1);
+    const nextActive = !(existing && presenceIsLive(existing));
+    await db.insert(littyLoungePresence).values({
+      visitorKey,
+      active: nextActive,
+      lastSeenAt: now,
+    }).onDuplicateKeyUpdate({
+      set: { active: nextActive, lastSeenAt: now },
+    });
+    const rows = await db.select().from(littyLoungePresence);
+    return { success: true as const, ...summarizePresence(rows, visitorKey) };
+  });
+  if (dbResult) return dbResult;
+  seedMemory();
+  const existing = memory.presence.find(row => row.visitorKey === visitorKey);
+  const nextActive = !(existing && presenceIsLive(existing));
+  if (existing) {
+    existing.active = nextActive;
+    existing.lastSeenAt = now;
+  } else {
+    memory.presence.push({ visitorKey, active: nextActive, lastSeenAt: now });
+  }
+  return { success: true as const, ...summarizePresence(memory.presence, visitorKey) };
+}
+
+export async function heartbeatLittyRotation(visitorKey: string) {
+  if (!isLittyVisitorKey(visitorKey)) return getLittyRotation(null);
+  const now = new Date();
+  const dbResult = await withDb(async db => {
+    const [existing] = await db.select().from(littyLoungePresence).where(eq(littyLoungePresence.visitorKey, visitorKey)).limit(1);
+    if (existing?.active) {
+      await db.update(littyLoungePresence).set({ lastSeenAt: now }).where(eq(littyLoungePresence.visitorKey, visitorKey));
+    }
+    const rows = await db.select().from(littyLoungePresence);
+    return summarizePresence(rows, visitorKey);
+  });
+  if (dbResult) return dbResult;
+  seedMemory();
+  const existing = memory.presence.find(row => row.visitorKey === visitorKey);
+  if (existing?.active) existing.lastSeenAt = now;
+  return summarizePresence(memory.presence, visitorKey);
 }

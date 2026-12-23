@@ -2059,6 +2059,7 @@ export const imageboardThreads = mysqlTable("imageboard_threads", {
   hidden: boolean("hidden").default(false).notNull(),
   pinned: boolean("pinned").default(false).notNull(),
   locked: boolean("locked").default(false).notNull(),
+  flair: varchar("flair", { length: 32 }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (t) => ({
   boardBumpIdx: index("imageboard_threads_board_bump_idx").on(t.boardId, t.lastBumpAt),

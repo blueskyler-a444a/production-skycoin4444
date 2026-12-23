@@ -1166,6 +1166,14 @@ export const growthCharityChampions = mysqlTable("growth_charity_champions", {
   pointsIdx: index("growth_charity_champions_points_idx").on(t.points),
 }));
 
+export const littyLoungePresence = mysqlTable("litty_lounge_presence", {
+  visitorKey: varchar("visitor_key", { length: 64 }).primaryKey(),
+  active: boolean("active").default(true).notNull(),
+  lastSeenAt: timestamp("last_seen_at").defaultNow().notNull(),
+}, (t) => ({
+  activeIdx: index("litty_lounge_presence_active_idx").on(t.active, t.lastSeenAt),
+}));
+
 export const dropshipProducts = mysqlTable("dropship_products", {
   id: int("id").autoincrement().primaryKey(),
   sku: varchar("sku", { length: 64 }).notNull(),
@@ -1376,6 +1384,7 @@ export const extendedSchema = {
   growthProMemberships,
   growthHopeAiCredits,
   growthCharityChampions,
+  littyLoungePresence,
   dropshipProducts,
   dropshipOrders,
   tokenStorePurchases,

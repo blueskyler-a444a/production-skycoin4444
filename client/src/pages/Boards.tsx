@@ -2,13 +2,20 @@ import { useMemo, useState } from "react";
 import { Link, useRoute } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { IMAGEBOARD_SEED } from "@shared/imageboards";
+import { IMAGEBOARD_SEED, isLittyBoard, type LittyFlair } from "@shared/imageboards";
 import { BOARD_REACTIONS } from "@shared/engagement";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { TipButton } from "@/components/TipButton";
+import {
+  LittyAgeGate,
+  LittyFlairPicker,
+  LittyLoungeHeader,
+  LittyPromptBar,
+  useLittyAgeGate,
+} from "@/components/LittyLounge";
 
 function BoardSocialSpend() {
   const spend = trpc.dropship.spendBoardsSocial.useMutation({
@@ -67,16 +74,19 @@ async function fileToDataUrl(file: File): Promise<string> {
 function Composer({
   submitLabel,
   quoteSeed,
+  litty,
   onSubmit,
 }: {
   submitLabel: string;
   quoteSeed?: string;
-  onSubmit: (input: { subject: string; content: string; mediaUrl: string | null; sage: boolean }) => Promise<void>;
+  litty?: boolean;
+  onSubmit: (input: { subject: string; content: string; mediaUrl: string | null; sage: boolean; flair: LittyFlair | "" }) => Promise<void>;
 }) {
   const [subject, setSubject] = useState("");
   const [content, setContent] = useState(quoteSeed ?? "");
   const [mediaUrl, setMediaUrl] = useState<string | null>(null);
   const [sage, setSage] = useState(false);
+  const [flair, setFlair] = useState<LittyFlair | "">("");
   const [busy, setBusy] = useState(false);
 
   return (
@@ -86,11 +96,12 @@ function Composer({
         event.preventDefault();
         setBusy(true);
         try {
-          await onSubmit({ subject, content, mediaUrl, sage });
+          await onSubmit({ subject, content, mediaUrl, sage, flair });
           setSubject("");
           setContent("");
           setMediaUrl(null);
           setSage(false);
+          setFlair("");
         } catch (error) {
           toast.error(error instanceof Error ? error.message : "Could not post.");
         } finally {
@@ -98,6 +109,9 @@ function Composer({
         }
       }}
     >
+      {litty && submitLabel === "New thread" && (
+        <LittyPromptBar onPick={prompt => setContent(current => current ? `${current}\n${prompt}` : prompt)} />
+      )}
       <Input value={subject} onChange={event => setSubject(event.target.value)} placeholder="Subject" className="bg-black/40 font-mono" />
       <Textarea
         value={content}
@@ -106,6 +120,7 @@ function Composer({
         rows={4}
         className="bg-black/40 font-mono text-sm"
       />
+      {litty && submitLabel === "New thread" && <LittyFlairPicker value={flair} onChange={setFlair} />}
       <div className="flex flex-wrap items-center gap-3">
         <input
           type="file"
@@ -140,9 +155,15 @@ export default function Boards() {
   const isMod = user?.role === "admin" || user?.role === "moderator";
   const [sort, setSort] = useState<"hot" | "new" | "top">("hot");
   const [quoteSeed, setQuoteSeed] = useState("");
+  const [flair, setFlair] = useState<LittyFlair | "All">("All");
+  const litty = isLittyBoard(slug);
+  const ageGate = useLittyAgeGate();
   const boards = trpc.boards.list.useQuery();
-  const catalog = trpc.boards.catalog.useQuery({ slug, sort }, { enabled: Boolean(slug) && !threadId });
-  const thread = trpc.boards.thread.useQuery({ threadId: threadId || 0 }, { enabled: Boolean(threadId) });
+  const catalog = trpc.boards.catalog.useQuery(
+    { slug, sort, flair: litty && flair !== "All" ? flair : undefined },
+    { enabled: Boolean(slug) && !threadId && (!litty || ageGate.verified) },
+  );
+  const thread = trpc.boards.thread.useQuery({ threadId: threadId || 0 }, { enabled: Boolean(threadId) && (!litty || ageGate.verified) });
   const createThread = trpc.boards.createThread.useMutation();
   const reply = trpc.boards.reply.useMutation();
   const report = trpc.boards.report.useMutation();
@@ -166,7 +187,7 @@ export default function Boards() {
   };
 
   return (
-    <div className="cyber-shell min-h-screen overflow-x-hidden px-3 py-6 pb-28 text-zinc-100 sm:px-4" data-testid="boards-page">
+    <div className={`${litty ? "litty-lounge-shell" : "cyber-shell"} min-h-screen overflow-x-hidden px-3 py-6 pb-36 text-zinc-100 sm:px-4`} data-testid="boards-page">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
         <header className="cyber-card p-4">
           <p className="font-mono text-[11px] tracking-[0.28em] text-[#00ff9d]">SKYCOIN4444 IMAGEBOARDS</p>
@@ -196,8 +217,11 @@ export default function Boards() {
               </p>
             )}
             {(boards.data ?? IMAGEBOARD_SEED).map((board: any) => (
-              <Link key={board.slug} href={`/boards/${board.slug}`} className="cyber-card block p-4 hover:border-[#00ff9d]/40">
-                <div className="font-mono text-[#f59e0b]">{board.path}</div>
+              <Link key={board.slug} href={`/boards/${board.slug}`} className={`cyber-card block p-4 hover:border-[#00ff9d]/40 ${board.slug === "litty" ? "litty-lounge-panel" : ""}`} data-testid={board.slug === "litty" ? "litty-board-card" : undefined}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="font-mono text-[#f59e0b]">{board.path}</div>
+                  {board.slug === "litty" && <span className="litty-featured-badge">21+ LITTY LOUNGE</span>}
+                </div>
                 <h2 className="mt-1 text-lg font-semibold">{board.title}</h2>
                 <p className="mt-2 text-sm text-zinc-400">{board.description}</p>
               </Link>
@@ -205,8 +229,18 @@ export default function Boards() {
           </section>
         )}
 
-        {slug && !threadId && (
+        {slug && !threadId && !boardMeta && (
+          <section className="cyber-card p-4" data-testid="boards-missing-fallback">
+            <p className="text-sm text-zinc-300">That board is not published yet. Showing the lawful boards index instead.</p>
+            <Link href="/boards" className="mt-2 inline-block font-mono text-xs text-[#00ff9d]">Back to /boards</Link>
+          </section>
+        )}
+
+        {litty && !ageGate.verified && <LittyAgeGate onEnter={ageGate.enter} />}
+
+        {slug && !threadId && boardMeta && (!litty || ageGate.verified) && (
           <section className="space-y-4" data-testid="boards-catalog">
+            {litty && <LittyLoungeHeader flair={flair} onFlair={setFlair} />}
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
                 <p className="font-mono text-[#f59e0b]">{boardMeta?.path}</p>
@@ -228,8 +262,9 @@ export default function Boards() {
             </div>
             <Composer
               submitLabel="New thread"
+              litty={litty}
               onSubmit={async input => {
-                const result = await createThread.mutateAsync({ slug, subject: input.subject, content: input.content, mediaUrl: input.mediaUrl });
+                const result = await createThread.mutateAsync({ slug, subject: input.subject, content: input.content, mediaUrl: input.mediaUrl, flair: input.flair || undefined });
                 if (!result.success) throw new Error(result.error);
                 toast.success("Thread posted · XP if signed in");
                 catalog.refetch();
@@ -256,6 +291,7 @@ export default function Boards() {
                   </div>
                   <div className="space-y-1 p-3">
                     <div className="truncate font-mono text-sm text-[#00ff9d]">{item.subject}{item.proMember ? " · PRO" : ""}</div>
+                    {item.flair && <p className="font-mono text-[11px] text-[#c4b5fd]">{item.flair}</p>}
                     <p className="line-clamp-3 text-xs text-zinc-400">{item.excerpt}</p>
                     <p className="font-mono text-[11px] text-[#f59e0b]">{item.replyCount} replies · {item.imageCount} images</p>
                     {item.isPulseHost && (
@@ -268,8 +304,9 @@ export default function Boards() {
           </section>
         )}
 
-        {threadId && (
+        {threadId && (!litty || ageGate.verified) && (
           <section className="space-y-4 pt-2" data-testid="boards-thread">
+            {litty && <LittyLoungeHeader flair={flair} onFlair={setFlair} />}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <Link href={`/boards/${slug}`} className="font-mono text-xs text-[#00ff9d]">← Catalog</Link>
@@ -331,14 +368,15 @@ export default function Boards() {
                     size="sm"
                     variant="outline"
                     onClick={async () => {
-                      const result = await report.mutateAsync({ postId: post.id, reason: "spam" });
+                      const result = await report.mutateAsync({ postId: post.id, reason: litty ? "lounge-rule" : "spam" });
                       if (!result.success) toast.error(result.error);
-                      else toast.success(result.hidden ? "Post hidden after reports" : "Report submitted");
+                      else toast.success(result.hidden ? "Post hidden after reports" : "Report submitted to /modlog");
                       thread.refetch();
                     }}
                   >
                     Report
                   </Button>
+                  <Link href="/modlog" className="font-mono text-[11px] text-[#00ff9d] underline">Mod log</Link>
                   {isMod && (
                     <Button
                       type="button"
@@ -358,6 +396,7 @@ export default function Boards() {
             <Composer
               key={quoteSeed}
               quoteSeed={quoteSeed}
+              litty={litty}
               submitLabel="Reply"
               onSubmit={async input => {
                 const result = await reply.mutateAsync({
