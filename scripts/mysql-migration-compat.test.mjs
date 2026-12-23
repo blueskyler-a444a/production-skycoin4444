@@ -43,11 +43,22 @@ test('economy profitability migration follows imageboards and is MySQL-compatibl
   assert.match(economy, /--> statement-breakpoint/);
 });
 
+test('engagement fun sprint migration follows economy model and is MySQL-compatible', () => {
+  const engagement = readFileSync(new URL('../drizzle/0020_engagement_fun_sprint.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0020_engagement_fun_sprint'), true);
+  assert.ok(tags.indexOf('0019_economy_profitability_model') < tags.indexOf('0020_engagement_fun_sprint'));
+  assert.match(engagement, /CREATE TABLE IF NOT EXISTS `engagement_profiles`/);
+  assert.doesNotMatch(engagement, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(engagement, /--> statement-breakpoint/);
+});
+
 test('decrypt-a-code admin migration is journaled as 0021 and stays MySQL-compatible', () => {
   const sql = readFileSync(new URL('../drizzle/0021_pgp_decrypt_darkweb_admin.sql', import.meta.url), 'utf8');
   const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0020_engagement_fun_sprint'), true);
   assert.equal(tags.includes('0021_pgp_decrypt_darkweb_admin'), true);
-  assert.equal(tags.includes('0020_'), false);
+  assert.ok(tags.indexOf('0020_engagement_fun_sprint') < tags.indexOf('0021_pgp_decrypt_darkweb_admin'));
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `pgp_decrypt_challenges`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `pgp_dead_drops`/);
   assert.match(sql, /information_schema.COLUMNS/);

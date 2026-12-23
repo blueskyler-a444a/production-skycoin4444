@@ -105,6 +105,15 @@ async function withDb<T>(fn: (db: NonNullable<Awaited<ReturnType<typeof getDb>>>
   }
 }
 
+async function noteEngagement(userId: number | null | undefined, action: import("@shared/engagement").EngagementAction, extras?: { charityPoints?: number; won?: boolean; quizPassed?: boolean }) {
+  try {
+    const engagement = await import("./engagement-store");
+    await engagement.safeRecordEngagement(userId, action, extras);
+  } catch {
+    // Engagement tables may be unavailable before migration; core flows stay open.
+  }
+}
+
 export async function seedSuperShopCatalog(): Promise<{ seeded: number; source: "database" | "memory" }> {
   memory.products = [...SUPER_SHOP_CATALOG];
   memory.seeded = true;
@@ -299,6 +308,18 @@ export async function awardSky444t(userId: number, reason: Sky444tRewardReason, 
   return { success: true as const, amount, balance: await getUserSky444tBalance(userId), token: SKY444T_TOKEN.symbol };
 }
 
+export async function creditSandboxAmount(userId: number, amount: number, reason: string, ref?: string) {
+  if (!Number.isInteger(amount) || amount < 1) {
+    return { success: false as const, message: "Sandbox credit must be a positive whole SKY444T amount.", amount: 0 };
+  }
+  const distributed = await distributedSupply();
+  if (remainingTreasury(distributed) < amount) {
+    return { success: false as const, message: "Rewards treasury is exhausted.", amount: 0 };
+  }
+  await creditLedger(userId, amount, reason, ref);
+  return { success: true as const, amount, balance: await getUserSky444tBalance(userId), token: SKY444T_TOKEN.symbol };
+}
+
 export async function awardSky444tOnce(userId: number, reason: Sky444tRewardReason, ref: string) {
   const dbExisting = await withDb(async (db) => {
     const rows = await db.select().from(sky444tLedger).where(and(eq(sky444tLedger.userId, userId), eq(sky444tLedger.reason, reason), eq(sky444tLedger.ref, ref))).limit(1);
@@ -391,6 +412,7 @@ export async function checkoutSandboxCart(userId: number) {
   } catch {
     // Economy ledger tables may be unavailable before migration; checkout still records the sandbox order.
   }
+  await noteEngagement(userId, "marketplaceShop", { charityPoints });
   return {
     success: true as const,
     totalSky444t: cart.totalSky444t,
@@ -398,6 +420,7 @@ export async function checkoutSandboxCart(userId: number) {
     split: (await import("./economy-profitability-store")).previewShopSplit(cart.items[0]?.product.priceCents ?? 0),
     balance: await getUserSky444tBalance(userId),
     message: "Sandbox checkout recorded with $0-value SKY444T test tokens. No fiat payment was processed.",
+    xpAwarded: 15,
   };
 }
 
@@ -426,6 +449,7 @@ export async function recordGameScore(input: { userId: number | null; displayNam
     const awarded = await awardSky444t(input.userId, "gamingMilestone", input.gameId);
     reward = awarded.success ? awarded.amount : 0;
     await recordGamingActivity(input.userId, input.gameId, input.score);
+    await noteEngagement(input.userId, "gamingPlay", { charityPoints: points });
   }
   return { success: true as const, points, reward, token: SKY444T_TOKEN.symbol };
 }
@@ -520,7 +544,10 @@ export async function addPracticeMessage(input: { userId: number | null; roomId:
     await db.insert(languagePracticeMessages).values(row);
     return true;
   }, false);
-  if (input.userId) await awardSky444t(input.userId, "languagePractice", input.roomId);
+  if (input.userId) {
+    await awardSky444t(input.userId, "languagePractice", input.roomId);
+    await noteEngagement(input.userId, "languagePractice");
+  }
   return { success: true as const };
 }
 
@@ -561,6 +588,12 @@ function resolveWagerOutcome(game: CharityWagerGame, roll: number, pick?: string
     const slots = ["charity", "retry", "boost", "charity", "miss", "win", "miss", "boost"];
     const slot = slots[roll % slots.length];
     return { outcome: `wheel:${slot}`, won: slot === "win" || slot === "boost", payoutMultiplier: slot === "boost" ? 2.4 : 1.8 };
+  }
+  if (game === "highlow") {
+    const value = (roll % 100) + 1;
+    const pickHigh = pick !== "low";
+    const won = pickHigh ? value >= 50 : value < 50;
+    return { outcome: `highlow:${value}:${pickHigh ? "high" : "low"}`, won, payoutMultiplier: 1.9 };
   }
   const ticket = roll % 1000;
   return { outcome: `raffle:${ticket}`, won: ticket % 17 === 0, payoutMultiplier: 8 };
@@ -644,6 +677,7 @@ export async function playCharityWager(input: {
     return true;
   }, false);
 
+  await noteEngagement(input.userId, "charityWager", { charityPoints: settled.charityPoints, won: resolved.won });
   return {
     success: true as const,
     game: input.game,

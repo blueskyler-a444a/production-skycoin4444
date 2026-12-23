@@ -25,9 +25,9 @@ async function actorFromCtx(ctx: { user: { id: number; role: string; username?: 
 export const imageboardsRouter = router({
   list: publicProcedure.query(async () => store.listBoards()),
   catalog: publicProcedure
-    .input(z.object({ slug: z.string().min(1).max(32) }))
+    .input(z.object({ slug: z.string().min(1).max(32), sort: z.enum(["hot", "new", "top"]).optional() }))
     .query(async ({ ctx, input }) => {
-      const catalog = await store.getCatalog(input.slug, await actorFromCtx(ctx));
+      const catalog = await store.getCatalog(input.slug, await actorFromCtx(ctx), input.sort ?? "hot");
       if (!catalog) throw new TRPCError({ code: "NOT_FOUND", message: "Board not found." });
       return catalog;
     }),
@@ -70,6 +70,12 @@ export const imageboardsRouter = router({
       if (flags.locked) throw new TRPCError({ code: "FORBIDDEN", message: "This thread is locked." });
       return store.replyToThread({ ...input, actor: await actorFromCtx(ctx) });
     }),
+  react: publicProcedure
+    .input(z.object({
+      postId: z.number().int().positive(),
+      reaction: z.enum(["++", "fire", "based", "charity"]),
+    }))
+    .mutation(async ({ ctx, input }) => store.reactToPost({ ...input, actor: await actorFromCtx(ctx) })),
   report: publicProcedure
     .input(z.object({
       postId: z.number().int().positive(),

@@ -2,12 +2,15 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { Sky444tTreasuryBanner } from "@/components/Sky444tTreasuryBanner";
+import { DailyQuestsPanel } from "@/components/DailyQuestsPanel";
 import { IMPACT_GAMES } from "@shared/ecosystem-impact";
 import { SKY444T_TOKEN } from "@shared/sky444t-treasury";
 
 export default function GamingHub() {
   const [gameId, setGameId] = useState<string | undefined>(undefined);
+  const [boardKind, setBoardKind] = useState<"xp" | "streak" | "charity">("xp");
   const leaderboard = trpc.ecosystemPillars.leaderboard.useQuery({ gameId }, { refetchInterval: 5000 });
+  const engagementBoard = trpc.engagement.leaderboard.useQuery({ kind: boardKind }, { refetchInterval: 5000 });
   const hub = trpc.ecosystemPillars.gamingHub.useQuery(undefined, { refetchInterval: 8000 });
   const impact = trpc.ecosystemPillars.impact.useQuery(undefined, { refetchInterval: 8000 });
 
@@ -23,6 +26,16 @@ export default function GamingHub() {
           <p className="mt-2 max-w-2xl text-xs text-amber-200/80">{SKY444T_TOKEN.disclaimer} No fiat cash-out.</p>
         </div>
         <Sky444tTreasuryBanner compact />
+        <DailyQuestsPanel />
+        <div className="rounded-2xl border border-white/10 p-4">
+          <div className="flex justify-between text-xs text-white/50">
+            <span>Community Charity Impact Bar</span>
+            <span>{impact.data?.totalPoints ?? 0} pts</span>
+          </div>
+          <div className="mt-2 h-3 rounded-full bg-white/10">
+            <div className="h-3 rounded-full bg-pink-400" style={{ width: `${Math.min(100, Math.round(((impact.data?.totalPoints ?? 0) / 500) * 100))}%` }} />
+          </div>
+        </div>
 
         <div className="grid gap-4 md:grid-cols-3">
           <div className="rounded-2xl border border-white/10 p-4">
@@ -64,6 +77,15 @@ export default function GamingHub() {
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-semibold">Live leaderboard</h2>
               <div className="flex flex-wrap gap-2">
+                {([
+                  ["xp", "Top XP"],
+                  ["streak", "Longest Streak"],
+                  ["charity", "Biggest Charity Contributors"],
+                ] as const).map(([kind, label]) => (
+                  <button key={kind} onClick={() => setBoardKind(kind)} className={`rounded-full px-3 py-1 text-xs ${boardKind === kind ? "bg-pink-400/20 text-pink-200" : "border border-white/10"}`}>
+                    {label}
+                  </button>
+                ))}
                 <button onClick={() => setGameId(undefined)} className={`rounded-full px-3 py-1 text-xs ${!gameId ? "bg-amber-400/20 text-amber-200" : "border border-white/10"}`}>All</button>
                 {IMPACT_GAMES.map((game) => (
                   <button key={game.id} onClick={() => setGameId(game.id)} className={`rounded-full px-3 py-1 text-xs ${gameId === game.id ? "bg-amber-400/20 text-amber-200" : "border border-white/10"}`}>
@@ -72,10 +94,16 @@ export default function GamingHub() {
                 ))}
               </div>
             </div>
-            {(leaderboard.data ?? []).length === 0 ? <p className="text-sm text-white/40">No scores recorded yet. Finish a game to light up the board.</p> : (
+            {(engagementBoard.data ?? []).length === 0 && (leaderboard.data ?? []).length === 0 ? <p className="text-sm text-white/40">No scores recorded yet. Finish a game to light up the board.</p> : (
               <div className="space-y-2 text-sm">
+                {(engagementBoard.data ?? []).map((row) => (
+                  <div key={`${row.displayName}-${row.rank}`} className="flex justify-between font-mono">
+                    <span>{row.rank}. {row.displayName}</span>
+                    <span>{row.value}</span>
+                  </div>
+                ))}
                 {(leaderboard.data ?? []).map((row, i) => (
-                  <div key={`${row.gameId}-${i}`} className="flex justify-between font-mono">
+                  <div key={`${row.gameId}-${i}`} className="flex justify-between font-mono text-white/50">
                     <span>{i + 1}. {row.displayName} · {row.gameId}</span>
                     <span>{row.score}</span>
                   </div>
