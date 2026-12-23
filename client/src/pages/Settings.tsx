@@ -19,6 +19,7 @@ export default function Settings() {
   const [bio, setBio] = useState("");
   const [email, setEmail] = useState("");
   const [notifyTips, setNotifyTips] = useState(true);
+  const [notifyActivity, setNotifyActivity] = useState(true);
   const [notifyFollows, setNotifyFollows] = useState(true);
   const [notifyMessages, setNotifyMessages] = useState(true);
   const [notifySystem, setNotifySystem] = useState(true);
@@ -39,6 +40,7 @@ export default function Settings() {
   const savePreferences = trpc.user.updatePreferences.useMutation({
     onSuccess: (saved) => {
       setNotifyTips(saved.notifyTips);
+      setNotifyActivity(saved.notifyActivity);
       setNotifyFollows(saved.notifyFollows);
       setNotifyMessages(saved.notifyMessages);
       setNotifySystem(saved.notifySystem);
@@ -53,7 +55,7 @@ export default function Settings() {
       toast.error("Could not save preferences: " + error.message);
     },
   });
-  const changePreference = (key: "notifyTips" | "notifyFollows" | "notifyMessages" | "notifySystem" | "privacyMode" | "showOnlineStatus" | "allowDMs", value: boolean) => {
+  const changePreference = (key: "notifyTips" | "notifyActivity" | "notifyFollows" | "notifyMessages" | "notifySystem" | "privacyMode" | "showOnlineStatus" | "allowDMs", value: boolean) => {
     savePreferences.mutate({ [key]: value });
   };
 
@@ -73,6 +75,7 @@ export default function Settings() {
   useEffect(() => {
     if (!preferences) return;
     setNotifyTips(preferences.notifyTips);
+    setNotifyActivity(preferences.notifyActivity);
     setNotifyFollows(preferences.notifyFollows);
     setNotifyMessages(preferences.notifyMessages);
     setNotifySystem(preferences.notifySystem);
@@ -235,6 +238,14 @@ export default function Settings() {
                     <p className="text-xs text-muted-foreground">When someone sends you a tip</p>
                   </div>
                   <Switch checked={notifyTips} onCheckedChange={(value) => changePreference("notifyTips", value)} />
+                </div>
+                <Separator />
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label>Activity Notifications</Label>
+                    <p className="text-xs text-muted-foreground">Likes, comments, mentions, and reposts</p>
+                  </div>
+                  <Switch checked={notifyActivity} onCheckedChange={(value) => changePreference("notifyActivity", value)} />
                 </div>
                 <Separator />
                 <div className="flex items-center justify-between">
