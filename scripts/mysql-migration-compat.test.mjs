@@ -86,7 +86,8 @@ test('growth sprint migration is journaled as 0034 after 0032 and stays MySQL-co
   assert.equal(tags.includes('0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs'), true);
   assert.equal(tags.includes('0034_referrals_notifications_zaps'), true);
   assert.equal(tags.at(-1), '0034_referrals_notifications_zaps');
-  assert.ok(tags.indexOf('0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs') < tags.indexOf('0034_referrals_notifications_zaps'));
+  assert.ok(tags.indexOf('0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs') < tags.indexOf('0033_sprint82_squads_chests_bounties_impact_map'));
+  assert.ok(tags.indexOf('0033_sprint82_squads_chests_bounties_impact_map') < tags.indexOf('0034_referrals_notifications_zaps'));
   assert.ok(growth.when > sprint80.when);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `growth_referral_profiles`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `growth_notifications`/);
@@ -213,6 +214,19 @@ test('sprint 80 speed dating wishlists tip goals easter eggs migration is journa
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `wishlist_gift_orders`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `live_tip_goals`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `easter_egg_unlocks`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+
+test('sprint 82 squads chests bounties impact map migration is journaled as 0033 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0033_sprint82_squads_chests_bounties_impact_map.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0033_sprint82_squads_chests_bounties_impact_map'), true);
+  assert.ok(tags.indexOf('0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs') < tags.indexOf('0033_sprint82_squads_chests_bounties_impact_map'));
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `charity_squads`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `coop_mystery_chests`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `micro_bounties`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `charity_impact_receipts`/);
   assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
   assert.match(sql, /--> statement-breakpoint/);
 });

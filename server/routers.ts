@@ -147,6 +147,7 @@ import { dropshipRouter } from "./dropship-router";
 import { datingHubRouter, privateInboxRouter, universalTipsRouter } from "./sprint71-router";
 import { activityRouter, charityBossProcedures, leaderboardsRouter, rewardsRouter } from "./habit-loops-router";
 import { guestSandboxRouter, sprint75NotificationsRouter, starterQuestsRouter } from "./sprint75-router";
+import { bountiesRouter, chestsRouter, impactMapRouter, squadsRouter } from "./sprint82-router";
 import { easterEggsRouter, speedDatingRouter, tipGoalsRouter, wishlistRouter } from "./sprint80-router";
 import { charityArcadeRouter, messaging2Router, skySchoolLteRouter, viralShareRouter } from "./sprint81-router";
 import { charityKarmaRouter } from "./sprint77-router";
@@ -195,6 +196,10 @@ export const appRouter = router({
   leaderboards: leaderboardsRouter,
   guest: guestSandboxRouter,
   quests: starterQuestsRouter,
+  squads: squadsRouter,
+  chests: chestsRouter,
+  bounties: bountiesRouter,
+  impactMap: impactMapRouter,
   speedDating: speedDatingRouter,
   wishlist: wishlistRouter,
   tipGoals: tipGoalsRouter,

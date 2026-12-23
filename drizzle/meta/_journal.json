@@ -229,6 +229,13 @@
     {
       "idx": 32,
       "version": "5",
+      "when": 1798117200000,
+      "tag": "0033_sprint82_squads_chests_bounties_impact_map",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "5",
       "when": 1798120800000,
       "tag": "0034_referrals_notifications_zaps",
       "breakpoints": true

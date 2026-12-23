@@ -54,7 +54,8 @@ test("0034 migration and SKY444T disclosures stay honest", () => {
   assert.equal(tags.includes("0027_sprint75_pwa_push_starter_quests"), true);
   assert.equal(tags.includes("0028_sprint76_habit_loops_leaderboards"), true);
   assert.equal(tags.includes("0029_sprint77_good_karma_mistake_jar"), true);
-  assert.ok(tags.indexOf("0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs") < tags.indexOf("0034_referrals_notifications_zaps"));
+  assert.ok(tags.indexOf("0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs") < tags.indexOf("0033_sprint82_squads_chests_bounties_impact_map"));
+  assert.ok(tags.indexOf("0033_sprint82_squads_chests_bounties_impact_map") < tags.indexOf("0034_referrals_notifications_zaps"));
   assert.ok(growthEntry.when > sprint80.when);
   assert.ok(tags.indexOf("0024_universal_tips_dating_calling") < tags.indexOf("0025_skypulse_autopost_engine"));
   assert.ok(tags.indexOf("0025_skypulse_autopost_engine") < tags.indexOf("0026_litty_smokers_lounge_board"));
