@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { router, publicProcedure, adminProcedure } from "./_core/trpc";
+import { router, publicProcedure, protectedProcedure, adminProcedure } from "./_core/trpc";
 import { getDb } from "./db";
 import { dhgateProducts, dhgateReviews, dhgateOrders } from "../drizzle/schema";
 import { eq, like, or, and, desc, asc } from "drizzle-orm";
@@ -167,6 +167,39 @@ export const dhgateRouter = router({
     }))
     .mutation(async () => {
       throw new Error("Checkout is unavailable: supplier ordering, payment authorization, and fulfillment are not connected and verified.");
+    }),
+
+
+  // Admin review queue for existing catalog records. The current schema has
+  // only isActive, not supplier verification or a moderation audit table.
+  // This endpoint must not be described as full supplier onboarding.
+  getAdminProductReviewQueue: adminProcedure
+    .input(z.object({ limit: z.number().int().min(1).max(200).default(100) }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new Error("Database unavailable; product review queue cannot be loaded.");
+      const products = await db
+        .select()
+        .from(dhgateProducts)
+        .orderBy(desc(dhgateProducts.createdAt))
+        .limit(input.limit);
+      return products.map(parseProduct);
+    }),
+
+  // Admin can publish or unpublish an existing catalog item.
+  setProductPublication: adminProcedure
+    .input(z.object({
+      productId: z.string().trim().min(1).max(128),
+      isActive: z.boolean(),
+    }).strict())
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new Error("Database unavailable; publication state was not changed.");
+      const result = await db
+        .update(dhgateProducts)
+        .set({ isActive: input.isActive })
+        .where(eq(dhgateProducts.id, input.productId));
+      return { status: "updated" as const, productId: input.productId, isActive: input.isActive };
     }),
 
   // Admin: get all orders with earnings summary
