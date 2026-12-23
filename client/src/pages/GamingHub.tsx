@@ -8,6 +8,8 @@ import { SKY444T_TOKEN } from "@shared/sky444t-treasury";
 import { GuestSandboxPanel } from "@/components/GuestSandboxPanel";
 import { GuestBrowseCta } from "@/components/GuestBrowseCta";
 import { CharityWagerVoicePanel } from "@/components/CharityWagerVoicePanel";
+import { CharityArcade } from "@/components/CharityArcade";
+import { ViralShareCard } from "@/components/ViralShareCard";
 
 export default function GamingHub() {
   const [gameId, setGameId] = useState<string | undefined>(undefined);
@@ -32,6 +34,8 @@ export default function GamingHub() {
         <GuestSandboxPanel />
         <Sky444tTreasuryBanner compact />
         <CharityWagerVoicePanel />
+        <CharityArcade />
+        <ViralShareCard kind="charity" headline={`My games & tips have raised ${impact.data?.totalPoints ?? 0} SKY444T for charity`} charityTotal={impact.data?.totalPoints ?? 0} />
         <DailyQuestsPanel />
         <div className="rounded-2xl border border-white/10 p-4">
           <div className="flex justify-between text-xs text-white/50">

@@ -49,6 +49,9 @@ describe("voiceCommandParser", () => {
     expect(parseVoiceCommand("roll").kind).toBe("gaming-play");
     expect(parseVoiceCommand("spin").playKind).toBe("spin");
     expect(parseVoiceCommand("flip").playKind).toBe("flip");
+    expect(parseVoiceCommand("flip coin").playKind).toBe("flip");
+    expect(parseVoiceCommand("drop ball").playKind).toBe("drop");
+    expect(parseVoiceCommand("cash out").gamingAction).toBe("cash-out");
     expect(parseVoiceCommand("play").playKind).toBe("play");
     expect(parseVoiceCommand("hawking mode").kind).toBe("hawking");
     expect(parseVoiceCommand("switch mode").kind).toBe("hawking");

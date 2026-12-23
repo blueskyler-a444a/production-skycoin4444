@@ -131,3 +131,17 @@ test('sprint 75 pwa push starter quests migration is journaled as 0027 and stays
   assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
   assert.match(sql, /--> statement-breakpoint/);
 });
+
+test('sprint 81 arcade messaging school viral migration is journaled as 0028 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0028_sprint81_arcade_messaging2_skyschool_viral.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0027_sprint75_pwa_push_starter_quests'), true);
+  assert.equal(tags.includes('0028_sprint81_arcade_messaging2_skyschool_viral'), true);
+  assert.ok(tags.indexOf('0027_sprint75_pwa_push_starter_quests') < tags.indexOf('0028_sprint81_arcade_messaging2_skyschool_viral'));
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `msg2_group_rooms`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `arcade_rounds`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `sky_school_lte_certificates`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `viral_share_events`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
