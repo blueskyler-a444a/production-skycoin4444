@@ -148,6 +148,22 @@ export async function sendUniversalTip(input: {
   }, row.id);
   row.id = insertedId || row.id;
   try {
+    const habit = await import("./habit-loops-store");
+    await habit.noteExternalCharity(input.senderId, split.charity, "tip", `tip:${row.id}`);
+    if (split.amount >= 25) {
+      await habit.recordTickerHighlight({
+        sourceKey: `tip:${row.id}`,
+        kind: "big-spoil",
+        actorUserId: input.senderId,
+        headline: `Big spoil: ${split.amount} SKY444T tipped on ${input.surface}`,
+        amount: split.amount,
+        href: "/social",
+      });
+    }
+  } catch {
+    // Habit-loop tables may lag a migration; the tip itself still records.
+  }
+  try {
     const starter = await import("./starter-quest-store");
     await starter.noteStarterTip(input.senderId);
   } catch {

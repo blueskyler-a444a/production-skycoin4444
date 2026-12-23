@@ -21,6 +21,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Textarea } from "@/components/ui/textarea";
 import { EmptyState } from "@/components/EmptyState";
 import { TipButton } from "@/components/TipButton";
+import { ProfileFrameBadges } from "@/components/ProfileFrameBadges";
 import { GuestBrowseCta } from "@/components/GuestBrowseCta";
 
 
@@ -158,6 +159,7 @@ function PostCard({ post, onLike, onComment, onBookmark, showNSFW }: {
                     {post.author?.displayName || post.author?.name || "User"}
                   </span>
                   {post.author?.level >= 5 && <Crown className="w-3 h-3 text-yellow-400" />}
+                  {post.authorId ? <ProfileFrameBadges userId={post.authorId} compact /> : null}
                   {(post.author?.pgpVerified || post.author?.verified) && (
                     <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-1.5 py-0.5 text-[10px] font-mono text-emerald-300">PGP</span>
                   )}

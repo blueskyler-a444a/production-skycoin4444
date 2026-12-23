@@ -53,7 +53,7 @@ export function EngagementHud() {
 
   return (
     <>
-      <div className="sticky top-14 z-40 overflow-x-hidden border-b border-[#00ff9d]/15 bg-[#07090d]/95 backdrop-blur" data-testid="engagement-hud">
+      <div className="sticky z-40 overflow-x-hidden border-b border-[#00ff9d]/15 bg-[#07090d]/95 backdrop-blur" style={{ top: "calc(3.5rem + var(--activity-ticker-offset, 0px))" }} data-testid="engagement-hud">
         <div className="mx-auto flex max-w-7xl min-w-0 items-center gap-2 px-3 py-1.5">
           <button
             type="button"

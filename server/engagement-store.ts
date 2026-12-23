@@ -254,7 +254,13 @@ export async function recordEngagement(userId: number | null | undefined, action
   if (!userId) return null;
   const today = utcDayStamp();
   const profile = await loadProfile(userId);
-  const xpGain = ENGAGEMENT_XP[action];
+  let xpGain = ENGAGEMENT_XP[action];
+  try {
+    const habit = await import("./habit-loops-store");
+    xpGain *= await habit.getXpMultiplier();
+  } catch {
+    // Weekly 2x XP perk stays inactive until habit-loop tables exist.
+  }
   const streak = nextStreak(profile.currentStreak, profile.lastActiveDay, today);
   profile.currentStreak = streak;
   profile.bestStreak = Math.max(profile.bestStreak, streak);
@@ -307,6 +313,12 @@ export async function heartbeatDailySignIn(userId: number) {
     return { alreadyCounted: true as const, hud: await getEngagementHud(userId) };
   }
   const recorded = await recordEngagement(userId, "dailySignIn");
+  try {
+    const habit = await import("./habit-loops-store");
+    await habit.syncLoginStreak(userId);
+  } catch {
+    // Login-streak chests stay independent if habit-loop tables are unavailable.
+  }
   return { alreadyCounted: false as const, hud: recorded?.profile ?? await getEngagementHud(userId) };
 }
 

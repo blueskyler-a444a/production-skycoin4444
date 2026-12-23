@@ -195,7 +195,14 @@
       "idx": 27,
       "version": "5",
       "when": 1798099200000,
-      "tag": "0028_sprint79_hangouts_reels_jukebox_vip",
+      "tag": "0028_sprint76_habit_loops_leaderboards",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "5",
+      "when": 1798102800000,
+      "tag": "0029_sprint79_hangouts_reels_jukebox_vip",
       "breakpoints": true
     }
   ]

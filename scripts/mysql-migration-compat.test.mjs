@@ -132,12 +132,27 @@ test('sprint 75 pwa push starter quests migration is journaled as 0027 and stays
   assert.match(sql, /--> statement-breakpoint/);
 });
 
-test('sprint 79 hangouts reels jukebox vip migration is journaled as 0028 and stays MySQL-compatible', () => {
-  const sql = readFileSync(new URL('../drizzle/0028_sprint79_hangouts_reels_jukebox_vip.sql', import.meta.url), 'utf8');
+test('sprint 76 habit loops migration is journaled as 0028 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0028_sprint76_habit_loops_leaderboards.sql', import.meta.url), 'utf8');
   const tags = journal.entries.map(entry => entry.tag);
-  assert.equal(tags.includes('0027_sprint75_pwa_push_starter_quests'), true);
-  assert.equal(tags.includes('0028_sprint79_hangouts_reels_jukebox_vip'), true);
-  assert.ok(tags.indexOf('0027_sprint75_pwa_push_starter_quests') < tags.indexOf('0028_sprint79_hangouts_reels_jukebox_vip'));
+  assert.equal(tags.includes('0028_sprint76_habit_loops_leaderboards'), true);
+  assert.ok(tags.indexOf('0027_sprint75_pwa_push_starter_quests') < tags.indexOf('0028_sprint76_habit_loops_leaderboards'));
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `global_activity_ticker`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `daily_wheel_spins`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `habit_login_streaks`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `charity_boss_goals`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `weekly_leaderboard_awards`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `profile_frame_badges`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+
+test('sprint 79 hangouts reels jukebox vip migration is journaled as 0029 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0029_sprint79_hangouts_reels_jukebox_vip.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0028_sprint76_habit_loops_leaderboards'), true);
+  assert.equal(tags.includes('0029_sprint79_hangouts_reels_jukebox_vip'), true);
+  assert.ok(tags.indexOf('0028_sprint76_habit_loops_leaderboards') < tags.indexOf('0029_sprint79_hangouts_reels_jukebox_vip'));
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `hangout_rooms`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `creator_vip_memberships`/);
   assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
