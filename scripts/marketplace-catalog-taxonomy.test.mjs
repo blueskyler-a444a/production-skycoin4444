@@ -18,5 +18,7 @@ test("catalog UI does not represent categories as live inventory or best sellers
   assert.match(page, /MARKETPLACE_CATEGORIES\.map/);
   assert.match(page, /No verified listings published/);
   assert.match(page, /not supplier offers, verified inventory, best-seller rankings/);
-  assert.doesNotMatch(page, /best.?seller|\$[0-9]+\.[0-9]{2}|rating: [0-9]/i);
+  // Negative explanatory copy may mention these terms; reject only affirmative UI labels.
+  assert.doesNotMatch(page, /(?:>|")\s*best.?seller(?:<|")/i);
+  assert.doesNotMatch(page, /\$[0-9]+\.[0-9]{2}|rating: [0-9]/i);
 });
