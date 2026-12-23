@@ -176,7 +176,15 @@ export async function getFeed(options: { limit?: number; offset?: number; userId
   const limit = options.limit || 20;
   const offset = options.offset || 0;
   
-  let conditions = and(eq(posts.visibility, "public"), isNull(posts.expiresAt));
+  // Privacy-mode authors are excluded from public feeds until follower-scoped
+  // visibility is implemented. This favors privacy over accidental disclosure.
+  const privacyRestrictedAuthors = db.select({ userId: userPreferences.userId })
+    .from(userPreferences).where(eq(userPreferences.privacyMode, true));
+  let conditions = and(
+    eq(posts.visibility, "public"),
+    isNull(posts.expiresAt),
+    notInArray(posts.authorId, privacyRestrictedAuthors)
+  );
   if (options.userId) {
     const blockedByViewer = db.select({ id: userBlocks.blockedId }).from(userBlocks).where(eq(userBlocks.blockerId, options.userId));
     const blockedViewer = db.select({ id: userBlocks.blockerId }).from(userBlocks).where(eq(userBlocks.blockedId, options.userId));
@@ -200,7 +208,13 @@ export async function getFeed(options: { limit?: number; offset?: number; userId
   const repostIds = Array.from(new Set(result.filter(p => (p.isRepost || p.isQuote) && p.parentId).map(p => p.parentId!)));
   let originalMap = new Map<number, any>();
   if (repostIds.length > 0) {
-    const originals = await db.select().from(posts).where(sql`${posts.id} IN (${sql.raw(repostIds.join(","))})`);
+    const originals = await db.select().from(posts)
+      .where(and(
+        sql`${posts.id} IN (${sql.raw(repostIds.join(","))})`,
+        eq(posts.visibility, "public"),
+        notInArray(posts.authorId, privacyRestrictedAuthors),
+        isNull(posts.expiresAt)
+      ));
     const origAuthorIds = Array.from(new Set(originals.map(p => p.authorId)));
     const origAuthors = origAuthorIds.length > 0 ? await db.select().from(users).where(sql`${users.id} IN (${sql.raw(origAuthorIds.join(","))})`) : [];
     const origAuthorMap = new Map(origAuthors.map(a => [a.id, a]));
@@ -2594,7 +2608,13 @@ export async function getDiscoveryFeed(viewerId: number | null, limit = 20) {
   const database = await getDb();
   if (!database) return [];
   // Public discovery: exclude blocked relationships when viewer is known
-  const conditions = [eq(posts.visibility, "public")];
+  const privacyRestrictedAuthors = database.select({ userId: userPreferences.userId })
+    .from(userPreferences).where(eq(userPreferences.privacyMode, true));
+  const conditions = [
+    eq(posts.visibility, "public"),
+    notInArray(posts.authorId, privacyRestrictedAuthors),
+    isNull(posts.expiresAt),
+  ];
   if (viewerId) {
     const blockedByViewer = database.select({ id: userBlocks.blockedId }).from(userBlocks).where(eq(userBlocks.blockerId, viewerId));
     const blockedViewer = database.select({ id: userBlocks.blockerId }).from(userBlocks).where(eq(userBlocks.blockedId, viewerId));
