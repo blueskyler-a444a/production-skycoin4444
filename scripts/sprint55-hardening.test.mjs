@@ -85,8 +85,9 @@ test('live public media and upload gates stay honest when storage is unset', { s
   assert.equal(healthJson.objectStorageConfigured, false);
   assert.equal(healthJson.services.objectStorage.backend, 'none');
 
-  const portrait = await fetch(`${base}/media/founder-portrait.svg`);
+  const portrait = await fetch(`${base}/media/founder-1-glasses.jpg`);
   assert.equal(portrait.status, 200);
+  assert.match(portrait.headers.get('content-type') || '', /jpeg|jpg|octet-stream/);
 
   const fallback = await fetch(`${base}/manus-storage/skyler-tesla_b5964549.png`);
   assert.equal(fallback.status, 200);

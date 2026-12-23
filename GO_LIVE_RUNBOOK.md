@@ -381,13 +381,13 @@ R2 aliases `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT
 
 `/manus-storage/*` proxies configured object storage. When storage is not configured:
 
-- Known legacy founder keys return the bundled SVG placeholders with HTTP 200
+- Known legacy founder keys return the bundled founder JPEGs with HTTP 200
 - Unknown keys still return HTTP 503
 - Path traversal keys still return HTTP 400
 
 When S3-compatible storage is configured, missing objects return HTTP 404 unless a known founder fallback exists. Partial S3/R2 configuration fails `node scripts/check-prod-env.mjs`.
 
-Do not treat a 200 placeholder as proof that object storage is configured. Never print access-key values in logs or tickets.
+Do not treat a 200 founder fallback as proof that object storage is configured. Never print access-key values in logs or tickets.
 
 ## What this repository will not do
 

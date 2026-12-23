@@ -5,14 +5,14 @@ import { ENV } from "./env";
 import { getObjectStorageBackend, getS3Object } from "./objectStorage";
 
 const LOCAL_FALLBACKS: Record<string, string> = {
-  "skyler-tesla_b5964549.png": "media/founder-lifestyle.svg",
-  "skyler-spillers-profile_06dba1f2.png": "media/founder-portrait.svg",
-  "Screenshot_20260618-004749_Facebook_a1b2c3d4.png": "media/founder-portrait.svg",
-  "skyler-family_435e8f25.png": "media/photo-placeholder.svg",
-  "skyler-cards_dc0c415b.png": "media/photo-placeholder.svg",
-  "chess_5c5be010.png": "media/photo-placeholder.svg",
-  "nikes_fa893a4d.png": "media/photo-placeholder.svg",
-  "innovative-it_e43e1089.png": "media/photo-placeholder.svg",
+  "skyler-tesla_b5964549.png": "media/founder-2-archway.jpg",
+  "skyler-spillers-profile_06dba1f2.png": "media/founder-1-glasses.jpg",
+  "Screenshot_20260618-004749_Facebook_a1b2c3d4.png": "media/founder-1-glasses.jpg",
+  "skyler-family_435e8f25.png": "media/founder-3-garden.jpg",
+  "skyler-cards_dc0c415b.png": "media/founder-4-skyline.jpg",
+  "chess_5c5be010.png": "media/founder-5-car.jpg",
+  "nikes_fa893a4d.png": "media/founder-2-archway.jpg",
+  "innovative-it_e43e1089.png": "media/founder-3-garden.jpg",
 };
 
 function resolvePublicAsset(relativePath: string) {
@@ -29,7 +29,7 @@ function sendLocalFallback(res: Response, key: string) {
   const file = resolvePublicAsset(relative);
   if (!file) return false;
   res.set("Cache-Control", "public, max-age=3600");
-  res.set("Content-Type", "image/svg+xml; charset=utf-8");
+  res.set("Content-Type", relative.endsWith(".jpg") ? "image/jpeg" : "image/svg+xml; charset=utf-8");
   res.sendFile(file);
   return true;
 }

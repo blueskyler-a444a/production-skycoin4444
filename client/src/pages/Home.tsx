@@ -275,20 +275,27 @@ export default function Home() {
             <div className="grid md:grid-cols-2 gap-12 items-center">
               {/* Left: Photo + Identity */}
               <div className="flex flex-col items-center md:items-start gap-6">
-                {/* Bundled founder placeholders. Original photos are not shipped with this build. */}
                 <div className="w-full max-w-xs rounded-2xl overflow-hidden shadow-2xl shadow-[oklch(0.72_0.28_305)]/20 border border-[oklch(0.72_0.28_305)]/20">
                   <img
                     src={LOCAL_MEDIA.founderLifestyle}
-                    alt="Founder photo placeholder. The original photo is not bundled with this build."
-                    className="w-full h-52 object-cover object-center"
+                    alt="Skyler Blue standing in an archway"
+                    width={720}
+                    height={1153}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-72 w-full object-cover object-top sm:h-80"
                   />
                 </div>
                 <div className="relative shrink-0">
-                  <div className="w-36 h-36 md:w-44 md:h-44 rounded-2xl overflow-hidden shadow-2xl shadow-[oklch(0.72_0.28_305)]/25 border-2 border-[oklch(0.72_0.28_305)]/30">
+                  <div className="h-36 w-36 overflow-hidden rounded-2xl border-2 border-[oklch(0.72_0.28_305)]/30 shadow-2xl shadow-[oklch(0.72_0.28_305)]/25 md:h-44 md:w-44">
                     <img
                       src={LOCAL_MEDIA.founderPortrait}
-                      alt="Founder portrait placeholder. The original photo is not bundled with this build."
-                      className="w-full h-full object-cover object-top"
+                      alt="Skyler Blue smiling in glasses"
+                      width={720}
+                      height={542}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover object-top"
                     />
                   </div>
                 </div>

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const base = process.env.SPRINT54_BASE_URL || process.env.SPRINT52_BASE_URL || process.env.SPRINT49_BASE_URL || process.env.SPRINT48_BASE_URL;
@@ -17,17 +17,41 @@ test('public pages use bundled media instead of manus-storage founder photos', (
     assert.doesNotMatch(source, /images\.unsplash\.com/);
   }
   assert.match(read('client/src/pages/Home.tsx'), /LOCAL_MEDIA\.founderPortrait/);
-  assert.match(read('client/src/lib/localMedia.ts'), /\/media\/founder-portrait\.svg/);
+  assert.match(read('client/src/lib/localMedia.ts'), /\/media\/founder-1-glasses\.jpg/);
+  assert.match(read('client/src/pages/About.tsx'), /FOUNDER_GALLERY/);
+  assert.doesNotMatch(read('client/src/pages/Home.tsx'), /placeholder\. The original photo is not bundled/);
+  assert.doesNotMatch(read('client/src/pages/About.tsx'), /Original founder photo is not bundled/);
 });
 
 test('bundled media placeholders exist', () => {
   for (const file of [
-    'client/public/media/founder-portrait.svg',
-    'client/public/media/founder-lifestyle.svg',
+    'client/public/media/founder-1-glasses.jpg',
+    'client/public/media/founder-2-archway.jpg',
+    'client/public/media/founder-3-garden.jpg',
+    'client/public/media/founder-4-skyline.jpg',
+    'client/public/media/founder-5-car.jpg',
     'client/public/media/photo-placeholder.svg',
     'client/public/media/hope-ai-mark.svg',
   ]) {
     assert.equal(existsSync(new URL(`../${file}`, import.meta.url)), true, file);
+  }
+  for (const file of [
+    'client/public/media/founder-1-glasses.jpg',
+    'client/public/media/founder-2-archway.jpg',
+    'client/public/media/founder-3-garden.jpg',
+    'client/public/media/founder-4-skyline.jpg',
+    'client/public/media/founder-5-car.jpg',
+  ]) {
+    const bytes = statSync(new URL(`../${file}`, import.meta.url)).size;
+    assert.ok(bytes > 0 && bytes <= 180 * 1024, `${file} is ${bytes} bytes`);
+  }
+  for (const path of [
+    'client/src/pages/Home.tsx',
+    'client/src/pages/About.tsx',
+    'client/src/pages/Dashboard.tsx',
+    'client/src/pages/LegendaryStatus.tsx',
+  ]) {
+    assert.match(read(path), /object-cover object-top/);
   }
 });
 
@@ -35,7 +59,7 @@ test('storage proxy keeps traversal protection and local founder fallbacks', () 
   const proxy = read('server/_core/storageProxy.ts');
   assert.match(proxy, /Invalid storage key/);
   assert.match(proxy, /skyler-tesla_b5964549\.png/);
-  assert.match(proxy, /media\/founder-lifestyle\.svg/);
+  assert.match(proxy, /media\/founder-2-archway\.jpg/);
   assert.match(proxy, /Storage proxy not configured/);
 });
 
@@ -96,13 +120,16 @@ test('BullMQ 5 still cannot take patched cron-parser without a major upgrade', (
 });
 
 test('live media endpoints serve bundled placeholders without 503s', { skip: !base }, async () => {
-  const portrait = await fetch(`${base}/media/founder-portrait.svg`);
+  const portrait = await fetch(`${base}/media/founder-1-glasses.jpg`);
   assert.equal(portrait.status, 200);
-  assert.match(portrait.headers.get('content-type') || '', /svg|xml|octet-stream/);
+  assert.match(portrait.headers.get('content-type') || '', /jpeg|jpg|octet-stream/);
 
   const fallback = await fetch(`${base}/manus-storage/skyler-tesla_b5964549.png`);
   assert.equal(fallback.status, 200);
-  assert.match(await fallback.text(), /Founder lifestyle placeholder/);
+  assert.match(fallback.headers.get('content-type') || '', /jpeg|jpg|octet-stream/);
+  const fallbackBytes = Buffer.from(await fallback.arrayBuffer());
+  assert.equal(fallbackBytes[0], 0xff);
+  assert.equal(fallbackBytes[1], 0xd8);
 
   const unknown = await fetch(`${base}/manus-storage/not-a-public-asset.png`);
   assert.equal(unknown.status, 503);

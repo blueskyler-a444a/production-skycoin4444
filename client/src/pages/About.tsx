@@ -2,7 +2,7 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ArrowRight, Coins, Users, Heart, Zap, Globe, Play, Trophy, Cpu, BookOpen } from "lucide-react";
-import { LOCAL_MEDIA } from "@/lib/localMedia";
+import { FOUNDER_GALLERY, LOCAL_MEDIA } from "@/lib/localMedia";
 
 const STATS = [
   { label: "Active Users", value: "Unpublished", icon: Users, color: "text-cyan-400" },
@@ -72,18 +72,41 @@ export default function About() {
                   <div className="absolute inset-0 rounded-3xl bg-gradient-to-br from-cyan-500/20 to-purple-500/20 blur-xl" />
                   <img
                     src={LOCAL_MEDIA.founderPortrait}
-                    alt="Founder portrait placeholder. The original photo is not bundled with this build."
-                    className="relative w-full h-full object-cover rounded-3xl border border-white/10"
+                    alt="Skyler Blue smiling in glasses"
+                    width={720}
+                    height={542}
+                    decoding="async"
+                    className="relative h-full w-full rounded-3xl border border-white/10 object-cover object-top"
                   />
                 </div>
                 <div className="mt-4 rounded-2xl border border-white/10 bg-black/60 p-4">
                   <div className="font-bold">Skyler Blue</div>
                   <div className="text-sm text-cyan-400">Founder & CEO · Software Engineer</div>
-                  <p className="mt-2 text-xs text-gray-400">Original founder photo is not bundled. This is a local placeholder.</p>
+                  <p className="mt-2 text-xs text-gray-400">Founder of SKYCOIN4444 and Innovative Information Technology Resolutions LLC.</p>
                 </div>
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Founder gallery */}
+      <section className="max-w-6xl mx-auto px-4 py-10 sm:py-14">
+        <h2 className="mb-6 text-2xl font-black sm:text-3xl">Founder photos</h2>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-5">
+          {FOUNDER_GALLERY.map((photo) => (
+            <figure key={photo.src} className="overflow-hidden rounded-2xl border border-white/10 bg-[#111827]">
+              <img
+                src={photo.src}
+                alt={photo.alt}
+                width={photo.width}
+                height={photo.height}
+                loading="lazy"
+                decoding="async"
+                className="aspect-[3/4] h-full w-full object-cover object-top"
+              />
+            </figure>
+          ))}
         </div>
       </section>
 

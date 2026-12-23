@@ -13,11 +13,11 @@ import { Badge } from "@/components/ui/badge";
 import { LOCAL_MEDIA } from "@/lib/localMedia";
 
 const SKYLER_PHOTOS = {
-  family: LOCAL_MEDIA.founderPortrait,
-  cards: LOCAL_MEDIA.photoPlaceholder,
-  chess: LOCAL_MEDIA.photoPlaceholder,
-  nikes: LOCAL_MEDIA.photoPlaceholder,
-  innovativeIT: LOCAL_MEDIA.photoPlaceholder,
+  portrait: LOCAL_MEDIA.founderPortrait,
+  lifestyle: LOCAL_MEDIA.founderLifestyle,
+  garden: LOCAL_MEDIA.founderGarden,
+  skyline: LOCAL_MEDIA.founderSkyline,
+  car: LOCAL_MEDIA.founderCar,
 };
 
 const QUICK_LINKS = [
@@ -101,13 +101,13 @@ export default function Dashboard() {
         {isOwner && (
           <div className="rounded-2xl border border-slate-800/60 bg-gradient-to-br from-slate-900/80 to-slate-950/80 overflow-hidden">
             <div className="relative h-32 bg-gradient-to-r from-cyan-900/40 via-purple-900/40 to-slate-900/40">
-              <img src={SKYLER_PHOTOS.innovativeIT} alt="Innovative IT Resolutions" className="w-full h-full object-cover opacity-30" />
+              <img src={SKYLER_PHOTOS.skyline} alt="Skyler Blue by a city skyline at night" width={650} height={958} loading="lazy" decoding="async" className="h-full w-full object-cover object-top opacity-30" />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 to-transparent" />
             </div>
             <div className="px-6 pb-6 -mt-12 relative">
               <div className="flex items-end gap-4 mb-4">
                 <div className="relative">
-                  <img src={SKYLER_PHOTOS.family} alt="Skyler" className="w-20 h-20 rounded-2xl border-4 border-slate-950 object-cover" />
+                  <img src={SKYLER_PHOTOS.portrait} alt="Skyler Blue smiling in glasses" width={720} height={542} className="h-20 w-20 rounded-2xl border-4 border-slate-950 object-cover object-top" />
                   <span className="absolute bottom-1 right-1 w-3 h-3 bg-emerald-400 rounded-full border-2 border-slate-950" />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -126,8 +126,13 @@ export default function Dashboard() {
               </div>
               {/* Photo gallery strip */}
               <div className="flex gap-2 overflow-x-auto pb-1">
-                {[SKYLER_PHOTOS.cards, SKYLER_PHOTOS.chess, SKYLER_PHOTOS.nikes, SKYLER_PHOTOS.family].map((src, i) => (
-                  <img key={i} src={src} alt="" className="w-16 h-16 rounded-xl object-cover shrink-0 border border-slate-700/50 hover:border-cyan-500/50 transition-colors cursor-pointer" />
+                {[
+                  { src: SKYLER_PHOTOS.lifestyle, alt: "Skyler Blue standing in an archway" },
+                  { src: SKYLER_PHOTOS.garden, alt: "Skyler Blue in a botanical garden" },
+                  { src: SKYLER_PHOTOS.skyline, alt: "Skyler Blue by a city skyline at night" },
+                  { src: SKYLER_PHOTOS.car, alt: "Skyler Blue standing outdoors beside a car" },
+                ].map((photo) => (
+                  <img key={photo.src} src={photo.src} alt={photo.alt} loading="lazy" decoding="async" className="h-16 w-16 shrink-0 rounded-xl border border-slate-700/50 object-cover object-top transition-colors hover:border-cyan-500/50" />
                 ))}
                 <div className="w-16 h-16 rounded-xl border border-dashed border-slate-700 flex items-center justify-center shrink-0 cursor-pointer hover:border-cyan-500/50 transition-colors">
                   <span className="text-slate-500 text-2xl">+</span>
@@ -248,7 +253,7 @@ export default function Dashboard() {
 
         {/* Innovative IT Resolutions Banner */}
         <div className="rounded-2xl border border-slate-700/40 overflow-hidden relative">
-          <img src={SKYLER_PHOTOS.innovativeIT} alt="Innovative IT Resolutions LLC" className="w-full h-40 object-cover opacity-60" />
+          <img src={SKYLER_PHOTOS.garden} alt="Skyler Blue in a botanical garden" width={665} height={960} loading="lazy" decoding="async" className="h-40 w-full object-cover object-top opacity-60" />
           <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/60 to-transparent flex items-center px-6">
             <div>
               <p className="text-xs text-cyan-400 font-medium mb-1">INDEPENDENT PROJECT</p>

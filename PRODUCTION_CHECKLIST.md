@@ -10,12 +10,12 @@ This checklist is for anyone evaluating or preparing to run the platform.
 - [x] Full test suite passes on clean environment — Vitest 2139/2139, static suite 217/217 with a live server, release-gate tests 126/126 on 2026-12-23
 - [x] Critical and high dependency vulnerabilities remediated — `pnpm audit` reports 1 moderate finding and 0 critical/high/low on 2026-12-23
 - [x] Production Content Security Policy enabled and browser-checked on core routes plus rewritten leftover modules at desktop and 390px with zero CSP console violations
-- [x] Home and other public pages use bundled `/media/` placeholders; known legacy `/manus-storage/` founder keys return local SVGs with HTTP 200 when object storage is unconfigured — verified 2026-12-23
+- [x] Home, About, and other founder slots use bundled `/media/` founder JPEGs; known legacy `/manus-storage/` founder keys return those local photos with HTTP 200 when object storage is unconfigured — verified 2026-12-23
 - [x] S3-compatible / Cloudflare R2 storage path exists, fails closed when unset, and documents exact variable names without requiring a live bucket — verified 2026-12-23
 - [x] Local MySQL/MariaDB provisioned in this environment, Drizzle migrations applied from scratch, `/api/health` reports database healthy, and a backup/restore drill passed — verified 2026-12-23
 - [x] `drizzle/schema-extended.ts` tables used by the live server are journaled as `0012_schema_extended_tables` and verified present
 - [x] Automated E2E/integration coverage exists for auth/session lifecycle, admin endpoint authorization, messaging rejection, CSP/security headers, and fail-closed financial/PGP gates
-- [x] Public chrome, Home hero, founder placeholders, and core empty/loading states were visually checked on desktop and 390px mobile with zero horizontal overflow, zero broken images, and zero `/manus-storage/` 503/404 media errors
+- [x] Public chrome, Home hero, founder photos, and core empty/loading states were visually checked on desktop and 390px mobile with zero horizontal overflow, zero broken images, and zero `/manus-storage/` 503/404 media errors
 - [x] Desktop header is a single row; Quick Launch destinations live in the Explore drawer; market-data notice appears only on crypto/market pages — verified 2026-12-23
 - [x] Encrypted AES-256-GCM backup/restore drill passed against local MariaDB — 175/175 tables on 2026-12-23
 - [x] Production env validator, `/api/live`, `/api/ready`, and monitoring templates exist in the repository — verified 2026-12-23; no external monitor is connected
@@ -56,7 +56,7 @@ This checklist is for anyone evaluating or preparing to run the platform.
 - Header chrome is a single row, encrypted backup drills pass locally, and liveness/readiness probes exist
 - Railway staging templates, a runtime migrator, and HTTPS monitoring probes are ready without a Railway deploy
 - `stream-json` was removed from the dependency tree by overriding `jayson` to 5.1.0
-- Public pages load bundled media placeholders, and known legacy founder storage keys no longer 503 when object storage is unset
+- Public pages load bundled founder photos, and known legacy founder storage keys no longer 503 when object storage is unset
 - Watch preview, embed SDK, school certificates, messaging, profile analytics, Explore trending, and Social tips now present honest disabled or empty states
 - Earn, farming, whale monitor, creator spotlight, marketplace stats, arcade wagering copy, referrals, video catalog, and anomaly detection now present honest unpublished or disabled states
 - Live storage can use S3-compatible or Cloudflare R2 configuration and stays fail-closed when unset

@@ -94,7 +94,10 @@ export default function LegendaryStatus() {
               <div className="w-36 h-36 rounded-2xl overflow-hidden border-4 border-yellow-400/60 shadow-[0_0_40px_oklch(0.72_0.28_70/0.4)]">
                 <img
                   src={photoUrl}
-                  alt="Founder portrait placeholder. The original photo is not bundled with this build."
+                  alt="Skyler Blue smiling in glasses"
+                  width={720}
+                  height={542}
+                  decoding="async"
                   className="w-full h-full object-cover object-top"
                 />
               </div>
