@@ -5,6 +5,8 @@ import { Sky444tTreasuryBanner } from "@/components/Sky444tTreasuryBanner";
 import { DailyQuestsPanel } from "@/components/DailyQuestsPanel";
 import { IMPACT_GAMES } from "@shared/ecosystem-impact";
 import { SKY444T_TOKEN } from "@shared/sky444t-treasury";
+import { GuestSandboxPanel } from "@/components/GuestSandboxPanel";
+import { GuestBrowseCta } from "@/components/GuestBrowseCta";
 import { CharityWagerVoicePanel } from "@/components/CharityWagerVoicePanel";
 
 export default function GamingHub() {
@@ -26,6 +28,8 @@ export default function GamingHub() {
           </p>
           <p className="mt-2 max-w-2xl text-xs text-amber-200/80">{SKY444T_TOKEN.disclaimer} No fiat cash-out.</p>
         </div>
+        <GuestBrowseCta surface="gaming" />
+        <GuestSandboxPanel />
         <Sky444tTreasuryBanner compact />
         <CharityWagerVoicePanel />
         <DailyQuestsPanel />

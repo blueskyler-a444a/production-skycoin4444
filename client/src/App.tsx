@@ -16,6 +16,9 @@ import { HopeCompanion } from "./components/HopeCompanion";
 import { AchievementToastContainer } from "./components/AchievementToast";
 import { EngagementHud } from "./components/EngagementHud";
 import { RewardToastLayer } from "./components/RewardToastLayer";
+import { InstallAppPrompt } from "./components/InstallAppPrompt";
+import { StarterQuestWidget } from "./components/StarterQuestWidget";
+import { GuestBonusClaimer } from "./components/GuestBonusClaimer";
 import { VoiceAccessibilityProvider } from "./contexts/VoiceAccessibilityContext";
 import { VoiceControlBar } from "./components/VoiceControlBar";
 import { HawkingSwitchScanner } from "./components/HawkingSwitchScanner";
@@ -234,6 +237,7 @@ function LegacyRouter() {
         <>
           <Navigation />
           <EngagementHud />
+          <InstallAppPrompt />
           <AreaShortcutBar />
           <MarketDataNotice />
           <MaintenanceBanner />
@@ -851,6 +855,8 @@ function AppCompanions() {
       <HopeCompanion />
       <AchievementToastContainer />
       <RewardToastLayer />
+      <StarterQuestWidget />
+      <GuestBonusClaimer />
     </>
   );
 }
