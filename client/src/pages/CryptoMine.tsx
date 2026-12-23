@@ -131,7 +131,7 @@ export default function CryptoMine() {
             <Cpu className="w-4 h-4 text-white" />
           </div>
           <span className="font-bold text-white">{MINE_TOKENS.find(t => t.symbol === selectedToken)?.icon} {selectedToken} Crypto Mine</span>
-          <Badge className="bg-green-500/10 text-green-400 border-green-500/20 text-xs animate-pulse">LIVE</Badge>
+          <Badge className="bg-amber-500/10 text-amber-300 border-amber-500/20 text-xs">PREVIEW</Badge>
         </div>
         <div className="flex items-center gap-1 ml-2">
           {MINE_TOKENS.map(t => (
@@ -158,6 +158,9 @@ export default function CryptoMine() {
       </div>
 
       <div className="max-w-6xl mx-auto px-4 py-6 space-y-6">
+        <div role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
+          Crypto mining is a preview. Token rewards and cash payouts are disabled.
+        </div>
         {/* Top Stats Row */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[

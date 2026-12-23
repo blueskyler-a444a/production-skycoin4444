@@ -32,7 +32,7 @@ export default function Explore() {
   const [search, setSearch] = useState("");
   const { user } = useAuth();
   const { data: trending, isLoading: trendingLoading, isError: trendingError, refetch: refetchTrending } = trpc.feed.trending.useQuery();
-  const { data: liveStreams, isLoading: streamsLoading } = trpc.stream.live.useQuery();
+  const { data: liveStreams, isLoading: streamsLoading, isError: streamsError, refetch: refetchStreams } = trpc.stream.live.useQuery();
   const { data: suggestions } = trpc.user.suggestedFollows.useQuery(undefined, { enabled: !!user, retry: false });
 
   const filteredCategories = CATEGORIES.filter(c =>
@@ -84,6 +84,16 @@ export default function Explore() {
           </div>
         )}
       </section>
+
+      {streamsError && (
+        <EmptyState
+          icon={Radio}
+          title="Live streams could not load"
+          description="Streaming is temporarily unavailable. You can retry or open the rest of Explore."
+          actionLabel="Retry"
+          onAction={() => { void refetchStreams(); }}
+        />
+      )}
 
       {streamsLoading && (
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -151,8 +161,8 @@ export default function Explore() {
       {trendingError && (
         <EmptyState
           icon={Flame}
-          title="Trending posts could not load"
-          description="The feed is temporarily unavailable. You can retry or open Social."
+          title="Trending hashtags could not load"
+          description="Hashtag data is temporarily unavailable. You can retry or open Social."
           actionLabel="Retry"
           onAction={() => { void refetchTrending(); }}
         />
@@ -161,41 +171,29 @@ export default function Explore() {
       {!trendingLoading && !trendingError && trending && (trending as any[]).length === 0 && (
         <EmptyState
           icon={Flame}
-          title="No trending posts yet"
-          description="When people start posting, the most active conversations will appear here."
+          title="No trending hashtags yet"
+          description="When people start posting, the most used hashtags will appear here."
           actionLabel="Open Social"
           actionHref="/social"
         />
       )}
 
-      {/* Trending Posts */}
+      {/* Trending hashtags from the database. These are not fabricated posts. */}
       {trending && (trending as any[]).length > 0 && (
         <section>
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-bold flex items-center gap-2">
-              <Flame className="w-5 h-5 text-orange-400" /> Trending Posts
+              <Flame className="w-5 h-5 text-orange-400" /> Trending hashtags
             </h2>
             <Link href="/social">
               <Button variant="ghost" size="sm">See all →</Button>
             </Link>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {(trending as any[]).slice(0, 4).map((post: any) => (
-              <div key={post.id} className="card p-4 hover:border-primary/30 transition-all">
-                <div className="flex items-start gap-3">
-                  <Avatar className="w-8 h-8 shrink-0">
-                    <AvatarFallback className="text-xs">{(post.author?.name || post.authorName || "U")[0]}</AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1 min-w-0">
-                    <div className="font-semibold text-sm">{post.author?.name || post.authorName || "Creator"}</div>
-                    <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{post.content}</p>
-                    <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
-                      <span>❤️ {post.likeCount || 0}</span>
-                      <span>💬 {post.commentCount || 0}</span>
-                      {post.trendScore && <Badge variant="outline" className="text-xs text-orange-400 border-orange-400/30">🔥 {Math.round(post.trendScore)}</Badge>}
-                    </div>
-                  </div>
-                </div>
+            {(trending as any[]).slice(0, 4).map((tag: any) => (
+              <div key={tag.id || tag.tag || tag.hashtag} className="card p-4 hover:border-primary/30 transition-all">
+                <div className="font-semibold text-sm">#{tag.tag || tag.hashtag}</div>
+                <p className="text-sm text-muted-foreground mt-1">{tag.postCount ?? tag.count ?? 0} posts</p>
               </div>
             ))}
           </div>

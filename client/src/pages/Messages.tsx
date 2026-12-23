@@ -198,9 +198,9 @@ export default function Messages() {
               >
                 <UserPlus className="w-4 h-4" />
               </Button>
-              <div className="flex items-center gap-1 text-xs text-green-400">
+              <div className="flex items-center gap-1 text-xs text-slate-400">
                 <Shield className="w-3 h-3" />
-                <span>E2E</span>
+                <span>Direct messages</span>
               </div>
             </div>
           </div>
@@ -329,8 +329,8 @@ export default function Messages() {
                   <div className="flex-1">
                     <p className="font-bold text-white">{selectedConvo.participantName}</p>
                     <div className="flex items-center gap-2 text-xs">
-                      <span className="flex items-center gap-1 text-green-400">
-                        <Shield className="w-3 h-3" /> Encrypted
+                      <span className="flex items-center gap-1 text-slate-400">
+                        <Shield className="w-3 h-3" /> Direct message
                       </span>
                       {snapMode && (
                         <span className="flex items-center gap-1 text-orange-400">
@@ -343,17 +343,19 @@ export default function Messages() {
                   <div className="flex items-center gap-1">
                     <Button
                       variant="ghost" size="icon"
-                      className="text-slate-400 hover:text-green-400 w-9 h-9"
-                      title="Voice call"
-                      onClick={() => toast.info("Voice call coming soon")}
+                      className="text-slate-500 w-9 h-9"
+                      title="Voice calls are not available"
+                      aria-label="Voice calls are not available"
+                      disabled
                     >
                       <Phone className="w-4 h-4" />
                     </Button>
                     <Button
                       variant="ghost" size="icon"
-                      className="text-slate-400 hover:text-blue-400 w-9 h-9"
-                      title="Video call"
-                      onClick={() => toast.info("Video call coming soon")}
+                      className="text-slate-500 w-9 h-9"
+                      title="Video calls are not available"
+                      aria-label="Video calls are not available"
+                      disabled
                     >
                       <Video className="w-4 h-4" />
                     </Button>
@@ -372,12 +374,12 @@ export default function Messages() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="bg-[#0e0a1a] border-white/10 text-white">
-                        <DropdownMenuItem className="text-slate-300 hover:text-white cursor-pointer" onClick={() => toast.info("Search in conversation coming soon")}>
-                          <Search className="w-4 h-4 mr-2" /> Search messages
+                        <DropdownMenuItem disabled className="text-slate-500">
+                          <Search className="w-4 h-4 mr-2" /> Search in conversation is not available
                         </DropdownMenuItem>
                         <DropdownMenuSeparator className="bg-white/10" />
-                        <DropdownMenuItem className="text-red-400 hover:text-red-300 cursor-pointer" onClick={() => toast.info("Block user coming soon")}>
-                          Block user
+                        <DropdownMenuItem disabled className="text-slate-500">
+                          Block from this menu is not available
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -496,7 +498,7 @@ export default function Messages() {
 
             {/* Message Input */}
             <div className="p-4 border-t border-white/5 bg-[#0a0614]/95">
-              <input ref={fileRef} type="file" accept="image/*,video/*" className="hidden" onChange={() => toast.info("Media upload coming soon")} />
+              <input ref={fileRef} type="file" accept="image/*,video/*" className="hidden" disabled aria-hidden="true" />
               <div className="flex items-end gap-2">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -505,14 +507,14 @@ export default function Messages() {
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start" side="top" className="bg-[#0e0a1a] border-white/10 text-white">
-                    <DropdownMenuItem className="cursor-pointer text-slate-300 hover:text-white" onClick={() => fileRef.current?.click()}>
-                      <Image className="w-4 h-4 mr-2 text-purple-400" /> Photo / Video
+                    <DropdownMenuItem disabled className="text-slate-500">
+                      <Image className="w-4 h-4 mr-2" /> Photo and video upload is not available
                     </DropdownMenuItem>
-                    <DropdownMenuItem className="cursor-pointer text-slate-300 hover:text-white" onClick={() => toast.info("GIF picker coming soon")}>
-                      <Smile className="w-4 h-4 mr-2 text-pink-400" /> GIF / Emoji
+                    <DropdownMenuItem disabled className="text-slate-500">
+                      <Smile className="w-4 h-4 mr-2" /> GIF picker is not available
                     </DropdownMenuItem>
-                    <DropdownMenuItem className="cursor-pointer text-slate-300 hover:text-white" onClick={() => toast.info("Voice message coming soon")}>
-                      <Mic className="w-4 h-4 mr-2 text-blue-400" /> Voice Message
+                    <DropdownMenuItem disabled className="text-slate-500">
+                      <Mic className="w-4 h-4 mr-2" /> Voice messages are not available
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -521,7 +523,7 @@ export default function Messages() {
                     value={messageText}
                     onChange={(e) => setMessageText(e.target.value)}
                     onKeyDown={handleKeyDown}
-                    placeholder={snapMode ? "Snap message (disappears in 10s)..." : "Send an encrypted message..."}
+                    placeholder={snapMode ? "Snap message (disappears in 10s)..." : "Send a direct message..."}
                     className={`bg-white/5 border-white/10 text-white placeholder:text-slate-500 pr-10 rounded-2xl ${snapMode ? "border-orange-500/30" : ""}`}
                     maxLength={2000}
                   />

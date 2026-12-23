@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Link } from "wouter";
+import { LOCAL_MEDIA } from "@/lib/localMedia";
 import {
   Crown, Hammer, Brain, Zap, Heart, Building2, CheckCircle2,
   Star, Shield, Code2, Globe, Cpu, Lock, TrendingUp, Users,
@@ -58,8 +59,7 @@ export default function LegendaryStatus() {
   const { data: profile, isLoading } = trpc.legendary.founderProfile.useQuery();
   const { data: metrics } = trpc.legendary.platformMetrics.useQuery();
 
-  // Use uploaded photo URL
-  const photoUrl = "/manus-storage/Screenshot_20260618-004749_Facebook_a1b2c3d4.png";
+  const photoUrl = LOCAL_MEDIA.founderPortrait;
 
   if (isLoading) {
     return (
@@ -94,13 +94,8 @@ export default function LegendaryStatus() {
               <div className="w-36 h-36 rounded-2xl overflow-hidden border-4 border-yellow-400/60 shadow-[0_0_40px_oklch(0.72_0.28_70/0.4)]">
                 <img
                   src={photoUrl}
-                  alt="Skyler Blue Spillers"
+                  alt="Founder portrait placeholder. The original photo is not bundled with this build."
                   className="w-full h-full object-cover object-top"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).style.display = "none";
-                    (e.target as HTMLImageElement).parentElement!.innerHTML =
-                      '<div class="w-full h-full bg-gradient-to-br from-yellow-500 to-orange-500 flex items-center justify-center text-5xl font-black text-black">S</div>';
-                  }}
                 />
               </div>
               {/* Legendary badge */}

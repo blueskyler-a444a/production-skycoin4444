@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">Photo placeholder</title>
+  <desc id="desc">Local placeholder used when a stored photo is unavailable.</desc>
+  <rect width="256" height="256" rx="28" fill="#111827"/>
+  <rect x="28" y="28" width="200" height="200" rx="20" fill="#1f2937" stroke="#334155"/>
+  <circle cx="128" cy="104" r="34" fill="#94a3b8"/>
+  <path d="M64 196c16-36 40-54 64-54s48 18 64 54" fill="#94a3b8"/>
+</svg>

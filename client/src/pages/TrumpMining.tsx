@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
@@ -140,6 +141,9 @@ export default function TrumpMining() {
 
   return (
     <div className="min-h-screen bg-[#07050f] text-white">
+      <div className="px-4 pt-4">
+        <SimulatedPreviewBanner feature="TRUMP mining" />
+      </div>
       {/* Hero */}
       <div className="relative overflow-hidden py-10 px-4" style={{ background: "linear-gradient(135deg, #1a0a00 0%, #2a1000 50%, #1a0a00 100%)" }}>
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,165,0,0.15),transparent_60%)]" />
@@ -148,10 +152,10 @@ export default function TrumpMining() {
           <h1 className="text-5xl font-black bg-gradient-to-r from-red-400 via-white to-blue-400 bg-clip-text text-transparent mb-2">
             TRUMP MINING
           </h1>
-          <p className="text-orange-300/70 text-sm mb-4">Mine TRUMP token · Earn while you hold · No farm needed</p>
+          <p className="text-orange-300/70 text-sm mb-4">Simulated preview only. No token mining, price, or payout is live.</p>
           <div className="flex flex-wrap gap-3 justify-center">
             <div className="bg-orange-500/10 border border-orange-500/20 rounded-full px-4 py-1.5 text-sm text-orange-300">
-              💰 TRUMP Price: ${TRUMP_PRICE_MOCK.toFixed(2)}
+              No verified TRUMP price
             </div>
             <div className="bg-red-500/10 border border-red-500/20 rounded-full px-4 py-1.5 text-sm text-red-300">
               🌐 Network Difficulty: {networkDiff}T

@@ -1,13 +1,8 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowRight, Coins, Users, Heart, Zap, Shield, Globe, Star, Play, Trophy, Cpu, BookOpen } from "lucide-react";
-
-const SKYLER_PHOTO = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400";
-const TEAM_PHOTOS = [
-  { name: "Skyler Blue", role: "Founder & CEO", photo: SKYLER_PHOTO, bio: "Software engineer turned Web3 builder. Started SkyCoin4444 to create a platform where everyone earns from what they love." },
-  { name: "Hope AI", role: "AI Core System", photo: "https://images.unsplash.com/photo-1620712943543-bcc4688e7485?w=400", bio: "The intelligence layer powering every recommendation, moderation decision, and personalized experience on the platform." },
-];
+import { ArrowRight, Coins, Users, Heart, Zap, Globe, Play, Trophy, Cpu, BookOpen } from "lucide-react";
+import { LOCAL_MEDIA } from "@/lib/localMedia";
 
 const STATS = [
   { label: "Active Users", value: "Unpublished", icon: Users, color: "text-cyan-400" },
@@ -51,7 +46,7 @@ export default function About() {
               <h1 className="text-3xl sm:text-5xl font-black leading-tight mb-6">
                 One Platform.<br />
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-400">
-                  Infinite Opportunity.
+                  Early access.
                 </span>
               </h1>
               <p className="text-lg text-gray-300 mb-8 leading-relaxed">
@@ -75,17 +70,14 @@ export default function About() {
               <div className="w-full aspect-square max-w-md mx-auto relative">
                 <div className="absolute inset-0 rounded-3xl bg-gradient-to-br from-cyan-500/20 to-purple-500/20 blur-xl" />
                 <img
-                  src={SKYLER_PHOTO}
-                  alt="Skyler Blue — Founder"
+                  src={LOCAL_MEDIA.founderPortrait}
+                  alt="Founder portrait placeholder. The original photo is not bundled with this build."
                   className="relative w-full h-full object-cover rounded-3xl border border-white/10"
                 />
                 <div className="absolute bottom-4 left-4 right-4 bg-black/60 backdrop-blur-sm rounded-2xl p-4 border border-white/10">
                   <div className="font-bold">Skyler Blue</div>
                   <div className="text-sm text-cyan-400">Founder & CEO · Software Engineer</div>
-                  <div className="flex items-center gap-2 mt-2">
-                    <div className="w-2 h-2 rounded-full bg-purple-600" />
-                    <span className="text-xs text-gray-400">Online · Building the future</span>
-                  </div>
+                  <p className="mt-2 text-xs text-gray-400">Original founder photo is not bundled. This is a local placeholder.</p>
                 </div>
               </div>
             </div>

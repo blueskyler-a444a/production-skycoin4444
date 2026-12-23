@@ -338,6 +338,18 @@ Only after the operator says go live:
 4. Keep staging running until production has been stable.
 5. Do not enable financial features or PGP registration as part of rollback.
 
+## Public media fallbacks
+
+Home, About, Dashboard, Legendary Status, and the watch preview use bundled files under `/media/`. They do not require object storage. Watch-to-earn payouts, embed SDK widgets, and Sky School certificates stay unpublished.
+
+`/manus-storage/*` still proxies configured object storage. When storage is not configured:
+
+- Known legacy founder keys return the bundled SVG placeholders with HTTP 200
+- Unknown keys still return HTTP 503
+- Path traversal keys still return HTTP 400
+
+Do not treat a 200 placeholder as proof that object storage is configured.
+
 ## What this repository will not do
 
 - It will not change IONOS or Cloudflare DNS.

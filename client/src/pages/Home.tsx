@@ -1,9 +1,8 @@
-import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import { Link, useLocation } from "wouter";
-import { getLoginUrl } from "@/const";
 import { useEffect, useRef, useState } from "react";
+import { LOCAL_MEDIA } from "@/lib/localMedia";
 
 function useCountUp(target: number, duration = 1500) {
   const [count, setCount] = useState(0);
@@ -31,17 +30,8 @@ import {
   Activity,
   Coins,
   Bot,
-  Store,
-  Vote,
   Flame,
-  Lock,
-  Code2,
-  Monitor,
-  Server,
-  FileCode,
-  CheckCircle2,
   Zap,
-  Diamond,
   Rocket,
   ExternalLink,
   Github,
@@ -51,88 +41,16 @@ import {
   GraduationCap,
   Gamepad2,
   MessageCircle,
-  Building2,
   Sparkles,
   ArrowRight,
   Mic,
   Wallet,
   BarChart3,
-  Trophy,
   Heart,
-  Layers,
-  Crown,
-  Target,
-  DollarSign,
-  Star,
   Brain,
-  RefreshCw,
   ShieldCheck,
-  Map,
-  Key,
   Radio,
-  Cpu,
-  Terminal,
-  Wrench,
-  Settings,
 } from "lucide-react";
-
-const MODULES = [
-  { icon: Bot, name: "HopeAI Engineer", desc: "Real-time code generation with LLM, security audits, debugging", href: "/ai-engineer", accent: "cyan" },
-  { icon: GraduationCap, name: "Sky School", desc: "100+ AI-powered courses, certifications, personalized learning", href: "/school", accent: "purple" },
-  { icon: Gamepad2, name: "Arcade", desc: "5 playable games with crypto rewards and charity donations", href: "/arcade", accent: "green" },
-  { icon: Vote, name: "Governance DAO", desc: "Community voting, proposals, treasury allocation", href: "/governance", accent: "blue" },
-  { icon: Heart, name: "Charity", desc: "Transparent campaigns, direct donations, impact tracking", href: "/charity", accent: "pink" },
-  { icon: Store, name: "Marketplace", desc: "NFT trading, multi-token payments, escrow protection", href: "/marketplace", accent: "yellow" },
-  { icon: TrendingUp, name: "Day Trading", desc: "Real-time trading, 5 AI bot strategies, advanced charting", href: "/trading", accent: "green" },
-  { icon: MessageCircle, name: "Social Media", desc: "Content feeds, creator profiles, reputation system", href: "/social", accent: "cyan" },
-  { icon: BarChart3, name: "Analytics", desc: "Live metrics, AI-powered insights, growth tracking", href: "/analytics", accent: "purple" },
-  { icon: Trophy, name: "Leaderboards", desc: "Real-time rankings, NFT achievements, gamification", href: "/leaderboards", accent: "yellow" },
-  { icon: Wallet, name: "Crypto Wallet", desc: "6-token system, MetaMask + WalletConnect integration", href: "/crypto", accent: "blue" },
-  { icon: Shield, name: "Security", desc: "Enterprise WAF, rate limiting, audit logging", href: "/admin", accent: "green" },
-  // Phase 17-22 — AI OS Layer
-  { icon: MessageSquare, name: "Chat OS", desc: "AI command terminal — type any request, get real results instantly", href: "/chat", accent: "purple" },
-  { icon: Bot, name: "AI Agent Market", desc: "Pay-per-use AI agents: Logo Designer, Gig Finder, Resume Builder, Growth AI", href: "/ai-agents", accent: "cyan" },
-  { icon: Brain, name: "AI Personas", desc: "Living world engine — AI social actors with memory, goals, relationships", href: "/ai-personas", accent: "pink" },
-  { icon: RefreshCw, name: "Retention Engine", desc: "Daily loop, sticky features, viral sharing, D1/D7/D30 metrics", href: "/retention-engine", accent: "green" },
-  { icon: Shield, name: "Trust & Safety", desc: "Trust scores, fraud detection, RBAC, moderation pipeline", href: "/trust-system", accent: "red" },
-  { icon: ShieldCheck, name: "Defensibility", desc: "8-layer moat: data, action lock-in, creator economy, AI personalization", href: "/defensibility", accent: "blue" },
-  { icon: Server, name: "System Architecture", desc: "Production infrastructure, scaling strategy, service topology", href: "/system-architecture", accent: "cyan" },
-  { icon: Target, name: "GTM Strategy", desc: "Revenue model, growth channels, unit economics, milestones", href: "/gtm-strategy", accent: "orange" },
-  { icon: Map, name: "Build Roadmap", desc: "Phase 29 build order: Foundation → Chat → AI → Actions → Economy", href: "/build-roadmap", accent: "yellow" },
-  { icon: DollarSign, name: "Pricing Engine", desc: "Action price matrix, value gap engine, AI upsell, conversion triggers", href: "/pricing-engine", accent: "green" },
-  { icon: Wallet, name: "Payment Infra", desc: "Wallet system, action billing, escrow, Stripe integration, cost tracking", href: "/payment-infra", accent: "purple" },
-  // Phase 11-12 — Sovereign Network
-  { icon: Key, name: "Decentralized ID", desc: "Self-sovereign identity, verifiable credentials, zero-knowledge proofs", href: "/decentralized-identity", accent: "yellow" },
-  { icon: Vote, name: "Token Governance", desc: "DAO proposals, on-chain voting, treasury management", href: "/token-governance", accent: "blue" },
-  { icon: Globe, name: "Cross-Chain Bridge", desc: "Multi-chain interoperability: ETH, MATIC, BNB, SKY", href: "/cross-chain", accent: "cyan" },
-  { icon: Code2, name: "Protocol Layer", desc: "Open API, SDK, webhooks, developer tools", href: "/protocol-layer", accent: "green" },
-  { icon: ShieldCheck, name: "Security & Compliance", desc: "Auth hardening, fraud detection, rate limits, audit logs, trust scores", href: "/security-compliance", accent: "red" },
-  { icon: Heart, name: "ShadowMatch Dating", desc: "AI-ranked matches, compatibility scores, icebreakers, boost monetization", href: "/dating", accent: "pink" },
-  { icon: Brain, name: "AI Matchmaker", desc: "Compatibility intelligence engine, behavior predictions, relationship roadmap", href: "/dating/matchmaker", accent: "purple" },
-  { icon: Crown, name: "Dating Premium", desc: "Boosts, super likes, AI profile optimizer, priority queue", href: "/dating/premium", accent: "yellow" },
-  { icon: Layers, name: "Master Architecture", desc: "Phase 43 one-glance system blueprint: all layers, flows, and principles", href: "/master-architecture", accent: "cyan" },
-  // Ambient OS Visual Layer
-  { icon: Radio, name: "Ambient Feed", desc: "Feed as living environment — floating post objects, AI highlights, trending energy", href: "/ambient-feed", accent: "cyan" },
-  { icon: Globe, name: "Entity Profile", desc: "Profile as floating entity node — hover intelligence panel, trust overlay, earnings graph", href: "/entity-profile/me", accent: "purple" },
-  { icon: Heart, name: "Match Space", desc: "Dating as Match Space — relationship graph with energy lines + swipe card view toggle", href: "/match-space", accent: "pink" },
-  { icon: Brain, name: "World Brain", desc: "AI as ambient World Brain — context-aware suggestions, action cost/impact/result preview", href: "/world-brain", accent: "purple" },
-  { icon: Zap, name: "Action Objects", desc: "Actions as floating objects — cost→impact→result preview, income flow, live balance overlay", href: "/actions", accent: "green" },
-  // Universe scaffold
-  { icon: Cpu, name: "Simulation Engine", desc: "Rule-based world loop — entity system, event generation, self-generating feed", href: "/world-brain", accent: "cyan" },
-  // Unhidden Mode sub-pages
-  { icon: DollarSign, name: "Economy Control", desc: "Platform revenue, fee controls, treasury, token supply management", href: "/economy-control", accent: "green" },
-  { icon: Brain, name: "HOPE AI Control", desc: "AI agent management, ethics controls, training pipeline, deployment dashboard", href: "/hope-ai", accent: "purple" },
-  { icon: Terminal, name: "Unhidden Interface", desc: "Raw API console, event log, DB inspector, system state viewer", href: "/unhidden-interface", accent: "cyan" },
-  { icon: Wrench, name: "Power User Tools", desc: "Keyboard shortcuts, bulk actions, data export, feature flags, dev tools", href: "/power-tools", accent: "orange" },
-  { icon: Mic, name: "Voice Navigation", desc: "Ambient voice-to-navigate — 33 commands, works on every page", href: "/unhidden", accent: "pink" },
-];
-
-const TOKENS = [
-  { symbol: "SKY4", name: "SKYCOIN4444", purpose: "In-app progress concept", emoji: "🪙", role: "core", genesis: false, color: "text-amber-400", bg: "bg-amber-500/10", border: "border-amber-500/20" },
-  { symbol: "XP", name: "Experience", purpose: "Learning and participation", emoji: "⭐", role: "progression", genesis: false, color: "text-blue-400", bg: "bg-blue-500/10", border: "border-blue-500/20" },
-  { symbol: "CREATOR", name: "Creator", purpose: "Creative contribution concept", emoji: "🎨", role: "creator", genesis: false, color: "text-purple-400", bg: "bg-purple-500/10", border: "border-purple-500/20" },
-  { symbol: "GOLD", name: "Gold", purpose: "Premium access concept", emoji: "👑", role: "premium", genesis: false, color: "text-yellow-500", bg: "bg-yellow-600/10", border: "border-yellow-600/20" },
-];
 
 const DEMO_COMMANDS = [
   "Teach me five useful Spanish phrases for travel",
@@ -146,7 +64,6 @@ const DEMO_COMMANDS = [
 ];
 
 export default function Home() {
-  const { isAuthenticated } = useAuth();
   const [, navigate] = useLocation();
   const { data: stats, isLoading } = trpc.platform.stats.useQuery();
   const [heroCommand, setHeroCommand] = useState("");
@@ -243,6 +160,7 @@ export default function Home() {
                     onBlur={() => setIsTyping(false)}
                     onKeyDown={handleKeyDown}
                     placeholder={isTyping ? '' : DEMO_COMMANDS[demoIdx]}
+                    aria-label="HOPE AI command"
                     className="flex-1 bg-transparent text-white text-base md:text-lg font-mono placeholder:text-white/25 outline-none border-none focus:ring-0 resize-none leading-relaxed min-h-[72px]"
                     autoComplete="off"
                     spellCheck={false}
@@ -311,7 +229,8 @@ export default function Home() {
           </div>
           <p className="mb-8 text-xs text-slate-500">No purchase required · No promised token rewards</p>
 
-          {/* Live Platform Stats */}
+          {/* Platform counts from the database. These are not live market figures. */}
+          <p className="mb-3 text-xs uppercase tracking-wider text-muted-foreground">Platform counts</p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto">
             <div className="stat-card">
               <Users className="w-5 h-5 text-[oklch(0.72_0.28_305)] mx-auto mb-2" />
@@ -338,9 +257,9 @@ export default function Home() {
               <Activity className="w-5 h-5 text-[oklch(0.8_0.15_90)] mx-auto mb-2" />
               <div className="text-2xl md:text-3xl font-mono font-bold flex items-center justify-center gap-1.5">
                 {isLoading ? <span className="skeleton mx-auto block h-8 w-16" /> : onlineCount.toLocaleString()}
-                {!isLoading && <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse inline-block" />}
+                {!isLoading && (stats?.onlineUsers || 0) > 0 && <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse inline-block" />}
               </div>
-              <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Online Now</div>
+              <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Online now</div>
             </div>
           </div>
         </div>
@@ -356,41 +275,21 @@ export default function Home() {
             <div className="grid md:grid-cols-2 gap-12 items-center">
               {/* Left: Photo + Identity */}
               <div className="flex flex-col items-center md:items-start gap-6">
-                {/* Tesla / Lifestyle Photo */}
+                {/* Bundled founder placeholders. Original photos are not shipped with this build. */}
                 <div className="w-full max-w-xs rounded-2xl overflow-hidden shadow-2xl shadow-[oklch(0.72_0.28_305)]/20 border border-[oklch(0.72_0.28_305)]/20">
                   <img
-                    src="/manus-storage/skyler-tesla_b5964549.png"
-                    alt="Skyler Blue Spillers — Tesla"
+                    src={LOCAL_MEDIA.founderLifestyle}
+                    alt="Founder photo placeholder. The original photo is not bundled with this build."
                     className="w-full h-52 object-cover object-center"
-                    onError={(event) => {
-                      event.currentTarget.style.display = "none";
-                      const fallback = event.currentTarget.nextElementSibling as HTMLElement | null;
-                      if (fallback) fallback.hidden = false;
-                    }}
                   />
-                  <div hidden className="flex h-52 items-center justify-center bg-slate-900/80 px-4 text-center text-sm text-slate-400">
-                    Founder photo unavailable — media storage is not configured.
-                  </div>
                 </div>
-                {/* Real Profile Photo */}
                 <div className="relative shrink-0">
                   <div className="w-36 h-36 md:w-44 md:h-44 rounded-2xl overflow-hidden shadow-2xl shadow-[oklch(0.72_0.28_305)]/25 border-2 border-[oklch(0.72_0.28_305)]/30">
                     <img
-                      src="/manus-storage/skyler-spillers-profile_06dba1f2.png"
-                      alt="Skyler Blue Spillers"
+                      src={LOCAL_MEDIA.founderPortrait}
+                      alt="Founder portrait placeholder. The original photo is not bundled with this build."
                       className="w-full h-full object-cover object-top"
-                      onError={(event) => {
-                        event.currentTarget.style.display = "none";
-                        const fallback = event.currentTarget.nextElementSibling as HTMLElement | null;
-                        if (fallback) fallback.hidden = false;
-                      }}
                     />
-                    <div hidden className="flex h-full items-center justify-center bg-slate-900/80 px-3 text-center text-xs text-slate-400">
-                      Photo unavailable
-                    </div>
-                  </div>
-                  <div className="absolute -bottom-2 -right-2 w-8 h-8 rounded-full bg-emerald-500 border-2 border-background flex items-center justify-center">
-                    <CheckCircle2 className="w-4 h-4 text-white" />
                   </div>
                 </div>
                 {/* Identity */}
@@ -692,7 +591,7 @@ export default function Home() {
             <div className="stat-card p-8">
               <div className="flex items-center gap-3 mb-6">
                 <Activity className="w-7 h-7 text-[oklch(0.72_0.28_305)]" />
-                <Link href="/status"><h3 className="text-xl font-bold hover:text-primary transition-colors cursor-pointer">Release Readiness →</h3></Link>
+                <Link href="/system-status"><h3 className="text-xl font-bold hover:text-primary transition-colors cursor-pointer">Release Readiness →</h3></Link>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {[
@@ -732,15 +631,15 @@ Project links included with this build. Check access, ownership, and current dep
           </div>
 
           <div className="grid md:grid-cols-2 gap-4 max-w-3xl mx-auto mb-8">
-            <a href="https://skycoin4444-izajymrg.manus.space" target="_blank" rel="noopener noreferrer" className="stat-card group hover:border-[oklch(0.72_0.28_305)]/50 transition-all flex items-center gap-4">
+            <Link href="/system-status" className="stat-card group hover:border-[oklch(0.72_0.28_305)]/50 transition-all flex items-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-[oklch(0.72_0.28_305)]/10 flex items-center justify-center shrink-0 group-hover:bg-[oklch(0.72_0.28_305)]/20 transition-colors">
                 <Globe className="w-6 h-6 text-[oklch(0.72_0.28_305)]" />
               </div>
               <div className="flex-1 min-w-0">
-                <div className="font-semibold flex items-center gap-2">Live Demo <ExternalLink className="w-3 h-3 text-muted-foreground" /></div>
-                <div className="text-sm text-muted-foreground">skycoin4444-izajymrg.manus.space</div>
+                <div className="font-semibold">System status</div>
+                <div className="text-sm text-muted-foreground">Local health, readiness, and honest service notes</div>
               </div>
-            </a>
+            </Link>
 
             <a href="https://github.com/skylerblue333/Final-intergation-shadowchat-" target="_blank" rel="noopener noreferrer" className="stat-card group hover:border-[oklch(0.72_0.28_305)]/50 transition-all flex items-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-[oklch(0.72_0.28_340)]/10 flex items-center justify-center shrink-0 group-hover:bg-[oklch(0.72_0.28_340)]/20 transition-colors">
@@ -806,10 +705,10 @@ Project links included with this build. Check access, ownership, and current dep
               </Button>
             </Link>
 
-            <Link href="/token">
+            <Link href="/wallet">
               <Button size="lg" variant="ghost" className="text-muted-foreground hover:text-foreground gap-2 h-12 px-8">
                 <TrendingUp className="w-5 h-5" />
-                SKY444 Token
+                Wallet preview
               </Button>
             </Link>
           </div>

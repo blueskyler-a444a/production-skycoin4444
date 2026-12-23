@@ -324,7 +324,8 @@ export const icoEconomicsRouter = router({
       const bonusTokens = tokenAmount * (tier.bonus / 100);
       const totalTokens = tokenAmount + bonusTokens;
 
-      const origin = process.env.VITE_OAUTH_PORTAL_URL?.replace("/oauth", "") || "https://shadowchat-3jxahdvz.manus.space";
+      const origin = process.env.CANONICAL_ORIGIN || process.env.PUBLIC_URL || process.env.VITE_OAUTH_PORTAL_URL?.replace("/oauth", "") || "";
+      if (!origin) return { success: false, error: "Checkout origin is not configured." };
 
       const session = await stripe.checkout.sessions.create({
         payment_method_types: ["card"],

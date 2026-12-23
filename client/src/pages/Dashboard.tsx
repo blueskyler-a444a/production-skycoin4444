@@ -10,14 +10,14 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { LOCAL_MEDIA } from "@/lib/localMedia";
 
-// Skyler's uploaded photos
 const SKYLER_PHOTOS = {
-  family: "/manus-storage/skyler-family_435e8f25.png",
-  cards: "/manus-storage/skyler-cards_dc0c415b.png",
-  chess: "/manus-storage/chess_5c5be010.png",
-  nikes: "/manus-storage/nikes_fa893a4d.png",
-  innovativeIT: "/manus-storage/innovative-it_e43e1089.png",
+  family: LOCAL_MEDIA.founderPortrait,
+  cards: LOCAL_MEDIA.photoPlaceholder,
+  chess: LOCAL_MEDIA.photoPlaceholder,
+  nikes: LOCAL_MEDIA.photoPlaceholder,
+  innovativeIT: LOCAL_MEDIA.photoPlaceholder,
 };
 
 const QUICK_LINKS = [

@@ -13,23 +13,9 @@ import {
   Link as LinkIcon, Zap, Camera, Crown, CheckCircle2, Twitter,
   Instagram, Youtube, Globe, Edit3, UserPlus, UserMinus,
   Star, Trophy, Flame, TrendingUp, BarChart3, Users,
-  Grid3X3, Play, Sparkles, Shield, DollarSign
+  Grid3X3, Play, Sparkles, Shield
 } from "lucide-react";
-import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar } from "recharts";
 import { EmptyState } from "@/components/EmptyState";
-
-// Creator analytics mock data (30 days)
-const CREATOR_ANALYTICS = (() => {
-  const pts = [];
-  let earnings = 120; let views = 4000;
-  for (let i = 29; i >= 0; i--) {
-    const d = new Date(); d.setDate(d.getDate() - i);
-    earnings = Math.round(earnings * (1 + (Math.random() - 0.35) * 0.12));
-    views = Math.round(views * (1 + (Math.random() - 0.3) * 0.15));
-    pts.push({ date: d.toLocaleDateString("en", { month: "short", day: "numeric" }), earnings, views });
-  }
-  return pts;
-})();
 
 function timeAgo(date: Date | string) {
   const d = new Date(date);
@@ -104,8 +90,8 @@ function PostCard({ post }: { post: any }) {
 
 export default function Profile() {
   const { user: me, isAuthenticated } = useAuth();
-  const [, params] = useRoute("/profile/:username");
-  const username = params?.username;
+  const [, params] = useRoute("/profile/:id");
+  const username = params?.id;
 
   // Load profile by username or fall back to own profile
   const { data: profileData, isLoading } = username
@@ -427,53 +413,11 @@ export default function Profile() {
           </TabsContent>
 
           <TabsContent value="analytics">
-            <div className="space-y-4">
-              {/* Stats row */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {[
-                  { label: "Total Earnings", value: "$4,280", icon: DollarSign, color: "text-green-400" },
-                  { label: "Total Views", value: "142K", icon: TrendingUp, color: "text-blue-400" },
-                  { label: "Subscribers", value: "2,847", icon: Users, color: "text-purple-400" },
-                  { label: "Avg Engagement", value: "8.4%", icon: Flame, color: "text-orange-400" },
-                ].map(s => (
-                  <div key={s.label} className="bg-[#0e0a1a]/90 border border-white/5 rounded-2xl p-4">
-                    <s.icon className={`w-4 h-4 ${s.color} mb-2`} />
-                    <div className="text-xl font-bold font-mono text-white">{s.value}</div>
-                    <div className="text-xs text-white/40 mt-1">{s.label}</div>
-                  </div>
-                ))}
-              </div>
-              {/* Earnings chart */}
-              <div className="bg-[#0e0a1a]/90 border border-white/5 rounded-2xl p-4">
-                <h3 className="text-sm font-bold text-white mb-4">Earnings (30d)</h3>
-                <ResponsiveContainer width="100%" height={160}>
-                  <AreaChart data={CREATOR_ANALYTICS} margin={{ top: 5, right: 5, left: 0, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="earningsGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#a855f7" stopOpacity={0.3} />
-                        <stop offset="95%" stopColor="#a855f7" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <XAxis dataKey="date" tick={{ fill: "#ffffff40", fontSize: 10 }} tickLine={false} axisLine={false} interval={6} />
-                    <YAxis tick={{ fill: "#ffffff40", fontSize: 10 }} tickLine={false} axisLine={false} tickFormatter={v => `$${v}`} />
-                    <Tooltip contentStyle={{ background: "#0e0a1a", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8 }} formatter={(v: any) => [`$${v}`, "Earnings"]} />
-                    <Area type="monotone" dataKey="earnings" stroke="#a855f7" strokeWidth={2} fill="url(#earningsGrad)" />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-              {/* Views chart */}
-              <div className="bg-[#0e0a1a]/90 border border-white/5 rounded-2xl p-4">
-                <h3 className="text-sm font-bold text-white mb-4">Views (30d)</h3>
-                <ResponsiveContainer width="100%" height={140}>
-                  <BarChart data={CREATOR_ANALYTICS.filter((_, i) => i % 3 === 0)} margin={{ top: 5, right: 5, left: 0, bottom: 0 }}>
-                    <XAxis dataKey="date" tick={{ fill: "#ffffff40", fontSize: 10 }} tickLine={false} axisLine={false} />
-                    <YAxis tick={{ fill: "#ffffff40", fontSize: 10 }} tickLine={false} axisLine={false} tickFormatter={v => `${(v/1000).toFixed(0)}k`} />
-                    <Tooltip contentStyle={{ background: "#0e0a1a", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8 }} formatter={(v: any) => [v.toLocaleString(), "Views"]} />
-                    <Bar dataKey="views" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
+            <EmptyState
+              icon={BarChart3}
+              title="Creator analytics are not published"
+              description="Earnings, views, and subscriber totals stay unpublished. Payouts remain disabled."
+            />
           </TabsContent>
         </Tabs>
       </div>

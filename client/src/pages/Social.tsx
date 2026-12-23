@@ -39,35 +39,22 @@ const GRAD = [
   "from-[oklch(0.72_0.28_305)] to-[oklch(0.80_0.18_70)]",
 ];
 
-function TipButton({ authorId, authorName }: { authorId: number; authorName: string }) {
-  const { user } = useAuth();
-  const [tipped, setTipped] = useState(false);
-  const sendTip = trpc.creator.tip.useMutation({
-    onSuccess: () => { setTipped(true); toast.success(`Tipped ${authorName}! 🎉`); },
-    onError: () => toast.error("Tip failed — check your SKY444 balance"),
-  });
-  const handleTip = () => {
-    if (!user) { window.location.href = getLoginUrl(); return; }
-    sendTip.mutate({ recipientId: authorId, amount: 10, message: "Great post! ⚡ SKY444" });
-  };
+function TipButton({ authorName }: { authorId: number; authorName: string }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <button
-          onClick={handleTip}
-          disabled={sendTip.isPending || tipped}
-          className={`flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 active:scale-95 ${
-            tipped
-              ? "text-yellow-400 bg-yellow-500/10"
-              : "text-white/30 hover:text-yellow-400 hover:bg-yellow-500/10"
-          }`}
+          type="button"
+          disabled
+          aria-label={`Tips to ${authorName} are disabled`}
+          className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium text-white/25 cursor-not-allowed"
         >
-          <Zap className={`w-3.5 h-3.5 ${tipped ? "fill-yellow-400" : ""}`} />
-          <span>{tipped ? "Tipped" : "Tip"}</span>
+          <Zap className="w-3.5 h-3.5" />
+          <span>Tips off</span>
         </button>
       </TooltipTrigger>
       <TooltipContent side="top" className="bg-black/90 border-white/20 text-white text-xs">
-        Tip 10 SKY444 to {authorName}
+        Tips and token transfers stay disabled until financial features are independently reviewed.
       </TooltipContent>
     </Tooltip>
   );
@@ -607,11 +594,16 @@ export default function Social() {
     onError: () => toast.error("Failed to bookmark"),
   });
 
-  const activeFeed = isAuthenticated
-    ? (tab === "following" ? followingFeed : forYouFeed)
-    : publicFeed;
+  const activeFeed = tab === "trending"
+    ? publicFeed
+    : isAuthenticated
+      ? (tab === "following" ? followingFeed : forYouFeed)
+      : publicFeed;
 
-  const posts: any[] = activeFeed.data || publicFeed.data || [];
+  const rawPosts: any[] = activeFeed.data || publicFeed.data || [];
+  const posts: any[] = tab === "trending"
+    ? [...rawPosts].sort((a, b) => ((b.likeCount || 0) + (b.commentCount || 0)) - ((a.likeCount || 0) + (a.commentCount || 0)))
+    : rawPosts;
   const isLoading = activeFeed.isLoading;
 
   const handleRefresh = useCallback(() => {
@@ -686,12 +678,7 @@ export default function Social() {
                   {stories && stories.length > 0 ? (
                     stories.slice(0, 10).map((s: any) => <StoryRing key={s.id} story={s} />)
                   ) : (
-                    Array.from({ length: 5 }).map((_, i) => (
-                      <div key={i} className="flex flex-col items-center gap-1.5 shrink-0">
-                        <div className="w-[62px] h-[62px] rounded-full bg-white/5 animate-pulse" />
-                        <div className="w-10 h-2 rounded bg-white/5 animate-pulse" />
-                      </div>
-                    ))
+                    <p className="text-xs text-white/40 px-2">No stories yet. Add one when you have something to share.</p>
                   )}
                 </div>
               </div>
@@ -812,10 +799,12 @@ export default function Social() {
             ) : (
               <EmptyState
                 icon={Sparkles}
-                title={tab === "following" ? "Follow people to see their posts" : "The feed is quiet right now"}
+                title={tab === "following" ? "Follow people to see their posts" : tab === "trending" ? "No trending posts yet" : "The feed is quiet right now"}
                 description={tab === "following"
                   ? "Discover creators and follow them to build your personalized feed."
-                  : "Share a first post, or browse Explore while the community grows."}
+                  : tab === "trending"
+                    ? "Trending ranks public posts by likes and comments. Nothing is ranked until people start posting."
+                    : "Share a first post, or browse Explore while the community grows."}
                 actionLabel={tab === "following" ? "Discover people" : isAuthenticated ? "Create post" : "Explore"}
                 actionHref={tab === "following" || isAuthenticated ? undefined : "/explore"}
                 onAction={tab === "following" ? () => setTab("foryou") : isAuthenticated ? () => document.querySelector("textarea")?.focus() : undefined}

@@ -107,9 +107,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 <Link href="/proof-vault" className="flex items-center gap-1.5 text-sm text-white/40 hover:text-white transition-colors">
                   <Shield className="h-3 w-3" /> Proof Vault
                 </Link>
-                <a href="https://skycoin4444-izajymrg.manus.space" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-sm text-white/40 hover:text-white transition-colors">
-                  <ExternalLink className="h-3 w-3" /> Live Demo
-                </a>
+                <Link href="/system-status" className="flex items-center gap-1.5 text-sm text-white/40 hover:text-white transition-colors">
+                  <ExternalLink className="h-3 w-3" /> System status
+                </Link>
                 <a href="https://github.com/skylerblue333/Final-intergation-shadowchat-" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-sm text-white/40 hover:text-white transition-colors">
                   <Github className="h-3 w-3" /> GitHub (Final)
                 </a>
