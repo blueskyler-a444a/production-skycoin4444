@@ -7,10 +7,10 @@ const docs = readFileSync('SECURITY_FINDINGS_PGP.md', 'utf8');
 const flag = readFileSync('server/_core/pgp-flag.ts', 'utf8');
 
 test('PGP registration is gated by ENABLE_PGP_REGISTRATION and requires proof-of-possession', () => {
-  const registration = route.slice(route.indexOf('app.post("/api/auth/pgp/register"'), route.indexOf('// Issue a short-lived, single-use challenge'));
+  const registration = route.slice(route.indexOf('app.post("/api/auth/pgp/register"'), route.indexOf('app.post("/api/auth/pgp/preview"'));
   assert.match(registration, /isPgpRegistrationEnabled/);
   assert.match(registration, /503/);
-  assert.match(registration, /verifyDetachedSignature/);
+  assert.match(registration, /verifySignedChallenge/);
   assert.match(registration, /challengeId/);
   assert.match(flag, /ENABLE_PGP_REGISTRATION/);
   assert.match(route, /\/api\/auth\/pgp\/register\/challenge/);

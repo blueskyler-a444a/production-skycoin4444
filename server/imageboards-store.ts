@@ -1,0 +1,516 @@
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import {
+  IMAGEBOARD_AUTO_HIDE_REPORTS,
+  IMAGEBOARD_SEED,
+  extractQuoteIds,
+  isImageboardSlug,
+  tripcodeFromFingerprint,
+  validateBoardContent,
+  validateBoardMedia,
+} from "@shared/imageboards";
+import { getDb } from "./db";
+import {
+  imageboardPosts,
+  imageboardReports,
+  imageboardThreads,
+  imageboards,
+  pgpIdentities,
+} from "../drizzle/schema";
+
+export type BoardActor = {
+  userId: number | null;
+  role?: string | null;
+  fingerprint?: string | null;
+  username?: string | null;
+};
+
+type MemoryBoard = { id: number; slug: string; path: string; title: string; description: string };
+type MemoryThread = {
+  id: number;
+  boardId: number;
+  opPostId: number | null;
+  subject: string;
+  replyCount: number;
+  imageCount: number;
+  lastBumpAt: Date;
+  hidden: boolean;
+  createdAt: Date;
+};
+type MemoryPost = {
+  id: number;
+  boardId: number;
+  threadId: number;
+  authorUserId: number | null;
+  displayName: string;
+  tripcode: string | null;
+  content: string;
+  mediaUrl: string | null;
+  mediaMime: string | null;
+  sage: boolean;
+  hidden: boolean;
+  reportCount: number;
+  createdAt: Date;
+};
+type MemoryReport = {
+  id: number;
+  postId: number;
+  reporterUserId: number | null;
+  reason: string;
+  details: string | null;
+  status: "pending" | "reviewed" | "actioned" | "dismissed";
+  createdAt: Date;
+};
+
+const memory = {
+  seeded: false,
+  boards: [] as MemoryBoard[],
+  threads: [] as MemoryThread[],
+  posts: [] as MemoryPost[],
+  reports: [] as MemoryReport[],
+  nextBoard: 1,
+  nextThread: 1,
+  nextPost: 1,
+  nextReport: 1,
+};
+
+function insertId(result: unknown): number {
+  return Number((result as any)?.[0]?.insertId ?? (result as any)?.insertId ?? 0);
+}
+
+function isModerator(actor: BoardActor | null | undefined) {
+  return actor?.role === "admin" || actor?.role === "moderator";
+}
+
+function identityFor(actor: BoardActor | null | undefined) {
+  if (actor?.userId && actor.fingerprint) {
+    return {
+      displayName: actor.username || "PGP user",
+      tripcode: tripcodeFromFingerprint(actor.fingerprint),
+      authorUserId: actor.userId,
+    };
+  }
+  return { displayName: "Anonymous", tripcode: null, authorUserId: actor?.userId ?? null };
+}
+
+async function withDb<T>(fn: (db: NonNullable<Awaited<ReturnType<typeof getDb>>>) => Promise<T>): Promise<T | null> {
+  try {
+    const db = await getDb();
+    if (!db) return null;
+    return await fn(db);
+  } catch {
+    return null;
+  }
+}
+
+function seedMemory() {
+  if (memory.seeded) return;
+  memory.boards = IMAGEBOARD_SEED.map((board, index) => ({
+    id: index + 1,
+    slug: board.slug,
+    path: board.path,
+    title: board.title,
+    description: board.description,
+  }));
+  memory.nextBoard = memory.boards.length + 1;
+  for (const board of memory.boards) {
+    const threadId = memory.nextThread++;
+    const postId = memory.nextPost++;
+    const now = new Date();
+    memory.threads.push({
+      id: threadId,
+      boardId: board.id,
+      opPostId: postId,
+      subject: `Welcome to ${board.path}`,
+      replyCount: 0,
+      imageCount: 0,
+      lastBumpAt: now,
+      hidden: false,
+      createdAt: now,
+    });
+    memory.posts.push({
+      id: postId,
+      boardId: board.id,
+      threadId,
+      authorUserId: null,
+      displayName: "Anonymous",
+      tripcode: null,
+      content: `Lawful ${board.title} board. Keep posts ethical, on-topic, and free of private data.\n>catalog and thread views are live`,
+      mediaUrl: null,
+      mediaMime: null,
+      sage: false,
+      hidden: false,
+      reportCount: 0,
+      createdAt: now,
+    });
+  }
+  memory.seeded = true;
+}
+
+export async function seedImageboards() {
+  const dbResult = await withDb(async db => {
+    for (const board of IMAGEBOARD_SEED) {
+      await db.insert(imageboards).values({
+        slug: board.slug,
+        path: board.path,
+        title: board.title,
+        description: board.description,
+      }).onDuplicateKeyUpdate({
+        set: { path: board.path, title: board.title, description: board.description },
+      });
+    }
+    const rows = await db.select().from(imageboards);
+    for (const board of rows) {
+      const [existing] = await db.select().from(imageboardThreads).where(eq(imageboardThreads.boardId, board.id)).limit(1);
+      if (existing) continue;
+      const threadInsert = await db.insert(imageboardThreads).values({
+        boardId: board.id,
+        subject: `Welcome to ${board.path}`,
+        replyCount: 0,
+        imageCount: 0,
+      });
+      const threadId = insertId(threadInsert);
+      const postInsert = await db.insert(imageboardPosts).values({
+        boardId: board.id,
+        threadId,
+        displayName: "Anonymous",
+        content: `Lawful ${board.title} board. Keep posts ethical, on-topic, and free of private data.\n>catalog and thread views are live`,
+      });
+      const postId = insertId(postInsert);
+      await db.update(imageboardThreads).set({ opPostId: postId }).where(eq(imageboardThreads.id, threadId));
+    }
+    return { seeded: rows.length, source: "database" as const };
+  });
+  if (dbResult) return dbResult;
+  seedMemory();
+  return { seeded: memory.boards.length, source: "memory" as const };
+}
+
+export async function listBoards() {
+  await seedImageboards();
+  const dbResult = await withDb(async db => db.select().from(imageboards));
+  if (dbResult) return dbResult;
+  seedMemory();
+  return memory.boards;
+}
+
+async function getBoardBySlug(slug: string) {
+  await seedImageboards();
+  const dbResult = await withDb(async db => {
+    const [board] = await db.select().from(imageboards).where(eq(imageboards.slug, slug)).limit(1);
+    return board ?? null;
+  });
+  if (dbResult !== null) return dbResult;
+  seedMemory();
+  return memory.boards.find(board => board.slug === slug) ?? null;
+}
+
+export async function getCatalog(slug: string, actor?: BoardActor | null) {
+  if (!isImageboardSlug(slug)) return null;
+  const board = await getBoardBySlug(slug);
+  if (!board) return null;
+  const moderator = isModerator(actor);
+  const dbResult = await withDb(async db => {
+    const threads = await db.select().from(imageboardThreads)
+      .where(moderator ? eq(imageboardThreads.boardId, board.id) : and(eq(imageboardThreads.boardId, board.id), eq(imageboardThreads.hidden, false)))
+      .orderBy(desc(imageboardThreads.lastBumpAt))
+      .limit(100);
+    const opIds = threads.map(thread => thread.opPostId).filter((id): id is number => Boolean(id));
+    const ops = opIds.length ? await db.select().from(imageboardPosts).where(inArray(imageboardPosts.id, opIds)) : [];
+    const opById = new Map(ops.map(post => [post.id, post]));
+    return {
+      board,
+      threads: threads.map(thread => {
+        const op = thread.opPostId ? opById.get(thread.opPostId) : undefined;
+        return {
+          ...thread,
+          excerpt: op?.content?.slice(0, 180) ?? "",
+          thumbnailUrl: op?.mediaUrl ?? null,
+          displayName: op?.displayName ?? "Anonymous",
+          tripcode: op?.tripcode ?? null,
+        };
+      }),
+    };
+  });
+  if (dbResult) return dbResult;
+  seedMemory();
+  const threads = memory.threads
+    .filter(thread => thread.boardId === board.id && (moderator || !thread.hidden))
+    .sort((a, b) => b.lastBumpAt.getTime() - a.lastBumpAt.getTime());
+  return {
+    board,
+    threads: threads.map(thread => {
+      const op = memory.posts.find(post => post.id === thread.opPostId);
+      return {
+        ...thread,
+        excerpt: op?.content?.slice(0, 180) ?? "",
+        thumbnailUrl: op?.mediaUrl ?? null,
+        displayName: op?.displayName ?? "Anonymous",
+        tripcode: op?.tripcode ?? null,
+      };
+    }),
+  };
+}
+
+function withBacklinks<T extends { id: number; content: string }>(posts: T[]) {
+  const backlinks = new Map<number, number[]>();
+  for (const post of posts) {
+    for (const quoted of extractQuoteIds(post.content)) {
+      const list = backlinks.get(quoted) ?? [];
+      list.push(post.id);
+      backlinks.set(quoted, list);
+    }
+  }
+  return posts.map(post => ({ ...post, backlinks: backlinks.get(post.id) ?? [] }));
+}
+
+export async function getThread(threadId: number, actor?: BoardActor | null) {
+  await seedImageboards();
+  const moderator = isModerator(actor);
+  const dbResult = await withDb(async db => {
+    const [thread] = await db.select().from(imageboardThreads).where(eq(imageboardThreads.id, threadId)).limit(1);
+    if (!thread || (thread.hidden && !moderator)) return null;
+    const [board] = await db.select().from(imageboards).where(eq(imageboards.id, thread.boardId)).limit(1);
+    const posts = await db.select().from(imageboardPosts)
+      .where(moderator ? eq(imageboardPosts.threadId, threadId) : and(eq(imageboardPosts.threadId, threadId), eq(imageboardPosts.hidden, false)))
+      .orderBy(imageboardPosts.id);
+    return { board, thread, posts: withBacklinks(posts) };
+  });
+  if (dbResult !== null) return dbResult;
+  seedMemory();
+  const thread = memory.threads.find(item => item.id === threadId);
+  if (!thread || (thread.hidden && !moderator)) return null;
+  const board = memory.boards.find(item => item.id === thread.boardId) ?? null;
+  const posts = memory.posts.filter(post => post.threadId === threadId && (moderator || !post.hidden));
+  return { board, thread, posts: withBacklinks(posts) };
+}
+
+async function resolveActorFingerprint(actor: BoardActor | null | undefined): Promise<BoardActor | null> {
+  if (!actor?.userId) return actor ?? null;
+  if (actor.fingerprint) return actor;
+  const dbResult = await withDb(async db => {
+    const [identity] = await db.select().from(pgpIdentities).where(eq(pgpIdentities.userId, actor.userId!)).limit(1);
+    return identity?.fingerprint ?? null;
+  });
+  return { ...actor, fingerprint: dbResult };
+}
+
+export async function createThread(input: {
+  slug: string;
+  subject: string;
+  content: string;
+  mediaUrl?: string | null;
+  actor?: BoardActor | null;
+}) {
+  if (!isImageboardSlug(input.slug)) return { success: false as const, error: "Unknown board." };
+  const media = validateBoardMedia(input.mediaUrl);
+  if (!media.ok) return { success: false as const, error: media.error };
+  const content = validateBoardContent(input.content, Boolean(media.mediaUrl));
+  if (!content.ok) return { success: false as const, error: content.error };
+  const subject = input.subject.trim().slice(0, 160) || content.content.slice(0, 80) || "Untitled thread";
+  const actor = await resolveActorFingerprint(input.actor);
+  const identity = identityFor(actor);
+  await seedImageboards();
+  const board = await getBoardBySlug(input.slug);
+  if (!board) return { success: false as const, error: "Board unavailable." };
+
+  const dbResult = await withDb(async db => {
+    const threadInsert = await db.insert(imageboardThreads).values({
+      boardId: board.id,
+      subject,
+      replyCount: 0,
+      imageCount: media.mediaUrl ? 1 : 0,
+    });
+    const threadId = insertId(threadInsert);
+    const postInsert = await db.insert(imageboardPosts).values({
+      boardId: board.id,
+      threadId,
+      authorUserId: identity.authorUserId,
+      displayName: identity.displayName,
+      tripcode: identity.tripcode,
+      content: content.content,
+      mediaUrl: media.mediaUrl,
+      mediaMime: media.mime,
+    });
+    const postId = insertId(postInsert);
+    await db.update(imageboardThreads).set({ opPostId: postId }).where(eq(imageboardThreads.id, threadId));
+    return { success: true as const, threadId, postId };
+  });
+  if (dbResult) return dbResult;
+
+  seedMemory();
+  const threadId = memory.nextThread++;
+  const postId = memory.nextPost++;
+  const now = new Date();
+  memory.threads.push({
+    id: threadId,
+    boardId: board.id,
+    opPostId: postId,
+    subject,
+    replyCount: 0,
+    imageCount: media.mediaUrl ? 1 : 0,
+    lastBumpAt: now,
+    hidden: false,
+    createdAt: now,
+  });
+  memory.posts.push({
+    id: postId,
+    boardId: board.id,
+    threadId,
+    authorUserId: identity.authorUserId,
+    displayName: identity.displayName,
+    tripcode: identity.tripcode,
+    content: content.content,
+    mediaUrl: media.mediaUrl,
+    mediaMime: media.mime,
+    sage: false,
+    hidden: false,
+    reportCount: 0,
+    createdAt: now,
+  });
+  return { success: true as const, threadId, postId };
+}
+
+export async function replyToThread(input: {
+  threadId: number;
+  content: string;
+  mediaUrl?: string | null;
+  sage?: boolean;
+  actor?: BoardActor | null;
+}) {
+  const media = validateBoardMedia(input.mediaUrl);
+  if (!media.ok) return { success: false as const, error: media.error };
+  const content = validateBoardContent(input.content, Boolean(media.mediaUrl));
+  if (!content.ok) return { success: false as const, error: content.error };
+  const actor = await resolveActorFingerprint(input.actor);
+  const identity = identityFor(actor);
+  await seedImageboards();
+
+  const dbResult = await withDb(async db => {
+    const [thread] = await db.select().from(imageboardThreads).where(eq(imageboardThreads.id, input.threadId)).limit(1);
+    if (!thread || thread.hidden) return { success: false as const, error: "Thread unavailable." };
+    const postInsert = await db.insert(imageboardPosts).values({
+      boardId: thread.boardId,
+      threadId: thread.id,
+      authorUserId: identity.authorUserId,
+      displayName: identity.displayName,
+      tripcode: identity.tripcode,
+      content: content.content,
+      mediaUrl: media.mediaUrl,
+      mediaMime: media.mime,
+      sage: Boolean(input.sage),
+    });
+    const postId = insertId(postInsert);
+    await db.update(imageboardThreads).set({
+      replyCount: sql`${imageboardThreads.replyCount} + 1`,
+      imageCount: media.mediaUrl ? sql`${imageboardThreads.imageCount} + 1` : thread.imageCount,
+      lastBumpAt: input.sage ? thread.lastBumpAt : new Date(),
+    }).where(eq(imageboardThreads.id, thread.id));
+    return { success: true as const, postId, threadId: thread.id };
+  });
+  if (dbResult) return dbResult;
+
+  seedMemory();
+  const thread = memory.threads.find(item => item.id === input.threadId);
+  if (!thread || thread.hidden) return { success: false as const, error: "Thread unavailable." };
+  const postId = memory.nextPost++;
+  memory.posts.push({
+    id: postId,
+    boardId: thread.boardId,
+    threadId: thread.id,
+    authorUserId: identity.authorUserId,
+    displayName: identity.displayName,
+    tripcode: identity.tripcode,
+    content: content.content,
+    mediaUrl: media.mediaUrl,
+    mediaMime: media.mime,
+    sage: Boolean(input.sage),
+    hidden: false,
+    reportCount: 0,
+    createdAt: new Date(),
+  });
+  thread.replyCount += 1;
+  if (media.mediaUrl) thread.imageCount += 1;
+  if (!input.sage) thread.lastBumpAt = new Date();
+  return { success: true as const, postId, threadId: thread.id };
+}
+
+export async function reportPost(input: {
+  postId: number;
+  reason: string;
+  details?: string;
+  actor?: BoardActor | null;
+}) {
+  const reason = input.reason.trim().slice(0, 64) || "other";
+  await seedImageboards();
+  const dbResult = await withDb(async db => {
+    const [post] = await db.select().from(imageboardPosts).where(eq(imageboardPosts.id, input.postId)).limit(1);
+    if (!post) return { success: false as const, error: "Post not found." };
+    await db.insert(imageboardReports).values({
+      postId: post.id,
+      reporterUserId: input.actor?.userId ?? null,
+      reason,
+      details: input.details?.slice(0, 500) ?? null,
+    });
+    const reportCount = post.reportCount + 1;
+    const hidden = reportCount >= IMAGEBOARD_AUTO_HIDE_REPORTS ? true : post.hidden;
+    await db.update(imageboardPosts).set({ reportCount, hidden }).where(eq(imageboardPosts.id, post.id));
+    if (hidden && post.id) {
+      const [thread] = await db.select().from(imageboardThreads).where(eq(imageboardThreads.id, post.threadId)).limit(1);
+      if (thread?.opPostId === post.id) {
+        await db.update(imageboardThreads).set({ hidden: true }).where(eq(imageboardThreads.id, thread.id));
+      }
+    }
+    return { success: true as const, hidden, reportCount };
+  });
+  if (dbResult) return dbResult;
+
+  seedMemory();
+  const post = memory.posts.find(item => item.id === input.postId);
+  if (!post) return { success: false as const, error: "Post not found." };
+  memory.reports.push({
+    id: memory.nextReport++,
+    postId: post.id,
+    reporterUserId: input.actor?.userId ?? null,
+    reason,
+    details: input.details?.slice(0, 500) ?? null,
+    status: "pending",
+    createdAt: new Date(),
+  });
+  post.reportCount += 1;
+  if (post.reportCount >= IMAGEBOARD_AUTO_HIDE_REPORTS) {
+    post.hidden = true;
+    const thread = memory.threads.find(item => item.id === post.threadId);
+    if (thread?.opPostId === post.id) thread.hidden = true;
+  }
+  return { success: true as const, hidden: post.hidden, reportCount: post.reportCount };
+}
+
+export async function setPostHidden(postId: number, hidden: boolean, actor: BoardActor) {
+  if (!isModerator(actor)) return { success: false as const, error: "Moderator access required." };
+  const dbResult = await withDb(async db => {
+    const [post] = await db.select().from(imageboardPosts).where(eq(imageboardPosts.id, postId)).limit(1);
+    if (!post) return { success: false as const, error: "Post not found." };
+    await db.update(imageboardPosts).set({ hidden }).where(eq(imageboardPosts.id, postId));
+    const [thread] = await db.select().from(imageboardThreads).where(eq(imageboardThreads.id, post.threadId)).limit(1);
+    if (thread?.opPostId === post.id) {
+      await db.update(imageboardThreads).set({ hidden }).where(eq(imageboardThreads.id, thread.id));
+    }
+    return { success: true as const, hidden };
+  });
+  if (dbResult) return dbResult;
+  seedMemory();
+  const post = memory.posts.find(item => item.id === postId);
+  if (!post) return { success: false as const, error: "Post not found." };
+  post.hidden = hidden;
+  const thread = memory.threads.find(item => item.id === post.threadId);
+  if (thread?.opPostId === post.id) thread.hidden = hidden;
+  return { success: true as const, hidden };
+}
+
+export async function listReports(actor: BoardActor) {
+  if (!isModerator(actor)) return [];
+  const dbResult = await withDb(async db => db.select().from(imageboardReports).orderBy(desc(imageboardReports.id)).limit(100));
+  if (dbResult) return dbResult;
+  seedMemory();
+  return [...memory.reports].reverse();
+}

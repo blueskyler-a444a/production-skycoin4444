@@ -2033,3 +2033,58 @@ export const onChainTransactions = mysqlTable("on_chain_transactions", {
 
 export type CustodyWallet = typeof custodyWallets.$inferSelect;
 export type OnChainTransaction = typeof onChainTransactions.$inferSelect;
+
+// Classic topic imageboards. Lawful seeded boards only.
+export const imageboards = mysqlTable("imageboards", {
+  id: int("id").autoincrement().primaryKey(),
+  slug: varchar("slug", { length: 32 }).notNull().unique(),
+  path: varchar("path", { length: 32 }).notNull(),
+  title: varchar("title", { length: 120 }).notNull(),
+  description: text("description").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const imageboardThreads = mysqlTable("imageboard_threads", {
+  id: int("id").autoincrement().primaryKey(),
+  boardId: int("board_id").notNull(),
+  opPostId: int("op_post_id"),
+  subject: varchar("subject", { length: 160 }).notNull(),
+  replyCount: int("reply_count").default(0).notNull(),
+  imageCount: int("image_count").default(0).notNull(),
+  lastBumpAt: timestamp("last_bump_at").defaultNow().notNull(),
+  hidden: boolean("hidden").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  boardBumpIdx: index("imageboard_threads_board_bump_idx").on(t.boardId, t.lastBumpAt),
+}));
+
+export const imageboardPosts = mysqlTable("imageboard_posts", {
+  id: int("id").autoincrement().primaryKey(),
+  boardId: int("board_id").notNull(),
+  threadId: int("thread_id").notNull(),
+  authorUserId: int("author_user_id"),
+  displayName: varchar("display_name", { length: 80 }).notNull(),
+  tripcode: varchar("tripcode", { length: 24 }),
+  content: text("content").notNull(),
+  mediaUrl: text("media_url"),
+  mediaMime: varchar("media_mime", { length: 64 }),
+  sage: boolean("sage").default(false).notNull(),
+  hidden: boolean("hidden").default(false).notNull(),
+  reportCount: int("report_count").default(0).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  threadIdx: index("imageboard_posts_thread_idx").on(t.threadId),
+  boardIdx: index("imageboard_posts_board_idx").on(t.boardId),
+}));
+
+export const imageboardReports = mysqlTable("imageboard_reports", {
+  id: int("id").autoincrement().primaryKey(),
+  postId: int("post_id").notNull(),
+  reporterUserId: int("reporter_user_id"),
+  reason: varchar("reason", { length: 64 }).notNull(),
+  details: text("details"),
+  status: mysqlEnum("status", ["pending", "reviewed", "actioned", "dismissed"]).default("pending").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  postIdx: index("imageboard_reports_post_idx").on(t.postId),
+}));

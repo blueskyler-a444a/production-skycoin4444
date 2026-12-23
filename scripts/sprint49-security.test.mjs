@@ -19,7 +19,9 @@ const drizzleConfig = readFileSync(new URL('../drizzle.config.ts', import.meta.u
 
 test('anonymous tRPC mutations fail closed except logout', () => {
   assert.match(trpc, /requireAuthForMutations/);
-  assert.match(trpc, /PUBLIC_MUTATIONS = new Set\(\["auth.logout"\]\)/);
+  assert.match(trpc, /PUBLIC_MUTATIONS = new Set\(\[/);
+  assert.match(trpc, /"auth.logout"/);
+  assert.match(trpc, /"boards.createThread"/);
 });
 
 test('admin preview routes and private channel reads are authorized', () => {

@@ -23,3 +23,22 @@ test('0014 separates statements with drizzle breakpoints', () => {
 test('PGP registration challenge migration is journaled', () => {
   assert.equal(journal.entries.some(entry => entry.tag === '0015_pgp_registration_challenges'), true);
 });
+
+test('imageboard migration is journaled and MySQL-compatible', () => {
+  const boards = readFileSync(new URL('../drizzle/0018_imageboards.sql', import.meta.url), 'utf8');
+  assert.equal(journal.entries.some(entry => entry.tag === '0018_imageboards'), true);
+  assert.match(boards, /CREATE TABLE IF NOT EXISTS `imageboards`/);
+  assert.doesNotMatch(boards, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(boards, /--> statement-breakpoint/);
+});
+
+test('economy profitability migration follows imageboards and is MySQL-compatible', () => {
+  const economy = readFileSync(new URL('../drizzle/0019_economy_profitability_model.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0018_imageboards'), true);
+  assert.equal(tags.includes('0019_economy_profitability_model'), true);
+  assert.ok(tags.indexOf('0018_imageboards') < tags.indexOf('0019_economy_profitability_model'));
+  assert.match(economy, /CREATE TABLE IF NOT EXISTS `economy_revenue_ledger`/);
+  assert.doesNotMatch(economy, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(economy, /--> statement-breakpoint/);
+});

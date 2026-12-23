@@ -6,6 +6,7 @@ import {
   readArmoredPublicKey,
   signChallengeForTests,
   verifyDetachedSignature,
+  verifySignedChallenge,
 } from "./pgp-crypto";
 
 async function makeKeypair() {
@@ -49,6 +50,23 @@ describe("PGP challenge verification", () => {
         signatureArmored: signature,
       }),
     ).resolves.toBe(false);
+  });
+
+  it("accepts a clearsigned challenge", async () => {
+    const keys = await makeKeypair();
+    const challenge = "SKYCOIN4444 LOGIN\nNonce: abc\nPurpose: Authenticate this account only.";
+    const privateKey = await openpgp.readPrivateKey({ armoredKey: keys.privateKey });
+    const signed = await openpgp.sign({
+      message: await openpgp.createCleartextMessage({ text: challenge }),
+      signingKeys: privateKey,
+    });
+    await expect(
+      verifySignedChallenge({
+        publicKeyArmored: keys.publicKey,
+        challenge,
+        proof: signed,
+      }),
+    ).resolves.toBe(true);
   });
 
   it("rejects private key material submitted as a public key", async () => {
