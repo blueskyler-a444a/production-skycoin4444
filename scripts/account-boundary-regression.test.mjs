@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const social = readFileSync(new URL('../server/social44-routes.ts', import.meta.url), 'utf8');
+const routers = readFileSync(new URL('../server/routers.ts', import.meta.url), 'utf8');
+const db = readFileSync(new URL('../server/db.ts', import.meta.url), 'utf8');
+const engine = readFileSync(new URL('../server/social-engine.ts', import.meta.url), 'utf8');
+
+test('private DM reads are limited to the authenticated user and selected partner', () => {
+  assert.match(social, /getDMs: protectedProcedure/);
+  assert.match(social, /eq\(directMessages\.senderId, ctx\.user\.id\)/);
+  assert.match(social, /eq\(directMessages\.recipientId, ctx\.user\.id\)/);
+  assert.match(social, /areUsersBlocked\(ctx\.user\.id, input\.withUserId\)/);
+});
+
+test('private DM input bounds recipients, content and pagination', () => {
+  assert.match(social, /recipientId: z\.number\(\)\.int\(\)\.positive\(\)/);
+  assert.match(social, /content: z\.string\(\)\.trim\(\)\.min\(1\)\.max\(4000\)/);
+  assert.match(social, /withUserId: z\.number\(\)\.int\(\)\.positive\(\), limit: z\.number\(\)\.int\(\)\.min\(1\)\.max\(100\)/);
+  assert.match(social, /disappearsInMinutes: z\.number\(\)\.int\(\)\.min\(1\)\.max\(10080\)/);
+});
+
+test('legacy channel message reads and writes require current community membership', () => {
+  assert.match(engine, /getMessages[\s\S]*?eq\(schema\.communityMembers\.userId, userId\)/);
+  assert.match(engine, /sendMessage[\s\S]*?eq\(schema\.communityMembers\.userId, senderId\)/);
+  assert.match(engine, /Reply target does not belong to this channel/);
+});
+
+test('notification read mutation is scoped to the authenticated account', () => {
+  assert.match(routers, /markNotificationRead: protectedProcedure[\s\S]*?db\.markNotificationRead\(input\.id, ctx\.user\.id\)/);
+  assert.match(db, /export async function markNotificationRead\(notificationId: number, userId\?: number\)/);
+});
+
+test('dashboard does not grant founder UI based on a self-comparison', () => {
+  assert.doesNotMatch(readFileSync(new URL('../client/src/pages/Dashboard.tsx', import.meta.url), 'utf8'), /user\.openId === user\.openId/);
+});
