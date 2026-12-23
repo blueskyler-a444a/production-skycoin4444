@@ -38,7 +38,7 @@ test('dashboard does not grant founder UI based on a self-comparison', () => {
 
 test('settings expose persisted preferences and clearly disclose unavailable security integrations', () => {
   const settings = readFileSync(new URL('../client/src/pages/Settings.tsx', import.meta.url), 'utf8');
-  assert.match(settings, /trpc\\.user\\.getPreferences\\.useQuery/);
+  assert.match(settings, /trpc\.user\.getPreferences\.useQuery/);
   assert.match(settings, /trpc\\.user\\.updatePreferences\\.useMutation/);
   assert.match(settings, /Security integrations are not connected/);
   assert.match(settings, /Verified login history is not available yet/);
@@ -69,7 +69,7 @@ test('private message sending respects the recipient allow-DM preference', () =>
 
 test('conversation pagination is bounded', () => {
   const routes = readFileSync(new URL('../server/social44-routes.ts', import.meta.url), 'utf8');
-  assert.match(routes, /limit: z\.number\(\)\.int\(\)\.min\(1\)\.max\(100\), offset: z\.number\(\)\.int\(\)\.min\(0\)/);
+  assert.match(routes, /getConversations: protectedProcedure[\s\S]*?limit: z\.number\(\)\.int\(\)\.min\(1\)\.max\(100\)\.default\(20\), offset: z\.number\(\)\.int\(\)\.min\(0\)\.max\(100000\)\.default\(0\)/);
 });
 
 test('privacy-mode authors are excluded from public and discovery feeds', () => {
