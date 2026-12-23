@@ -22,6 +22,12 @@ export const SKY444T_REWARDS = {
   liveParticipate: 3,
   languagePractice: 4,
   gamingMilestone: 8,
+  gamingDailyChallenge: 5,
+  gamingStreak: 4,
+  studyLesson: 2,
+  studyQuizMastery: 6,
+  studyTrackComplete: 12,
+  studyAcademyComplete: 25,
   sandboxStarterGrant: 50,
 } as const;
 

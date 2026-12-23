@@ -120,6 +120,13 @@
       "when": 1798056000000,
       "tag": "0016_ecosystem_super_shop_sky444t",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "5",
+      "when": 1798063200000,
+      "tag": "0017_sky_school_gaming_upgrade",
+      "breakpoints": true
     }
   ]
 }

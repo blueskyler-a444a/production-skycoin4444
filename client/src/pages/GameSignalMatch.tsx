@@ -41,7 +41,7 @@ export default function GameSignalMatch() {
       <div className="mx-auto max-w-lg space-y-4">
         <Link href="/gaming" className="text-sm text-cyan-300">Back to gaming</Link>
         <h1 className="text-3xl font-black">Signal Match</h1>
-        <p className="text-sm text-white/50">Match privacy glyphs. Score converts to Charity Impact Points.</p>
+        <p className="text-sm text-white/50">Match privacy glyphs. Score converts to Charity Impact Points. SKY444T is a $0-value Sepolia test token. No real-money wagering or fiat cash-out.</p>
         <select value={causeId} onChange={(e) => setCauseId(e.target.value as typeof causeId)} className="rounded-md border border-white/10 bg-black/40 px-3 py-2">
           {CHARITY_CAUSES.map((cause) => <option key={cause.id} value={cause.id}>{cause.name}</option>)}
         </select>
@@ -49,7 +49,7 @@ export default function GameSignalMatch() {
           {deck.map((card) => {
             const shown = open.includes(card.id) || matched.includes(card.glyph);
             return (
-              <button key={card.id} onClick={() => flip(card.id)} className="h-16 rounded-xl border border-white/10 bg-white/5 font-mono">
+              <button key={card.id} onClick={() => flip(card.id)} className="h-16 rounded-xl border border-white/10 bg-white/5 font-mono transition hover:border-cyan-300/40 active:scale-95">
                 {shown ? card.glyph : "?"}
               </button>
             );

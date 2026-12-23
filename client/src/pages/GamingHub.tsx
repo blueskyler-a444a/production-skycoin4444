@@ -1,44 +1,100 @@
+import { useState } from "react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { Sky444tTreasuryBanner } from "@/components/Sky444tTreasuryBanner";
 import { IMPACT_GAMES } from "@shared/ecosystem-impact";
+import { SKY444T_TOKEN } from "@shared/sky444t-treasury";
 
 export default function GamingHub() {
-  const leaderboard = trpc.ecosystemPillars.leaderboard.useQuery({});
+  const [gameId, setGameId] = useState<string | undefined>(undefined);
+  const leaderboard = trpc.ecosystemPillars.leaderboard.useQuery({ gameId }, { refetchInterval: 5000 });
+  const hub = trpc.ecosystemPillars.gamingHub.useQuery(undefined, { refetchInterval: 8000 });
+  const impact = trpc.ecosystemPillars.impact.useQuery(undefined, { refetchInterval: 8000 });
+
   return (
     <div className="min-h-screen bg-[#09070d] text-white">
-      <div className="container mx-auto px-4 py-8 space-y-6">
+      <div className="container mx-auto space-y-6 px-4 py-8">
         <div>
-          <p className="font-mono text-xs tracking-[0.25em] text-amber-300">GAMING FOR CHARITY</p>
-          <h1 className="mt-2 text-4xl font-black">Playable arcade, impact points, SKY444T rewards</h1>
-          <p className="mt-2 max-w-2xl text-sm text-white/50">Casual games award Charity Impact Points and $0-value SKY444T test tokens. Token payouts and real-money wagering stay disabled.</p>
+          <p className="font-mono text-xs tracking-[0.25em] text-amber-300">ARCADE / CYBER-NOIR</p>
+          <h1 className="mt-2 text-4xl font-black md:text-5xl">Playable arcade, live boards, daily streaks</h1>
+          <p className="mt-2 max-w-2xl text-sm text-white/50">
+            Casual games award Charity Impact Points and $0-value SKY444T test tokens. Token payouts and real-money wagering stay disabled.
+          </p>
+          <p className="mt-2 max-w-2xl text-xs text-amber-200/80">{SKY444T_TOKEN.disclaimer} No fiat cash-out.</p>
         </div>
         <Sky444tTreasuryBanner compact />
+
+        <div className="grid gap-4 md:grid-cols-3">
+          <div className="rounded-2xl border border-white/10 p-4">
+            <p className="text-xs text-white/40">Current streak</p>
+            <p className="mt-1 text-3xl font-black text-amber-300">{hub.data?.streak.currentStreak ?? 0} days</p>
+            <p className="text-xs text-white/40">Best {hub.data?.streak.bestStreak ?? 0}</p>
+          </div>
+          <div className="rounded-2xl border border-white/10 p-4 md:col-span-2">
+            <h2 className="font-semibold">Daily challenges</h2>
+            <div className="mt-3 grid gap-2 md:grid-cols-3">
+              {(hub.data?.challenges ?? []).map((challenge) => (
+                <div key={challenge.id} className={`rounded-xl border p-3 ${challenge.completed ? "border-emerald-400/40 bg-emerald-400/10" : "border-white/10"}`}>
+                  <p className="text-sm font-medium">{challenge.title}</p>
+                  <p className="mt-1 text-xs text-white/45">{challenge.summary}</p>
+                  <p className="mt-2 font-mono text-xs text-amber-200">{challenge.progress}/{challenge.target}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
         <div className="grid gap-4 md:grid-cols-2">
           {IMPACT_GAMES.map((game) => (
-            <Link key={game.id} href={game.href} className="rounded-2xl border border-white/10 p-5 hover:border-amber-300/40">
+            <Link key={game.id} href={game.href} className="rounded-2xl border border-white/10 bg-[linear-gradient(180deg,rgba(251,191,36,0.08),transparent)] p-5 transition hover:-translate-y-0.5 hover:border-amber-300/40">
               <h2 className="text-xl font-semibold">{game.title}</h2>
               <p className="mt-2 text-sm text-white/50">{game.summary}</p>
               <p className="mt-3 font-mono text-xs text-amber-200">Milestone {game.milestone}</p>
             </Link>
           ))}
         </div>
+
         <div className="flex flex-wrap gap-3">
           <Link href="/gaming-for-charity" className="rounded-full bg-amber-400/15 px-4 py-2 text-sm text-amber-200">Open play-to-impact hub</Link>
           <Link href="/arcade" className="rounded-full border border-white/10 px-4 py-2 text-sm">Arcade previews</Link>
         </div>
-        <div className="rounded-2xl border border-white/10 p-5">
-          <h2 className="mb-3 font-semibold">Leaderboard</h2>
-          {(leaderboard.data ?? []).length === 0 ? <p className="text-sm text-white/40">No scores recorded yet.</p> : (
-            <div className="space-y-2 text-sm">
-              {(leaderboard.data ?? []).map((row, i) => (
-                <div key={`${row.gameId}-${i}`} className="flex justify-between font-mono">
-                  <span>{i + 1}. {row.displayName} · {row.gameId}</span>
-                  <span>{row.score}</span>
-                </div>
-              ))}
+
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="rounded-2xl border border-white/10 p-5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-semibold">Live leaderboard</h2>
+              <div className="flex flex-wrap gap-2">
+                <button onClick={() => setGameId(undefined)} className={`rounded-full px-3 py-1 text-xs ${!gameId ? "bg-amber-400/20 text-amber-200" : "border border-white/10"}`}>All</button>
+                {IMPACT_GAMES.map((game) => (
+                  <button key={game.id} onClick={() => setGameId(game.id)} className={`rounded-full px-3 py-1 text-xs ${gameId === game.id ? "bg-amber-400/20 text-amber-200" : "border border-white/10"}`}>
+                    {game.title}
+                  </button>
+                ))}
+              </div>
             </div>
-          )}
+            {(leaderboard.data ?? []).length === 0 ? <p className="text-sm text-white/40">No scores recorded yet. Finish a game to light up the board.</p> : (
+              <div className="space-y-2 text-sm">
+                {(leaderboard.data ?? []).map((row, i) => (
+                  <div key={`${row.gameId}-${i}`} className="flex justify-between font-mono">
+                    <span>{i + 1}. {row.displayName} · {row.gameId}</span>
+                    <span>{row.score}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="rounded-2xl border border-white/10 p-5">
+            <h2 className="mb-3 font-semibold">Charity impact by game</h2>
+            {(impact.data?.byGame ?? []).map((game) => (
+              <div key={game.gameId} className="mb-3 rounded-xl border border-white/10 p-3">
+                <div className="flex justify-between text-sm">
+                  <span>{game.title}</span>
+                  <span className="font-mono text-amber-200">{game.points} pts</span>
+                </div>
+                <p className="mt-1 text-xs text-white/40">{game.plays} plays · best {game.bestScore}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>

@@ -64,6 +64,17 @@ export const ecosystemPillarsRouter = router({
   leaderboard: publicProcedure
     .input(z.object({ gameId: z.string().max(64).optional() }).optional())
     .query(async ({ input }) => store.getGameLeaderboard(input?.gameId)),
+  gamingHub: publicProcedure.query(async ({ ctx }) => store.getGamingHubState(ctx.user?.id ?? null)),
+  commitWagerSeed: protectedProcedure.mutation(async ({ ctx }) => store.commitWagerSeed(ctx.user.id)),
+  wagerHistory: protectedProcedure.query(async ({ ctx }) => store.listWagerHistory(ctx.user.id)),
+  verifyFairRound: publicProcedure
+    .input(z.object({
+      serverSeed: z.string().min(8).max(128),
+      serverSeedHash: z.string().min(8).max(128),
+      clientSeed: z.string().min(1).max(64),
+      nonce: z.number().int().min(1).max(1_000_000),
+    }))
+    .query(({ input }) => store.verifyFairRound(input)),
   wager: protectedProcedure
     .input(z.object({
       game: z.enum(["dice", "wheel", "coinflip", "raffle"]),
