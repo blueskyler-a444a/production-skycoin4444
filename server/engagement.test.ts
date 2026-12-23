@@ -54,9 +54,13 @@ describe("engagement ranks, streaks, and quests", () => {
   });
 });
 
+function uniqueEngagementUser(offset: number) {
+  return 1_500_000 + ((Date.now() + offset * 997 + Math.floor(Math.random() * 10_000)) % 400_000_000);
+}
+
 describe("engagement store endpoints", () => {
   it("awards XP, streaks, badges, and HUD state for a signed-in user", async () => {
-    const userId = 44001;
+    const userId = uniqueEngagementUser(1);
     const first = await heartbeatDailySignIn(userId);
     expect(first.alreadyCounted).toBe(false);
     const second = await heartbeatDailySignIn(userId);
@@ -71,7 +75,7 @@ describe("engagement store endpoints", () => {
   });
 
   it("lists daily quests and pays a sandbox faucet claim once", async () => {
-    const userId = 44002;
+    const userId = uniqueEngagementUser(2);
     await heartbeatDailySignIn(userId);
     const quests = await getDailyQuests(userId);
     const signin = quests.quests.find((quest) => quest.id === "signin");
@@ -84,7 +88,7 @@ describe("engagement store endpoints", () => {
   });
 
   it("returns leaderboard rows and a live activity ticker", async () => {
-    await recordEngagement(44003, "charityWager", { charityPoints: 4, won: true });
+    await recordEngagement(uniqueEngagementUser(3), "charityWager", { charityPoints: 4, won: true });
     const xpBoard = await getEngagementLeaderboard("xp");
     const streakBoard = await getEngagementLeaderboard("streak");
     const charityBoard = await getEngagementLeaderboard("charity");
@@ -98,18 +102,19 @@ describe("engagement store endpoints", () => {
 
 describe("imageboard engagement upgrades", () => {
   it("sorts catalogs, bumps replies, and records reaction chips", async () => {
+    const userId = uniqueEngagementUser(4);
     const created = await createThread({
       slug: "general",
       subject: "Engagement thread",
       content: ">greentext still works\nQuote later",
-      actor: { userId: 44004, username: "tester" },
+      actor: { userId, username: "tester" },
     });
     expect(created.success).toBe(true);
     if (!created.success) return;
     const reply = await replyToThread({
       threadId: created.threadId,
       content: ">>" + created.postId + " bumping this lawful thread",
-      actor: { userId: 44004, username: "tester" },
+      actor: { userId, username: "tester" },
     });
     expect(reply.success).toBe(true);
     const hot = await getCatalog("general", null, "hot");
@@ -121,7 +126,7 @@ describe("imageboard engagement upgrades", () => {
     const reacted = await reactToPost({
       postId: created.postId,
       reaction: "fire",
-      actor: { userId: 44004 },
+      actor: { userId },
     });
     expect(reacted.success).toBe(true);
   });

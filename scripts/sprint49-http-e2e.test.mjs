@@ -54,6 +54,7 @@ test('live auth, admin, CSP, messaging, and fail-closed financial gates', { skip
   const oauth = await request('/api/oauth/callback');
   assert.equal(oauth.response.status, 410);
   assert.match(oauth.text, /PGP key signed-challenge authentication only/);
+  assert.match(oauth.text, /pgp-signed-challenge/);
   assert.doesNotMatch(oauth.text, /JWT_SECRET|DATABASE_URL|stack/i);
 
   const traversal = await request('/manus-storage/%2e%2e%2fetc/passwd');

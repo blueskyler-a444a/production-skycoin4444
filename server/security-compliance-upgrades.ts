@@ -1,88 +1,76 @@
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
-const adminProcedure = protectedProcedure;
 import { z } from "zod";
 
 export const securityComplianceRouter = router({
-  // 2FA setup
   setup2FA: protectedProcedure.query(async () => ({
-    secret: "JBSWY3DPEBLW64TMMQ======",
-    qrCode: "data:image/png;base64,...",
+    secret: null,
+    qrCode: null,
+    status: "unpublished" as const,
+    message: "Authenticator enrollment is unpublished.",
   })),
 
-  // Biometric auth
   registerBiometric: protectedProcedure
     .input(z.object({ type: z.enum(["fingerprint", "face"]) }))
-    .mutation(async ({ input }) => ({
-      success: true,
-      registered: true,
+    .mutation(async () => ({
+      success: false,
+      registered: false,
+      message: "Biometric enrollment is unpublished.",
     })),
 
-  // Hardware keys
   registerHardwareKey: protectedProcedure.mutation(async () => ({
-    keyId: `key-${Date.now()}`,
-    registered: true,
+    keyId: null,
+    registered: false,
+    message: "Hardware-key enrollment is unpublished.",
   })),
 
-  // Session management
   getActiveSessions: protectedProcedure.query(async () => ({
-    sessions: [
-      { id: "1", device: "Chrome on macOS", lastActive: Date.now(), current: true },
-    ],
+    sessions: [],
+    status: "unpublished" as const,
   })),
 
-  // Login history
   getLoginHistory: protectedProcedure.query(async () => ({
-    logins: Array.from({ length: 20 }, (_, i) => ({
-      id: `login-${i}`,
-      timestamp: Date.now() - i * 86400000,
-      ip: "192.168.1.1",
-      device: "Chrome",
-    })),
+    logins: [],
+    status: "unpublished" as const,
   })),
 
-  // IP whitelist
   addIPWhitelist: protectedProcedure
     .input(z.object({ ip: z.string() }))
-    .mutation(async ({ input }) => ({
-      success: true,
-      ip: input.ip,
+    .mutation(async () => ({
+      success: false,
+      message: "IP allowlisting is unpublished.",
     })),
 
-  // Rate limiting
   checkRateLimit: publicProcedure
     .input(z.object({ endpoint: z.string() }))
-    .query(async ({ input }) => ({
-      remaining: Math.floor(Math.random() * 1000),
-      resetTime: Date.now() + 3600000,
+    .query(async () => ({
+      remaining: null,
+      resetTime: null,
+      status: "unpublished" as const,
     })),
 
-  // WAF rules
   getWAFRules: protectedProcedure.query(async () => ({
-    rules: [
-      { id: "1", name: "SQL Injection", active: true },
-      { id: "2", name: "XSS", active: true },
-    ],
+    rules: [],
+    status: "unpublished" as const,
   })),
 
-  // Vulnerability scanning
   scanVulnerabilities: protectedProcedure.mutation(async () => ({
-    scanId: `scan-${Date.now()}`,
-    status: "running",
-    vulnerabilities: 0,
+    scanId: null,
+    status: "unpublished" as const,
+    vulnerabilities: null,
+    message: "Vulnerability scanning is unpublished.",
   })),
 
-  // Compliance audit
   getComplianceAudit: protectedProcedure.query(async () => ({
-    status: "compliant",
-    certifications: ["SOC2", "GDPR", "CCPA"],
-    lastAudit: Date.now() - 30 * 86400000,
+    status: "unpublished" as const,
+    certifications: [],
+    lastAudit: null,
   })),
 
-  // Data encryption
   encryptData: protectedProcedure
     .input(z.object({ data: z.string() }))
-    .mutation(async ({ input }) => ({
-      encrypted: true,
-      algorithm: "AES-256",
+    .mutation(async () => ({
+      encrypted: false,
+      algorithm: null,
+      message: "This helper does not encrypt or store submitted data.",
     })),
 });

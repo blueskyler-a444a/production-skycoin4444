@@ -1,10 +1,58 @@
 import { z } from "zod";
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { TRPCError } from "@trpc/server";
-import * as db from "./db";
+import { eq } from "drizzle-orm";
+import { getDb, getUserById } from "./db";
+import { teacherProfiles } from "../drizzle/schema";
+import {
+  createTeacherProfile as persistTeacherProfile,
+  getTeacherBookings,
+  getTeacherProfile,
+  getTeacherReviews as listTeacherReviews,
+  getTeachers as listTeachers,
+} from "./db-language-exchange";
+
+function asStringArray(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map(String);
+  if (typeof value === "string" && value.trim()) {
+    try {
+      const parsed = JSON.parse(value);
+      return Array.isArray(parsed) ? parsed.map(String) : [value];
+    } catch {
+      return [value];
+    }
+  }
+  return [];
+}
+
+function financialOff() {
+  return process.env.ENABLE_FINANCIAL_FEATURES !== "true";
+}
+
+async function mapTeacher(row: typeof teacherProfiles.$inferSelect) {
+  const user = await getUserById(row.userId);
+  return {
+    id: String(row.id),
+    userId: row.userId,
+    name: user?.displayName || user?.name || user?.username || `Teacher ${row.id}`,
+    language: row.language,
+    proficiency: row.proficiency,
+    rating: Number(row.rating || 0),
+    students: row.totalStudents,
+    hourlyRate: financialOff() ? 0 : row.hourlyRate,
+    storedHourlyRate: row.hourlyRate,
+    bio: row.bio || "",
+    specialties: asStringArray(row.specialties),
+    availability: row.availability || "",
+    certifications: asStringArray(row.certifications),
+    reviews: row.reviewCount,
+    responseTime: row.responseTime || "",
+    totalHours: row.totalHoursTaught,
+    earnings: 0,
+  };
+}
 
 export const teachingRouter = router({
-  // Get all teachers
   getTeachers: publicProcedure
     .input(
       z.object({
@@ -16,146 +64,65 @@ export const teachingRouter = router({
       })
     )
     .query(async ({ input }) => {
-      try {
-        // Mock data - replace with DB query
-        const teachers = [
-          {
-            id: "t1",
-            name: "李明",
-            language: "Chinese",
-            proficiency: "Native Speaker",
-            rating: 4.95,
-            students: 156,
-            hourlyRate: 25,
-            bio: "Professional Chinese teacher with 10+ years experience",
-            specialties: ["HSK Preparation", "Business Chinese"],
-            availability: "Mon-Fri 6-10pm",
-            certifications: ["CTCSOL", "HSK Examiner"],
-            reviews: 342,
-            responseTime: "< 1 hour",
-            totalHours: 2450,
-            earnings: 61250,
-          },
-        ];
-
-        return {
-          teachers,
-          total: teachers.length,
-          limit: input.limit,
-          offset: input.offset,
-        };
-      } catch (error) {
-        console.error("Error fetching teachers:", error);
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to fetch teachers",
-        });
+      const rows = await listTeachers({
+        language: input.language,
+        minRating: input.minRating,
+        maxRate: financialOff() ? undefined : input.maxRate,
+        limit: input.limit,
+        offset: input.offset,
+      });
+      const teachers = [];
+      for (const row of rows) {
+        teachers.push(await mapTeacher(row));
       }
+      return {
+        teachers,
+        total: teachers.length,
+        limit: input.limit,
+        offset: input.offset,
+      };
     }),
 
-  // Get teacher profile
   getTeacherProfile: publicProcedure
     .input(z.object({ teacherId: z.string() }))
     .query(async ({ input }) => {
-      try {
-        // Mock data - replace with DB query
-        return {
-          id: input.teacherId,
-          name: "李明",
-          language: "Chinese",
-          proficiency: "Native Speaker",
-          rating: 4.95,
-          students: 156,
-          hourlyRate: 25,
-          bio: "Professional Chinese teacher with 10+ years experience",
-          specialties: ["HSK Preparation", "Business Chinese", "Conversational", "Grammar"],
-          availability: "Mon-Fri 6-10pm, Sat-Sun all day",
-          certifications: ["CTCSOL", "HSK Examiner"],
-          reviews: 342,
-          responseTime: "< 1 hour",
-          totalHours: 2450,
-          earnings: 61250,
-          recentReviews: [
-            {
-              id: "r1",
-              studentName: "John Doe",
-              rating: 5,
-              comment: "Excellent teacher! Very patient and knowledgeable.",
-              date: new Date(),
-            },
-          ],
-          schedule: {
-            monday: ["18:00-22:00"],
-            tuesday: ["18:00-22:00"],
-            wednesday: ["18:00-22:00"],
-            thursday: ["18:00-22:00"],
-            friday: ["18:00-22:00"],
-            saturday: ["09:00-22:00"],
-            sunday: ["09:00-22:00"],
-          },
-        };
-      } catch (error) {
-        console.error("Error fetching teacher profile:", error);
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to fetch teacher profile",
-        });
+      const teacherId = Number(input.teacherId);
+      if (!Number.isInteger(teacherId) || teacherId <= 0) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid teacher ID" });
       }
+      const db = await getDb();
+      if (!db) {
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Database connection failed" });
+      }
+      const rows = await db.select().from(teacherProfiles).where(eq(teacherProfiles.id, teacherId)).limit(1);
+      if (!rows[0]) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Teacher profile is not stored" });
+      }
+      const reviews = await listTeacherReviews(rows[0].id, 10);
+      return {
+        ...(await mapTeacher(rows[0])),
+        recentReviews: reviews,
+        schedule: null,
+      };
     }),
 
-  // Book a session
   bookSession: protectedProcedure
     .input(
       z.object({
         teacherId: z.string(),
         startTime: z.date(),
-        duration: z.number(), // in minutes
+        duration: z.number(),
         topic: z.string(),
         notes: z.string().optional(),
       })
     )
-    .mutation(async ({ input, ctx }) => {
-      try {
-        // Validate teacher exists
-        if (!input.teacherId) {
-          throw new TRPCError({
-            code: "BAD_REQUEST",
-            message: "Invalid teacher ID",
-          });
-        }
-
-        // Create booking record
-        const booking = {
-          id: `booking_${Date.now()}`,
-          studentId: ctx.user.id,
-          teacherId: input.teacherId,
-          startTime: input.startTime,
-          duration: input.duration,
-          topic: input.topic,
-          notes: input.notes,
-          status: "confirmed" as const,
-          createdAt: new Date(),
-        };
-
-        // TODO: Save to database
-        // await db.createBooking(booking);
-
-        return {
-          success: true,
-          bookingId: booking.id,
-          message: "Session booked successfully",
-          booking,
-        };
-      } catch (error) {
-        console.error("Error booking session:", error);
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to book session",
-        });
-      }
+    .mutation(async () => {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "Paid teaching bookings are disabled while financial features are off.",
+      });
     }),
 
-  // Create teacher profile
   createTeacherProfile: protectedProcedure
     .input(
       z.object({
@@ -169,59 +136,36 @@ export const teachingRouter = router({
       })
     )
     .mutation(async ({ input, ctx }) => {
-      try {
-        const profile = {
-          userId: ctx.user.id,
-          language: input.language,
-          proficiency: input.proficiency,
-          hourlyRate: input.hourlyRate,
-          bio: input.bio,
-          specialties: input.specialties,
-          certifications: input.certifications || [],
-          availability: input.availability,
-          createdAt: new Date(),
-          rating: 0,
-          students: 0,
-          totalHours: 0,
-          earnings: 0,
-        };
-
-        // TODO: Save to database
-        // await db.createTeacherProfile(profile);
-
-        return {
-          success: true,
-          message: "Teacher profile created successfully",
-          profile,
-        };
-      } catch (error) {
-        console.error("Error creating teacher profile:", error);
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to create teacher profile",
-        });
+      const existing = await getTeacherProfile(ctx.user.id);
+      if (existing) {
+        throw new TRPCError({ code: "CONFLICT", message: "A teacher profile is already stored for this account" });
       }
+      const proficiency = input.proficiency.toLowerCase() as "native" | "fluent" | "advanced" | "intermediate";
+      await persistTeacherProfile({
+        userId: ctx.user.id,
+        language: input.language,
+        proficiency,
+        hourlyRate: financialOff() ? 0 : Math.round(input.hourlyRate * 100),
+        bio: input.bio,
+        specialties: input.specialties,
+        certifications: input.certifications,
+        availability: input.availability,
+      });
+      return {
+        success: true,
+        message: "Teacher profile stored. Paid rates stay hidden while financial features are off.",
+      };
     }),
 
-  // Get my teaching profile
   getMyProfile: protectedProcedure.query(async ({ ctx }) => {
-    try {
-      // TODO: Fetch from database
-      return {
-        userId: ctx.user.id,
-        isTeacher: false,
-        profile: null,
-      };
-    } catch (error) {
-      console.error("Error fetching my profile:", error);
-      throw new TRPCError({
-        code: "INTERNAL_SERVER_ERROR",
-        message: "Failed to fetch profile",
-      });
-    }
+    const profile = await getTeacherProfile(ctx.user.id);
+    return {
+      userId: ctx.user.id,
+      isTeacher: Boolean(profile),
+      profile: profile ? await mapTeacher(profile) : null,
+    };
   }),
 
-  // Get my bookings
   getMyBookings: protectedProcedure
     .input(
       z.object({
@@ -229,15 +173,15 @@ export const teachingRouter = router({
         status: z.enum(["pending", "confirmed", "completed", "cancelled"]).optional(),
       })
     )
-    .query(async () => {
-      // Mock data - replace with DB query
+    .query(async ({ ctx, input }) => {
+      const bookings = await getTeacherBookings(ctx.user.id, input.type || "student");
+      const filtered = input.status ? bookings.filter((row) => row.status === input.status) : bookings;
       return {
-        bookings: [],
-        total: 0,
+        bookings: filtered,
+        total: filtered.length,
       };
     }),
 
-  // Get earnings
   getEarnings: protectedProcedure
     .input(
       z.object({
@@ -245,7 +189,6 @@ export const teachingRouter = router({
       })
     )
     .query(async () => {
-      // Mock data - replace with DB query
       return {
         totalEarnings: 0,
         thisMonth: 0,
@@ -254,7 +197,6 @@ export const teachingRouter = router({
       };
     }),
 
-  // Leave a review
   leaveReview: protectedProcedure
     .input(
       z.object({
@@ -264,36 +206,13 @@ export const teachingRouter = router({
         comment: z.string().max(500),
       })
     )
-    .mutation(async ({ input, ctx }) => {
-      try {
-        const review = {
-          id: `review_${Date.now()}`,
-          studentId: ctx.user.id,
-          teacherId: input.teacherId,
-          bookingId: input.bookingId,
-          rating: input.rating,
-          comment: input.comment,
-          createdAt: new Date(),
-        };
-
-        // TODO: Save to database
-        // await db.createReview(review);
-
-        return {
-          success: true,
-          message: "Review submitted successfully",
-          review,
-        };
-      } catch (error) {
-        console.error("Error leaving review:", error);
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to submit review",
-        });
-      }
+    .mutation(async () => {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "Teacher reviews stay unpublished until a stored booking exists.",
+      });
     }),
 
-  // Get reviews for teacher
   getTeacherReviews: publicProcedure
     .input(
       z.object({
@@ -302,16 +221,19 @@ export const teachingRouter = router({
         offset: z.number().default(0),
       })
     )
-    .query(async () => {
-      // Mock data - replace with DB query
+    .query(async ({ input }) => {
+      const teacherId = Number(input.teacherId);
+      if (!Number.isInteger(teacherId) || teacherId <= 0) {
+        return { reviews: [], total: 0, averageRating: 0 };
+      }
+      const reviews = await listTeacherReviews(teacherId, input.limit);
       return {
-        reviews: [],
-        total: 0,
+        reviews,
+        total: reviews.length,
         averageRating: 0,
       };
     }),
 
-  // Search teachers
   searchTeachers: publicProcedure
     .input(
       z.object({
@@ -321,11 +243,23 @@ export const teachingRouter = router({
         maxRate: z.number().optional(),
       })
     )
-    .query(async () => {
-      // Mock data - replace with DB query
+    .query(async ({ input }) => {
+      const rows = await listTeachers({
+        language: input.language,
+        minRating: input.minRating,
+        limit: 20,
+      });
+      const results = [];
+      const q = input.query.trim().toLowerCase();
+      for (const row of rows) {
+        const mapped = await mapTeacher(row);
+        if (!q || mapped.name.toLowerCase().includes(q) || mapped.language.toLowerCase().includes(q) || mapped.bio.toLowerCase().includes(q)) {
+          results.push(mapped);
+        }
+      }
       return {
-        results: [],
-        total: 0,
+        results,
+        total: results.length,
       };
     }),
 });

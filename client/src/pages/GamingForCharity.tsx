@@ -82,11 +82,11 @@ export default function GamingForCharity() {
   };
 
   return (
-    <div className="min-h-screen bg-[#09070d] text-white">
+    <div className="cyber-shell min-h-screen overflow-x-hidden text-white">
       <div className="container mx-auto space-y-6 px-4 py-8">
         <div>
           <p className="font-mono text-xs tracking-[0.25em] text-pink-300">PLAY TO IMPACT</p>
-          <h1 className="mt-2 text-4xl font-black">Gaming for Charity</h1>
+          <h1 className="mt-2 text-3xl font-black sm:text-4xl">Gaming for Charity</h1>
           <p className="mt-2 max-w-2xl text-sm text-white/50">
             Play milestones earn Charity Impact Points. Charity wager games use earned {SKY444T_TOKEN.symbol} test tokens only — {SKY444T_TOKEN.label}. Each credit is valued at $0.44 inside the platform. Every wager splits a platform sustainability fee and charity pool. No fiat cash-out. No real-money wagering.
           </p>
@@ -208,7 +208,7 @@ export default function GamingForCharity() {
             ))}
           </div>
           <div className="rounded-2xl border border-white/10 p-5">
-            <h2 className="mb-3 font-semibold">Live leaderboard</h2>
+            <h2 className="mb-3 font-semibold">Stored leaderboard</h2>
             <div className="mb-3 flex flex-wrap gap-2">
               {([
                 ["xp", "Top XP"],
@@ -220,7 +220,7 @@ export default function GamingForCharity() {
                 </button>
               ))}
             </div>
-            {(engagementBoard.data ?? []).length === 0 ? <p className="text-sm text-white/40">No scores yet. Play a round to light up the board.</p> : (engagementBoard.data ?? []).map((row) => (
+            {leaderboard.isLoading ? <p className="text-sm text-white/40">Loading stored scores…</p> : leaderboard.isError ? <p className="text-sm text-amber-200">Stored scores could not load.</p> : (engagementBoard.data ?? []).length === 0 && (leaderboard.data ?? []).length === 0 ? <p className="text-sm text-white/40">No stored scores yet.</p> : (engagementBoard.data ?? []).map((row) => (
               <div key={`${row.displayName}-${row.rank}`} className="flex justify-between text-sm font-mono"><span>{row.rank}. {row.displayName}</span><span>{row.value}</span></div>
             ))}
             <div className="mt-4 space-y-1">

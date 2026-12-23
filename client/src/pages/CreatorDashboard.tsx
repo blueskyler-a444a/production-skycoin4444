@@ -4,11 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getLoginUrl } from "@/const";
-import { toast } from "sonner";
 import {
   DollarSign, Users, TrendingUp, Heart, Star, Crown, Zap,
-  BarChart3, Gift, Coins, Eye, MessageCircle, Loader2, ArrowUpRight,
-  Sparkles, Shield, Clock, CheckCircle2, Video, PenTool, CreditCard, Lock
+  BarChart3, Gift, Coins, Eye, MessageCircle, Loader2,
+  Sparkles, Clock, CheckCircle2, Video, PenTool, CreditCard, Lock
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 
@@ -43,8 +42,8 @@ function CreatorHubNav() {
 }
 
 export default function CreatorDashboard() {
-  const { user, isAuthenticated, loading: authLoading } = useAuth();
-  const { data: earnings, isLoading: earningsLoading } = trpc.creator.earnings.useQuery(
+  const { isAuthenticated, loading: authLoading } = useAuth();
+  const { data: earnings } = trpc.creator.earnings.useQuery(
     undefined,
     { enabled: isAuthenticated }
   );
@@ -112,8 +111,8 @@ export default function CreatorDashboard() {
               <DollarSign className="w-4 h-4 text-purple-400" />
               <span className="text-xs text-muted-foreground">Total Earnings</span>
             </div>
-            <div className="text-2xl font-bold font-mono">{totalEarnings.toLocaleString()} <span className="text-xs text-muted-foreground">SKY444</span></div>
-            <div className="text-xs text-muted-foreground mt-1">Lifetime revenue</div>
+            <div className="text-2xl font-bold font-mono">Unpublished</div>
+            <div className="text-xs text-muted-foreground mt-1">Earnings stay unpublished</div>
           </div>
           <div className="p-4 rounded-xl border border-border/50 bg-card/80">
             <div className="flex items-center gap-2 mb-2">
@@ -121,28 +120,28 @@ export default function CreatorDashboard() {
               <span className="text-xs text-muted-foreground">Subscribers</span>
             </div>
             <div className="text-2xl font-bold font-mono">{subCount}</div>
-            <div className="text-xs text-muted-foreground mt-1">Paid subscribers</div>
+            <div className="text-xs text-muted-foreground mt-1">Stored subscriber records</div>
           </div>
           <div className="p-4 rounded-xl border border-border/50 bg-card/80">
             <div className="flex items-center gap-2 mb-2">
               <Heart className="w-4 h-4 text-red-400" />
               <span className="text-xs text-muted-foreground">Tips Received</span>
             </div>
-            <div className="text-2xl font-bold font-mono">{tipRevenue.toLocaleString()} <span className="text-xs text-muted-foreground">SKY444</span></div>
-            <div className="text-xs text-muted-foreground mt-1">From supporters</div>
+            <div className="text-2xl font-bold font-mono">Disabled</div>
+            <div className="text-xs text-muted-foreground mt-1">Tips stay disabled</div>
           </div>
           <div className="p-4 rounded-xl border border-border/50 bg-card/80">
             <div className="flex items-center gap-2 mb-2">
               <Eye className="w-4 h-4 text-blue-400" />
               <span className="text-xs text-muted-foreground">Content Views</span>
             </div>
-            <div className="text-2xl font-bold font-mono">0</div>
-            <div className="text-xs text-muted-foreground mt-1">Last 30 days</div>
+            <div className="text-2xl font-bold font-mono">Unpublished</div>
+            <div className="text-xs text-muted-foreground mt-1">View counts are unpublished</div>
           </div>
         </div>
 
         <Tabs defaultValue="monetization" className="w-full">
-          <TabsList className="w-full bg-card/80 border border-border/50">
+          <TabsList className="flex h-auto w-full flex-wrap gap-1 bg-card/80 border border-border/50">
             <TabsTrigger value="monetization" className="flex-1">Monetization</TabsTrigger>
             <TabsTrigger value="subscriptions" className="flex-1">Subscriptions</TabsTrigger>
             <TabsTrigger value="tipping" className="flex-1">Tipping</TabsTrigger>
@@ -167,9 +166,7 @@ export default function CreatorDashboard() {
                       <Star className="w-4 h-4 text-yellow-400" />
                       <span className="text-sm">Subscriptions</span>
                     </div>
-                    <Badge className={`text-[10px] ${subCount > 0 ? "bg-purple-600/10 text-purple-400 border-purple-500/30" : ""}`}>
-                      {subCount > 0 ? `${subCount} Active` : "Setup Required"}
-                    </Badge>
+                    <Badge variant="outline" className="text-[10px]">Disabled</Badge>
                   </div>
                   <div className="flex items-center justify-between p-3 rounded-lg bg-background/50 border border-border/30">
                     <div className="flex items-center gap-2">
@@ -190,7 +187,7 @@ export default function CreatorDashboard() {
                       <BarChart3 className="w-4 h-4 text-blue-400" />
                       <span className="text-sm">Marketplace Sales</span>
                     </div>
-                    <Badge variant="outline" className="text-[10px]">Setup Required</Badge>
+                    <Badge variant="outline" className="text-[10px]">Disabled</Badge>
                   </div>
                 </div>
               </div>
@@ -202,7 +199,7 @@ export default function CreatorDashboard() {
                   </div>
                   <div>
                     <h3 className="font-semibold">Growth Tips</h3>
-                    <p className="text-xs text-muted-foreground">Maximize your earnings</p>
+                    <p className="text-xs text-muted-foreground">Public posting guidance only</p>
                   </div>
                 </div>
                 <div className="space-y-3">
@@ -235,9 +232,9 @@ export default function CreatorDashboard() {
           <TabsContent value="subscriptions" className="mt-4">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
               {[
-                { tier: "Supporter", price: "5 SKY444/mo", color: "border-border/30", features: ["Supporter badge", "Early access to posts", "Exclusive reactions"] },
-                { tier: "Premium", price: "15 SKY444/mo", color: "border-primary/30 bg-primary/5", features: ["All Supporter perks", "Exclusive content", "Monthly Q&A access", "Discord VIP role"] },
-                { tier: "VIP", price: "50 SKY444/mo", color: "border-yellow-500/30 bg-yellow-500/5", features: ["All Premium perks", "1-on-1 mentoring", "Custom content requests", "Revenue sharing"] },
+                { tier: "Supporter", price: "Unpublished", color: "border-border/30", features: ["Paid tiers stay disabled", "No checkout is offered"] },
+                { tier: "Premium", price: "Unpublished", color: "border-primary/30 bg-primary/5", features: ["Paid tiers stay disabled", "No checkout is offered"] },
+                { tier: "VIP", price: "Unpublished", color: "border-yellow-500/30 bg-yellow-500/5", features: ["Paid tiers stay disabled", "No checkout is offered"] },
               ].map(plan => (
                 <div key={plan.tier} className={`p-5 rounded-xl border ${plan.color}`}>
                   <h4 className="font-bold text-lg mb-1">{plan.tier}</h4>
@@ -297,20 +294,20 @@ export default function CreatorDashboard() {
                 </h3>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between p-3 rounded-lg bg-background/50 border border-border/30">
-                    <span className="text-sm">Accept SKY444 Tips</span>
-                    <Badge className="bg-purple-600/10 text-purple-400 border-purple-500/30 text-[10px]">Enabled</Badge>
+                    <span className="text-sm">Accept tips</span>
+                    <Badge variant="outline" className="text-[10px]">Disabled</Badge>
                   </div>
                   <div className="flex items-center justify-between p-3 rounded-lg bg-background/50 border border-border/30">
                     <span className="text-sm">Minimum Tip Amount</span>
-                    <span className="text-sm font-mono">1 SKY444</span>
+                    <span className="text-sm font-mono">Unpublished</span>
                   </div>
                   <div className="flex items-center justify-between p-3 rounded-lg bg-background/50 border border-border/30">
                     <span className="text-sm">Tip Message Display</span>
-                    <Badge className="bg-purple-600/10 text-purple-400 border-purple-500/30 text-[10px]">Public</Badge>
+                    <Badge variant="outline" className="text-[10px]">Disabled</Badge>
                   </div>
                   <div className="flex items-center justify-between p-3 rounded-lg bg-background/50 border border-border/30">
                     <span className="text-sm">Platform Fee</span>
-                    <span className="text-sm font-mono text-purple-400">0%</span>
+                    <span className="text-sm font-mono text-muted-foreground">Unpublished</span>
                   </div>
                 </div>
               </div>
@@ -349,7 +346,7 @@ export default function CreatorDashboard() {
                 <div className="text-xs text-muted-foreground">Subscribers</div>
               </div>
               <div className="p-4 rounded-xl border border-border/50 bg-card/80 text-center">
-                <div className="text-2xl font-bold font-mono text-purple-400">{totalEarnings.toLocaleString()}</div>
+                <div className="text-2xl font-bold font-mono text-purple-400">Unpublished</div>
                 <div className="text-xs text-muted-foreground">Total Revenue</div>
               </div>
               <div className="p-4 rounded-xl border border-border/50 bg-card/80 text-center">
@@ -358,7 +355,7 @@ export default function CreatorDashboard() {
               </div>
               <div className="p-4 rounded-xl border border-border/50 bg-card/80 text-center">
                 <div className="text-2xl font-bold font-mono text-yellow-400">
-                  {subCount > 0 ? ((tipRevenue / subCount) || 0).toFixed(0) : "0"}
+                  Unpublished
                 </div>
                 <div className="text-xs text-muted-foreground">Avg Tip/Sub</div>
               </div>
@@ -372,7 +369,7 @@ export default function CreatorDashboard() {
                 <div>
                   <div className="flex justify-between text-xs mb-1">
                     <span className="text-muted-foreground">Subscriptions</span>
-                    <span className="font-mono">{(earnings?.subRevenue ?? 0).toLocaleString()} SKY444</span>
+                    <span className="font-mono">Unpublished</span>
                   </div>
                   <div className="h-2 bg-background/50 rounded-full overflow-hidden border border-border/30">
                     <div className="h-full bg-primary rounded-full" style={{ width: totalEarnings > 0 ? `${((earnings?.subRevenue ?? 0) / totalEarnings) * 100}%` : "0%" }} />
@@ -381,7 +378,7 @@ export default function CreatorDashboard() {
                 <div>
                   <div className="flex justify-between text-xs mb-1">
                     <span className="text-muted-foreground">Tips</span>
-                    <span className="font-mono">{tipRevenue.toLocaleString()} SKY444</span>
+                    <span className="font-mono">Unpublished</span>
                   </div>
                   <div className="h-2 bg-background/50 rounded-full overflow-hidden border border-border/30">
                     <div className="h-full bg-pink-500 rounded-full" style={{ width: totalEarnings > 0 ? `${(tipRevenue / totalEarnings) * 100}%` : "0%" }} />
@@ -391,7 +388,7 @@ export default function CreatorDashboard() {
               <div className="mt-6 p-3 rounded-lg bg-primary/5 border border-primary/20">
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <Sparkles className="w-3.5 h-3.5 text-primary" />
-                  <span>Detailed analytics charts will appear as you accumulate more data.</span>
+                  <span>Revenue charts stay unpublished while financial features are off.</span>
                 </div>
               </div>
             </div>

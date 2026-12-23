@@ -74,3 +74,23 @@ A credible demo should show a few real end-to-end journeys, identify which parts
 ## Production release candidate
 
 See [RELEASE_CANDIDATE_PLAN.md](./RELEASE_CANDIDATE_PLAN.md) for the ordered release gates and [RELEASE_EVIDENCE_REGISTER.md](./RELEASE_EVIDENCE_REGISTER.md) for evidence tracking. Run `pnpm release:gate` after configuring a staging `.env`. A passing configuration gate is not a security audit, certification, or production approval.
+
+## Sprint 69 verification evidence
+
+Local gates on `cursor/sprint-47-production-hardening-1c90` after merging GitHub `main` `35ca880`, `80b58c3`, `291efcd`, and `2650fea`:
+
+- `pnpm check`, `pnpm lint`, and `pnpm build` passed.
+- `pnpm test` executed 4491/4491 Vitest tests.
+- `pnpm test:static` executed 428/428 tests against the live local server.
+- `pnpm release:gate:test` executed 295/295 tests.
+- Combined executed count is 5214.
+- Local `/api/health` reported `financialFeaturesEnabled=false` and `pgpRegistrationEnabled=false`.
+- Local `/api/oauth/login` and `/api/auth/login` returned HTTP 410.
+- Playwright desktop and 390px smoke passed 108/108 checks on `/`, `/social`, `/login`, `/signup`, `/boards`, and `/about`. Founder portraits and founder bio copy on `/about` were unchanged.
+- `/login` and `/signup` kept the interactive PGP walkthrough with PGPony as the default tab, and used a minimal top-bar instead of the full site navigation.
+- Home Live Resources now shows System Status (`/status`) and the flagship repository `https://github.com/blueskyler-a444a/production-skycoin4444`. The leftover archive cards and development-checkpoint footer line are gone.
+- GitHub CI now provisions MariaDB, a generated session secret, and Drizzle migrations so `pnpm test` can run without the local production database.
+- GitHub CI `verify` passed on `ad2a00b` after merging `main` `2650fea`.
+
+See [SPRINT_69.md](./SPRINT_69.md) for the merge notes, chrome changes, and remaining limitations. This repository is still an early-access evaluation candidate, not a production-ready service.
+

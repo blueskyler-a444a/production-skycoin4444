@@ -17,8 +17,8 @@ const CATEGORIES = ["Crypto", "AI", "Dev", "DeFi", "Creator", "Gaming", "NFT", "
 const COMMUNITY_TYPES = [
   { id: "public",      label: "Public",       icon: Globe,  desc: "Anyone can join and view" },
   { id: "private",     label: "Private",      icon: Lock,   desc: "Members must be approved" },
-  { id: "token_gated", label: "Token Gated",  icon: Coins,  desc: "Requires SKY444 tokens to join" },
-  { id: "premium",     label: "Premium",      icon: Crown,  desc: "Paid subscription required" },
+  { id: "token_gated", label: "Token Gated",  icon: Coins,  desc: "Disabled while financial features are off", disabled: true },
+  { id: "premium",     label: "Premium",      icon: Crown,  desc: "Paid subscriptions stay disabled", disabled: true },
 ];
 
 export default function CommunityCreate() {
@@ -83,7 +83,7 @@ export default function CommunityCreate() {
             <Input
               value={name}
               onChange={e => handleNameChange(e.target.value)}
-              placeholder="e.g. SKY444 Traders"
+              placeholder="e.g. Study group"
               maxLength={100}
             />
           </div>
@@ -138,8 +138,10 @@ export default function CommunityCreate() {
               return (
                 <button
                   key={t.id}
-                  onClick={() => setType(t.id as any)}
-                  className={`p-4 rounded-xl text-left border transition-all ${type === t.id ? "border-primary bg-primary/10" : "border-border hover:border-primary/40 hover:bg-primary/5"}`}
+                  type="button"
+                  disabled={"disabled" in t && t.disabled}
+                  onClick={() => { if (!("disabled" in t && t.disabled)) setType(t.id as "public" | "private"); }}
+                  className={`p-4 rounded-xl text-left border transition-all ${"disabled" in t && t.disabled ? "opacity-50 cursor-not-allowed" : type === t.id ? "border-primary bg-primary/10" : "border-border hover:border-primary/40 hover:bg-primary/5"}`}
                 >
                   <Icon className={`w-5 h-5 mb-2 ${type === t.id ? "text-primary" : "text-muted-foreground"}`} />
                   <div className="font-medium text-sm">{t.label}</div>

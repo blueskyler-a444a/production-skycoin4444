@@ -83,13 +83,13 @@ function hoursSince(date: Date) {
   return Math.max(1, (Date.now() - date.getTime()) / 3_600_000);
 }
 
-function sortCatalogThreads<T extends { replyCount: number; lastBumpAt: Date; createdAt: Date }>(threads: T[], sort: CatalogSort) {
+function sortCatalogThreads<T extends { id: number; replyCount: number; lastBumpAt: Date; createdAt: Date }>(threads: T[], sort: CatalogSort) {
   return [...threads].sort((a, b) => {
-    if (sort === "new") return b.createdAt.getTime() - a.createdAt.getTime();
-    if (sort === "top") return b.replyCount - a.replyCount || b.lastBumpAt.getTime() - a.lastBumpAt.getTime();
+    if (sort === "new") return b.createdAt.getTime() - a.createdAt.getTime() || b.id - a.id;
+    if (sort === "top") return b.replyCount - a.replyCount || b.lastBumpAt.getTime() - a.lastBumpAt.getTime() || b.id - a.id;
     const hotA = a.replyCount / hoursSince(a.lastBumpAt);
     const hotB = b.replyCount / hoursSince(b.lastBumpAt);
-    return hotB - hotA || b.lastBumpAt.getTime() - a.lastBumpAt.getTime();
+    return hotB - hotA || b.lastBumpAt.getTime() - a.lastBumpAt.getTime() || b.id - a.id;
   });
 }
 

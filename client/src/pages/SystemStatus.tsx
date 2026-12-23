@@ -17,10 +17,17 @@ interface HealthData {
   timestamp: string;
   uptime: number;
   environment: string;
+  financialFeaturesEnabled?: boolean;
+  pgpRegistrationEnabled?: boolean;
   services: {
     database: { status: string; latencyMs: number };
     server: { status: string; memoryMB: number; rssMB: number };
   };
+}
+
+interface ProbeState {
+  live: string;
+  ready: string;
 }
 
 interface HistoryPoint {
@@ -58,6 +65,7 @@ function formatUptime(seconds: number): string {
 
 export default function SystemStatus() {
   const [health, setHealth] = useState<HealthData | null>(null);
+  const [probes, setProbes] = useState<ProbeState>({ live: "unknown", ready: "unknown" });
   const [history, setHistory] = useState<HistoryPoint[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -66,9 +74,19 @@ export default function SystemStatus() {
 
   const fetchStatus = useCallback(async () => {
     try {
-      const healthRes = await fetch("/api/health");
+      const [healthRes, liveRes, readyRes] = await Promise.all([
+        fetch("/api/health"),
+        fetch("/api/live"),
+        fetch("/api/ready"),
+      ]);
       if (!healthRes.ok) throw new Error("Health endpoint returned an error");
       const healthData: HealthData = await healthRes.json();
+      const liveJson = liveRes.ok ? await liveRes.json() : null;
+      const readyJson = readyRes.ok ? await readyRes.json() : null;
+      setProbes({
+        live: liveJson?.status === "live" ? "live" : "unavailable",
+        ready: readyJson?.status === "ready" ? "ready" : "unavailable",
+      });
       setHealth(healthData);
       setError(null);
       setLastUpdated(new Date());
@@ -114,7 +132,7 @@ export default function SystemStatus() {
   const memPercent = rssUsed > 0 ? Math.min(100, Math.round((heapUsed / rssUsed) * 100)) : 0;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-6 sm:py-8 space-y-5 sm:space-y-6">
+    <div className="mx-auto max-w-6xl overflow-x-hidden px-4 py-6 sm:py-8 space-y-5 sm:space-y-6">
         {/* Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -172,6 +190,9 @@ export default function SystemStatus() {
                 </div>
                 <div className="text-sm text-muted-foreground">
                   Environment: {health?.environment || "—"} · Uptime: {health ? formatUptime(health.uptime) : "—"}
+                </div>
+                <div className="mt-1 text-xs text-muted-foreground">
+                  /api/live: {probes.live} · /api/ready: {probes.ready} · financial features: {health?.financialFeaturesEnabled === false ? "disabled" : "unknown"} · PGP registration: {health?.pgpRegistrationEnabled === false ? "disabled" : "unknown"}
                 </div>
               </div>
             </div>
@@ -325,14 +346,14 @@ export default function SystemStatus() {
           <CardContent>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
               {[
-                { label: "Security Headers", value: "Helmet v8", color: "text-green-400" },
-                { label: "Compression", value: "Gzip Level 6", color: "text-blue-400" },
-                { label: "Rate Limiting", value: "Per-route", color: "text-purple-400" },
-                { label: "Request Timeout", value: "30 seconds", color: "text-cyan-400" },
-                { label: "Body Limit", value: "10 MB", color: "text-orange-400" },
-                { label: "Auth Rate Limit", value: "30/15min", color: "text-pink-400" },
-                { label: "API Rate Limit", value: "300/min", color: "text-yellow-400" },
-                { label: "Upload Rate Limit", value: "20/min", color: "text-red-400" },
+                { label: "Security headers", value: "Expected in process; not independently probed", color: "text-slate-300" },
+                { label: "Compression", value: "Expected in process; not independently probed", color: "text-slate-300" },
+                { label: "Rate limiting", value: "Configured in process; not probed here", color: "text-slate-300" },
+                { label: "Liveness probe", value: probes.live, color: probes.live === "live" ? "text-green-400" : "text-yellow-400" },
+                { label: "Readiness probe", value: probes.ready, color: probes.ready === "ready" ? "text-green-400" : "text-yellow-400" },
+                { label: "Financial features", value: health?.financialFeaturesEnabled === false ? "Disabled" : "Unknown", color: "text-slate-300" },
+                { label: "PGP registration", value: health?.pgpRegistrationEnabled === false ? "Disabled" : "Unknown", color: "text-slate-300" },
+                { label: "External monitor", value: "Not connected", color: "text-slate-300" },
               ].map(item => (
                 <div key={item.label} className="space-y-1">
                   <div className="text-muted-foreground text-xs">{item.label}</div>
@@ -342,7 +363,7 @@ export default function SystemStatus() {
             </div>
             <Separator className="my-4" />
             <div className="flex flex-wrap gap-2">
-              {["helmet", "compression", "express-rate-limit", "morgan", "tRPC v11", "Drizzle ORM", "Stripe v8", "JWT Auth"].map(pkg => (
+              {["helmet", "compression", "express-rate-limit", "morgan", "tRPC v11", "Drizzle ORM", "JWT Auth"].map(pkg => (
                 <Badge key={pkg} variant="outline" className="text-xs border-purple-500/30 text-purple-300">
                   {pkg}
                 </Badge>

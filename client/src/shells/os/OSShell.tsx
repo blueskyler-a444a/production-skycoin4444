@@ -14,7 +14,7 @@ export function OSShell() {
   const { mode } = useAppStore();
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-screen overflow-x-hidden bg-background flex flex-col">
       <TopCommandBar />
       <main className="flex-1">
         {mode === "discover" && <DiscoverMode />}

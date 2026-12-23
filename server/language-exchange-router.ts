@@ -1,44 +1,118 @@
 import { router, protectedProcedure, publicProcedure } from "./_core/trpc";
 import { z } from "zod";
-import { db } from "./db";
-import { sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
+import { count, eq } from "drizzle-orm";
+import { getDb, getUserById } from "./db";
+import {
+  languagePartners,
+  practiceSessions,
+  progressTracking,
+  teacherProfiles,
+  translationBounties,
+} from "../drizzle/schema";
+import {
+  completeBounty as persistBounty,
+  completePracticeSession,
+  createPracticeSession,
+  getBounties as listStoredBounties,
+  getFavoritePartners,
+  getLanguagePartner,
+  getLanguagePartners,
+  getPracticeSessions,
+  getProgress,
+  removeFavoritePartner,
+  saveFavoritePartner,
+} from "./db-language-exchange";
+
+function asStringArray(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map(String);
+  if (typeof value === "string" && value.trim()) {
+    try {
+      const parsed = JSON.parse(value);
+      return Array.isArray(parsed) ? parsed.map(String) : [value];
+    } catch {
+      return [value];
+    }
+  }
+  return [];
+}
+
+function parseId(value: string, label: string): number {
+  const id = Number(value);
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: `Invalid ${label}` });
+  }
+  return id;
+}
+
+async function requireDb() {
+  const db = await getDb();
+  if (!db) {
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: "Database connection failed",
+    });
+  }
+  return db;
+}
+
+async function mapPartner(row: typeof languagePartners.$inferSelect) {
+  const user = await getUserById(row.userId);
+  const learning = asStringArray(row.learningLanguages);
+  return {
+    id: String(row.id),
+    userId: row.userId,
+    name: user?.displayName || user?.name || user?.username || `Partner ${row.id}`,
+    nativeLang: row.nativeLanguage,
+    learningLang: learning[0] || "",
+    learningLanguages: learning,
+    proficiency: row.proficiencyLevel,
+    bio: row.bio || "",
+    avatar: user?.avatar || "",
+    sessionsCompleted: row.sessionCount,
+    rating: Number(row.rating || 0),
+    availability: row.availability || "",
+    interests: asStringArray(row.interests),
+    location: user?.location || "",
+    joinedDate: row.createdAt,
+  };
+}
+
+async function getPartnerById(partnerId: number) {
+  const db = await requireDb();
+  const rows = await db.select().from(languagePartners).where(eq(languagePartners.id, partnerId)).limit(1);
+  return rows[0];
+}
 
 export const languageExchangeRouter = router({
-  // Get saved favorite partners
-  getFavorites: protectedProcedure
-    .query(async ({ ctx }) => {
-      try {
-        // Mock favorites for demo
-        return [
-          { partnerId: "p1", savedAt: new Date() },
-          { partnerId: "p3", savedAt: new Date() },
-        ];
-      } catch (error) {
-        console.error("[Language Exchange] Get favorites error:", error);
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to fetch favorites",
-        });
-      }
-    }),
+  getFavorites: protectedProcedure.query(async ({ ctx }) => {
+    const rows = await getFavoritePartners(ctx.user.id);
+    return rows.map((row: { partner: typeof languagePartners.$inferSelect }) => ({
+      partnerId: String(row.partner.id),
+      savedAt: row.partner.updatedAt,
+    }));
+  }),
 
-  // Save a favorite partner
   saveFavorite: protectedProcedure
     .input(z.object({ partnerId: z.string() }))
-    .mutation(async () => {
+    .mutation(async ({ ctx, input }) => {
+      const partnerId = parseId(input.partnerId, "partner");
+      const partner = await getPartnerById(partnerId);
+      if (!partner) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Language partner is not stored" });
+      }
+      await saveFavoritePartner(ctx.user.id, partnerId);
       return { success: true, message: "Partner added to favorites" };
     }),
 
-  // Remove a favorite partner
   removeFavorite: protectedProcedure
     .input(z.object({ partnerId: z.string() }))
-    .mutation(async () => {
+    .mutation(async ({ ctx, input }) => {
+      await removeFavoritePartner(ctx.user.id, parseId(input.partnerId, "partner"));
       return { success: true, message: "Partner removed from favorites" };
     }),
 
-  // Get available language partners
-  getPartners: protectedProcedure
+  getPartners: publicProcedure
     .input(
       z.object({
         learningLang: z.string().optional(),
@@ -46,162 +120,19 @@ export const languageExchangeRouter = router({
         limit: z.number().default(20),
       })
     )
-    .query(async ({ ctx, input }) => {
-      try {
-        // Extended partner data with all required fields
-        const partners = [
-          {
-            id: "p1",
-            name: "李明",
-            nativeLang: "Chinese",
-            learningLang: "English",
-            proficiency: "B2",
-            bio: "Native Mandarin speaker, love teaching and gaming!",
-            avatar: "🇨🇳",
-            responseTime: "< 1 hour",
-            sessionsCompleted: 42,
-            rating: 4.9,
-            availability: "weekends",
-            interests: ["Gaming", "Technology", "Collaborative Projects"],
-            location: "Shanghai, China",
-            age: 28,
-            joinedDate: "2024-01-15",
-            videoUrl: "https://example.com/video1.mp4",
-          },
-          {
-            id: "p2",
-            name: "Maria García",
-            nativeLang: "Spanish",
-            learningLang: "English",
-            proficiency: "C1",
-            bio: "Professional tutor passionate about charity work",
-            avatar: "🇪🇸",
-            responseTime: "< 30 min",
-            sessionsCompleted: 156,
-            rating: 4.95,
-            availability: "daily",
-            interests: ["Charity", "Education", "Travel"],
-            location: "Madrid, Spain",
-            age: 32,
-            joinedDate: "2023-06-20",
-            videoUrl: "https://example.com/video2.mp4",
-          },
-          {
-            id: "p3",
-            name: "Yuki Tanaka",
-            nativeLang: "Japanese",
-            learningLang: "English",
-            proficiency: "B1",
-            bio: "Tech enthusiast, love collaborative projects",
-            avatar: "🇯🇵",
-            responseTime: "< 2 hours",
-            sessionsCompleted: 18,
-            rating: 4.8,
-            availability: "evenings",
-            interests: ["Technology", "Collaborative Projects", "Gaming"],
-            location: "Tokyo, Japan",
-            age: 25,
-            joinedDate: "2024-03-10",
-            videoUrl: "https://example.com/video3.mp4",
-          },
-          {
-            id: "p4",
-            name: "Pierre Dubois",
-            nativeLang: "French",
-            learningLang: "Chinese",
-            proficiency: "A2",
-            bio: "Beginner French learner, very motivated",
-            avatar: "🇫🇷",
-            responseTime: "< 1 hour",
-            sessionsCompleted: 7,
-            rating: 4.7,
-            availability: "flexible",
-            interests: ["Business", "Entrepreneurship", "Technology"],
-            location: "Paris, France",
-            age: 30,
-            joinedDate: "2024-02-01",
-          },
-          {
-            id: "p5",
-            name: "한지민",
-            nativeLang: "Korean",
-            learningLang: "English",
-            proficiency: "B2",
-            bio: "Tech enthusiast, love cultural exchange",
-            avatar: "🇰🇷",
-            responseTime: "< 45 min",
-            sessionsCompleted: 34,
-            rating: 4.85,
-            availability: "weekdays",
-            interests: ["Art & Design", "Open Source", "Technology"],
-            location: "Seoul, South Korea",
-            age: 26,
-            joinedDate: "2024-01-05",
-          },
-          {
-            id: "p6",
-            name: "Amara Okonkwo",
-            nativeLang: "English",
-            learningLang: "Spanish",
-            proficiency: "A2",
-            bio: "Fitness enthusiast, love charity work",
-            avatar: "🇳🇬",
-            responseTime: "< 1 hour",
-            sessionsCompleted: 22,
-            rating: 4.75,
-            availability: "mornings",
-            interests: ["Fitness", "Charity", "Sports"],
-            location: "Lagos, Nigeria",
-            age: 29,
-            joinedDate: "2023-11-12",
-          },
-          {
-            id: "p7",
-            name: "Marco Rossi",
-            nativeLang: "Italian",
-            learningLang: "English",
-            proficiency: "B1",
-            bio: "Cooking and travel enthusiast",
-            avatar: "🇮🇹",
-            responseTime: "< 3 hours",
-            sessionsCompleted: 15,
-            rating: 4.65,
-            availability: "evenings",
-            interests: ["Cooking", "Travel", "Music"],
-            location: "Rome, Italy",
-            age: 31,
-            joinedDate: "2024-02-20",
-          },
-          {
-            id: "p8",
-            name: "Sofia Novak",
-            nativeLang: "Russian",
-            learningLang: "English",
-            proficiency: "B2",
-            bio: "Developer and open source contributor",
-            avatar: "🇷🇺",
-            responseTime: "< 2 hours",
-            sessionsCompleted: 41,
-            rating: 4.88,
-            availability: "flexible",
-            interests: ["Technology", "Open Source", "Collaborative Projects"],
-            location: "Moscow, Russia",
-            age: 27,
-            joinedDate: "2023-12-05",
-          },
-        ];
-
-        return partners;
-      } catch (error) {
-        console.error("[Language Exchange] Get partners error:", error);
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to fetch language partners",
-        });
+    .query(async ({ input }) => {
+      const rows = await getLanguagePartners({
+        language: input.learningLang,
+        limit: input.limit,
+      });
+      const partners = [];
+      for (const row of rows) {
+        if (input.nativeLang && row.nativeLanguage !== input.nativeLang) continue;
+        partners.push(await mapPartner(row));
       }
+      return partners;
     }),
 
-  // Request language exchange session
   requestSession: protectedProcedure
     .input(
       z.object({
@@ -212,52 +143,81 @@ export const languageExchangeRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
-      try {
-        const sessionId = `session_${Date.now()}`;
-
-        return {
-          sessionId,
-          status: "pending",
-          partnerId: input.partnerId,
-          createdAt: new Date(),
-          message: "Session request sent! Waiting for partner response...",
-        };
-      } catch (error) {
-        console.error("[Language Exchange] Request session error:", error);
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to request session",
-        });
+      const partner = await getPartnerById(parseId(input.partnerId, "partner"));
+      if (!partner) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Language partner is not stored" });
       }
+      await createPracticeSession({
+        studentId: ctx.user.id,
+        teacherId: partner.userId,
+        sourceLanguage: input.nativeLang || partner.nativeLanguage,
+        targetLanguage: input.learningLang || asStringArray(partner.learningLanguages)[0] || partner.nativeLanguage,
+        topic: input.preferredTime,
+        scheduledAt: new Date(),
+      });
+      return {
+        status: "scheduled",
+        partnerId: String(partner.id),
+        createdAt: new Date(),
+        message: "Practice session stored.",
+      };
     }),
 
-  // Get user's language proficiency
+  getSessions: protectedProcedure.query(async ({ ctx }) => {
+    const rows = await getPracticeSessions(ctx.user.id, "student");
+    const teacherRows = await getPracticeSessions(ctx.user.id, "teacher");
+    const combined = [...rows, ...teacherRows];
+    const sessions = [];
+    for (const row of combined) {
+      const partnerUserId = row.studentId === ctx.user.id ? row.teacherId : row.studentId;
+      const partner = await getUserById(partnerUserId);
+      sessions.push({
+        id: String(row.id),
+        partnerId: String(partnerUserId),
+        partnerName: partner?.displayName || partner?.name || partner?.username || `User ${partnerUserId}`,
+        language: row.targetLanguage,
+        topic: row.topic || "",
+        duration: row.duration || 0,
+        scheduledAt: row.scheduledAt,
+        status: row.status === "in_progress" ? "active" : row.status,
+        rating: row.rating ?? undefined,
+        notes: row.notes || row.feedback || undefined,
+      });
+    }
+    return sessions;
+  }),
+
   getProficiency: protectedProcedure
     .input(z.object({ language: z.string() }))
     .query(async ({ ctx, input }) => {
-      try {
-        // Mock data — in production, query from DB
+      const row = await getProgress(ctx.user.id, input.language);
+      if (!row) {
         return {
           language: input.language,
-          level: "B1",
-          score: 65,
-          nextLevel: "B2",
-          wordsLearned: 2847,
-          hoursSpent: 156,
-          streakDays: 23,
-          lastPractice: new Date(Date.now() - 2 * 60 * 60 * 1000), // 2 hours ago
-          progressToNextLevel: 45,
+          stored: false,
+          level: null,
+          wordsLearned: 0,
+          hoursSpent: 0,
+          streakDays: 0,
+          lastPractice: null,
         };
-      } catch (error) {
-        console.error("[Language Exchange] Get proficiency error:", error);
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to fetch proficiency data",
-        });
       }
+      return {
+        language: row.language,
+        stored: true,
+        level: row.skillLevel,
+        wordsLearned: row.wordsLearned,
+        hoursSpent: Math.round((row.totalMinutes || 0) / 60),
+        streakDays: row.dailyStreak,
+        lastPractice: row.lastActivityAt,
+      };
     }),
 
-  // Log practice session
+  getProgressList: protectedProcedure.query(async ({ ctx }) => {
+    const db = await requireDb();
+    return db.select().from(progressTracking).where(eq(progressTracking.userId, ctx.user.id));
+  }),
+
   logSession: protectedProcedure
     .input(
       z.object({
@@ -267,29 +227,50 @@ export const languageExchangeRouter = router({
         topicsDiscussed: z.array(z.string()),
         rating: z.number().min(1).max(5),
         notes: z.string().optional(),
+        sessionId: z.string().optional(),
       })
     )
     .mutation(async ({ ctx, input }) => {
-      try {
-        return {
-          sessionId: `session_${Date.now()}`,
-          xpEarned: Math.floor(input.durationMinutes * 2.5),
-          skyReward: Math.floor(input.durationMinutes * 0.1),
-          message: `Great session! You earned ${Math.floor(input.durationMinutes * 2.5)} XP and ${Math.floor(input.durationMinutes * 0.1)} SKY444`,
-        };
-      } catch (error) {
-        console.error("[Language Exchange] Log session error:", error);
+      if (!input.sessionId) {
         throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to log session",
+          code: "BAD_REQUEST",
+          message: "A stored session id is required to log practice.",
         });
       }
+      const sessionId = parseId(input.sessionId, "session");
+      const db = await requireDb();
+      const rows = await db.select().from(practiceSessions).where(eq(practiceSessions.id, sessionId)).limit(1);
+      const session = rows[0];
+      if (!session || (session.studentId !== ctx.user.id && session.teacherId !== ctx.user.id)) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Practice session is not stored for this account" });
+      }
+      await completePracticeSession(sessionId, {
+        endedAt: new Date(),
+        duration: input.durationMinutes,
+        rating: input.rating,
+        feedback: input.notes,
+      });
+      return {
+        sessionId: String(sessionId),
+        xpEarned: 0,
+        skyReward: 0,
+        message: "Practice session stored. Token rewards stay disabled while financial features are off.",
+      };
     }),
 
-  // Get user's exchange stats
-  getStats: protectedProcedure.query(async () => {
+  getStats: publicProcedure.query(async () => {
+    const db = await requireDb();
+    const [partners] = await db.select({ value: count() }).from(languagePartners);
+    const [sessions] = await db.select({ value: count() }).from(practiceSessions);
+    const [teachers] = await db.select({ value: count() }).from(teacherProfiles);
+    const [bounties] = await db.select({ value: count() }).from(translationBounties);
+    const [progress] = await db.select({ value: count() }).from(progressTracking);
     return {
-      totalSessions: 0,
+      totalPartners: Number(partners?.value || 0),
+      totalSessions: Number(sessions?.value || 0),
+      totalTeachers: Number(teachers?.value || 0),
+      totalBounties: Number(bounties?.value || 0),
+      totalProgressRows: Number(progress?.value || 0),
       totalHours: 0,
       languagesLearning: 0,
       languagesTeaching: 0,
@@ -297,64 +278,36 @@ export const languageExchangeRouter = router({
       totalXP: 0,
       totalSKYEarned: 0,
       averageRating: 0,
-      partnersConnected: 0,
-      nextMilestone: { sessions: 50, xp: 15000, reward: "Gold Badge" },
+      partnersConnected: Number(partners?.value || 0),
     };
   }),
 
-  // Get translation bounties (earn by translating)
-  getBounties: protectedProcedure
-    .input(z.object({ language: z.string(), limit: z.number().default(10) }))
-    .query(async ({ ctx, input }) => {
-      try {
-        // Mock bounties
-        const bounties = [
-          {
-            id: "b1",
-            title: "Translate blog post about AI",
-            sourceLanguage: "English",
-            targetLanguage: input.language,
-            wordCount: 1200,
-            reward: 50,
-            difficulty: "medium",
-            deadline: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-            status: "open",
-          },
-          {
-            id: "b2",
-            title: "Translate product documentation",
-            sourceLanguage: "English",
-            targetLanguage: input.language,
-            wordCount: 2500,
-            reward: 120,
-            difficulty: "hard",
-            deadline: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
-            status: "open",
-          },
-          {
-            id: "b3",
-            title: "Translate marketing copy",
-            sourceLanguage: "English",
-            targetLanguage: input.language,
-            wordCount: 350,
-            reward: 25,
-            difficulty: "easy",
-            deadline: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
-            status: "open",
-          },
-        ];
-
-        return bounties;
-      } catch (error) {
-        console.error("[Language Exchange] Get bounties error:", error);
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to fetch bounties",
-        });
-      }
+  getBounties: publicProcedure
+    .input(z.object({ language: z.string().optional(), limit: z.number().default(10) }))
+    .query(async ({ input }) => {
+      const rows = await listStoredBounties({
+        language: input.language,
+        limit: input.limit,
+      });
+      return rows
+        .filter((row: typeof translationBounties.$inferSelect) =>
+          input.language ? row.targetLanguage === input.language || row.sourceLanguage === input.language : true
+        )
+        .map((row: typeof translationBounties.$inferSelect) => ({
+          id: String(row.id),
+          title: row.content.slice(0, 80),
+          sourceLanguage: row.sourceLanguage,
+          targetLanguage: row.targetLanguage,
+          wordCount: row.content.trim() ? row.content.trim().split(/\s+/).length : 0,
+          reward: 0,
+          storedReward: row.reward,
+          difficulty: row.difficulty,
+          deadline: row.createdAt,
+          status: row.status === "cancelled" ? "review" : row.status,
+          description: row.content,
+        }));
     }),
 
-  // Accept and complete translation bounty
   completeBounty: protectedProcedure
     .input(
       z.object({
@@ -364,88 +317,62 @@ export const languageExchangeRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
-      try {
-        return {
-          bountyId: input.bountyId,
-          status: "submitted",
-          reward: 50,
-          xpEarned: 250,
-          message: "Translation submitted for review! You'll earn rewards once approved.",
-        };
-      } catch (error) {
-        console.error("[Language Exchange] Complete bounty error:", error);
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to submit translation",
-        });
+      const bountyId = parseId(input.bountyId, "bounty");
+      const db = await requireDb();
+      const rows = await db.select().from(translationBounties).where(eq(translationBounties.id, bountyId)).limit(1);
+      if (!rows[0]) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Translation bounty is not stored" });
       }
+      await persistBounty(bountyId, ctx.user.id, input.translatedText, 0);
+      return {
+        bountyId: String(bountyId),
+        status: "submitted",
+        reward: 0,
+        xpEarned: 0,
+        message: "Translation stored. Token rewards stay disabled while financial features are off.",
+      };
     }),
 
-  // Get teaching opportunities (earn by teaching)
-  getTeachingOpportunities: protectedProcedure
-    .input(z.object({ language: z.string(), limit: z.number().default(10) }))
-    .query(async ({ ctx, input }) => {
-      try {
-        return [
-          {
-            id: "t1",
-            studentName: "Alex",
-            studentLevel: "A1",
-            language: input.language,
-            topicRequest: "Basic greetings and introductions",
-            sessionDuration: 30,
-            reward: 15,
-            urgency: "medium",
-            createdAt: new Date(),
-          },
-          {
-            id: "t2",
-            studentName: "Jordan",
-            studentLevel: "B1",
-            language: input.language,
-            topicRequest: "Business vocabulary and email writing",
-            sessionDuration: 60,
-            reward: 40,
-            urgency: "high",
-            createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
-          },
-          {
-            id: "t3",
-            studentName: "Sam",
-            studentLevel: "B2",
-            language: input.language,
-            topicRequest: "Advanced conversation practice",
-            sessionDuration: 45,
-            reward: 30,
-            urgency: "low",
-            createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
-          },
-        ];
-      } catch (error) {
-        console.error("[Language Exchange] Get teaching opportunities error:", error);
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to fetch teaching opportunities",
+  getTeachingOpportunities: publicProcedure
+    .input(z.object({ language: z.string().optional(), limit: z.number().default(10) }))
+    .query(async ({ input }) => {
+      const db = await requireDb();
+      const rows = await db.select().from(teacherProfiles).limit(input.limit);
+      const opportunities = [];
+      for (const row of rows) {
+        if (input.language && row.language !== input.language) continue;
+        const user = await getUserById(row.userId);
+        opportunities.push({
+          id: String(row.id),
+          studentName: user?.displayName || user?.name || user?.username || `Teacher ${row.id}`,
+          studentLevel: row.proficiency,
+          language: row.language,
+          topicRequest: row.bio || "",
+          sessionDuration: 0,
+          reward: 0,
+          urgency: "low",
+          createdAt: row.createdAt,
         });
       }
+      return opportunities;
     }),
 
-  // Accept teaching opportunity
   acceptTeachingSession: protectedProcedure
     .input(z.object({ opportunityId: z.string() }))
-    .mutation(async ({ ctx, input }) => {
-      try {
-        return {
-          sessionId: `teach_${Date.now()}`,
-          status: "scheduled",
-          message: "Teaching session scheduled! Student will be notified.",
-        };
-      } catch (error) {
-        console.error("[Language Exchange] Accept teaching error:", error);
+    .mutation(async () => {
+      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
         throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to accept teaching session",
+          code: "FORBIDDEN",
+          message: "Paid teaching bookings are disabled while financial features are off.",
         });
       }
+      throw new TRPCError({
+        code: "NOT_FOUND",
+        message: "Teaching session booking is unpublished.",
+      });
     }),
+
+  getOwnPartnerProfile: protectedProcedure.query(async ({ ctx }) => {
+    return (await getLanguagePartner(ctx.user.id)) ?? null;
+  }),
 });

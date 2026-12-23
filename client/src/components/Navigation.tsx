@@ -58,7 +58,7 @@ const NAV_GROUPS = [
   {
     label: "Earn",
     icon: Trophy,
-    color: "text-purple-400",
+    color: "text-[#f59e0b]",
     items: [
       { label: "Mining preview", href: "/mining",      icon: Cpu,          desc: "Mining rewards are disabled"    },
       { label: "Super Shop", href: "/marketplace",    icon: ShoppingBag,  desc: "Cyber-noir catalog"           },
@@ -75,7 +75,7 @@ const NAV_GROUPS = [
   {
     label: "HOPE AI",
     icon: Brain,
-    color: "text-fuchsia-400",
+    color: "text-[#00ff9d]",
     items: [
       { label: "HOPE AI Chat",   href: "/hope-ai",         icon: Sparkles,     desc: "Talk to your HOPE AI assistant"  },
       { label: "Mission Control",href: "/mission-control", icon: Target,       desc: "Command center & digital twin"   },
@@ -267,14 +267,14 @@ export function Navigation() {
         ref={navRef}
         className={`fixed top-0 left-0 right-0 z-[100] transition-all duration-300 ${
           scrolled
-            ? "bg-[#07050f]/96 backdrop-blur-xl border-b border-purple-900/30 shadow-2xl shadow-black/50"
-            : "bg-[#07050f]/85 backdrop-blur-md border-b border-transparent"
+            ? "bg-[#07090d]/96 backdrop-blur-xl border-b border-[#00ff9d]/20 shadow-2xl shadow-black/50"
+            : "bg-[#07090d]/85 backdrop-blur-md border-b border-transparent"
         }`}
       >
         {/* Top gradient line */}
         <div
           className="absolute top-0 left-0 right-0 h-px"
-          style={{ background: "linear-gradient(90deg, transparent, oklch(0.72 0.28 305 / 0.8), oklch(0.72 0.28 340 / 0.6), oklch(0.80 0.20 200 / 0.7), transparent)" }}
+          style={{ background: "linear-gradient(90deg, transparent, rgba(0, 255, 157, 0.8), rgba(245, 158, 11, 0.6), rgba(0, 255, 157, 0.7), transparent)" }}
         />
 
         <div className="max-w-screen-xl mx-auto px-4 lg:px-6">
@@ -286,7 +286,7 @@ export function Navigation() {
                 <div className="relative w-8 h-8">
                   <div
                     className="absolute inset-0 rounded-lg opacity-90 group-hover:opacity-100 transition-opacity"
-                    style={{ background: "linear-gradient(135deg, oklch(0.72 0.28 305), oklch(0.72 0.28 340), oklch(0.80 0.20 200))", backgroundSize: "300% 300%", animation: "tiedye-shift 4s ease infinite" }}
+                    style={{ background: "linear-gradient(135deg, #00ff9d, #f59e0b)" }}
                   />
                   <div className="absolute inset-0 flex items-center justify-center">
                     <Zap className="w-4 h-4 text-white" />
@@ -311,7 +311,7 @@ export function Navigation() {
                     className={`flex items-center gap-1.5 whitespace-nowrap px-2.5 py-2 rounded-lg text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60 ${
                       activeMenu === group.label ? "text-white" : "text-gray-400 hover:text-white"
                     }`}
-                    style={activeMenu === group.label ? { background: "oklch(0.72 0.28 305 / 0.15)" } : {}}
+                    style={activeMenu === group.label ? { background: "rgba(0, 255, 157, 0.15)" } : {}}
                   >
                     <group.icon className={`w-3.5 h-3.5 ${group.color}`} />
                     {group.label}
@@ -377,7 +377,7 @@ export function Navigation() {
                 aria-label="Open search"
                 onClick={() => setCommandOpen(true)}
                 className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-gray-400 hover:text-white transition-all duration-150 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60"
-                style={{ background: "oklch(0.12 0.025 275 / 0.7)", border: "1px solid oklch(0.72 0.28 305 / 0.20)" }}
+                style={{ background: "rgba(16, 20, 28, 0.7)", border: "1px solid rgba(0, 255, 157, 0.20)" }}
               >
                 <Search className="w-3.5 h-3.5" />
                 <span className="hidden xl:block text-xs">Search</span>
@@ -439,9 +439,9 @@ export function Navigation() {
             <div className="px-4 pt-3 pb-2">
               <button
                 onClick={() => { setCommandOpen(true); setMobileOpen(false); }}
-                className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl bg-slate-800/60 border border-slate-700/50 text-slate-300 text-sm hover:border-purple-500/50 hover:text-white active:scale-[0.99] transition-all duration-150"
+                className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl bg-slate-800/60 border border-slate-700/50 text-slate-300 text-sm hover:border-[#00ff9d]/50 hover:text-white active:scale-[0.99] transition-all duration-150"
               >
-                <Search className="w-4 h-4 text-purple-400 shrink-0" />
+                <Search className="w-4 h-4 text-[#00ff9d] shrink-0" />
                 <span className="flex-1 text-left">Search anything…</span>
                 <kbd className="hidden text-[10px] text-slate-600 border border-slate-700 rounded px-1.5 py-0.5 font-mono sm:inline">⌘K</kbd>
               </button>
@@ -515,10 +515,6 @@ export function Navigation() {
         @keyframes scaleIn {
           from { opacity:0; transform:scale(0.96); }
           to   { opacity:1; transform:scale(1); }
-        }
-        @keyframes tiedye-shift {
-          0%,100% { background-position:0% 50%; }
-          50%      { background-position:100% 50%; }
         }
       `}</style>
     </>

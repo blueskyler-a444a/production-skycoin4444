@@ -36,7 +36,7 @@ Replace every placeholder before use:
 ```bash
 cp .env.production.example .env.production
 cp .env.staging.example .env.staging
-# edit both files: JWT_SECRET, DB_PASSWORD, DB_ROOT_PASSWORD, OAuth values, CADDY_ACME_EMAIL
+# edit both files: JWT_SECRET, DB_PASSWORD, DB_ROOT_PASSWORD, CADDY_ACME_EMAIL. Login is PGP signed-challenge only.
 ```
 
 4. Build and start **staging first**:
@@ -93,34 +93,38 @@ Templates in this repository:
 - `fly.toml`
 - `.env.railway.staging.example`
 
-Do not click deploy on those platforms until the operator says go live.
+This repository does not deploy Railway, change DNS, or promote commits. Keep financial features and PGP registration disabled.
 
-## Unblock the first Railway deploy
+## Railway source and current deploy
 
-Railway cannot build this app until the web service has a source. The Origin repository is not a GitHub repository, and the Railway web service currently has no GitHub or image source attached. Use one of these operator steps. This repository does not perform them.
+A GitHub mirror and an initial `RAILWAY_TOKEN` are no longer blockers for the first staging deploy. Read-only Railway inspection on 2026-12-23 found:
 
-1. Mirror Origin to GitHub, then attach that GitHub repository to the Railway web service. After the source is attached, Railway can build the existing `Dockerfile`.
-2. Or deploy from a machine that already has the repository and a Railway token:
+- Staging project `skycoin4444`, service `skycoin4444-web`, connected to `blueskyler-a444a/production-skycoin4444@main`
+- Staging domains `https://staging.skycoin4444.com` and `https://skycoin4444-web-staging.up.railway.app`
+- Production project `skycoin4444-production`, service `skycoin4444-web`, connected to the same GitHub `main`
+- Production domains `https://skycoin4444-web-production.up.railway.app` and the attached custom host `skycoin4444.com`
+- Both web services last deployed commit `67e1548` (`Add supplier product workflow tests to release gate`)
 
-```bash
-# Store the token only in the operator environment. Do not commit it.
-export RAILWAY_TOKEN=...
-npx @railway/cli up
-```
+Newer hardening sprints on this branch are not on `main` until the operator promotes them. This sprint does not push, deploy, or change DNS.
 
-`railway up` uploads the local checkout and does not require a GitHub source. Keep `ENABLE_FINANCIAL_FEATURES=false` and PGP registration disabled during the first deploy.
+Remaining operator steps:
 
-If neither a GitHub source nor `RAILWAY_TOKEN` is available, the Railway web service stays undeployed. `/api/health` on the Railway hostname will keep returning an application-not-found response until one of those steps is completed.
+1. Promote approved newer sprints to `blueskyler-a444a/production-skycoin4444@main` when ready.
+2. Complete the IONOS → Cloudflare nameserver switch for `skycoin4444.com`.
+3. Configure external uptime monitoring for `/api/live` and `/api/ready`.
+4. Configure S3-compatible or Cloudflare R2 media storage if uploaded media must be served.
+
+Historical fallback only, if a future Railway service has no GitHub source: attach `blueskyler-a444a/production-skycoin4444`, or run `railway up` with `RAILWAY_TOKEN` stored only in the operator environment. Do not commit the token.
 
 ## Railway staging first boot
 
-This repository does not deploy Railway. The current staging project has MySQL 9 running and an undeployed web service. Use this sequence only after the operator says to deploy staging.
+This repository does not deploy Railway. Staging and production web services are already connected to GitHub `main` and currently run commit `67e1548`. Use this sequence after the operator promotes a newer approved commit.
 
 MySQL 9 notes:
 
 - Keep Drizzle on the `mysql` dialect and `mysql2`. Both support MySQL 9 and `caching_sha2_password`.
 - Prefer the private `MYSQL_URL` / `DATABASE_URL` on the Railway private network.
-- Journaled migrations through `0012_schema_extended_tables` use InnoDB-compatible `utf8mb4` tables, JSON columns, and `timestamp` defaults.
+- Journaled migrations through `0014_supplier_product_submissions` use InnoDB-compatible `utf8mb4` tables, JSON columns, and `timestamp` defaults.
 - The production image does not include `drizzle-kit`. Copy `drizzle/` into the image and run `node dist/migrate.js`.
 
 First boot:
@@ -150,14 +154,21 @@ Rollback:
 
 ## Railway Staging Verification Checklist
 
-Run these only after the operator deploys staging. This sprint does not perform the deploy.
+Run these against the already connected staging host after the operator promotes a newer approved commit. This sprint does not perform a deploy, push, or DNS change.
 
 - [ ] `GET /api/live` returns `live`
 - [ ] `GET /api/ready` returns `ready`
 - [ ] `GET /api/health` returns `status: ok`, `financialFeaturesEnabled: false`, and `pgpRegistrationEnabled: false`
 - [ ] Response headers include the production CSP, `X-Content-Type-Options: nosniff`, and HSTS on HTTPS
 - [ ] Sign-in cookies are `HttpOnly`, `SameSite=Lax`, and `Secure` on `https://staging.skycoin4444.com`
-- [ ] Anonymous `/explore`, `/social`, `/wallet`, `/about`, and `/system-status` return 200
+- [ ] Anonymous `/explore`, `/social`, `/wallet`, `/about`, `/system-status`, `/mining`, `/school`, `/language-partners`, `/webhooks`, `/retention`, `/governance-wizard`, `/create/drop`, `/creator`, `/free-will`, `/global-ops`, `/power-tools`, `/referrals`, `/compliance-center`, `/arcade`, `/leaderboard`, `/analytics`, and `/trust-system` return 200
+- [ ] `/mining` shows **Rewards disabled** and does not publish earned SKY444 figures
+- [ ] `/school` shows curriculum outlines and does not publish student counts, certificates, or SKY444 lesson rewards
+- [ ] `/privacy` and `/ghost-mode` stay unpublished and do not claim invisibility, fingerprint masking, or invented privacy scores
+- [ ] `/retention`, `/governance-wizard`, and `/create/drop` stay unpublished and do not invent SKY444 stakes, streak payouts, or launched drops
+- [ ] `/2fa`, `/ai-market-agents`, `/blockchain-custody`, and `/tournament-bracket` stay unpublished and do not invent authenticator secrets, market signals, custody broadcasts, or SKY444 prize pools
+- [ ] `/free-will`, `/global-ops`, `/power-tools`, `/referrals`, `/compliance-center`, `/arcade`, and `/citizen-passport` stay unpublished or disabled and do not invent governance scores, token capabilities, feature-flag toggles, referral bonuses, regulated KYC, prize payouts, or staking rewards
+- [ ] `/analytics`, `/trust-system`, `/behavioral-intelligence`, and `/product-brain` stay unpublished and do not invent latency, trust scores, cohort sizes, or playbook effectiveness
 - [ ] `/wallet` shows the market-data notice; non-market pages do not
 - [ ] PGP registration and Stripe webhook remain 503
 - [ ] `node scripts/check-prod-env.mjs --from-env --railway-staging` passes against the Railway variables
@@ -234,11 +245,11 @@ This repository does not perform the nameserver swap.
 Do this on `https://staging.skycoin4444.com` before any production DNS change.
 
 1. `GET /api/live` returns `live`, `GET /api/ready` returns `ready`, and `GET /api/health` returns `status: ok`, `financialFeaturesEnabled: false`, and `pgpRegistrationEnabled: false`.
-2. Browser loads `/`, `/explore`, `/social`, `/system-status`, and `/mining` with no mixed content.
+2. Browser loads `/`, `/explore`, `/social`, `/system-status`, `/mining`, `/messages`, `/language-partners`, and `/webhooks` with no mixed content. `/mining` keeps rewards disabled.
 3. Response headers include HSTS, `X-Content-Type-Options: nosniff`, and the production CSP.
 4. `www` is not required on staging. Confirm `http://staging.skycoin4444.com` upgrades to HTTPS.
-5. OAuth callback URL registered with the provider is `https://staging.skycoin4444.com/api/oauth/callback`.
-6. Sign-in sets a host-only `Secure` cookie and returns to `/`.
+5. Legacy OAuth and password login routes, including `https://staging.skycoin4444.com/api/oauth/callback`, return HTTP 410 and name PGP signed-challenge as the login method.
+6. A successful PGP verify sets a host-only `Secure` session cookie. Public registration stays disabled.
 7. Admin endpoints `/api/metrics` and `/api/cache-stats` return 401 when signed out.
 8. PGP registration and Stripe webhook remain 503.
 9. Run `pnpm db:verify` against the staging database.
@@ -254,13 +265,13 @@ Zero-downtime order:
 2. Update `DATABASE_URL`, `DB_PASSWORD`, and `DB_ROOT_PASSWORD` in the untracked env file.
 3. Restart the app, then confirm `/api/ready` and `/api/health`.
 4. Rotate `JWT_SECRET` last. This signs everyone out, so do it after the database restart is healthy.
-5. Rotate OAuth credentials and update the provider callback URLs for the host being rotated.
+5. Confirm legacy OAuth and password routes still return HTTP 410. Login stays PGP signed-challenge only.
 6. Run `node scripts/check-prod-env.mjs --file .env.staging` or `--file .env.production`.
 
 - [ ] `JWT_SECRET` — at least 48 characters; rotating it signs everyone out
 - [ ] `DB_PASSWORD` and `DB_ROOT_PASSWORD`
 - [ ] `DATABASE_URL` updated to match the new database password
-- [ ] OAuth app secret / portal credentials
+- [ ] Legacy OAuth variables stay unused; do not restore OAuth login
 - [ ] `CADDY_ACME_EMAIL` is an operator mailbox, not a committed personal secret
 - [ ] Optional provider keys (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, Stripe keys) remain unused while financial features are off
 - [ ] Old `.env` files removed from laptops and password managers that stored archive defaults
@@ -323,8 +334,9 @@ OpenSSL 3 `enc` does not support AES-GCM on this toolchain, so the drill uses No
 Probe these endpoints from staging before any production DNS change:
 
 - `GET /api/live` — process liveness, no database dependency. HTTP 200 JSON `{ "status": "live", "timestamp": "<ISO-8601>" }` with `Cache-Control: no-store`
-- `GET /api/ready` — readiness. HTTP 200 JSON `{ "status": "ready", "database": "healthy", "timestamp": "<ISO-8601>" }`, or HTTP 503 when MariaDB is unavailable
-- `GET /api/health` — honest process and database status. Confirm `financialFeaturesEnabled: false` and `pgpRegistrationEnabled: false`
+- `GET /api/ready` — readiness. HTTP 200 JSON `{ "status": "ready", "database": "healthy", "timestamp": "<ISO-8601>" }`, or HTTP 503 when MariaDB is unavailable. Also sends `Cache-Control: no-store`
+- `GET /api/health` — honest process and database status. Confirm `financialFeaturesEnabled: false` and `pgpRegistrationEnabled: false`. Sends `Cache-Control: no-store`
+- `GET /api/runtime-config` — public runtime flags only. `{ "sentryEnabled": false, "sentryIngestOrigin": null }` when no DSN is configured. Never returns secrets.
 
 These payloads must not include secrets, connection strings, or environment dumps.
 
@@ -345,8 +357,11 @@ This repository does not connect a monitor. After a host is reachable, create tw
 4. Expect HTTP 200. Treat `/api/ready` 503 as a database incident, not an app restart by itself
 5. Add a TLS expiry warning at 14 days
 6. Keep financial features and PGP registration disabled while monitoring
+7. Optional error tracking: set `SENTRY_DSN` (and optionally `VITE_SENTRY_DSN`) only in the host environment. Leave both blank to keep Sentry fully disabled.
 
 Local rehearsal: `SMOKE_BASE_URL=http://127.0.0.1:3000 node scripts/smoke-verify.mjs`
+
+The smoke script also checks that rewritten honest unpublished catalog shells such as `/dating`, `/nsfw-feed`, `/sentiment`, `/devops`, `/language-partners`, `/video-chat`, `/webhooks`, `/game/dice`, `/mining`, `/vesting`, `/admin-orders`, `/school`, `/crm`, `/audit-log`, `/token`, `/ai-trading`, `/privacy`, and `/ghost-mode` return HTTP 200 with CSP. Those pages must keep financial features and PGP registration disabled.
 
 Starter Prometheus/blackbox files live in `deploy/monitoring/`. They are templates only. No external monitor is connected from this repository. See `deploy/monitoring/README.md` for probe intervals, TLS checks, and how to wire an uptime monitor.
 
@@ -378,7 +393,7 @@ curl -fsS https://staging.skycoin4444.com/api/ready
 curl -fsS https://skycoin4444.com/media/founder-1-glasses.jpg -o /dev/null -w '%{http_code} %{content_type}\n'
 ```
 
-Expected: apex and staging probes return HTTP 200; alias hosts return `301` to `https://skycoin4444.com/...`; HSTS and CSP are present on the apex host; founder media returns `image/jpeg`. Also confirm the OAuth callback `https://skycoin4444.com/api/oauth/callback`.
+Expected: apex and staging probes return HTTP 200; alias hosts return `301` to `https://skycoin4444.com/...`; HSTS and CSP are present on the apex host; founder media returns `image/jpeg`. Also confirm `https://skycoin4444.com/api/oauth/callback` returns HTTP 410.
 7. Watch logs for certificate, migration, or 5xx errors for at least one TTL window.
 
 ## Rollback

@@ -1,0 +1,160 @@
+import { describe, expect, it, vi } from "vitest";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { appRouter } from "./routers";
+import type { TrpcContext } from "./_core/context";
+import { publicRuntimeConfig } from "./_core/runtime-config";
+import { assertSafeCronExpression } from "./_core/cron-expression";
+
+type AuthenticatedUser = NonNullable<TrpcContext["user"]>;
+
+function createAuthContext(overrides?: Partial<AuthenticatedUser>): TrpcContext {
+  const user: AuthenticatedUser = {
+    id: 64,
+    openId: "sprint64-user",
+    email: "sprint64@example.com",
+    name: "Sprint 64 User",
+    loginMethod: "manus",
+    role: "user",
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    lastSignedIn: new Date(),
+    ...overrides,
+  };
+  return {
+    user,
+    req: { protocol: "https", headers: { cookie: "" } } as TrpcContext["req"],
+    res: { clearCookie: vi.fn() } as unknown as TrpcContext["res"],
+  };
+}
+
+function createPublicContext(): TrpcContext {
+  return {
+    user: null,
+    req: { protocol: "https", headers: {} } as TrpcContext["req"],
+    res: { clearCookie: vi.fn() } as unknown as TrpcContext["res"],
+  };
+}
+
+const journal = JSON.parse(
+  readFileSync(resolve(import.meta.dirname, "../drizzle/meta/_journal.json"), "utf8"),
+) as { entries: Array<{ idx: number; tag: string; breakpoints: boolean }> };
+
+describe("Sprint 64 admin and honesty contracts", () => {
+  it("keeps school course seeding admin-only", async () => {
+    const userCaller = appRouter.createCaller(createAuthContext({ role: "user" }));
+    const anonCaller = appRouter.createCaller(createPublicContext());
+    await expect(userCaller.skySchool.seedCourses()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(anonCaller.skySchool.seedCourses()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  });
+
+  it("keeps translation cache controls admin-only and unpublished", async () => {
+    const userCaller = appRouter.createCaller(createAuthContext({ role: "user" }));
+    await expect(userCaller.translation.clearCache()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(userCaller.translation.getCacheStats()).rejects.toMatchObject({ code: "FORBIDDEN" });
+
+    const adminCaller = appRouter.createCaller(createAuthContext({ role: "admin" }));
+    await expect(adminCaller.translation.getCacheStats()).resolves.toMatchObject({
+      cacheHitRate: "Unpublished",
+      avgResponseTime: "Unpublished",
+    });
+  });
+
+  it("does not invent school token rewards from certificate counts", async () => {
+    const caller = appRouter.createCaller(createPublicContext());
+    await expect(caller.skySchool.stats()).resolves.toMatchObject({
+      totalRewardsIssued: 0,
+      rewardsUnpublished: true,
+    });
+  });
+
+  it("keeps leftover financial mutations fail-closed", async () => {
+    const userCaller = appRouter.createCaller(createAuthContext());
+    const adminCaller = appRouter.createCaller(createAuthContext({ role: "admin" }));
+    await expect(
+      userCaller.enterprise.economy.mint({ token: "SKY444", userId: 64, amount: 1, reason: "preview" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      adminCaller.enterprise.economy.mint({ token: "SKY444", userId: 64, amount: 1, reason: "preview" }),
+    ).resolves.toMatchObject({ success: false });
+    await expect(userCaller.gamefi.claimDailyReward()).resolves.toMatchObject({ success: false });
+  });
+
+  it("keeps runtime Sentry config disabled without a DSN", () => {
+    expect(publicRuntimeConfig({})).toEqual({ sentryEnabled: false, sentryIngestOrigin: null });
+  });
+
+  it("still rejects unbounded cron strings used in DoS advisories", () => {
+    expect(() => assertSafeCronExpression(`0 ${"*,".repeat(20)}* * * *`)).toThrow();
+    expect(() => assertSafeCronExpression("0 0 */0 * * *")).toThrow();
+  });
+});
+
+const adminQueries: Array<{
+  name: string;
+  call: (caller: ReturnType<typeof appRouter.createCaller>) => Promise<unknown>;
+}> = [
+  { name: "admin.stats", call: (caller) => caller.admin.stats() },
+  { name: "admin.fraudAlerts", call: (caller) => caller.admin.fraudAlerts() },
+  { name: "admin.pendingPayouts", call: (caller) => caller.admin.pendingPayouts() },
+  { name: "admin.analyticsOverview", call: (caller) => caller.admin.analyticsOverview() },
+  { name: "admin.realtimeMetrics", call: (caller) => caller.admin.realtimeMetrics() },
+  { name: "moderation.logs", call: (caller) => caller.moderation.logs() },
+  { name: "moderation.operationalStatus", call: (caller) => caller.moderation.operationalStatus() },
+  { name: "moderation.stats", call: (caller) => caller.moderation.stats() },
+  { name: "moderation.fraudAlerts", call: (caller) => caller.moderation.fraudAlerts() },
+  { name: "analytics.platform", call: (caller) => caller.analytics.platform() },
+  { name: "analytics.userBehavior", call: (caller) => caller.analytics.userBehavior() },
+  { name: "analytics.retention", call: (caller) => caller.analytics.retention() },
+  { name: "analytics.funnel", call: (caller) => caller.analytics.funnel() },
+  { name: "analytics.realtime", call: (caller) => caller.analytics.realtime() },
+  { name: "analytics.fraud", call: (caller) => caller.analytics.fraud() },
+  { name: "trustSafety.getModerationRules", call: (caller) => caller.trustSafety.getModerationRules() },
+  { name: "trustSafety.getRateLimitStats", call: (caller) => caller.trustSafety.getRateLimitStats() },
+  { name: "trustSafety.getAuditLog", call: (caller) => caller.trustSafety.getAuditLog({ limit: 10 }) },
+  { name: "skySchool.seedCourses", call: (caller) => caller.skySchool.seedCourses() },
+  { name: "translation.getCacheStats", call: (caller) => caller.translation.getCacheStats() },
+  { name: "aiPersonas.runCycle", call: (caller) => caller.aiPersonas.runCycle({ count: 1 }) },
+  { name: "aiPersonas.seedIfEmpty", call: (caller) => caller.aiPersonas.seedIfEmpty() },
+  { name: "algorithm.analyzeFraud", call: (caller) => caller.algorithm.analyzeFraud({ targetUserId: "64" }) },
+  { name: "algorithm.getRunningTests", call: (caller) => caller.algorithm.getRunningTests() },
+];
+
+describe("Sprint 64 admin procedure guards", () => {
+  it.each(adminQueries)("rejects ordinary users from $name", async ({ call }) => {
+    const caller = appRouter.createCaller(createAuthContext({ role: "user" }));
+    await expect(call(caller)).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it.each(adminQueries)("rejects anonymous callers from $name", async ({ call }) => {
+    const caller = appRouter.createCaller(createPublicContext());
+    await expect(call(caller)).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  });
+});
+
+describe("journaled migrations 0000-0022", () => {
+  it("records exactly twenty-three sequential journal entries", () => {
+    expect(journal.entries).toHaveLength(23);
+    expect(journal.entries.map((entry) => entry.idx)).toEqual([...Array(23).keys()]);
+  });
+
+  it.each(journal.entries)("journals $tag with a matching SQL file", (entry) => {
+    const sqlPath = resolve(import.meta.dirname, `../drizzle/${entry.tag}.sql`);
+    expect(entry.breakpoints).toBe(true);
+    expect(existsSync(sqlPath)).toBe(true);
+    const sql = readFileSync(sqlPath, "utf8");
+    expect(sql.trim().length).toBeGreaterThan(20);
+    expect(sql).not.toMatch(/DROP DATABASE/i);
+  });
+
+  it("keeps supplier workflow migrations 0013 and 0014 journaled before later ecosystem migrations", () => {
+    expect(journal.entries[13]?.tag).toBe("0013_marketplace_supplier_workflow");
+    expect(journal.entries[14]?.tag).toBe("0014_supplier_product_submissions");
+    expect(journal.entries[19]?.tag).toBe("0019_economy_profitability_model");
+    expect(journal.entries[20]?.tag).toBe("0020_engagement_fun_sprint");
+    expect(journal.entries[21]?.tag).toBe("0021_pgp_decrypt_darkweb_admin");
+    expect(journal.entries.at(-1)?.tag).toBe("0022_dropship_token_store_ai_metering");
+    const latest = readFileSync(resolve(import.meta.dirname, "../drizzle/0014_supplier_product_submissions.sql"), "utf8");
+    expect(latest).toContain("--> statement-breakpoint");
+  });
+});

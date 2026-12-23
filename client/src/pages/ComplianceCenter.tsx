@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 
 const KYC_STATUS_CONFIG: Record<string, { label: string; color: string; icon: typeof Shield }> = {
   not_started: { label: "Not Started", color: "text-gray-400", icon: AlertTriangle },
@@ -41,7 +42,7 @@ export default function ComplianceCenter() {
 
   const submitKYC = trpc.complianceIntelligence.submitKYC.useMutation({
     onSuccess: (data) => {
-      toast.success(`KYC submitted — status: ${data.status}`);
+      toast.success(`Review submitted — status: ${data.status}. This is not regulated KYC.`);
       utils.complianceIntelligence.getKYCStatus.invalidate();
       utils.complianceIntelligence.getComplianceSummary.invalidate();
     },
@@ -83,7 +84,8 @@ export default function ComplianceCenter() {
   const scoreColor = (summary?.score ?? 0) >= 80 ? "text-green-400" : (summary?.score ?? 0) >= 50 ? "text-yellow-400" : "text-red-400";
 
   return (
-    <div className="min-h-screen bg-[#07050f] text-white p-4 md:p-6 max-w-4xl mx-auto">
+    <div className="min-h-screen overflow-x-hidden bg-[#07050f] text-white p-4 md:p-6 max-w-4xl mx-auto">
+      <SimulatedPreviewBanner feature="Compliance Center" />
       {/* Header */}
       <div className="flex items-center gap-3 mb-6">
         <div className="p-2 bg-blue-900/30 rounded-xl">
@@ -91,7 +93,7 @@ export default function ComplianceCenter() {
         </div>
         <div>
           <h1 className="text-2xl font-bold">Compliance Center</h1>
-          <p className="text-gray-400 text-sm">KYC, GDPR, consent management & data rights</p>
+          <p className="text-gray-400 text-sm">Stored consents and data-rights requests. This is not regulated KYC.</p>
         </div>
       </div>
 
@@ -145,7 +147,7 @@ export default function ComplianceCenter() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-white">
                 <KYCIcon className={`w-5 h-5 ${kycConfig.color}`} />
-                Identity Verification
+                Stored identity review
                 <Badge className={`ml-auto ${kycStatus === "approved" ? "bg-green-800 text-green-200" : kycStatus === "rejected" ? "bg-red-800 text-red-200" : "bg-gray-700 text-gray-300"}`}>
                   {kycConfig.label}
                 </Badge>
@@ -155,15 +157,15 @@ export default function ComplianceCenter() {
               {kycStatus === "approved" ? (
                 <div className="text-center py-6">
                   <CheckCircle2 className="w-12 h-12 text-green-400 mx-auto mb-3" />
-                  <p className="text-green-400 font-semibold">Identity Verified</p>
-                  <p className="text-gray-400 text-sm mt-1">Level: {kycData?.level} · Risk Score: {kycData?.riskScore}</p>
+                  <p className="text-green-400 font-semibold">Stored review marked approved</p>
+                  <p className="text-gray-400 text-sm mt-1">This is not a regulated identity verification. Level: {kycData?.level ?? "unpublished"}</p>
                 </div>
               ) : (
                 <div className="space-y-4">
                   {(kycStatus === "pending" || kycStatus === "in_review") && (
                     <div className="p-3 bg-yellow-900/20 border border-yellow-700/30 rounded-lg text-yellow-300 text-sm flex items-center gap-2">
                       <Clock className="w-4 h-4 shrink-0" />
-                      Your KYC submission is being reviewed. This typically takes 1-3 business days.
+                      Your stored review is pending. No regulated KYC timeline is published.
                     </div>
                   )}
                   {kycStatus === "rejected" && kycData?.rejectionReason && (
@@ -229,9 +231,9 @@ export default function ComplianceCenter() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent className="bg-gray-800 border-gray-700">
-                          <SelectItem value="basic">Basic (up to $1K/day)</SelectItem>
-                          <SelectItem value="standard">Standard (up to $10K/day)</SelectItem>
-                          <SelectItem value="enhanced">Enhanced (unlimited)</SelectItem>
+                          <SelectItem value="basic">Basic review</SelectItem>
+                          <SelectItem value="standard">Standard review</SelectItem>
+                          <SelectItem value="enhanced">Enhanced review</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -241,7 +243,7 @@ export default function ComplianceCenter() {
                     disabled={submitKYC.isPending || !kycForm.firstName || !kycForm.lastName || !kycForm.dateOfBirth || !kycForm.country}
                     className="w-full bg-blue-600 hover:bg-blue-700"
                   >
-                    {submitKYC.isPending ? "Submitting..." : "Submit KYC Application"}
+                    {submitKYC.isPending ? "Submitting..." : "Submit stored review"}
                   </Button>
                 </div>
               )}

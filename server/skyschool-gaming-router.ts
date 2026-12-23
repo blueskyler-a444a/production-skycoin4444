@@ -1,10 +1,17 @@
 import { z } from "zod";
-import { router, publicProcedure, protectedProcedure } from "./_core/trpc";
+import { router, publicProcedure, protectedProcedure, adminProcedure } from "./_core/trpc";
+import { TRPCError } from "@trpc/server";
 import { getDb } from "./db";
 import { invokeLLM } from "./_core/llm";
 import { createTransaction } from "./db";
 import { upsertTokenBalance } from "./db";
 import crypto from "crypto";
+import { scoreSkySchoolQuiz } from "@shared/school-quiz";
+
+async function executeMysql(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, query: string, params: unknown[] = []) {
+  const client = (db as { $client: { promise: () => { execute: (sql: string, values?: unknown[]) => Promise<any> } } }).$client;
+  return client.promise().execute(query, params);
+}
 
 // ═══════════════════════════════════════════════════════════════
 // SKYSCHOOL ROUTER — Real DB-backed courses, enrollments, progress
@@ -29,7 +36,7 @@ export const skySchoolRouter = router({
         if (input?.level) { query += ` AND level = ?`; params.push(input.level); }
         query += ` ORDER BY enrolled_count DESC LIMIT ? OFFSET ?`;
         params.push(input?.limit ?? 20, input?.offset ?? 0);
-        const [rows] = await (db as any).execute(query, params);
+        const [rows] = await executeMysql(db, query, params);
         return rows as any[];
       } catch { return []; }
     }),
@@ -41,11 +48,11 @@ export const skySchoolRouter = router({
       const db = await getDb();
       if (!db) return null;
       try {
-        const [[course]] = await (db as any).execute(
+        const [[course]] = await executeMysql(db, 
           `SELECT * FROM sky_school_courses WHERE id = ?`, [input.id]
         );
         if (!course) return null;
-        const [lessons] = await (db as any).execute(
+        const [lessons] = await executeMysql(db, 
           `SELECT * FROM sky_school_lessons WHERE course_id = ? ORDER BY order_index ASC`, [input.id]
         );
         return { ...course, lessons };
@@ -57,7 +64,7 @@ export const skySchoolRouter = router({
     const db = await getDb();
     if (!db) return [];
     try {
-      const [rows] = await (db as any).execute(
+      const [rows] = await executeMysql(db, 
         `SELECT e.*, c.title, c.category, c.level, c.total_lessons, c.reward_sky, c.thumbnail_url, c.instructor_name
          FROM sky_school_enrollments e
          JOIN sky_school_courses c ON e.course_id = c.id
@@ -77,27 +84,27 @@ export const skySchoolRouter = router({
       if (!db) throw new Error("DB unavailable");
       try {
         // Check if already enrolled
-        const [[existing]] = await (db as any).execute(
+        const [[existing]] = await executeMysql(db, 
           `SELECT id FROM sky_school_enrollments WHERE user_id = ? AND course_id = ?`,
           [ctx.user.id, input.courseId]
         );
         if (existing) return { success: true, alreadyEnrolled: true };
 
         // Check course exists and is free (or user has balance)
-        const [[course]] = await (db as any).execute(
+        const [[course]] = await executeMysql(db, 
           `SELECT * FROM sky_school_courses WHERE id = ? AND status = 'published'`,
           [input.courseId]
         );
         if (!course) throw new Error("Course not found");
 
         // Enroll
-        await (db as any).execute(
+        await executeMysql(db, 
           `INSERT INTO sky_school_enrollments (user_id, course_id, progress, completed_lessons) VALUES (?, ?, 0, 0)`,
           [ctx.user.id, input.courseId]
         );
 
         // Increment enrolled_count
-        await (db as any).execute(
+        await executeMysql(db, 
           `UPDATE sky_school_courses SET enrolled_count = enrolled_count + 1 WHERE id = ?`,
           [input.courseId]
         );
@@ -120,14 +127,13 @@ export const skySchoolRouter = router({
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
       if (!db) throw new Error("DB unavailable");
-      const score = input.answers.reduce((acc, a, i) => acc + (a === input.correctAnswers[i] ? 1 : 0), 0);
-      const percent = input.correctAnswers.length ? Math.round((score / input.correctAnswers.length) * 100) : 0;
+      const { score, percent, passed } = scoreSkySchoolQuiz(input.answers, input.correctAnswers);
       // Record as progress note (full quiz table can be added later)
-      await (db as any).execute(
+      await executeMysql(db, 
         `UPDATE sky_school_enrollments SET progress = GREATEST(progress, ?), last_lesson_id = ? WHERE user_id = ? AND course_id = ?`,
         [percent, input.lessonId, ctx.user.id, input.courseId]
       );
-      return { success: true, score, percent, passed: percent >= 70 };
+      return { success: true, score, percent, passed };
     }),
 
   // Learning path summary for the current user
@@ -135,7 +141,7 @@ export const skySchoolRouter = router({
     const db = await getDb();
     if (!db) return { enrolled: 0, avgProgress: 0, completed: 0 };
     try {
-      const [rows] = await (db as any).execute(
+      const [rows] = await executeMysql(db, 
         `SELECT COUNT(*) as enrolled, AVG(progress) as avgProgress, SUM(progress >= 100) as completed
          FROM sky_school_enrollments WHERE user_id = ?`,
         [ctx.user.id]
@@ -161,13 +167,13 @@ export const skySchoolRouter = router({
       const db = await getDb();
       if (!db) throw new Error("DB unavailable");
       try {
-        const [[enrollment]] = await (db as any).execute(
+        const [[enrollment]] = await executeMysql(db, 
           `SELECT * FROM sky_school_enrollments WHERE user_id = ? AND course_id = ?`,
           [ctx.user.id, input.courseId]
         );
         if (!enrollment) throw new Error("Not enrolled");
 
-        const [[course]] = await (db as any).execute(
+        const [[course]] = await executeMysql(db, 
           `SELECT total_lessons, reward_sky FROM sky_school_courses WHERE id = ?`,
           [input.courseId]
         );
@@ -176,7 +182,7 @@ export const skySchoolRouter = router({
         const newProgress = Math.round((newCompleted / (course?.total_lessons || 1)) * 100);
         const isComplete = newProgress >= 100;
 
-        await (db as any).execute(
+        await executeMysql(db, 
           `UPDATE sky_school_enrollments SET completed_lessons = ?, progress = ?, last_lesson_id = ?,
            completed_at = ?, updated_at = NOW() WHERE user_id = ? AND course_id = ?`,
           [newCompleted, newProgress, input.lessonId, isComplete ? new Date() : null, ctx.user.id, input.courseId]
@@ -192,7 +198,7 @@ export const skySchoolRouter = router({
             amount: Number(course.reward_sky),
             description: `Course completion reward`,
           });
-          await (db as any).execute(
+          await executeMysql(db, 
             `UPDATE sky_school_enrollments SET reward_claimed = TRUE WHERE user_id = ? AND course_id = ?`,
             [ctx.user.id, input.courseId]
           );
@@ -202,7 +208,7 @@ export const skySchoolRouter = router({
             .update(`${ctx.user.id}-${input.courseId}-${Date.now()}`)
             .digest("hex")
             .slice(0, 32);
-          await (db as any).execute(
+          await executeMysql(db, 
             `INSERT INTO sky_school_certificates (user_id, course_id, certificate_hash) VALUES (?, ?, ?)`,
             [ctx.user.id, input.courseId, hash]
           );
@@ -219,7 +225,7 @@ export const skySchoolRouter = router({
     const db = await getDb();
     if (!db) return [];
     try {
-      const [rows] = await (db as any).execute(
+      const [rows] = await executeMysql(db, 
         `SELECT cert.*, c.title, c.category, c.level
          FROM sky_school_certificates cert
          JOIN sky_school_courses c ON cert.course_id = c.id
@@ -261,25 +267,25 @@ export const skySchoolRouter = router({
   // Platform stats
   stats: publicProcedure.query(async () => {
     const db = await getDb();
-    if (!db) return { totalCourses: 0, totalEnrollments: 0, totalCertificates: 0, totalRewardsIssued: 0 };
+    if (!db) return { totalCourses: 0, totalEnrollments: 0, totalCertificates: 0, totalRewardsIssued: 0, rewardsUnpublished: true };
     try {
-      const [[courseCount]] = await (db as any).execute(`SELECT COUNT(*) as count FROM sky_school_courses WHERE status = 'published'`);
-      const [[enrollCount]] = await (db as any).execute(`SELECT COUNT(*) as count FROM sky_school_enrollments`);
-      const [[certCount]] = await (db as any).execute(`SELECT COUNT(*) as count FROM sky_school_certificates`);
+      const [[courseCount]] = await executeMysql(db, `SELECT COUNT(*) as count FROM sky_school_courses WHERE status = 'published'`);
+      const [[enrollCount]] = await executeMysql(db, `SELECT COUNT(*) as count FROM sky_school_enrollments`);
+      const [[certCount]] = await executeMysql(db, `SELECT COUNT(*) as count FROM sky_school_certificates`);
       return {
         totalCourses: Number(courseCount?.count || 0),
         totalEnrollments: Number(enrollCount?.count || 0),
         totalCertificates: Number(certCount?.count || 0),
-        totalRewardsIssued: Number(certCount?.count || 0) * 10,
+        totalRewardsIssued: 0,
+        rewardsUnpublished: true,
       };
-    } catch { return { totalCourses: 0, totalEnrollments: 0, totalCertificates: 0, totalRewardsIssued: 0 }; }
+    } catch { return { totalCourses: 0, totalEnrollments: 0, totalCertificates: 0, totalRewardsIssued: 0, rewardsUnpublished: true }; }
   }),
 
   // Seed starter courses (admin only, idempotent)
-  seedCourses: protectedProcedure.mutation(async ({ ctx }) => {
-    if (ctx.user.role !== "admin") throw new Error("Admin only");
+  seedCourses: adminProcedure.mutation(async () => {
     const db = await getDb();
-    if (!db) throw new Error("DB unavailable");
+    if (!db) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "DB unavailable" });
     const courses = [
       { title: "Web3 & Blockchain Fundamentals", category: "crypto", level: "beginner", total_lessons: 8, duration_minutes: 120, reward_sky: 50, tags: "blockchain,web3,crypto" },
       { title: "SKY444 Tokenomics Deep Dive", category: "crypto", level: "intermediate", total_lessons: 6, duration_minutes: 90, reward_sky: 75, tags: "sky444,tokenomics,defi" },
@@ -292,11 +298,11 @@ export const skySchoolRouter = router({
     ];
     let seeded = 0;
     for (const course of courses) {
-      const [[existing]] = await (db as any).execute(
+      const [[existing]] = await executeMysql(db, 
         `SELECT id FROM sky_school_courses WHERE title = ?`, [course.title]
       );
       if (!existing) {
-        await (db as any).execute(
+        await executeMysql(db, 
           `INSERT INTO sky_school_courses (title, category, level, total_lessons, duration_minutes, reward_sky, tags, status, instructor_name)
            VALUES (?, ?, ?, ?, ?, ?, ?, 'published', 'HOPE AI')`,
           [course.title, course.category, course.level, course.total_lessons, course.duration_minutes, course.reward_sky, course.tags]
@@ -356,7 +362,7 @@ export const gamingRouter = router({
       const reward = process.env.ENABLE_FINANCIAL_FEATURES === "true" ? Math.min(rawReward, game.maxReward) : 0;
 
       // Insert session
-      const [result] = await (db as any).execute(
+      const [result] = await executeMysql(db, 
         `INSERT INTO game_sessions (user_id, game_id, game_name, score, level, duration, reward_earned, status, metadata, ended_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, 'completed', ?, NOW())`,
         [ctx.user.id, input.gameId, game.name, input.score, input.level, input.duration, reward,
@@ -374,23 +380,23 @@ export const gamingRouter = router({
           amount: reward,
           description: `${game.name} score reward (${input.score} pts)`,
         });
-        await (db as any).execute(
+        await executeMysql(db, 
           `UPDATE game_sessions SET reward_claimed = TRUE WHERE id = ?`, [sessionId]
         );
       }
 
       // Update leaderboard
-      const [[existing]] = await (db as any).execute(
+      const [[existing]] = await executeMysql(db, 
         `SELECT id, score FROM game_leaderboard_entries WHERE user_id = ? AND game_id = ? AND period = 'all_time'`,
         [ctx.user.id, input.gameId]
       );
       if (!existing) {
-        await (db as any).execute(
+        await executeMysql(db, 
           `INSERT INTO game_leaderboard_entries (user_id, game_id, score, period) VALUES (?, ?, ?, 'all_time')`,
           [ctx.user.id, input.gameId, input.score]
         );
       } else if (input.score > existing.score) {
-        await (db as any).execute(
+        await executeMysql(db, 
           `UPDATE game_leaderboard_entries SET score = ?, recorded_at = NOW() WHERE id = ?`,
           [input.score, existing.id]
         );
@@ -398,10 +404,10 @@ export const gamingRouter = router({
 
       // Check achievements
       const unlocked: string[] = [];
-      const [[sessionCount]] = await (db as any).execute(
+      const [[sessionCount]] = await executeMysql(db, 
         `SELECT COUNT(*) as count FROM game_sessions WHERE user_id = ?`, [ctx.user.id]
       );
-      const [[distinctGames]] = await (db as any).execute(
+      const [[distinctGames]] = await executeMysql(db, 
         `SELECT COUNT(DISTINCT game_id) as count FROM game_sessions WHERE user_id = ?`, [ctx.user.id]
       );
 
@@ -416,17 +422,17 @@ export const gamingRouter = router({
 
       for (const ach of achievementsToCheck) {
         if (!ach.condition) continue;
-        const [[alreadyHas]] = await (db as any).execute(
+        const [[alreadyHas]] = await executeMysql(db, 
           `SELECT id FROM game_achievements WHERE user_id = ? AND achievement_id = ?`,
           [ctx.user.id, ach.id]
         );
         if (!alreadyHas) {
-          await (db as any).execute(
+          await executeMysql(db, 
             `INSERT INTO game_achievements (user_id, achievement_id, achievement_name, description, rarity, reward_sky)
              VALUES (?, ?, ?, ?, ?, ?)`,
             [ctx.user.id, ach.id, ach.name, ach.description, ach.rarity, ach.reward]
           );
-          if (ach.reward > 0) {
+          if (ach.reward > 0 && process.env.ENABLE_FINANCIAL_FEATURES === "true") {
             await upsertTokenBalance(ctx.user.id, "SKY444", ach.reward);
             await createTransaction({
               userId: ctx.user.id,
@@ -462,7 +468,7 @@ export const gamingRouter = router({
         if (input?.gameId) { query += ` AND e.game_id = ?`; params.push(input.gameId); }
         query += ` ORDER BY e.score DESC LIMIT ?`;
         params.push(input?.limit ?? 20);
-        const [rows] = await (db as any).execute(query, params);
+        const [rows] = await executeMysql(db, query, params);
         return (rows as any[]).map((r, i) => ({ ...r, rank: i + 1 }));
       } catch { return []; }
     }),
@@ -479,7 +485,7 @@ export const gamingRouter = router({
         if (input?.gameId) { query += ` AND game_id = ?`; params.push(input.gameId); }
         query += ` ORDER BY started_at DESC LIMIT ?`;
         params.push(input?.limit ?? 20);
-        const [rows] = await (db as any).execute(query, params);
+        const [rows] = await executeMysql(db, query, params);
         return rows as any[];
       } catch { return []; }
     }),
@@ -489,7 +495,7 @@ export const gamingRouter = router({
     const db = await getDb();
     if (!db) return [];
     try {
-      const [rows] = await (db as any).execute(
+      const [rows] = await executeMysql(db, 
         `SELECT * FROM game_achievements WHERE user_id = ? ORDER BY unlocked_at DESC`,
         [ctx.user.id]
       );
@@ -502,12 +508,12 @@ export const gamingRouter = router({
     const db = await getDb();
     if (!db) return { totalGames: 0, totalScore: 0, totalRewards: 0, bestScore: 0, achievements: 0 };
     try {
-      const [[stats]] = await (db as any).execute(
+      const [[stats]] = await executeMysql(db, 
         `SELECT COUNT(*) as total_games, SUM(score) as total_score, SUM(reward_earned) as total_rewards, MAX(score) as best_score
          FROM game_sessions WHERE user_id = ? AND status = 'completed'`,
         [ctx.user.id]
       );
-      const [[achCount]] = await (db as any).execute(
+      const [[achCount]] = await executeMysql(db, 
         `SELECT COUNT(*) as count FROM game_achievements WHERE user_id = ?`,
         [ctx.user.id]
       );
@@ -526,7 +532,7 @@ export const gamingRouter = router({
     const db = await getDb();
     if (!db) return { totalSessions: 0, totalPlayers: 0, totalRewardsIssued: 0 };
     try {
-      const [[stats]] = await (db as any).execute(
+      const [[stats]] = await executeMysql(db, 
         `SELECT COUNT(*) as total_sessions, COUNT(DISTINCT user_id) as total_players, SUM(reward_earned) as total_rewards
          FROM game_sessions WHERE status = 'completed'`
       );

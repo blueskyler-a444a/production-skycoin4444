@@ -16,7 +16,7 @@ export default function Guilds() {
   const [createOpen, setCreateOpen] = useState(false);
   const [guildName, setGuildName] = useState("");
   const [guildDesc, setGuildDesc] = useState("");
-  const [warTarget, setWarTarget] = useState("");
+  const warTarget = "";
 
   const { data: guilds, isLoading } = trpc.gamefi.guilds.useQuery();
   const { data: wars } = trpc.gamefi.guildWars.useQuery();
@@ -37,25 +37,17 @@ export default function Guilds() {
     onError: (err) => toast.error(err.message),
   });
 
-  const declareWar = trpc.gamefi.declareWar.useMutation({
-    onSuccess: () => {
-      toast.success("War declared!");
-      setWarTarget("");
-    },
-    onError: (err) => toast.error(err.message),
-  });
-
   return (
-    <div className="min-h-screen bg-background p-6">
+    <div className="min-h-screen overflow-x-hidden bg-background p-4 md:p-6">
       <div className="max-w-7xl mx-auto space-y-8">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-3xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
               Guild Arena
             </h1>
             <p className="text-muted-foreground mt-1">
-              Form alliances, compete in wars, and climb the leaderboard
+              Stored guilds and reputation. War wagers and token rewards stay disabled.
             </p>
           </div>
           <Dialog open={createOpen} onOpenChange={setCreateOpen}>
@@ -167,22 +159,28 @@ export default function Guilds() {
           <TabsContent value="wars" className="space-y-4">
             <Card className="bg-card/50 border-border">
               <CardHeader>
-                <CardTitle className="text-lg">Declare War</CardTitle>
+                <CardTitle className="text-lg">Guild wars unpublished</CardTitle>
               </CardHeader>
-              <CardContent className="flex gap-3">
+              <CardContent className="space-y-3">
+                <p className="text-sm text-muted-foreground">
+                  War declarations stay disabled while financial features are off. No SKY444 wager is taken.
+                </p>
+                <div className="flex gap-3">
                 <Input
                   value={warTarget}
-                  onChange={(e) => setWarTarget(e.target.value)}
                   placeholder="Target guild ID..."
+                  aria-label="Target guild ID"
                   className="flex-1"
+                  disabled
+                  readOnly
                 />
                 <Button
-                  onClick={() => declareWar.mutate({ attackerGuildId: 1, defenderGuildId: Number(warTarget), wager: 100 })}
-                  disabled={!warTarget || declareWar.isPending}
+                  disabled
                   className="bg-red-600 hover:bg-red-700"
                 >
-                  Declare War
+                  Wars disabled
                 </Button>
+                </div>
               </CardContent>
             </Card>
 
@@ -227,7 +225,7 @@ export default function Guilds() {
                     <span>Player</span>
                     <span className="text-right">Level</span>
                     <span className="text-right">XP</span>
-                    <span className="text-right">Wins</span>
+                    <span className="text-right">Reputation</span>
                   </div>
                   {leaderboard && leaderboard.length > 0 ? (
                     leaderboard.map((entry: { rank: number; username: string; avatar: string | null; xp: number; level: number; reputation: number; verified: boolean; badge: string }, index: number) => (
@@ -251,7 +249,7 @@ export default function Guilds() {
                     ))
                   ) : (
                     <div className="p-8 text-center text-muted-foreground">
-                      No leaderboard data yet. Start playing to rank up!
+                      No stored leaderboard records yet.
                     </div>
                   )}
                 </div>

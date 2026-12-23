@@ -38,14 +38,14 @@ const NAV_GROUPS = [
           { label: "Project briefing", href: "/investor-portal",  icon: Rocket,     desc: "No token sale is open" },
           { label: "Asset preview",    href: "/ico",              icon: Coins,      desc: "No ICO or public offering is open" },
           { label: "Token Metrics",    href: "/token-metrics",    icon: BarChart3,  desc: "No verified price or supply" },
-          { label: "Whitepaper",       href: "/whitepaper",       icon: BookOpen,   desc: "SKY444 technical paper v2.0" },
+          { label: "Whitepaper",       href: "/book",             icon: BookOpen,   desc: "Project writing; no token sale paper is published" },
         ],
       },
       {
         title: "Economics",
         items: [
-          { label: "Economic Layer",   href: "/economic-layer",   icon: Coins,      desc: "SKY444 ledger & fee schedule" },
-          { label: "Governance",       href: "/governance",       icon: Building2,  desc: "Vote on proposals" },
+          { label: "Economic Layer",   href: "/economic-layer",   icon: Coins,      desc: "Ledger figures stay unpublished" },
+          { label: "Governance",       href: "/governance",       icon: Building2,  desc: "Stored proposals; token voting stays disabled" },
           { label: "Whale Monitor",    href: "/whale-monitor",    icon: Activity,   desc: "Large tx surveillance" },
           { label: "Vesting",          href: "/vesting",          icon: CalendarDays, desc: "Token unlock timeline" },
         ],
@@ -53,9 +53,9 @@ const NAV_GROUPS = [
       {
         title: "Legal & Docs",
         items: [
-          { label: "Token Agreement",  href: "/legal/token-sale-agreement", icon: BookOpen, desc: "Token sale agreement" },
-          { label: "Risk Disclosures", href: "/legal/risk-disclosures",     icon: Shield,   desc: "Investment risk info" },
-          { label: "KYC / AML",        href: "/legal/kyc-aml-policy",       icon: Lock,     desc: "KYC & AML policy" },
+          { label: "Token Agreement",  href: "/privacy",                    icon: BookOpen, desc: "No token sale is open" },
+          { label: "Risk Disclosures", href: "/privacy",                    icon: Shield,   desc: "No investment offering is open" },
+          { label: "KYC / AML",        href: "/compliance-center",          icon: Lock,     desc: "Stored review records; not regulated KYC" },
           { label: "Platform Map",     href: "/platform-map",               icon: LayoutGrid, desc: "All 246+ features" },
         ],
       },
@@ -84,9 +84,9 @@ const NAV_GROUPS = [
         items: [
           { label: "Reels",       href: "/reels",          icon: Video,         desc: "Short-form video" },
           { label: "Stories",     href: "/stories",        icon: Camera,        desc: "24-hour stories" },
-          { label: "Streaming",   href: "/streaming",      icon: Radio,         desc: "Go live now" },
+          { label: "Streaming",   href: "/streaming",      icon: Radio,         desc: "Stored streams; live ingest unpublished" },
           { label: "Creator Hub",     href: "/creator-studio",    icon: Star,          desc: "Creator tools" },
-          { label: "Tip Jar",          href: "/tip-jar",           icon: Gift,          desc: "Send tips to creators" },
+          { label: "Tip Jar",          href: "/tip-jar",           icon: Gift,          desc: "Tips stay disabled" },
           { label: "Scheduler",        href: "/content-scheduler", icon: CalendarDays,  desc: "Schedule your posts" },
         ],
       },
@@ -115,19 +115,19 @@ const NAV_GROUPS = [
       {
         title: "Assets",
         items: [
-          { label: "Wallet",      href: "/wallet",         icon: Wallet,        desc: "Your crypto wallet" },
-          { label: "Portfolio",   href: "/portfolio",      icon: PieChart,      desc: "Asset allocation" },
-          { label: "NFT Gallery", href: "/nft-gallery",    icon: Sparkles,      desc: "Your NFT collection" },
-          { label: "Token Metrics",href: "/token-metrics", icon: BarChart3,     desc: "SKY444 stats" },
+          { label: "Wallet",      href: "/wallet",         icon: Wallet,        desc: "Balances stay unpublished" },
+          { label: "Portfolio",   href: "/portfolio",      icon: PieChart,      desc: "Holdings stay unpublished" },
+          { label: "NFT Gallery", href: "/nft-gallery",    icon: Sparkles,      desc: "Listings stay unpublished" },
+          { label: "Token Metrics",href: "/token-metrics", icon: BarChart3,     desc: "No verified price or supply" },
         ],
       },
       {
         title: "Trade & Earn",
         items: [
-          { label: "Mine SKY444", href: "/mining",         icon: Pickaxe,       desc: "Proof-of-engagement mining" },
-          { label: "Token Swap",  href: "/token-swap",     icon: ArrowLeftRight,desc: "Swap tokens instantly" },
-          { label: "Staking",     href: "/staking",        icon: Zap,           desc: "Earn staking rewards" },
-          { label: "Yield Farm",  href: "/yield-farming",  icon: Target,        desc: "Farming pools" },
+          { label: "Mine SKY444", href: "/mining",         icon: Pickaxe,       desc: "Mining rewards are disabled" },
+          { label: "Token Swap",  href: "/token-swap",     icon: ArrowLeftRight,desc: "Swaps are disabled" },
+          { label: "Staking",     href: "/staking",        icon: Zap,           desc: "Staking rewards are disabled" },
+          { label: "Yield Farm",  href: "/yield-farming",  icon: Target,        desc: "Farming rewards are disabled" },
         ],
       },
       {
@@ -135,9 +135,9 @@ const NAV_GROUPS = [
         items: [
           { label: "Trading",     href: "/trading",        icon: TrendingUp,    desc: "Terminal" },
           { label: "DeFi",        href: "/defi",           icon: Layers,        desc: "Decentralized finance" },
-          { label: "Governance",  href: "/governance",     icon: Building2,     desc: "Vote on proposals" },
+          { label: "Governance",  href: "/governance",     icon: Building2,     desc: "Stored proposals; token voting stays disabled" },
           { label: "Whale Watch", href: "/whale-monitor",  icon: Activity,      desc: "Large tx monitor" },
-          { label: "Economic Layer",href: "/economic-layer", icon: Coins,         desc: "SKY444 ledger & fees" },
+          { label: "Economic Layer",href: "/economic-layer", icon: Coins,         desc: "Ledger figures stay unpublished" },
           { label: "Global Ops",  href: "/global-ops",     icon: Globe,         desc: "Token Registry · Regions · Ambassadors" },
         ],
       },
@@ -155,10 +155,10 @@ const NAV_GROUPS = [
       {
         title: "Mine & Play",
         items: [
-          { label: "Mine SKY444", href: "/mining",         icon: Pickaxe,       desc: "CPU proof-of-engagement" },
-          { label: "Gaming",      href: "/gaming",         icon: Gamepad2,      desc: "Play-to-earn games" },
-          { label: "Tournaments", href: "/tournaments",    icon: Swords,        desc: "Compete & win prizes" },
-          { label: "Quest Board", href: "/quests",         icon: Target,        desc: "Daily quests + rewards" },
+          { label: "Mine SKY444", href: "/mining",         icon: Pickaxe,       desc: "Mining rewards are disabled" },
+          { label: "Gaming",      href: "/gaming",         icon: Gamepad2,      desc: "Play-to-earn rewards are disabled" },
+          { label: "Tournaments", href: "/tournaments",    icon: Swords,        desc: "Prize payouts are disabled" },
+          { label: "Quest Board", href: "/quests",         icon: Target,        desc: "Quest rewards stay unpublished" },
         ],
       },
       {
@@ -167,9 +167,9 @@ const NAV_GROUPS = [
           { label: "Marketplace", href: "/marketplace",    icon: ShoppingBag,   desc: "Buy & sell goods" },
           { label: "Digital Art",  href: "/art-store",      icon: Sparkles,      desc: "Signed prints & tools" },
           { label: "Subscriptions",href: "/subscriptions", icon: Star,          desc: "Creator subscriptions" },
-          { label: "Payout Hub",   href: "/payout",         icon: Coins,         desc: "Creator earnings" },
-          { label: "Affiliate",   href: "/affiliate",      icon: Gift,          desc: "Earn commissions" },
-          { label: "Referrals",   href: "/referrals",      icon: Users,         desc: "Invite & earn" },
+          { label: "Payout Hub",   href: "/payout",         icon: Coins,         desc: "Creator payouts are disabled" },
+          { label: "Affiliate",   href: "/affiliate",      icon: Gift,          desc: "Affiliate commissions are disabled" },
+          { label: "Referrals",   href: "/referrals",      icon: Users,         desc: "Referral rewards are disabled" },
         ],
       },
       {
@@ -177,8 +177,8 @@ const NAV_GROUPS = [
         items: [
           { label: "Charity",     href: "/charity",        icon: Heart,         desc: "Donate & give back" },
           { label: "Achievements",href: "/achievements",   icon: Trophy,        desc: "Unlock badges" },
-          { label: "Leaderboard", href: "/leaderboard",    icon: Crown,         desc: "Top earners" },
-          { label: "Sky School",  href: "/school",         icon: GraduationCap, desc: "Learn & earn SKY444" },
+          { label: "Leaderboard", href: "/leaderboard",    icon: Crown,         desc: "Rankings stay unpublished" },
+          { label: "Sky School",  href: "/school",         icon: GraduationCap, desc: "Curriculum outlines; rewards disabled" },
         ],
       },
     ],
@@ -270,8 +270,8 @@ const NAV_GROUPS = [
           { label: "Shadow Identity",  href: "/shadow-identity",    icon: User,          desc: "Manage your shadow persona" },
           { label: "2FA Setup",        href: "/2fa",               icon: Lock,          desc: "Two-factor auth" },
           { label: "Audit Log",        href: "/audit-log",         icon: Activity,      desc: "Platform audit log" },
-          { label: "Trust & Safety",   href: "/trust-safety",      icon: Shield,        desc: "Moderation & trust scores" },
-          { label: "Compliance",       href: "/compliance-center",  icon: Lock,          desc: "KYC & GDPR controls" },
+          { label: "Trust & Safety",   href: "/trust-safety",      icon: Shield,        desc: "Stored moderation records" },
+          { label: "Compliance",       href: "/compliance-center",  icon: Lock,          desc: "Stored review records; not regulated KYC" },
           { label: "Settings",         href: "/settings",          icon: Settings,      desc: "Account settings" },
         ],
       },
@@ -465,7 +465,7 @@ export function TopCommandBar() {
 
       <div
         ref={navRef}
-        className={`sticky top-0 z-50 transition-all duration-300 ${
+        className={`sticky top-0 z-50 overflow-x-hidden transition-all duration-300 ${
           scrolled
             ? "bg-[#07050f]/97 backdrop-blur-2xl border-b border-purple-900/25 shadow-2xl shadow-black/40"
             : "bg-[#07050f]/90 backdrop-blur-xl border-b border-slate-800/40"
@@ -475,7 +475,7 @@ export function TopCommandBar() {
         <div className="h-px w-full" style={{ background: "linear-gradient(90deg, transparent 0%, oklch(0.72 0.28 305 / 0.6) 20%, oklch(0.72 0.28 340 / 0.5) 50%, oklch(0.80 0.20 200 / 0.6) 80%, transparent 100%)" }} />
 
         {/* ── Main bar ── */}
-        <div className="flex items-center gap-1 px-3 h-12">
+        <div className="flex items-center gap-1 px-3 h-12 min-w-0">
 
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2 mr-3 shrink-0 group">
@@ -516,7 +516,7 @@ export function TopCommandBar() {
           <div className="hidden lg:block w-px h-5 bg-slate-700/60 mr-1" />
 
           {/* ── Mega-nav group buttons ── */}
-          <div className="hidden lg:flex items-center gap-0.5 flex-1 relative">
+          <div className="hidden lg:flex items-center gap-0.5 flex-1 min-w-0 overflow-x-auto relative">
             {NAV_GROUPS.map(group => {
               const Icon = group.icon;
               const open = activeGroup === group.id;
@@ -555,9 +555,10 @@ export function TopCommandBar() {
             </Link>
             {/* ── Full Software button — tells visitors this is the rest of the platform ── */}
             <div className="w-px h-4 bg-slate-700/60 mx-1" />
-            <Link href="/home">
+            <Link href="/platform-map">
               <button
                 title="Browse all 200+ features of the full software platform"
+                aria-label="Open platform map"
                 className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all duration-150 border"
                 style={{ background: "oklch(0.14 0.04 275 / 0.8)", borderColor: "oklch(0.40 0.15 275 / 0.4)", color: "oklch(0.80 0.15 275)" }}
               >
@@ -577,6 +578,7 @@ export function TopCommandBar() {
             {/* Search */}
             <button
               onClick={() => setCommandOpen(true)}
+              aria-label="Search features, pages, and actions"
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-slate-500 hover:text-white transition-all duration-150 text-xs group"
               style={{ background: "oklch(0.12 0.02 275 / 0.6)", border: "1px solid oklch(0.30 0.05 275 / 0.3)" }}
             >
@@ -589,7 +591,8 @@ export function TopCommandBar() {
 
             {/* Notifications */}
             <button
-              onClick={clearUnread}
+              onClick={() => { clearUnread(); navigate("/notifications"); }}
+              aria-label="Open notifications"
               className="relative p-2 rounded-lg hover:bg-slate-800/60 transition-colors text-slate-500 hover:text-slate-200"
             >
               <Bell className="w-4 h-4" />
@@ -602,6 +605,7 @@ export function TopCommandBar() {
             <button
               onClick={toggleShell}
               title={shell === "os" ? "Switch to Legacy Mode" : "Switch to OS Mode"}
+              aria-label={shell === "os" ? "Switch to Legacy Mode" : "Switch to OS Mode"}
               className={`hidden sm:flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium transition-all ${
                 shell === "legacy"
                   ? "bg-amber-500/15 text-amber-400 border border-amber-500/25"
@@ -634,6 +638,7 @@ export function TopCommandBar() {
             {user && (
               <button
                 onClick={() => { if (shell !== "os") toggleShell(); useAppStore.getState().setMode("identity"); }}
+                aria-label="Open identity"
                 className="w-7 h-7 rounded-full bg-gradient-to-br from-purple-500 to-cyan-500 flex items-center justify-center text-xs font-bold text-white shrink-0 ml-0.5 hover:scale-110 transition-transform ring-1 ring-purple-500/30"
               >
                 {user.name?.[0]?.toUpperCase() ?? "U"}
@@ -658,6 +663,7 @@ export function TopCommandBar() {
             <div className="px-3 pt-3 pb-2">
               <button
                 onClick={() => { setCommandOpen(true); setMobileOpen(false); }}
+                aria-label="Search features, pages, and actions"
                 className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl bg-slate-800/60 border border-slate-700/50 text-slate-300 hover:border-purple-500/50 hover:text-white active:scale-[0.99] transition-all duration-150"
               >
                 <Search className="w-4 h-4 text-purple-400 shrink-0" />

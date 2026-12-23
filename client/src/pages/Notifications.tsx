@@ -142,11 +142,11 @@ export default function Notifications() {
                         {formatTime(notification.createdAt)}
                       </p>
                     </div>
-                    {notification.amount && (
-                      <Badge variant="outline" className="text-purple-400 border-purple-500/50 flex-shrink-0">
-                        +{notification.amount} SKY444
+                    {notification.amount ? (
+                      <Badge variant="outline" className="text-muted-foreground border-border flex-shrink-0">
+                        Amount unpublished
                       </Badge>
-                    )}
+                    ) : null}
                   </CardContent>
                 </Card>
               ))

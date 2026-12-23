@@ -37,7 +37,7 @@ function affectedRows(result: unknown): number {
 
 async function issueSession(req: Request, res: Response, user: { openId: string; name: string | null }, fingerprint: string) {
   const token = await sdk.createSessionToken(user.openId, {
-    name: user.name || "",
+    name: user.name || user.openId,
     expiresInMs: sessionTtlMs,
   });
   res.cookie(COOKIE_NAME, token, {

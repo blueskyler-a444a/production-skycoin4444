@@ -121,6 +121,7 @@ async function appointAmbassador(userId: number, regionCode: string, role: strin
 }
 
 async function getGlobalHeatmapData() {
+  if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return [];
   const db = await getDb();
   if (!db) return [];
   try {

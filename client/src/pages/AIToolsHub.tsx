@@ -20,7 +20,7 @@ const TOOLS = [
     desc: "Generate, debug, and refactor code in any language. Full stack, smart contracts, scripts.",
     icon: Code2,
     color: "from-blue-500 to-cyan-500",
-    badge: "LIVE",
+    badge: "Available",
     badgeColor: "bg-blue-500/10 text-blue-400 border-blue-500/20",
     href: "/ai-code-studio",
     category: "dev",
@@ -31,7 +31,7 @@ const TOOLS = [
     desc: "12 copy types — ads, emails, tweets, SEO, product descriptions. 8 tone modes.",
     icon: FileText,
     color: "from-purple-500 to-pink-500",
-    badge: "LIVE",
+    badge: "Available",
     badgeColor: "bg-purple-500/10 text-purple-400 border-purple-500/20",
     href: "/ai-copy-studio",
     category: "content",
@@ -42,7 +42,7 @@ const TOOLS = [
     desc: "Your personal AI companion. Voice chat, emotional support, life coaching, and grey-area tools.",
     icon: Brain,
     color: "from-pink-500 to-rose-500",
-    badge: "LIVE",
+    badge: "Available",
     badgeColor: "bg-pink-500/10 text-pink-400 border-pink-500/20",
     href: "/hope-ai",
     category: "personal",
@@ -53,7 +53,7 @@ const TOOLS = [
     desc: "Multi-model AI hub. GPT-5, Claude, Gemini. Switch models mid-conversation.",
     icon: Cpu,
     color: "from-violet-500 to-purple-500",
-    badge: "LIVE",
+    badge: "Available",
     badgeColor: "bg-violet-500/10 text-violet-400 border-violet-500/20",
     href: "/ai-brain",
     category: "chat",
@@ -61,7 +61,7 @@ const TOOLS = [
   {
     id: "market-scanner",
     name: "Market Scanner",
-    desc: "AI-powered crypto market analysis. Trend detection, sentiment scoring, entry signals.",
+    desc: "Market analysis preview. Live prices, sentiment scores, and entry signals stay unpublished.",
     icon: TrendingUp,
     color: "from-green-500 to-emerald-500",
     badge: "BETA",
@@ -75,7 +75,7 @@ const TOOLS = [
     desc: "44 specialized AI agents. Architecture, security, testing, DevOps, blockchain.",
     icon: Bot,
     color: "from-orange-500 to-amber-500",
-    badge: "LIVE",
+    badge: "Available",
     badgeColor: "bg-orange-500/10 text-orange-400 border-orange-500/20",
     href: "/ai-engineer",
     category: "dev",
@@ -141,7 +141,7 @@ const TOOLS = [
     desc: "Content moderation engine. Toxic content detection, spam filtering, fraud signals.",
     icon: Shield,
     color: "from-emerald-500 to-green-500",
-    badge: "LIVE",
+    badge: "Available",
     badgeColor: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
     href: "/ai-engineer?agent=moderation",
     category: "safety",
@@ -171,7 +171,7 @@ export default function AIToolsHub() {
   });
 
   return (
-    <div className="min-h-screen bg-[#07050f]">
+    <div className="min-h-screen overflow-x-hidden bg-[#07050f]">
       {/* Hero */}
       <div className="relative overflow-hidden py-16 px-4">
         <div className="absolute inset-0 pointer-events-none">
@@ -195,6 +195,7 @@ export default function AIToolsHub() {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
             <input value={query} onChange={e => setQuery(e.target.value)}
               placeholder="Search tools…"
+              aria-label="Search AI tools"
               className="w-full bg-white/5 border border-white/10 rounded-2xl pl-10 pr-4 py-3 text-sm text-white placeholder-white/30 outline-none focus:border-purple-500/40 transition-colors" />
           </div>
         </div>

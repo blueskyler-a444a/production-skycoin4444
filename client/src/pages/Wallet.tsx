@@ -6,7 +6,7 @@ import { Wallet as WalletIcon, ShieldAlert, ArrowRight } from "lucide-react";
 
 export default function WalletPage() {
   return (
-    <div className="container max-w-4xl py-10">
+    <div className="container max-w-4xl overflow-x-hidden py-8 sm:py-10">
       <PageHeader backHref="/" icon={WalletIcon} title="Wallet" subtitle="Wallet interface preview · no custody, deposits, or transfers are enabled" />
       <Card className="surface-card mt-6 p-6 md:p-8">
         <div className="status-chip mb-4">Financial features disabled</div>

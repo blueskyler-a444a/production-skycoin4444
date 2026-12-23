@@ -1,107 +1,77 @@
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 
+const UNPUBLISHED = "Analytics intelligence figures are unpublished.";
+
 export const analyticsIntelligenceRouter = router({
-  // Real-time dashboards
   getDashboard: protectedProcedure.query(async () => ({
-    metrics: {
-      dau: Math.floor(Math.random() * 100000),
-      mau: Math.floor(Math.random() * 1000000),
-      revenue: Math.random() * 100000,
-      retention: Math.random() * 100,
-    },
+    metrics: { dau: 0, mau: 0, revenue: 0, retention: 0 },
+    unpublished: true,
+    message: UNPUBLISHED,
   })),
 
-  // Custom reports
   generateReport: protectedProcedure
     .input(z.object({ type: z.string(), dateRange: z.object({ start: z.number(), end: z.number() }) }))
-    .mutation(async ({ input }) => ({
-      reportId: `report-${Date.now()}`,
-      status: "generating",
+    .mutation(async () => ({
+      success: false,
+      status: "disabled",
+      message: UNPUBLISHED,
     })),
 
-  // Forecasting
   forecast: publicProcedure
     .input(z.object({ metric: z.string(), days: z.number() }))
-    .query(async ({ input }) => ({
-      forecast: Array.from({ length: input.days }, (_, i) => ({
-        day: i,
-        value: Math.random() * 1000,
-        confidence: 0.8 + Math.random() * 0.2,
-      })),
+    .query(async () => ({
+      forecast: [] as Array<{ day: number; value: number; confidence: number }>,
+      unpublished: true,
     })),
 
-  // Anomaly detection
   getAnomalies: publicProcedure.query(async () => ({
-    anomalies: [
-      { metric: "API latency", severity: "high", value: 5000 },
-    ],
+    anomalies: [] as Array<{ metric: string; severity: string; value: number }>,
+    unpublished: true,
   })),
 
-  // Cohort analysis
   getCohortAnalysis: protectedProcedure
     .input(z.object({ cohortSize: z.number() }))
-    .query(async ({ input }) => ({
-      cohorts: Array.from({ length: 5 }, (_, i) => ({
-        cohort: `Week ${i}`,
-        retention: [100, 80, 60, 40, 20],
-      })),
+    .query(async () => ({
+      cohorts: [] as Array<{ cohort: string; retention: number[] }>,
+      unpublished: true,
     })),
 
-  // Funnel analysis
   getFunnelAnalysis: publicProcedure.query(async () => ({
-    funnel: [
-      { step: "Signup", count: 10000, conversion: 100 },
-      { step: "Email Verified", count: 8000, conversion: 80 },
-      { step: "First Trade", count: 4000, conversion: 40 },
-      { step: "Paid", count: 1000, conversion: 10 },
-    ],
+    funnel: [] as Array<{ step: string; count: number; conversion: number }>,
+    unpublished: true,
   })),
 
-  // LTV calculation
   calculateLTV: protectedProcedure
     .input(z.object({ userId: z.string() }))
-    .query(async ({ input }) => ({
-      ltv: Math.random() * 10000,
-      cac: Math.random() * 100,
-      paybackPeriod: Math.random() * 12,
+    .query(async () => ({
+      ltv: 0,
+      cac: 0,
+      paybackPeriod: 0,
+      unpublished: true,
     })),
 
-  // Attribution modeling
   getAttribution: protectedProcedure.query(async () => ({
-    attribution: {
-      organic: 30,
-      paid: 40,
-      referral: 20,
-      direct: 10,
-    },
+    attribution: { organic: 0, paid: 0, referral: 0, direct: 0 },
+    unpublished: true,
   })),
 
-  // Session replay
   getSessionReplay: protectedProcedure
     .input(z.object({ sessionId: z.string() }))
     .query(async ({ input }) => ({
       sessionId: input.sessionId,
-      duration: Math.random() * 3600,
-      events: Math.floor(Math.random() * 100),
+      duration: 0,
+      events: 0,
+      unpublished: true,
     })),
 
-  // Error tracking
   getErrors: publicProcedure.query(async () => ({
-    errors: Array.from({ length: 10 }, (_, i) => ({
-      id: `error-${i}`,
-      message: `Error ${i}`,
-      count: Math.floor(Math.random() * 1000),
-    })),
+    errors: [] as Array<{ id: string; message: string; count: number }>,
+    unpublished: true,
   })),
 
-  // Performance monitoring
   getPerformance: publicProcedure.query(async () => ({
-    metrics: {
-      fcp: Math.random() * 2000,
-      lcp: Math.random() * 4000,
-      cls: Math.random() * 0.5,
-      ttfb: Math.random() * 1000,
-    },
+    metrics: { fcp: 0, lcp: 0, cls: 0, ttfb: 0 },
+    unpublished: true,
   })),
 });

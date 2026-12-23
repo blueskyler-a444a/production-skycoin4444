@@ -46,7 +46,7 @@ export default function LanguageExchange() {
           {rooms.map((room) => (
             <button key={room.id} onClick={() => setRoomId(room.id)} className={`rounded-2xl border p-4 text-left ${roomId === room.id ? "border-emerald-400/50 bg-emerald-400/5" : "border-white/10"}`}>
               <p className="font-semibold">{room.title}</p>
-              <p className="text-xs text-white/40">{room.level} · {room.seats} seats</p>
+              <p className="text-xs text-white/40">{room.level} · {room.seats} illustrative seats</p>
             </button>
           ))}
         </div>

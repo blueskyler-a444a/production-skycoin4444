@@ -34,23 +34,23 @@ export default function Charity() {
   const impactMetrics = [
     { label: "Active Campaigns", value: String(charityStats?.activeCampaigns ?? "—"), icon: Target, color: "text-primary" },
     { label: "Total Campaigns", value: String(charityStats?.totalCampaigns ?? "—"), icon: HandHeart, color: "text-purple-400" },
-    { label: "Recorded SKY444", value: charityStats ? String(Math.round(charityStats.totalRaised)) : "—", icon: Coins, color: "text-[oklch(0.7_0.2_60)]" },
-    { label: "Recorded donations", value: String(charityStats?.totalDonors ?? "—"), icon: Users, color: "text-green-400" },
+    { label: "Donation processing", value: "Not connected", icon: Coins, color: "text-[oklch(0.7_0.2_60)]" },
+    { label: "Recorded donations", value: "Unpublished", icon: Users, color: "text-green-400" },
   ];
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen overflow-x-hidden">
       {/* ═══ CINEMATIC CHARITY HERO ═══ */}
-      <section className="hero-cinematic border-b border-slate-800/60" style={{ minHeight: 320 }}>
+      <section className="hero-cinematic overflow-hidden border-b border-slate-800/60" style={{ minHeight: 320 }}>
         <div className="glow-orb glow-orb-pink w-96 h-96 -top-20 right-0 animate-hero-float" />
         <div className="glow-orb w-64 h-64 bottom-0 left-10 animate-hero-float" style={{ background: 'oklch(0.55 0.24 15 / 0.18)', animationDelay: '2s' }} />
         <div className="container mx-auto px-4 relative z-10 py-16">
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-red-500/30 bg-red-500/10 mb-6">
               <Heart className="h-3.5 w-3.5 text-red-400 animate-pulse" />
-              <span className="text-xs font-bold text-red-400 tracking-wide">COMMUNITY GIVING & VERIFIED IMPACT</span>
+              <span className="text-xs font-bold text-red-400 tracking-wide">COMMUNITY CAUSES & CAMPAIGN REVIEW</span>
             </div>
-            <h1 className="text-5xl md:text-6xl font-black mb-4 leading-tight text-rainbow">
+            <h1 className="text-4xl sm:text-5xl md:text-6xl font-black mb-4 leading-tight text-rainbow">
               <span className="text-white">Charity</span>{' '}
               <span className="text-gradient">Hub</span>
             </h1>
@@ -61,11 +61,11 @@ export default function Charity() {
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-10">
             {impactMetrics.map((metric, i) => (
-              <div key={metric.label} className="card-epic p-5 text-center animate-slide-up" style={{ animationDelay: `${i * 80}ms` }}>
+              <div key={metric.label} className="card-epic overflow-hidden p-4 sm:p-5 text-center animate-slide-up" style={{ animationDelay: `${i * 80}ms` }}>
                 <div className="w-10 h-10 rounded-xl flex items-center justify-center mx-auto mb-3 bg-white/5">
                   <metric.icon className={`w-5 h-5 ${metric.color}`} />
                 </div>
-                <div className={`text-3xl font-black stat-number ${metric.color} mb-1`}>{metric.value}</div>
+                <div className={`text-xl sm:text-3xl font-black leading-tight break-words stat-number ${metric.color} mb-1`}>{metric.value}</div>
                 <div className="text-xs text-slate-500">{metric.label}</div>
               </div>
             ))}
@@ -76,23 +76,25 @@ export default function Charity() {
       {/* Main Content */}
       <section className="pb-24">
         <div className="container mx-auto px-4">
-          <Tabs defaultValue="campaigns" className="w-full">
-            <TabsList className="w-full max-w-lg bg-card/80 border border-border/50">
-              <TabsTrigger value="campaigns" className="flex-1">
+          <Tabs defaultValue="campaigns" className="w-full max-w-full">
+            <div className="max-w-full overflow-x-auto">
+            <TabsList className="inline-flex h-auto w-max min-w-full max-w-none bg-card/80 border border-border/50">
+              <TabsTrigger value="campaigns" className="flex-1 whitespace-nowrap">
                 <HandHeart className="w-4 h-4 mr-1.5" /> Campaigns
               </TabsTrigger>
-              <TabsTrigger value="apply" className="flex-1">Apply</TabsTrigger>
-              {isAuthenticated && <TabsTrigger value="applications" className="flex-1">My applications</TabsTrigger>}
-              <TabsTrigger value="dao" className="flex-1">
+              <TabsTrigger value="apply" className="flex-1 whitespace-nowrap">Apply</TabsTrigger>
+              {isAuthenticated && <TabsTrigger value="applications" className="flex-1 whitespace-nowrap">My applications</TabsTrigger>}
+              <TabsTrigger value="dao" className="flex-1 whitespace-nowrap">
                 <Vote className="w-4 h-4 mr-1.5" /> DAO Voting
               </TabsTrigger>
-              <TabsTrigger value="leaderboard" className="flex-1">
+              <TabsTrigger value="leaderboard" className="flex-1 whitespace-nowrap">
                 <Trophy className="w-4 h-4 mr-1.5" /> Leaderboard
               </TabsTrigger>
-              <TabsTrigger value="impact" className="flex-1">
+              <TabsTrigger value="impact" className="flex-1 whitespace-nowrap">
                 <BarChart3 className="w-4 h-4 mr-1.5" /> Impact
               </TabsTrigger>
             </TabsList>
+            </div>
 
             {/* Campaigns Tab */}
             <TabsContent value="campaigns" className="mt-6">
@@ -110,7 +112,7 @@ export default function Charity() {
               ) : campaigns && campaigns.length > 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {campaigns.map((c: any) => {
-                    const progress = c.goalAmount > 0 ? (Number(c.raisedAmount) / Number(c.goalAmount)) * 100 : 0;
+                    const progress = 0;
                     return (
                       <div key={c.id} className="p-5 rounded-xl border border-border/50 bg-card/80 hover:border-primary/30 transition-all">
                         <div className="flex items-center gap-2 mb-3">
@@ -138,8 +140,8 @@ export default function Charity() {
                           </div>
                         </div>
                         <div className="flex items-center justify-between text-xs mb-4">
-                          <span className="font-mono text-primary">{Number(c.raisedAmount).toLocaleString()} SKY444 raised</span>
-                          <span className="text-muted-foreground">{Math.round(progress)}% of goal</span>
+                          <span className="font-mono text-primary">Donation processing is not connected</span>
+                          <span className="text-muted-foreground">Raised totals unpublished</span>
                         </div>
                         <Button size="sm" variant="outline" className="w-full text-xs" disabled>
                           <Heart className="w-3 h-3 mr-1" /> Donations opening after payment review

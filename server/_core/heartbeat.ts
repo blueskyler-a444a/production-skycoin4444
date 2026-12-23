@@ -1,5 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import { ENV } from "./env";
+import { assertSafeCronExpression } from "./cron-expression";
 
 export type HeartbeatJob = {
   name: string;
@@ -142,11 +143,12 @@ export async function createHeartbeatJob(
   userSession: string
 ): Promise<{ taskUid: string; nextExecutionAt?: string | null }> {
   validateCallbackPath(job.path);
+  const cron = assertSafeCronExpression(job.cron);
   return callForge<{ taskUid: string; nextExecutionAt?: string | null }>(
     "CreateHeartbeatJob",
     {
       name: job.name,
-      cronExpression: job.cron,
+      cronExpression: cron,
       callbackPath: job.path,
       callbackMethod: job.method ?? "POST",
       callbackPayload: stringifyPayload(job.payload),
@@ -167,7 +169,7 @@ export async function updateHeartbeatJob(
 ): Promise<{ nextExecutionAt?: string | null }> {
   if (patch.path !== undefined) validateCallbackPath(patch.path);
   const body: Record<string, unknown> = { taskUid };
-  if (patch.cron !== undefined) body.cronExpression = patch.cron;
+  if (patch.cron !== undefined) body.cronExpression = assertSafeCronExpression(patch.cron);
   if (patch.path !== undefined) body.callbackPath = patch.path;
   if (patch.method !== undefined) body.callbackMethod = patch.method;
   if (patch.payload !== undefined) {

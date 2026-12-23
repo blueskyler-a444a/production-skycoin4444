@@ -266,7 +266,7 @@ export default function AICopyStudio() {
                       <Input
                         value={topic}
                         onChange={e => setTopic(e.target.value)}
-                        placeholder="e.g. SKYCOIN4444 token launch, 8-20% APY staking..."
+                        placeholder="e.g. product update, community note, or feature preview..."
                         className="bg-gray-800/60 border-gray-600 text-white placeholder:text-gray-500"
                         onKeyDown={e => e.key === "Enter" && handleGenerate()}
                       />

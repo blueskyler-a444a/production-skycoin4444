@@ -26,3 +26,16 @@ test('CI refuses lockfile drift and runs tests, typecheck, and production build'
   assert.match(workflow, /pnpm lint/);
   assert.match(workflow, /pnpm build/);
 });
+
+test('CI provisions MariaDB, a generated session secret, and migrations before application tests', () => {
+  assert.match(workflow, /image: mariadb:10\.11/);
+  assert.match(workflow, /MARIADB_DATABASE: skycoin4444/);
+  assert.match(workflow, /DATABASE_URL: mysql:\/\/skycoin:ci-skycoin-db@127\.0\.0\.1:3306\/skycoin4444/);
+  assert.match(workflow, /openssl rand -hex 32/);
+  assert.match(workflow, /pnpm db:migrate/);
+  assert.match(workflow, /ENABLE_FINANCIAL_FEATURES: "false"/);
+  assert.match(workflow, /PGP_REGISTRATION_ENABLED: "false"/);
+  const migrateAt = workflow.indexOf('pnpm db:migrate');
+  const testAt = workflow.indexOf('pnpm test\n');
+  assert.ok(migrateAt > 0 && testAt > migrateAt);
+});

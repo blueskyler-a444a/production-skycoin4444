@@ -13,13 +13,13 @@ export default function Arcade() {
 
   const gameTypes = [
     { name: "PvP Arena", icon: Swords, color: "oklch(0.7_0.2_0)", desc: "1v1 and team battles" },
-    { name: "Tournaments", icon: Trophy, color: "oklch(0.8_0.15_90)", desc: "Compete for prizes" },
+    { name: "Tournaments", icon: Trophy, color: "oklch(0.8_0.15_90)", desc: "Prize payouts disabled" },
     { name: "Quests", icon: Target, color: "oklch(0.72 0.28 305)", desc: "Daily & weekly missions" },
-    { name: "Ranked", icon: Crown, color: "oklch(0.7_0.15_280)", desc: "Climb the ladder" },
+    { name: "Ranked", icon: Crown, color: "oklch(0.7_0.15_280)", desc: "Stored score ladder" },
   ];
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="cyber-shell min-h-screen overflow-x-hidden">
       <div className="container max-w-6xl mx-auto px-4 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">
@@ -47,7 +47,7 @@ export default function Arcade() {
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
             {[
               { name: "Crash", icon: Flame, color: "from-red-600 to-orange-600", href: "/game/crash", desc: "Ride the curve" },
-              { name: "Slots", icon: Star, color: "from-purple-600 to-pink-600", href: "/game/slots", desc: "Spin to win" },
+              { name: "Slots", icon: Star, color: "from-purple-600 to-pink-600", href: "/game/slots", desc: "Wagering disabled" },
               { name: "Blackjack", icon: Spade, color: "from-slate-700 to-slate-900", href: "/game/blackjack", desc: "Beat the dealer" },
               { name: "Dice", icon: Dices, color: "from-blue-600 to-purple-600", href: "/game/dice", desc: "Over or under" },
               { name: "Roulette", icon: CircleDot, color: "from-red-700 to-red-900", href: "/game/roulette", desc: "Spin the wheel" },
@@ -79,10 +79,10 @@ export default function Arcade() {
                       <h3 className="font-semibold text-sm">{t.name}</h3>
                       <Badge variant="secondary" className="text-[10px]">{t.status}</Badge>
                     </div>
-                    <p className="text-xs text-muted-foreground mb-2">{t.description || "Compete for token rewards!"}</p>
+                    <p className="text-xs text-muted-foreground mb-2">{t.description || "Stored tournament record. Token prizes are disabled."}</p>
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-muted-foreground">{t.currentPlayers}/{t.maxPlayers} players</span>
-                      <span className="font-mono text-primary">Prize: {t.prizePool} SKY444</span>
+                      <span className="font-mono text-primary">Prizes disabled</span>
                     </div>
                   </Card>
                 ))}
@@ -109,7 +109,7 @@ export default function Arcade() {
                     <p className="text-xs text-muted-foreground mb-2">{q.description}</p>
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-muted-foreground">{q.type} quest</span>
-                      <span className="font-mono text-primary">+{q.tokenReward} SKY444</span>
+                      <span className="font-mono text-primary">Token rewards disabled</span>
                     </div>
                   </Card>
                 ))}

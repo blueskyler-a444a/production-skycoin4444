@@ -339,7 +339,7 @@ export function PgpAuthFlow({ initialMode }: { initialMode: "login" | "register"
   };
 
   return (
-    <main className="cyber-shell min-h-screen overflow-x-hidden px-4 py-10 text-[var(--noir-fg,#e8fff4)]">
+    <main className="cyber-shell min-h-screen overflow-x-hidden px-4 py-8 text-[var(--noir-fg,#e8fff4)] sm:py-10">
       <div className="mx-auto w-full max-w-6xl space-y-6">
         <div className="space-y-3">
           <div className="inline-flex items-center gap-2 border border-[#00ff9d]/30 bg-[#00ff9d]/10 px-3 py-1 font-mono text-xs tracking-[0.2em] text-[#00ff9d]">
@@ -353,6 +353,7 @@ export function PgpAuthFlow({ initialMode }: { initialMode: "login" | "register"
 
         <div className="grid items-start gap-6 lg:grid-cols-2">
           <section className="cyber-card max-w-full space-y-4 overflow-x-hidden p-4 sm:p-5" data-testid="pgp-auth-card">
+          {!status && <div className="h-10 animate-pulse border border-[#00ff9d]/15 bg-black/30" aria-busy="true" aria-label="Checking PGP enrollment status" />}
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant={mode === "login" ? "default" : "outline"} onClick={() => { setMode("login"); setStep(1); }}>
               Log in

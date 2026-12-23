@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Link } from "wouter";
+import { getLoginUrl } from "@/const";
 import { Eye, Lock, Unlock, Trash2 } from "lucide-react";
 
 interface GraySignal { feature: string; score: number; label: string; severity: string; }
@@ -202,12 +203,12 @@ export default function HopeAI() {
   const activeTones = (Object.keys(TONE_META) as ToneMode[]);
 
   return (
-    <div className="min-h-screen bg-[#050510] text-white flex flex-col">
+    <div className="min-h-screen overflow-x-hidden bg-[#050510] text-white flex flex-col">
       {/* ═══ CINEMATIC HOPE AI HEADER ═══ */}
       <div className="border-b border-fuchsia-500/20 sticky top-0 z-40" style={{ background: 'oklch(0.07 0.04 290 / 0.95)', backdropFilter: 'blur(24px)' }}>
-        <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Link href="/" className="text-white/40 hover:text-white/70 text-sm transition-colors">← Back</Link>
+        <div className="max-w-4xl mx-auto px-4 py-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3 min-w-0">
+            <Link href="/" aria-label="Back to home" className="text-white/40 hover:text-white/70 text-sm transition-colors">← Back</Link>
             <div className="w-px h-4 bg-white/20" />
             <div className="flex items-center gap-3">
               <div className="relative">
@@ -216,11 +217,11 @@ export default function HopeAI() {
               </div>
               <div>
                 <div className="font-black text-sm text-rainbow-fast">Hope AI</div>
-                <div className="text-[10px] font-medium desc-metallic">Emotionally Intelligent Companion</div>
+                <div className="text-[10px] font-medium desc-metallic truncate">Emotionally Intelligent Companion</div>
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {/* AI-estimated state: informational only, not a diagnosis. */}
             <div className="flex items-center gap-2 rounded-full px-3 py-1.5 border border-fuchsia-500/20" style={{ background: 'oklch(0.12 0.04 290)' }} title="A fallible AI estimate based on the conversation, not a diagnosis">
               <span className="text-sm">{sm.emoji}</span>
@@ -311,7 +312,7 @@ export default function HopeAI() {
 
       {/* Gray Area HUD Sidebar */}
       {showGrayArea && (
-        <div className="fixed right-4 top-24 w-72 z-30 bg-[#0a0a1a]/95 border border-red-500/20 rounded-2xl p-4 space-y-3 backdrop-blur-xl shadow-2xl shadow-red-500/5 max-h-[calc(100vh-120px)] overflow-y-auto">
+        <div className="fixed right-4 top-24 z-30 w-[min(18rem,calc(100vw-2rem))] bg-[#0a0a1a]/95 border border-red-500/20 rounded-2xl p-4 space-y-3 backdrop-blur-xl shadow-2xl shadow-red-500/5 max-h-[calc(100vh-120px)] overflow-y-auto">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Eye className="w-4 h-4 text-red-400" />
@@ -463,7 +464,7 @@ export default function HopeAI() {
           </p>
           <div className="flex items-center justify-between mt-2 px-1">
             <p className="text-xs text-white/45">Enter to send · Shift+Enter for a new line. Hope responds to the words you choose to share.</p>
-            {!user && <Link href="/login" className="text-xs text-fuchsia-400 hover:text-fuchsia-300">Sign in to unlock →</Link>}
+            {!user && <Link href={getLoginUrl()} className="text-xs text-fuchsia-400 hover:text-fuchsia-300">Sign in to unlock →</Link>}
           </div>
         </div>
       </div>

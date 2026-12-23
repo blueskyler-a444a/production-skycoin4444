@@ -47,13 +47,7 @@ function StreakBadge({ streak }: { streak: number }) {
   );
 }
 
-const DAILY_QUESTS = [
-  { id: "post",     label: "Post something",     xp: 50,  icon: "✍️",  done: false },
-  { id: "like",     label: "Like 5 posts",        xp: 25,  icon: "❤️",  done: false },
-  { id: "login",    label: "Daily login",         xp: 25,  icon: "✅",  done: true  },
-  { id: "comment",  label: "Leave a comment",     xp: 30,  icon: "💬",  done: false },
-  { id: "spin",     label: "Spin the wheel",      xp: 10,  icon: "🎡",  done: false },
-];
+const DAILY_QUESTS: Array<{ id: string; label: string; xp: number; icon: string; done: boolean }> = [];
 
 export function GamifiedSidebar() {
   const { user } = useAuth();
@@ -67,8 +61,9 @@ export function GamifiedSidebar() {
 
   const recordLogin = trpc.gamification.recordLogin.useMutation({
     onSuccess: (data: any) => {
-      if (data.xpAwarded > 0 && data.streak && data.streak >= 7) {
-        triggerAchievement(SAMPLE_ACHIEVEMENTS.find(a => a.id === "7_day_streak")!);
+      const streakAchievement = SAMPLE_ACHIEVEMENTS.find(a => a.id === "7_day_streak");
+      if (data.xpAwarded > 0 && data.streak && data.streak >= 7 && streakAchievement) {
+        triggerAchievement(streakAchievement);
       }
     },
   });
@@ -119,11 +114,14 @@ export function GamifiedSidebar() {
         <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
           <div
             className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-blue-500 transition-all duration-500"
-            style={{ width: `${(completedQuests / DAILY_QUESTS.length) * 100}%` }}
+            style={{ width: `${DAILY_QUESTS.length === 0 ? 0 : (completedQuests / DAILY_QUESTS.length) * 100}%` }}
           />
         </div>
 
         <div className="space-y-2">
+          {DAILY_QUESTS.length === 0 && (
+            <p className="text-xs text-muted-foreground">No daily quests are published. XP rewards stay disabled.</p>
+          )}
           {DAILY_QUESTS.map(quest => {
             const done = quest.done || (quest.id === "spin" && hasSpun);
             return (
@@ -167,8 +165,8 @@ export function GamifiedSidebar() {
               🎡
             </div>
             <div className="flex-1">
-              <div className="text-sm font-bold text-amber-300">Daily Spin Available!</div>
-              <div className="text-xs text-muted-foreground">Win XP, SKY444, or badges</div>
+              <div className="text-sm font-bold text-amber-300">Daily spin preview</div>
+              <div className="text-xs text-muted-foreground">Spin rewards stay disabled</div>
             </div>
             <ChevronRight className="w-4 h-4 text-amber-400 group-hover:translate-x-1 transition-transform" />
           </div>

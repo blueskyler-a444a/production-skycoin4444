@@ -24,8 +24,8 @@ export default function StreamViewer({
   videoUrl,
   title,
   streamerName,
-  viewerCount = 0,
-  isLive = true,
+  viewerCount: _viewerCount = 0,
+  isLive = false,
   thumbnailUrl,
   onFullscreen,
 }: StreamViewerProps) {
@@ -167,16 +167,16 @@ export default function StreamViewer({
           <div className="text-center">
             <p className="text-white font-bold text-lg">{title}</p>
             <p className="text-slate-400 text-sm mt-1">
-              {isLive ? "Stream is live — waiting for video feed" : "Stream has not started yet"}
+              {isLive ? "Stored stream record — live ingest is unpublished" : "Stream has not started yet"}
             </p>
-            <p className="text-slate-600 text-xs mt-2">{streamerName} · {viewerCount} watching</p>
+            <p className="text-slate-600 text-xs mt-2">{streamerName} · viewer counts unpublished</p>
           </div>
           {isLive && (
             <div className="flex items-center gap-2">
-              <span className="flex items-center gap-1.5 bg-red-500 text-white text-xs font-bold px-3 py-1 rounded-full">
-                <span className="w-2 h-2 rounded-full bg-white animate-pulse" /> LIVE
+              <span className="flex items-center gap-1.5 bg-slate-700 text-white text-xs font-bold px-3 py-1 rounded-full" aria-label="Stored stream record, not a verified live broadcast">
+                Stored
               </span>
-              <span className="text-slate-500 text-xs">Broadcaster connecting via OBS/RTMP...</span>
+              <span className="text-slate-500 text-xs">Live ingest is unpublished in this preview.</span>
             </div>
           )}
         </div>
@@ -194,11 +194,11 @@ export default function StreamViewer({
       {/* Top HUD */}
       {isLive && (
         <div className="absolute top-3 left-3 flex items-center gap-2">
-          <span className="flex items-center gap-1.5 bg-red-500 text-white text-xs font-bold px-3 py-1 rounded-full">
-            <span className="w-2 h-2 rounded-full bg-white animate-pulse" /> LIVE
+          <span className="flex items-center gap-1.5 bg-slate-700 text-white text-xs font-bold px-3 py-1 rounded-full" aria-label="Stored stream record, not a verified live broadcast">
+            Stored
           </span>
           <span className="flex items-center gap-1.5 bg-black/60 text-white text-xs px-2.5 py-1 rounded-full">
-            <Eye className="w-3 h-3" /> {viewerCount.toLocaleString()}
+            <Eye className="w-3 h-3" /> Unpublished
           </span>
         </div>
       )}

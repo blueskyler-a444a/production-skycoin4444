@@ -70,13 +70,13 @@ export default function VideoLiveHub() {
   const validation = useMemo(() => validateVideoSubmission(form), [form]);
 
   return (
-    <div className="min-h-screen bg-[#07050f] text-white">
+    <div className="cyber-shell min-h-screen overflow-x-hidden text-white">
       <div className="container mx-auto px-4 py-8 space-y-6">
         <div>
-          <p className="font-mono text-xs tracking-[0.25em] text-cyan-400">VIDEO & LIVE HUB</p>
-          <h1 className="mt-2 text-4xl font-black">Upload, watch, and join live rooms</h1>
-          <p className="mt-2 text-sm text-white/50">Uploads use HTTPS validation. Live rooms show persisted streams only.</p>
-          <p className="mt-2 text-xs text-cyan-200/80">Creator subscriptions and tips split 85% creator / 10% platform / 5% charity. Premium VOD and streams stay gated. Earnings are listed on the transparent creator ledger. SKY444T is a $0-value Sepolia test token with no fiat cash-out.</p>
+          <p className="font-mono text-xs tracking-[0.25em] text-cyan-400">VIDEO & STORED ROOMS</p>
+          <h1 className="mt-2 text-3xl font-black sm:text-4xl">Upload, watch, and open stored rooms</h1>
+          <p className="mt-2 text-sm leading-6 text-white/50">Uploads use HTTPS validation. Rooms show persisted stream records only. Live ingest is unpublished.</p>
+          <p className="mt-2 text-xs leading-5 text-cyan-200/80">Creator subscriptions and tips split 85% creator / 10% platform / 5% charity. Premium VOD and streams stay gated. Modeled allocations are listed on the creator ledger. SKY444T is a $0-value Sepolia test token with no fiat cash-out.</p>
         </div>
         <Sky444tTreasuryBanner compact />
         <CreatorEconomyPanel />
@@ -140,13 +140,13 @@ export default function VideoLiveHub() {
         {tab === "live" && (
           <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
             <div className="space-y-3">
-              {streams.length === 0 ? <div className="rounded-2xl border border-white/10 p-6 text-sm text-white/50">No live streams are published right now.</div> : streams.map((stream: any) => (
+              {live.isLoading ? <div className="rounded-2xl border border-white/10 p-6 text-sm text-white/50">Loading stored rooms…</div> : live.isError ? <div className="rounded-2xl border border-amber-400/30 p-6 text-sm text-amber-200">Stored rooms could not load.</div> : streams.length === 0 ? <div className="rounded-2xl border border-white/10 p-6 text-sm text-white/50">No stored stream records are published right now.</div> : streams.map((stream: any) => (
                 <button key={stream.id} onClick={() => { setActiveStream(stream); if (isAuthenticated) participate.mutate({ reason: "liveParticipate", ref: String(stream.id) }); }} className="w-full rounded-xl border border-white/10 p-4 text-left hover:border-red-400/40">
                   <div className="flex items-center gap-2">
-                    <Badge className="bg-red-500 text-white">LIVE</Badge>
+                    <Badge className="bg-slate-600 text-white">Stored record</Badge>
                     <span className="font-medium">{stream.title}</span>
                   </div>
-                  <p className="mt-1 flex items-center gap-1 text-xs text-white/40"><Users className="h-3 w-3" /> {stream.viewerCount || 0} watching</p>
+                  <p className="mt-1 flex items-center gap-1 text-xs text-white/40"><Users className="h-3 w-3" /> {stream.viewerCount || 0} stored viewers</p>
                 </button>
               ))}
             </div>
@@ -164,12 +164,12 @@ export default function VideoLiveHub() {
                   </div>
                   {isAuthenticated ? (
                     <div className="flex gap-2">
-                      <Input value={chatText} onChange={(e) => setChatText(e.target.value)} placeholder="Live chat" />
+                      <Input value={chatText} onChange={(e) => setChatText(e.target.value)} placeholder="Room chat" />
                       <Button onClick={() => sendChat.mutate({ streamId: activeStream.id, message: chatText })} disabled={!chatText.trim()}>Send</Button>
                     </div>
                   ) : <p className="text-sm text-white/50"> <Link href="/login" className="text-cyan-300 underline">Sign in</Link> to chat.</p>}
                 </>
-              ) : <p className="text-sm text-white/40">Select a live room.</p>}
+              ) : <p className="text-sm text-white/40">Select a stored room.</p>}
             </div>
           </div>
         )}

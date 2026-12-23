@@ -90,7 +90,7 @@ const INTENT_MAP: Array<{ patterns: RegExp[]; route?: string; action?: string; l
   { patterns: [/\b(go to |open |show )?(profile|my profile)\b/i],             route: "/profile",        label: "Profile" },
   { patterns: [/\b(go to |open |show )?(notifications?|alerts?)\b/i],         route: "/notifications",  label: "Notifications" },
   { patterns: [/\b(go to |open |show )?(search|find)\b/i],                    route: "/search",         label: "Search" },
-  { patterns: [/\b(go to |open |show )?(home|homepage|landing)\b/i],          route: "/home",           label: "Home" },
+  { patterns: [/\b(go to |open |show )?(home|homepage|landing)\b/i],          route: "/",               label: "Home" },
   { patterns: [/\b(switch to |show )?discover( mode)?\b/i],                   action: "mode:discover",  label: "Discover Mode" },
   { patterns: [/\b(switch to |show )?execute( mode)?\b/i],                    action: "mode:execute",   label: "Execute Mode" },
   { patterns: [/\b(switch to |show )?identity( mode)?\b/i],                   action: "mode:identity",  label: "Identity Mode" },

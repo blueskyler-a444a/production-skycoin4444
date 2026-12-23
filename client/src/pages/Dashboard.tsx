@@ -73,14 +73,14 @@ export default function Dashboard() {
   const isOwner = user.name === "Skyler blue" || user.openId === user.openId;
 
   return (
-    <div className="min-h-screen bg-[#0a0a0f] text-white pb-24">
+    <div className="min-h-screen overflow-x-hidden bg-[#0a0a0f] text-white pb-24">
       {/* Header */}
       <div className="sticky top-0 z-30 bg-[#0a0a0f]/95 backdrop-blur border-b border-slate-800/60">
         <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <button className="text-slate-400 hover:text-white transition-colors">
+            <Link href="/" className="text-slate-400 hover:text-white transition-colors" aria-label="Back to home">
               <ChevronRight className="h-5 w-5 rotate-180" />
-            </button>
+            </Link>
             <h1 className="font-bold text-white text-lg">{user.name}'s Dashboard</h1>
           </div>
           <div className="flex items-center gap-3">
@@ -88,10 +88,9 @@ export default function Dashboard() {
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse inline-block" />
               Online
             </Badge>
-            <button className="relative text-slate-400 hover:text-white transition-colors">
+            <Link href="/notifications" className="text-slate-400 hover:text-white transition-colors" aria-label="Open notifications">
               <Bell className="h-5 w-5" />
-              <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full text-[10px] flex items-center justify-center font-bold">3</span>
-            </button>
+            </Link>
           </div>
         </div>
       </div>
@@ -182,7 +181,7 @@ export default function Dashboard() {
         {/* Quick Links Grid */}
         <div>
           <h2 className="font-bold text-white mb-3">Quick Access</h2>
-          <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-12 gap-2">
+          <div className="grid grid-cols-3 sm:grid-cols-6 md:grid-cols-12 gap-2">
             {QUICK_LINKS.map(l => (
               <Link key={l.name} href={l.href}>
                 <div className={`rounded-xl border border-slate-800/60 ${l.bg} p-3 flex flex-col items-center gap-2 hover:border-slate-700 transition-all cursor-pointer group`}>

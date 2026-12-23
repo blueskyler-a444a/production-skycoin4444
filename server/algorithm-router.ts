@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
+import { adminProcedure, publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import {
   recommendationEngine,
   trendingEngine,
@@ -139,7 +139,7 @@ export const algorithmRouter = router({
   /**
    * Analyze a user for fraud signals (admin only)
    */
-  analyzeFraud: protectedProcedure
+  analyzeFraud: adminProcedure
     .input(z.object({
       targetUserId: z.string().optional(),
       clickRate: z.number().optional(),
@@ -188,7 +188,7 @@ export const algorithmRouter = router({
   /**
    * Get all running A/B tests (admin)
    */
-  getRunningTests: publicProcedure
+  getRunningTests: adminProcedure
     .query(async () => {
       return abTestingEngine.getRunningTests();
     }),

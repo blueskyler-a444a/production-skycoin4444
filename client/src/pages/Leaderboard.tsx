@@ -81,20 +81,20 @@ export default function Leaderboard() {
   ];
 
   return (
-    <div className="min-h-screen" style={{ background: 'oklch(0.08 0.025 270)' }}>
+    <div className="min-h-screen overflow-x-hidden" style={{ background: 'oklch(0.08 0.025 270)' }}>
       {/* Hero */}
       <div className="relative overflow-hidden py-12 px-4 text-center" style={{ background: 'linear-gradient(180deg, oklch(0.12 0.025 270), oklch(0.08 0.025 270))' }}>
         <div className="absolute inset-0 opacity-20" style={{ background: 'radial-gradient(ellipse at 50% 0%, oklch(0.72 0.28 305), transparent 70%)' }} />
         <div className="relative">
           <div className="text-5xl mb-3">🏆</div>
           <h1 className="text-3xl font-bold text-white mb-2">Leaderboard</h1>
-          <p className="text-sm" style={{ color: 'oklch(0.55 0.025 275)' }}>Top creators, earners, and contributors on SKYCOIN4444</p>
+          <p className="text-sm" style={{ color: 'oklch(0.55 0.025 275)' }}>Stored XP, posts, and community activity. Earnings stay unpublished.</p>
         </div>
       </div>
 
       <div className="max-w-2xl mx-auto px-4 pb-16">
         <Tabs value={tab} onValueChange={setTab} className="space-y-4">
-          <TabsList className="w-full" style={{ background: 'oklch(0.12 0.025 270)' }}>
+          <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1" style={{ background: 'oklch(0.12 0.025 270)' }}>
             {tabConfig.map(t => (
               <TabsTrigger key={t.id} value={t.id} className="flex-1 gap-1 text-xs">
                 <t.icon className="w-3.5 h-3.5" /> {t.label}
@@ -110,7 +110,7 @@ export default function Leaderboard() {
                 <EmptyState
                   icon="🏆"
                   title="No rankings yet"
-                  description="Be the first to earn XP and claim the top spot!"
+                  description="Rankings appear after stored activity exists. Earnings stay unpublished."
                 />
               ) : (
                 users.map((u: any, i: number) => (

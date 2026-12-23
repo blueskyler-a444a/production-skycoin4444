@@ -1,0 +1,127 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { sql } from "drizzle-orm";
+import { describe, expect, it } from "vitest";
+import { getDb } from "./db";
+import { areUsersBlocked, getCampaignImpact } from "./db";
+import { EMPTY_CAMPAIGN_IMPACT } from "@shared/charity-impact";
+
+const drizzleDir = resolve(import.meta.dirname, "../drizzle");
+const journal = JSON.parse(readFileSync(resolve(drizzleDir, "meta/_journal.json"), "utf8")) as {
+  version: string;
+  dialect: string;
+  entries: Array<{ idx: number; tag: string; breakpoints: boolean }>;
+};
+
+const criticalTables = [
+  "users",
+  "pgp_identities",
+  "pgp_login_challenges",
+  "posts",
+  "comments",
+  "user_blocks",
+  "direct_messages",
+  "charity_campaigns",
+  "charity_donations",
+  "hope_ai_chat_history",
+  "sky_school_courses",
+  "sky_school_enrollments",
+  "game_sessions",
+  "game_leaderboard_entries",
+  "wallets",
+  "token_balances",
+  "transactions",
+  "content_reports",
+  "moderation_appeals",
+  "marketplace_suppliers",
+];
+
+function migrationSqlFiles() {
+  return readdirSync(drizzleDir).filter((name) => /^\d{4}_.+\.sql$/.test(name)).sort();
+}
+
+describe("journaled migration integrity", () => {
+  it("uses the MySQL dialect and sequential journal indexes", () => {
+    expect(journal.dialect).toBe("mysql");
+    expect(journal.entries.map((entry) => entry.idx)).toEqual([...Array(journal.entries.length).keys()]);
+    expect(journal.entries).toHaveLength(23);
+    expect(journal.entries[19]?.tag).toBe("0019_economy_profitability_model");
+    expect(journal.entries[20]?.tag).toBe("0020_engagement_fun_sprint");
+    expect(journal.entries[21]?.tag).toBe("0021_pgp_decrypt_darkweb_admin");
+    expect(journal.entries[22]?.tag).toBe("0022_dropship_token_store_ai_metering");
+  });
+
+  it.each(journal.entries)("keeps $tag journaled with a non-destructive SQL file", (entry) => {
+    const sqlPath = resolve(drizzleDir, `${entry.tag}.sql`);
+    expect(existsSync(sqlPath)).toBe(true);
+    const body = readFileSync(sqlPath, "utf8");
+    expect(body.trim().length).toBeGreaterThan(20);
+    expect(body).not.toMatch(/DROP DATABASE/i);
+    expect(body).not.toMatch(/DROP SCHEMA/i);
+    expect(entry.breakpoints).toBe(true);
+  });
+
+  it("keeps every numbered SQL migration represented in the journal", () => {
+    const files = migrationSqlFiles();
+    expect(files).toHaveLength(journal.entries.length);
+    expect(files).toEqual(journal.entries.map((entry) => `${entry.tag}.sql`));
+  });
+
+  it("keeps PGP identity tables in the 0008 migration", () => {
+    const body = readFileSync(resolve(drizzleDir, "0008_pgp_identity_auth.sql"), "utf8");
+    expect(body).toMatch(/pgp_identities/);
+    expect(body).toMatch(/pgp_login_challenges/);
+    expect(body).not.toMatch(/DROP TABLE/i);
+  });
+
+  it("keeps supplier submission migration 0014 breakpoint-delimited", () => {
+    const body = readFileSync(resolve(drizzleDir, "0014_supplier_product_submissions.sql"), "utf8");
+    expect(body).toContain("--> statement-breakpoint");
+    expect(body).toMatch(/ALTER TABLE `dhgateProducts`/);
+    expect(body).toMatch(/supplier_id/);
+  });
+});
+
+describe("live database schema and fail-closed reads", () => {
+  it("connects to MariaDB and answers SELECT 1", async () => {
+    const db = await getDb();
+    expect(db).toBeTruthy();
+    const result = await db!.execute(sql`SELECT 1 AS ok`);
+    const rows = Array.isArray(result) ? result[0] : result;
+    expect(JSON.stringify(rows)).toMatch(/1/);
+  });
+
+  it.each(criticalTables)("has migrated table %s", async (table) => {
+    const db = await getDb();
+    expect(db).toBeTruthy();
+    const result = await db!.execute(sql.raw(`SHOW TABLES LIKE '${table}'`));
+    expect(JSON.stringify(result)).toContain(table);
+  });
+
+  it("records applied drizzle migrations through 0014", async () => {
+    const db = await getDb();
+    expect(db).toBeTruthy();
+    const result = await db!.execute(sql`SELECT COUNT(*) AS n FROM __drizzle_migrations`);
+    const serialized = JSON.stringify(result);
+    const match = serialized.match(/"n":(\d+)/) || serialized.match(/n: (\d+)/);
+    const count = match ? Number(match[1]) : Number.NaN;
+    expect(count).toBeGreaterThanOrEqual(15);
+  });
+
+  it("treats a missing charity campaign as empty impact", async () => {
+    await expect(getCampaignImpact(9_999_999)).resolves.toEqual(EMPTY_CAMPAIGN_IMPACT);
+  });
+
+  it("returns false for a block check between unused user ids", async () => {
+    await expect(areUsersBlocked(9_000_001, 9_000_002)).resolves.toBe(false);
+  });
+
+  it("re-reads the users table without changing the schema", async () => {
+    const db = await getDb();
+    const first = await db!.execute(sql`SELECT COUNT(*) AS n FROM users`);
+    const second = await db!.execute(sql`SELECT COUNT(*) AS n FROM users`);
+    expect(JSON.stringify(first)).toBe(JSON.stringify(second));
+    const columns = await db!.execute(sql`SHOW COLUMNS FROM users`);
+    expect(JSON.stringify(columns)).toMatch(/openId|open_id/i);
+  });
+});

@@ -491,18 +491,22 @@ export async function listDeadDrops(userId: number) {
 
 export async function readDeadDrop(userId: number, id: number) {
   const now = new Date();
-  const dbResult = await withDb(async db => {
-    const [row] = await db.select().from(pgpDeadDrops).where(eq(pgpDeadDrops.id, id)).limit(1);
-    if (!row || row.recipientUserId !== userId || !isDropLive(row as DeadDropRow, now)) return null;
-    const readAt = now;
-    if (row.burnAfterReading) {
-      await db.update(pgpDeadDrops).set({ readAt, burnedAt: now, ciphertext: "" }).where(eq(pgpDeadDrops.id, id));
-    } else if (!row.readAt) {
-      await db.update(pgpDeadDrops).set({ readAt }).where(eq(pgpDeadDrops.id, id));
+  const db = await getDb();
+  if (db) {
+    try {
+      const [row] = await db.select().from(pgpDeadDrops).where(eq(pgpDeadDrops.id, id)).limit(1);
+      if (!row || row.recipientUserId !== userId || !isDropLive(row as DeadDropRow, now)) return null;
+      const readAt = now;
+      if (row.burnAfterReading) {
+        await db.update(pgpDeadDrops).set({ readAt, burnedAt: now, ciphertext: "" }).where(eq(pgpDeadDrops.id, id));
+      } else if (!row.readAt) {
+        await db.update(pgpDeadDrops).set({ readAt }).where(eq(pgpDeadDrops.id, id));
+      }
+      return { ...row, readAt, burned: row.burnAfterReading };
+    } catch {
+      // Fall through to memory when the dead-drop table is unavailable.
     }
-    return { ...row, readAt, burned: row.burnAfterReading };
-  });
-  if (dbResult !== null) return dbResult;
+  }
   const drop = memory.drops.find(item => item.id === id && item.recipientUserId === userId);
   if (!drop || !isDropLive(drop, now)) return null;
   const ciphertext = drop.ciphertext;

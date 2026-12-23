@@ -61,7 +61,7 @@ export default function Leaderboards() {
         rank: i + 1,
         name: u.username || u.name || `Creator #${u.userId || u.id}`,
         value: activeTab === "earnings"
-          ? `$${((u.earnings || u.totalEarnings || 0) / 100).toFixed(2)}`
+          ? "Earnings unpublished"
           : `${(u.postCount || u.posts || 0).toLocaleString()} posts`,
         sub: u.followers ? `${u.followers.toLocaleString()} followers` : undefined,
         avatar: u.avatar,
@@ -73,11 +73,11 @@ export default function Leaderboards() {
   const displayData = getDisplayData();
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-white">
+    <div className="min-h-screen overflow-x-hidden bg-zinc-950 text-white">
       <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
         <PageHeader
           title="Leaderboards"
-          subtitle="Top performers across the SKYCOIN4444 ecosystem"
+          subtitle="Stored XP, posts, and referrals. Earnings stay unpublished."
           icon={Trophy}
         />
 
@@ -114,7 +114,7 @@ export default function Leaderboards() {
                   { label: "Total Referrals", value: (referralStats as any).totalReferrals || 0, icon: Users, color: "text-violet-400" },
                   { label: "Active Referrals", value: (referralStats as any).activeReferrals || 0, icon: TrendingUp, color: "text-emerald-400" },
                   { label: "Tier 2 Referrals", value: (referralStats as any).tier2Count || 0, icon: Star, color: "text-yellow-400" },
-                  { label: "Total Earned", value: `${((referralStats as any).totalEarned || 0).toFixed(2)} SKY`, icon: DollarSign, color: "text-blue-400" },
+                  { label: "Total Earned", value: "Unpublished", icon: DollarSign, color: "text-blue-400" },
                 ].map(item => (
                   <Card key={item.label} className="bg-zinc-900 border-zinc-800">
                     <CardContent className="p-4 text-center">

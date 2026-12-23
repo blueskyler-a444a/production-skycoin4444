@@ -73,8 +73,8 @@ test('anonymous public pages do not bounce home on unauthorized queries', () => 
   assert.match(explore, /suggestedFollows\.useQuery\(undefined, \{ enabled: !!user, retry: false \}\)/);
   assert.match(social, /suggestedFollows\.useQuery\(undefined, \{ enabled: !!user, retry: false \}\)/);
   assert.match(loginConst, /LOGIN_PATH = "\/login"/);
-  assert.match(loginConst, /getLoginUrl = \(\) => LOGIN_PATH/);
-  assert.doesNotMatch(loginConst, /VITE_OAUTH_PORTAL_URL|getGoogleLoginUrl|provider/);
+  assert.match(loginConst, /getLoginUrl = \(_provider\?: "google" \| "github" \| "email"\) => LOGIN_PATH/);
+  assert.doesNotMatch(loginConst, /app-auth|VITE_OAUTH_PORTAL_URL/);
 });
 
 test('financial preview APIs and fabricated analytics stay unpublished', () => {

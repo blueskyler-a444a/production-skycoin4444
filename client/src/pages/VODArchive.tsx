@@ -25,12 +25,6 @@ function formatDuration(seconds: number) {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-function formatViews(n: number) {
-  if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`;
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}K`;
-  return String(n);
-}
-
 export default function VODArchive() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
@@ -39,7 +33,7 @@ export default function VODArchive() {
   const [selected, setSelected] = useState<any>(null);
   const [page, setPage] = useState(0);
 
-  const { data: vodsRaw, isLoading } = trpc.stream.vods.useQuery(
+  const { data: vodsRaw, isLoading, isError, refetch } = trpc.stream.vods.useQuery(
     { streamerId: 0, limit: 50 },
     { staleTime: 60_000 }
   );
@@ -74,15 +68,15 @@ export default function VODArchive() {
   const totalPages = Math.ceil(vods.length / PAGE_SIZE);
 
   return (
-    <div className="min-h-screen">
-      <PageHeader title="VOD Archive" subtitle="Browse past streams, replays, and recorded sessions" />
+    <div className="min-h-screen overflow-x-hidden">
+      <PageHeader title="VOD Archive" subtitle="Stored stream records only. Live ingest and viewer counts stay unpublished." />
       <div className="container py-6 max-w-7xl">
 
         {/* Stats bar */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
           {[
             { label: "Total VODs", value: vods.length.toLocaleString(), icon: Tv },
-            { label: "Total Views", value: formatViews(vods.reduce((s: number, v: any) => s + (v.viewerCount || 0), 0)), icon: Eye },
+            { label: "Total Views", value: "Unpublished", icon: Eye },
             { label: "Hours of Content", value: `${Math.round(vods.reduce((s: number, v: any) => s + (v.duration || 0), 0) / 3600)}h`, icon: Clock },
             { label: "Creators", value: new Set(vods.map((v: any) => v.streamerName || v.creator)).size.toString(), icon: Grid },
           ].map(({ label, value, icon: Icon }) => (
@@ -126,8 +120,8 @@ export default function VODArchive() {
             </SelectContent>
           </Select>
           <div className="flex gap-1">
-            <Button size="icon" variant={viewMode === "grid" ? "default" : "ghost"} onClick={() => setViewMode("grid")}><Grid className="w-4 h-4" /></Button>
-            <Button size="icon" variant={viewMode === "list" ? "default" : "ghost"} onClick={() => setViewMode("list")}><List className="w-4 h-4" /></Button>
+            <Button size="icon" variant={viewMode === "grid" ? "default" : "ghost"} onClick={() => setViewMode("grid")} aria-label="Show VOD grid"><Grid className="w-4 h-4" /></Button>
+            <Button size="icon" variant={viewMode === "list" ? "default" : "ghost"} onClick={() => setViewMode("list")} aria-label="Show VOD list"><List className="w-4 h-4" /></Button>
           </div>
         </div>
 
@@ -137,6 +131,11 @@ export default function VODArchive() {
             {Array.from({ length: 8 }).map((_, i) => (
               <div key={i} className="animate-pulse bg-white/5 rounded-xl h-48" />
             ))}
+          </div>
+        ) : isError ? (
+          <div className="text-center py-20 text-muted-foreground space-y-3">
+            <p>Stored stream records could not be loaded.</p>
+            <Button variant="outline" onClick={() => refetch()}>Retry</Button>
           </div>
         ) : paginated.length === 0 ? (
           <div className="text-center py-20 text-muted-foreground">
@@ -156,14 +155,14 @@ export default function VODArchive() {
                       </span>
                     )}
                     {vod.status === "live" && (
-                      <Badge className="absolute top-2 left-2 bg-red-500 text-white text-xs animate-pulse">LIVE</Badge>
+                      <Badge className="absolute top-2 left-2 bg-slate-700 text-white text-xs" aria-label="Stored stream record, not a verified live broadcast">Stored</Badge>
                     )}
                   </div>
                   <div className="p-3">
                     <h3 className="font-medium text-sm line-clamp-2 mb-1">{vod.title || `Stream #${vod.id}`}</h3>
                     <p className="text-xs text-muted-foreground mb-2">{vod.streamerName || vod.creator || "Creator"}</p>
                     <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                      <span className="flex items-center gap-1"><Eye className="w-3 h-3" />{formatViews(vod.viewerCount || 0)}</span>
+                      <span className="flex items-center gap-1"><Eye className="w-3 h-3" />Unpublished</span>
                       {vod.category && <Badge variant="outline" className="text-xs py-0">{vod.category}</Badge>}
                     </div>
                   </div>
@@ -184,7 +183,7 @@ export default function VODArchive() {
                     <p className="text-xs text-muted-foreground">{vod.streamerName || "Creator"}</p>
                   </div>
                   <div className="flex items-center gap-4 text-xs text-muted-foreground flex-shrink-0">
-                    <span className="flex items-center gap-1"><Eye className="w-3 h-3" />{formatViews(vod.viewerCount || 0)}</span>
+                    <span className="flex items-center gap-1"><Eye className="w-3 h-3" />Unpublished</span>
                     {vod.duration && <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{formatDuration(vod.duration)}</span>}
                     {vod.category && <Badge variant="outline" className="text-xs py-0">{vod.category}</Badge>}
                   </div>
@@ -224,7 +223,7 @@ export default function VODArchive() {
               <div>
                 <p className="text-sm font-medium">{selected.streamerName || "Creator"}</p>
                 <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
-                  <span className="flex items-center gap-1"><Eye className="w-3 h-3" />{formatViews(selected.viewerCount || 0)} views</span>
+                  <span className="flex items-center gap-1"><Eye className="w-3 h-3" />Viewer counts unpublished</span>
                   {selected.duration && <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{formatDuration(selected.duration)}</span>}
                 </div>
               </div>

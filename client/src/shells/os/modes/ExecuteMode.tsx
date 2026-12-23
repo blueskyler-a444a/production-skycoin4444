@@ -19,15 +19,14 @@ interface Message {
   role: "user" | "assistant" | "system";
   content: string;
   actionLabel?: string;
-  actionAmount?: number;
   timestamp: Date;
 }
 
 const QUICK_ACTIONS = [
-  { icon: CreditCard, label: "Pay",    prompt: "I want to pay ",          color: "text-green-400"  },
-  { icon: Gift,       label: "Tip",    prompt: "Send a tip to ",          color: "text-yellow-400" },
-  { icon: Briefcase,  label: "Hire AI",prompt: "I need an AI agent to ",  color: "text-purple-400" },
-  { icon: Plus,       label: "Create", prompt: "Create a listing for ",   color: "text-cyan-400"   },
+  { icon: CreditCard, label: "Payments off", prompt: "Payments stay disabled", color: "text-green-400"  },
+  { icon: Gift,       label: "Tips off",     prompt: "Tips stay disabled",     color: "text-yellow-400" },
+  { icon: Briefcase,  label: "Hire AI",      prompt: "I need an AI agent to ", color: "text-purple-400" },
+  { icon: Plus,       label: "Create",       prompt: "Create a listing for ",  color: "text-cyan-400"   },
 ];
 
 export function ExecuteMode() {
@@ -35,7 +34,7 @@ export function ExecuteMode() {
   const [messages, setMessages] = useState<Message[]>([{
     id: "welcome",
     role: "system",
-    content: 'ShadowChat OS ready. Type a command or speak. Try: "Pay $20 for logo design" or "Hire an AI agent to write copy".',
+    content: 'ShadowChat OS ready. Type a command or speak. Payments and tips stay disabled. Try: "Summarize my feed" or "Open school outlines".',
     timestamp: new Date(),
   }]);
   const [input, setInput]           = useState("");
@@ -173,27 +172,27 @@ export function ExecuteMode() {
         message: content,
         systemPrompt: `You are the ShadowChat OS action engine. Intent detected: ${intent.type}. Confirm the action concisely in 1-2 sentences.`,
       });
-      const aiContent = (res as any)?.content ?? (res as any)?.message ?? "Action queued.";
+      const aiContent = (res as any)?.content ?? (res as any)?.message ?? "The command was received. No payment or listing was executed.";
+      const financialIntent = intent.type === ACTION_TYPES.PAYMENT || intent.type === ACTION_TYPES.TIP;
       const hasAction  = intent.type !== ACTION_TYPES.PLAIN_TEXT;
-      const payloadAmount = (intent.payload as any)?.amount as number | undefined;
       setMessages(prev => [...prev, {
         id: (Date.now() + 1).toString(),
         role: "assistant",
-        content: aiContent,
+        content: financialIntent
+          ? "Payments and tips stay disabled while financial features are off."
+          : aiContent,
         actionLabel: hasAction ? (
-          intent.type === ACTION_TYPES.PAYMENT      ? "Confirm Payment" :
-          intent.type === ACTION_TYPES.TIP          ? "Send Tip"        :
+          financialIntent ? "Payments disabled" :
           intent.type === ACTION_TYPES.CALL_AI_AGENT? "Launch Agent"    :
           intent.type === ACTION_TYPES.CREATE_LISTING?"Create Listing"  : "Execute"
         ) : undefined,
-        actionAmount: payloadAmount,
         timestamp: new Date(),
       }]);
     } catch {
       setMessages(prev => [...prev, {
         id: (Date.now() + 1).toString(),
         role: "assistant",
-        content: "Action queued. Processing...",
+        content: "The command could not be completed. No payment or listing was executed.",
         timestamp: new Date(),
       }]);
     } finally {
@@ -214,9 +213,9 @@ export function ExecuteMode() {
             }`}>
               <p className="text-sm leading-relaxed">{msg.content}</p>
               {msg.actionLabel && (
-                <button className="mt-2 w-full flex items-center justify-center gap-1.5 px-3 py-1.5 bg-primary/20 hover:bg-primary/30 rounded-lg text-xs font-medium text-primary transition-colors">
+                <button type="button" disabled className="mt-2 w-full flex items-center justify-center gap-1.5 px-3 py-1.5 bg-primary/20 rounded-lg text-xs font-medium text-primary">
                   <Zap className="w-3 h-3" />
-                  {msg.actionLabel}{msg.actionAmount ? ` — $${msg.actionAmount}` : ""}
+                  {msg.actionLabel}
                 </button>
               )}
             </div>
@@ -252,6 +251,7 @@ export function ExecuteMode() {
       <div className="px-4 pb-4">
         <div className="flex items-center gap-2 bg-secondary/50 rounded-2xl border border-border/50 px-3 py-2">
           <button onClick={toggleListening}
+            aria-label={listening ? "Stop listening" : "Start voice input"}
             className={`p-1.5 rounded-lg transition-colors ${listening ? "bg-red-500/20 text-red-400 animate-pulse" : "text-muted-foreground hover:text-foreground"}`}
             title={listening ? "Stop listening" : "Start voice input"}>
             {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
@@ -260,10 +260,11 @@ export function ExecuteMode() {
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={e => e.key === "Enter" && !e.shiftKey && sendMessage()}
-            placeholder={interimText ? `🎤 ${interimText}…` : 'Type a command… "Pay $20", "Hire AI", "Create listing"'}
+            placeholder={interimText ? `🎤 ${interimText}…` : 'Type a command… "Summarize feed", "Open school"'}
             className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
           />
           <button onClick={() => sendMessage()} disabled={!input.trim() || loading}
+            aria-label="Send command"
             className="p-1.5 rounded-lg bg-primary text-primary-foreground disabled:opacity-40 transition-opacity">
             <Send className="w-4 h-4" />
           </button>

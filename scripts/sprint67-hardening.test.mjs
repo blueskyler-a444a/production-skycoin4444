@@ -1,0 +1,100 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+
+test('merged main keeps Super Shop, boards, economy, and 2-step PGP routes', () => {
+  const app = read('client/src/App.tsx');
+  assert.match(app, /path="\/login" component=\{PgpLogin\}/);
+  assert.match(app, /path="\/signup" component=\{SignUp\}/);
+  assert.match(app, /path="\/boards" component=\{Boards\}/);
+  assert.match(app, /path="\/economy" component=\{Economy\}/);
+  assert.match(app, /path="\/marketplace" component=\{Marketplace\}/);
+  assert.match(app, /path="\/sky-school" component=\{SkySchool\}/);
+  assert.match(app, /path="\/gaming-for-charity"/);
+  assert.match(read('client/src/pages/SignUp.tsx'), /PgpAuthFlow/);
+  assert.match(read('client/src/pages/PgpLogin.tsx'), /PgpAuthFlow/);
+  assert.match(read('client/src/pages/Marketplace.tsx'), /SUPER_SHOP_CATALOG|super-shop-catalog/);
+  assert.match(read('client/src/main.tsx'), /cyber-noir\.css/);
+});
+
+test('hardening still fail-closes legacy login, Sentry, SQL binding, and session minting', () => {
+  assert.match(read('server/_core/oauth.ts'), /status\(410\)/);
+  assert.match(read('server/_core/oauth.ts'), /pgp-signed-challenge/);
+  assert.match(read('package.json'), /@sentry\/node/);
+  assert.match(read('package.json'), /@sentry\/react/);
+  assert.match(read('shared/sentry.ts'), /scrubSentryEvent/);
+  assert.match(read('server/skyschool-gaming-router.ts'), /executeMysql/);
+  assert.match(read('server/skyschool-gaming-router.ts'), /ENABLE_FINANCIAL_FEATURES === "true"/);
+  assert.match(read('server/_core/sdk.ts'), /options\.name\?\.trim\(\) \|\| openId/);
+  assert.match(read('server/_core/pgp-auth.ts'), /user\.name \|\| user\.openId/);
+  assert.match(read('server/_core/index.ts'), /pgpRegistrationEnabled: false/);
+  assert.match(read('server/_core/index.ts'), /initServerSentry/);
+});
+
+test('production defaults stay fail-closed after the main merge', () => {
+  assert.match(read('.env.example'), /ENABLE_FINANCIAL_FEATURES=false/);
+  assert.match(read('.env.example'), /PGP_REGISTRATION_ENABLED=false/);
+  assert.match(read('.env.example'), /ENABLE_PGP_REGISTRATION=false/);
+  assert.match(read('server/_core/pgp-flag.ts'), /flag === "true"/);
+  assert.match(read('shared/economy-model.ts'), /ENABLE_FINANCIAL_FEATURES is false/);
+  assert.match(read('client/src/pages/GamingForCharity.tsx'), /ENABLE_FINANCIAL_FEATURES is false/);
+  assert.match(read('client/src/pages/Marketplace.tsx'), /Checkout fail-closed|checkout stays disabled|Checkout disabled/);
+});
+
+test('journaled migrations 0015 through 0022 stay sequential and MySQL-compatible', () => {
+  const journal = JSON.parse(read('drizzle/meta/_journal.json'));
+  assert.deepEqual(journal.entries.slice(15).map((entry) => entry.tag), [
+    '0015_pgp_registration_challenges',
+    '0016_ecosystem_super_shop_sky444t',
+    '0017_sky_school_gaming_upgrade',
+    '0018_imageboards',
+    '0019_economy_profitability_model',
+    '0020_engagement_fun_sprint',
+    '0021_pgp_decrypt_darkweb_admin',
+    '0022_dropship_token_store_ai_metering',
+  ]);
+  for (const tag of journal.entries.slice(15).map((entry) => entry.tag)) {
+    const sql = read(`drizzle/${tag}.sql`);
+    assert.equal(existsSync(new URL(`../drizzle/${tag}.sql`, import.meta.url)), true);
+    assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+    assert.doesNotMatch(sql, /DROP DATABASE/i);
+  }
+});
+
+test('economy model publishes the Super Shop 5/2/93 and creator 85/10/5 splits', () => {
+  const model = read('shared/economy-model.ts');
+  assert.match(model, /marketplacePlatformBps: 500/);
+  assert.match(model, /marketplaceCharityBps: 200/);
+  assert.match(model, /marketplaceVendorBps: 9300/);
+  assert.match(model, /creatorShareBps: 8500/);
+  assert.match(model, /creatorPlatformBps: 1000/);
+  assert.match(model, /creatorCharityBps: 500/);
+  assert.match(model, /sinkBurnBps: 2000/);
+  assert.match(model, /sinkRecycleBps: 8000/);
+});
+
+test('imageboards keep quote parsing, tripcodes, and attachment limits', () => {
+  const boards = read('shared/imageboards.ts');
+  assert.match(boards, />>\(\\d\{1,10\}\)/);
+  assert.match(boards, /tripcodeFromFingerprint/);
+  assert.match(boards, /IMAGEBOARD_MAX_MEDIA_BYTES = 400_000/);
+  assert.match(boards, /IMAGEBOARD_AUTO_HIDE_REPORTS = 3/);
+  assert.match(read('server/imageboards-router.ts'), /hide: protectedProcedure/);
+  assert.match(read('server/imageboards-router.ts'), /reports: adminProcedure/);
+});
+
+test('founder portraits stay bundled after the merge', () => {
+  for (const file of [
+    'founder-1-glasses.jpg',
+    'founder-2-archway.jpg',
+    'founder-3-garden.jpg',
+    'founder-4-skyline.jpg',
+    'founder-5-car.jpg',
+  ]) {
+    assert.equal(existsSync(new URL(`../client/public/media/${file}`, import.meta.url)), true);
+    assert.match(read('client/src/lib/localMedia.ts'), new RegExp(file.replace('.', '\\.')));
+  }
+  assert.match(read('client/src/pages/About.tsx'), /FOUNDER_GALLERY/);
+});

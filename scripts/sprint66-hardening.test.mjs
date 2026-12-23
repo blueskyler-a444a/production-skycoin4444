@@ -1,0 +1,146 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+
+test('error boundary captures client exceptions and hides stacks in production', () => {
+  const boundary = read('client/src/components/ErrorBoundary.tsx');
+  assert.match(boundary, /captureClientException/);
+  assert.match(boundary, /getDerivedStateFromError/);
+  assert.match(boundary, /An unexpected error occurred/);
+  assert.match(boundary, /import\.meta\.env\.DEV/);
+  assert.match(boundary, /Reload Page/);
+  assert.match(read('client/src/App.tsx'), /<ErrorBoundary>/);
+});
+
+test('post creation strips HTML before persistence', () => {
+  const routers = read('server/routers.ts');
+  assert.match(routers, /sanitizedContent = input\.content\.replace/);
+  assert.match(routers, /<script\[\^>\]\*>\.\*\?<\\\/script>/);
+  assert.match(routers, /content: sanitizedContent/);
+});
+
+test('security headers keep production CSP restrictive', () => {
+  const headers = read('server/_core/security-headers.ts');
+  assert.match(headers, /defaultSrc: \["'self'"\]/);
+  assert.match(headers, /objectSrc: \["'none'"\]/);
+  assert.match(headers, /frameAncestors: \["'none'"\]/);
+  assert.match(headers, /contentSecurityPolicy: isProd/);
+  assert.match(read('server/_core/index.ts'), /securityHeaders\(\)/);
+  assert.match(read('server/_core/index.ts'), /canonicalHostRedirect/);
+  assert.match(read('server/_core/index.ts'), /corsAllowlist/);
+});
+
+test('storage proxy rejects traversal and keeps founder fallbacks', () => {
+  const proxy = read('server/_core/storageProxy.ts');
+  assert.match(proxy, /key\.includes\("\.\."\)/);
+  assert.match(proxy, /Invalid storage key/);
+  assert.match(proxy, /skyler-spillers-profile_06dba1f2\.png/);
+  assert.match(proxy, /media\/founder-1-glasses\.jpg/);
+  assert.equal(existsSync(new URL('../client/public/media/founder-1-glasses.jpg', import.meta.url)), true);
+  assert.match(read('client/src/pages/About.tsx'), /FOUNDER_GALLERY/);
+});
+
+test('HOPE AI chat stays bounded and moderation stays admin-only', () => {
+  const hope = read('server/phase6-routers.ts');
+  assert.match(hope, /messageText: z\.string\(\)\.trim\(\)\.min\(1\)\.max\(8000\)/);
+  assert.match(hope, /\.max\(10\)/);
+  assert.match(hope, /moderateContent: adminProcedure/);
+  assert.match(read('server/hope-ai-engine.ts'), /Keep last 20 messages in memory/);
+  assert.match(read('server/_core/llm.ts'), /RETRY_MAX_RETRIES = 4/);
+  assert.match(read('server/_core/llm.ts'), /RETRY_MAX_DELAY_MS = 30_000/);
+});
+
+test('gaming rewards stay fail-closed unless financial features are enabled', () => {
+  const gaming = read('server/skyschool-gaming-router.ts');
+  assert.match(gaming, /ENABLE_FINANCIAL_FEATURES === "true"/);
+  assert.match(gaming, /submitScore: protectedProcedure/);
+  assert.match(gaming, /score: z\.number\(\)\.min\(0\)/);
+  assert.match(gaming, /executeMysql/);
+  assert.match(gaming, /ach\.reward > 0 && process\.env\.ENABLE_FINANCIAL_FEATURES === "true"/);
+});
+
+test('messaging authorization checks blocks before private DMs', () => {
+  const social = read('server/social44-routes.ts');
+  assert.match(social, /sendDM: protectedProcedure/);
+  assert.match(social, /areUsersBlocked\(ctx\.user\.id, input\.recipientId\)/);
+  assert.match(social, /Cannot message this user due to a block/);
+  assert.match(read('server/routers.ts'), /Cannot start conversation: users are blocked/);
+});
+
+test('fail-closed production defaults and PGP registration stay locked', () => {
+  assert.match(read('.env.example'), /ENABLE_FINANCIAL_FEATURES=false/);
+  assert.match(read('.env.example'), /PGP_REGISTRATION_ENABLED=false/);
+  assert.match(read('server/_core/pgp-auth.ts'), /503/);
+  assert.match(read('server/_core/pgp-auth.ts'), /isPgpRegistrationEnabled/);
+  assert.match(read('server/_core/pgp-flag.ts'), /flag === "true"/);
+  assert.match(read('.env.example'), /ENABLE_PGP_REGISTRATION=false/);
+  assert.match(read('server/_core/index.ts'), /pgpRegistrationEnabled: false/);
+  assert.match(read('server/_core/index.ts'), /financialFeaturesEnabled: process\.env\.ENABLE_FINANCIAL_FEATURES === "true"/);
+});
+
+test('schema journal still includes supplier migration 0014 and ends at 0019', () => {
+  const journal = JSON.parse(read('drizzle/meta/_journal.json'));
+  assert.equal(journal.entries.length, 23);
+  assert.equal(journal.entries[14].tag, '0014_supplier_product_submissions');
+  assert.equal(journal.entries[19].tag, '0019_economy_profitability_model');
+  assert.equal(journal.entries[20].tag, '0020_engagement_fun_sprint');
+  assert.equal(journal.entries[21].tag, '0021_pgp_decrypt_darkweb_admin');
+  assert.equal(journal.entries[22].tag, '0022_dropship_token_store_ai_metering');
+  assert.match(read('drizzle/0014_supplier_product_submissions.sql'), /--> statement-breakpoint/);
+});
+
+for (const tag of [
+  '0000_massive_lifeguard',
+  '0001_old_carlie_cooper',
+  '0002_nappy_true_believers',
+  '0003_mysterious_harpoon',
+  '0004_talented_white_queen',
+  '0005_graceful_hardball',
+  '0006_left_yellowjacket',
+  '0007_wakeful_whizzer',
+  '0008_pgp_identity_auth',
+  '0009_charity_campaign_review_workflow',
+  '0010_moderation_appeals_and_snapshots',
+  '0011_schema_gap_after_0010',
+  '0012_schema_extended_tables',
+  '0013_marketplace_supplier_workflow',
+  '0014_supplier_product_submissions',
+]) {
+  test(`migration ${tag} stays journaled and non-destructive`, () => {
+    const journal = JSON.parse(read('drizzle/meta/_journal.json'));
+    assert.equal(journal.entries.some((entry) => entry.tag === tag), true);
+    const sql = read(`drizzle/${tag}.sql`);
+    assert.equal(sql.trim().length > 20, true);
+    assert.doesNotMatch(sql, /DROP DATABASE/i);
+  });
+}
+
+test('session minting keeps a non-empty app id and display name', () => {
+  assert.match(read('server/_core/env.ts'), /skycoin4444/);
+  assert.match(read('server/_core/sdk.ts'), /options\.name\?\.trim\(\) \|\| openId/);
+  assert.match(read('server/_core/pgp-auth.ts'), /user\.name \|\| user\.openId/);
+});
+
+for (const file of [
+  'founder-1-glasses.jpg',
+  'founder-2-archway.jpg',
+  'founder-3-garden.jpg',
+  'founder-4-skyline.jpg',
+  'founder-5-car.jpg',
+]) {
+  test(`bundled founder portrait ${file} stays on disk`, () => {
+    assert.equal(existsSync(new URL(`../client/public/media/${file}`, import.meta.url)), true);
+    assert.match(read('client/src/lib/localMedia.ts'), new RegExp(file.replace('.', '\\.')));
+  });
+}
+
+test('CSRF tokens are single-use and input sanitizer strips scripts', () => {
+  const source = read('server/production-integrations.ts');
+  assert.match(source, /record\.used = true/);
+  assert.match(source, /timingSafeEqual/);
+  assert.match(source, /sanitizeText/);
+  assert.match(source, /detectXSS/);
+  assert.match(source, /detectSQLInjection/);
+});

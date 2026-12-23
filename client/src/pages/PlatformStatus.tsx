@@ -1,11 +1,12 @@
+import { Link } from "wouter";
 import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/components/ui/card";
 import { Activity, ShieldAlert } from "lucide-react";
 
 export default function PlatformStatus() {
   return (
-    <div className="container max-w-4xl py-10">
-      <PageHeader backHref="/dashboard" icon={Activity} title="Platform Status" subtitle="Service monitoring is not yet connected" badge="Unverified" />
+    <div className="container max-w-4xl overflow-x-hidden py-8 sm:py-10">
+      <PageHeader backHref="/" icon={Activity} title="Platform Status" subtitle="Service monitoring is not yet connected" badge="Unverified" />
       <Card className="p-6 md:p-8 mt-6 border-amber-500/30 bg-amber-500/5">
         <div className="flex items-start gap-3">
           <ShieldAlert className="w-6 h-6 text-amber-400 shrink-0 mt-1" />
@@ -21,6 +22,9 @@ export default function PlatformStatus() {
             </div>
           ))}
         </div>
+        <p className="mt-6 text-sm text-muted-foreground">
+          Process probes for this host are on <Link href="/system-status" className="text-cyan-300 underline">System status</Link>. Those figures are local process health, not an independent uptime certification.
+        </p>
       </Card>
     </div>
   );

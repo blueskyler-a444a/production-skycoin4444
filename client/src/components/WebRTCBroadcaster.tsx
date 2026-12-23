@@ -30,7 +30,7 @@ export default function WebRTCBroadcaster({
   streamKey,
   rtmpUrl,
   isLive = false,
-  viewerCount = 0,
+  viewerCount: _viewerCount = 0,
   onGoLive,
   onEndStream,
   title,
@@ -186,11 +186,11 @@ export default function WebRTCBroadcaster({
         {/* Live badge + stats */}
         {isLive && (
           <div className="absolute top-3 left-3 flex items-center gap-2">
-            <span className="flex items-center gap-1.5 bg-red-500 text-white text-xs font-bold px-3 py-1 rounded-full">
-              <span className="w-2 h-2 rounded-full bg-white animate-pulse" /> LIVE
+            <span className="flex items-center gap-1.5 bg-slate-700 text-white text-xs font-bold px-3 py-1 rounded-full" aria-label="Stored stream record, not a verified live broadcast">
+              Stored
             </span>
             <span className="flex items-center gap-1.5 bg-black/60 text-white text-xs px-2.5 py-1 rounded-full">
-              <Eye className="w-3 h-3" /> {viewerCount}
+              <Eye className="w-3 h-3" /> Unpublished
             </span>
           </div>
         )}
@@ -245,7 +245,7 @@ export default function WebRTCBroadcaster({
                 onClick={onGoLive}
                 className="bg-red-500 hover:bg-red-600 text-white font-bold px-5 h-10 rounded-full gap-2"
               >
-                <Radio className="w-4 h-4" /> Go Live
+                <Radio className="w-4 h-4" /> Create stored record
               </Button>
             ) : (
               <Button

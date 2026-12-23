@@ -219,6 +219,9 @@ export async function getCart(userId: number) {
 }
 
 export async function addToCart(userId: number, sku: string, quantity: number) {
+  if (!isFinancialSandboxEnabled()) {
+    return { success: false as const, message: "SKY444T sandbox cart stays fail-closed while ENABLE_FINANCIAL_FEATURES is false. No funds were moved." };
+  }
   const product = await getSuperShopProduct(sku);
   if (!product) return { success: false as const, message: "Unknown catalog item." };
   const qty = Math.max(1, Math.min(20, Math.floor(quantity)));

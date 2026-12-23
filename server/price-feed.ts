@@ -1,5 +1,7 @@
 /**
- * Live Price Feed — CoinGecko API with 60-second server-side cache
+ * Live Price Feed — CoinGecko API with 60-second server-side cache.
+ * SKY444 has no verified market quote. Failed upstream fetches do not
+ * invent fallback prices.
  */
 
 interface PriceData {
@@ -26,18 +28,6 @@ const COIN_IDS = [
   "polkadot", "chainlink", "uniswap", "avalanche-2", "matic-network"
 ];
 
-// SKY444 simulated token data
-const SKY444_DATA: PriceData = {
-  id: "sky444",
-  symbol: "sky444",
-  name: "SKYCOIN4444",
-  current_price: 0.0888,
-  price_change_percentage_24h: 4.44,
-  market_cap: 88_800_000,
-  total_volume: 4_440_000,
-  image: "",
-};
-
 export async function fetchLivePrices(): Promise<PriceData[]> {
   const now = Date.now();
   if (cache && now - cache.fetchedAt < CACHE_TTL) {
@@ -53,22 +43,12 @@ export async function fetchLivePrices(): Promise<PriceData[]> {
 
     if (!response.ok) throw new Error(`CoinGecko HTTP ${response.status}`);
     const data = await response.json() as PriceData[];
-    const withSky = [SKY444_DATA, ...data];
-    cache = { data: withSky, fetchedAt: now };
-    return withSky;
+    cache = { data, fetchedAt: now };
+    return data;
   } catch (err) {
-    console.warn("[PriceFeed] CoinGecko fetch failed, using fallback:", err);
-    // Fallback static prices
-    const fallback: PriceData[] = [
-      SKY444_DATA,
-      { id: "bitcoin", symbol: "btc", name: "Bitcoin", current_price: 69420, price_change_percentage_24h: 1.23, market_cap: 1_360_000_000_000, total_volume: 28_000_000_000, image: "" },
-      { id: "ethereum", symbol: "eth", name: "Ethereum", current_price: 3880, price_change_percentage_24h: 2.11, market_cap: 466_000_000_000, total_volume: 14_000_000_000, image: "" },
-      { id: "solana", symbol: "sol", name: "Solana", current_price: 172, price_change_percentage_24h: -0.88, market_cap: 80_000_000_000, total_volume: 3_200_000_000, image: "" },
-      { id: "binancecoin", symbol: "bnb", name: "BNB", current_price: 598, price_change_percentage_24h: 0.44, market_cap: 87_000_000_000, total_volume: 1_800_000_000, image: "" },
-      { id: "cardano", symbol: "ada", name: "Cardano", current_price: 0.48, price_change_percentage_24h: -1.2, market_cap: 17_000_000_000, total_volume: 440_000_000, image: "" },
-    ];
-    if (!cache) cache = { data: fallback, fetchedAt: now };
-    return cache.data;
+    console.warn("[PriceFeed] CoinGecko fetch failed; no invented fallback prices are published:", err);
+    if (cache) return cache.data;
+    return [];
   }
 }
 
@@ -197,31 +177,6 @@ export const ALL_SUPPORTED_TOKENS = [
 
 export const MINEABLE_TOKENS = ALL_SUPPORTED_TOKENS.filter(t => t.mineable).map(t => t.id);
 
-// ─── Fallback Prices ─────────────────────────────────────────
-
-const FALLBACK_PRICES: Record<string, Partial<ExtendedPriceData>> = {
-  sky444:        { current_price: 0.0888,   price_change_percentage_24h: 4.44,   market_cap: 88_800_000,          total_volume: 4_440_000,        high_24h: 0.0944,   low_24h: 0.0832,  ath: 0.444,    ath_change_percentage: -80, circulating_supply: 1_000_000_000, total_supply: 4_444_444_444, max_supply: 4_444_444_444 },
-  bitcoin:       { current_price: 69_420,   price_change_percentage_24h: 1.23,   market_cap: 1_360_000_000_000,   total_volume: 28_000_000_000,   high_24h: 71_000,   low_24h: 68_200,  ath: 73_750,   ath_change_percentage: -5.9, circulating_supply: 19_700_000, total_supply: 21_000_000, max_supply: 21_000_000 },
-  ethereum:      { current_price: 3_880,    price_change_percentage_24h: 2.11,   market_cap: 466_000_000_000,     total_volume: 14_000_000_000,   high_24h: 3_960,    low_24h: 3_780,   ath: 4_878,    ath_change_percentage: -20.5, circulating_supply: 120_000_000, total_supply: null, max_supply: null },
-  solana:        { current_price: 172,      price_change_percentage_24h: -0.88,  market_cap: 80_000_000_000,      total_volume: 3_200_000_000,    high_24h: 178,      low_24h: 168,     ath: 260,      ath_change_percentage: -33.8, circulating_supply: 465_000_000, total_supply: null, max_supply: null },
-  dogecoin:      { current_price: 0.165,    price_change_percentage_24h: 3.21,   market_cap: 24_000_000_000,      total_volume: 1_200_000_000,    high_24h: 0.172,    low_24h: 0.158,   ath: 0.74,     ath_change_percentage: -77.7, circulating_supply: 145_000_000_000, total_supply: null, max_supply: null },
-  tether:        { current_price: 1.0,      price_change_percentage_24h: 0.01,   market_cap: 110_000_000_000,     total_volume: 50_000_000_000,   high_24h: 1.001,    low_24h: 0.999,   ath: 1.32,     ath_change_percentage: -24.2, circulating_supply: 110_000_000_000, total_supply: 110_000_000_000, max_supply: null },
-  monero:        { current_price: 168,      price_change_percentage_24h: 1.55,   market_cap: 3_100_000_000,       total_volume: 88_000_000,       high_24h: 172,      low_24h: 164,     ath: 517,      ath_change_percentage: -67.5, circulating_supply: 18_400_000, total_supply: null, max_supply: null },
-  trump:         { current_price: 14.22,    price_change_percentage_24h: 8.88,   market_cap: 2_844_000_000,       total_volume: 444_000_000,      high_24h: 15.44,    low_24h: 12.88,   ath: 75.35,    ath_change_percentage: -81.1, circulating_supply: 200_000_000, total_supply: 1_000_000_000, max_supply: 1_000_000_000 },
-  binancecoin:   { current_price: 598,      price_change_percentage_24h: 0.44,   market_cap: 87_000_000_000,      total_volume: 1_800_000_000,    high_24h: 612,      low_24h: 590,     ath: 686,      ath_change_percentage: -12.8, circulating_supply: 145_000_000, total_supply: 145_000_000, max_supply: 200_000_000 },
-  cardano:       { current_price: 0.48,     price_change_percentage_24h: -1.2,   market_cap: 17_000_000_000,      total_volume: 440_000_000,      high_24h: 0.495,    low_24h: 0.468,   ath: 3.10,     ath_change_percentage: -84.5, circulating_supply: 35_000_000_000, total_supply: 45_000_000_000, max_supply: 45_000_000_000 },
-};
-
-// ─── Simulated Price Drift (for SKY444 and TRUMP) ────────────
-
-const priceSeeds = new Map<string, number>();
-function simulatedPrice(coinId: string, basePrice: number): number {
-  const seed = priceSeeds.get(coinId) || Math.random();
-  priceSeeds.set(coinId, seed);
-  const drift = (Math.sin(Date.now() / 60_000 + seed * 100) * 0.02) + (Math.random() - 0.5) * 0.005;
-  return Math.max(basePrice * 0.5, basePrice * (1 + drift));
-}
-
 // ─── Fetch Extended Prices ────────────────────────────────────
 
 export async function fetchExtendedPrices(): Promise<ExtendedPriceData[]> {
@@ -235,46 +190,11 @@ export async function fetchExtendedPrices(): Promise<ExtendedPriceData[]> {
     const response = await fetch(url, { headers: { "Accept": "application/json" }, signal: AbortSignal.timeout(8000) });
     if (!response.ok) throw new Error(`CoinGecko HTTP ${response.status}`);
     const data = await response.json() as ExtendedPriceData[];
-    const sky444: ExtendedPriceData = {
-      ...(FALLBACK_PRICES.sky444 as ExtendedPriceData),
-      id: "sky444", symbol: "sky444", name: "SKYCOIN4444",
-      current_price: simulatedPrice("sky444", FALLBACK_PRICES.sky444.current_price!),
-      image: "",
-    };
-    const trump: ExtendedPriceData = {
-      ...(FALLBACK_PRICES.trump as ExtendedPriceData),
-      id: "trump", symbol: "trump", name: "Official Trump",
-      current_price: simulatedPrice("trump", FALLBACK_PRICES.trump.current_price!),
-      image: "",
-    };
-    const withCustom = [sky444, trump, ...data];
-    cache = { data: withCustom, fetchedAt: now };
-    return withCustom;
+    cache = { data, fetchedAt: now };
+    return data;
   } catch {
-    return buildFallbackPrices();
+    return [];
   }
-}
-
-function buildFallbackPrices(): ExtendedPriceData[] {
-  return ALL_SUPPORTED_TOKENS.map(token => {
-    const fb = FALLBACK_PRICES[token.id] || {};
-    const base = fb.current_price || 1;
-    return {
-      id: token.id, symbol: token.symbol.toLowerCase(), name: token.name,
-      current_price: simulatedPrice(token.id, base),
-      price_change_percentage_24h: fb.price_change_percentage_24h || (Math.random() - 0.5) * 10,
-      market_cap: fb.market_cap || base * 1_000_000,
-      total_volume: fb.total_volume || base * 100_000,
-      high_24h: fb.high_24h || base * 1.05,
-      low_24h: fb.low_24h || base * 0.95,
-      ath: fb.ath || base * 3,
-      ath_change_percentage: fb.ath_change_percentage || -50,
-      circulating_supply: fb.circulating_supply || 1_000_000_000,
-      total_supply: fb.total_supply ?? null,
-      max_supply: fb.max_supply ?? null,
-      image: "",
-    } as ExtendedPriceData;
-  });
 }
 
 // ─── OHLCV Data ───────────────────────────────────────────────
@@ -292,25 +212,8 @@ export async function fetchOHLCV(coinId: string, days = 7): Promise<OHLCVBar[]> 
     ohlcvCache.set(cacheKey, { data: bars, fetchedAt: Date.now() });
     return bars;
   } catch {
-    return generateSimulatedOHLCV(coinId, days);
+    return [];
   }
-}
-
-function generateSimulatedOHLCV(coinId: string, days: number): OHLCVBar[] {
-  const fb = FALLBACK_PRICES[coinId];
-  const basePrice = fb?.current_price || 1;
-  const bars: OHLCVBar[] = [];
-  const now = Date.now();
-  let price = basePrice * 0.85;
-  for (let i = days * 24; i >= 0; i--) {
-    const change = (Math.random() - 0.48) * 0.02;
-    price = Math.max(price * 0.5, price * (1 + change));
-    const high = price * (1 + Math.random() * 0.01);
-    const low = price * (1 - Math.random() * 0.01);
-    const open = price * (1 + (Math.random() - 0.5) * 0.005);
-    bars.push({ timestamp: now - i * 3_600_000, open, high, low, close: price, volume: basePrice * 1_000_000 * Math.random() });
-  }
-  return bars;
 }
 
 // ─── Price History ────────────────────────────────────────────
@@ -327,16 +230,7 @@ export async function fetchPriceHistory(coinId: string, days = 30): Promise<[num
     priceHistoryCache.set(cacheKey, { prices: data.prices, fetchedAt: Date.now() });
     return data.prices;
   } catch {
-    const fb = FALLBACK_PRICES[coinId];
-    const base = fb?.current_price || 1;
-    const prices: [number, number][] = [];
-    const now = Date.now();
-    let p = base * 0.8;
-    for (let i = days; i >= 0; i--) {
-      p = p * (1 + (Math.random() - 0.48) * 0.03);
-      prices.push([now - i * 86_400_000, p]);
-    }
-    return prices;
+    return [];
   }
 }
 
@@ -351,32 +245,22 @@ export async function fetchMarketSummary(): Promise<MarketSummary> {
     if (!res.ok) throw new Error(`Global HTTP ${res.status}`);
     const json = await res.json() as { data: { total_market_cap: Record<string, number>; total_volume: Record<string, number>; market_cap_percentage: Record<string, number>; market_cap_change_percentage_24h_usd: number; active_cryptocurrencies: number } };
     const d = json.data;
-    const fearGreed = Math.floor(Math.random() * 100);
     const summary: MarketSummary = {
-      totalMarketCap: d.total_market_cap.usd || 2_500_000_000_000,
-      totalVolume24h: d.total_volume.usd || 80_000_000_000,
-      btcDominance: d.market_cap_percentage.btc || 52,
-      ethDominance: d.market_cap_percentage.eth || 18,
-      fearGreedIndex: fearGreed,
-      fearGreedLabel: fearGreedLabel(fearGreed),
-      activeCoins: d.active_cryptocurrencies || 12_000,
+      totalMarketCap: d.total_market_cap.usd || 0,
+      totalVolume24h: d.total_volume.usd || 0,
+      btcDominance: d.market_cap_percentage.btc || 0,
+      ethDominance: d.market_cap_percentage.eth || 0,
+      fearGreedIndex: 0,
+      fearGreedLabel: "Unpublished",
+      activeCoins: d.active_cryptocurrencies || 0,
       marketCapChange24h: d.market_cap_change_percentage_24h_usd || 0,
       timestamp: Date.now(),
     };
     marketSummaryCache = { data: summary, fetchedAt: Date.now() };
     return summary;
   } catch {
-    const fearGreed = 55 + Math.floor(Math.random() * 20);
-    return { totalMarketCap: 2_500_000_000_000, totalVolume24h: 80_000_000_000, btcDominance: 52.4, ethDominance: 17.8, fearGreedIndex: fearGreed, fearGreedLabel: fearGreedLabel(fearGreed), activeCoins: 12_847, marketCapChange24h: 1.2, timestamp: Date.now() };
+    return { totalMarketCap: 0, totalVolume24h: 0, btcDominance: 0, ethDominance: 0, fearGreedIndex: 0, fearGreedLabel: "Unpublished", activeCoins: 0, marketCapChange24h: 0, timestamp: Date.now() };
   }
-}
-
-function fearGreedLabel(index: number): string {
-  if (index <= 20) return "Extreme Fear";
-  if (index <= 40) return "Fear";
-  if (index <= 60) return "Neutral";
-  if (index <= 80) return "Greed";
-  return "Extreme Greed";
 }
 
 // ─── Portfolio Valuation ──────────────────────────────────────
@@ -384,7 +268,7 @@ function fearGreedLabel(index: number): string {
 export async function valuatePortfolio(holdings: Array<{ coinId: string; amount: number; costBasis?: number }>): Promise<PortfolioValuation> {
   const prices = await fetchExtendedPrices();
   const priceMap = new Map(prices.map(p => [p.id, p]));
-  const btcPrice = priceMap.get("bitcoin")?.current_price || 69_420;
+  const btcPrice = priceMap.get("bitcoin")?.current_price || 0;
   let totalValueUSD = 0;
   let totalCostBasis = 0;
   let bestChange = -Infinity;
@@ -408,7 +292,7 @@ export async function valuatePortfolio(holdings: Array<{ coinId: string; amount:
   valuatedHoldings.forEach(h => { h.allocation = totalValueUSD > 0 ? (h.valueUSD / totalValueUSD) * 100 : 0; });
   const totalPnlUSD = totalCostBasis > 0 ? totalValueUSD - totalCostBasis : 0;
   const totalPnlPercent = totalCostBasis > 0 ? (totalPnlUSD / totalCostBasis) * 100 : 0;
-  return { totalValueUSD, totalValueBTC: totalValueUSD / btcPrice, holdings: valuatedHoldings, totalPnlUSD, totalPnlPercent, bestPerformer: bestCoin, worstPerformer: worstCoin };
+  return { totalValueUSD, totalValueBTC: btcPrice > 0 ? totalValueUSD / btcPrice : 0, holdings: valuatedHoldings, totalPnlUSD, totalPnlPercent, bestPerformer: bestCoin, worstPerformer: worstCoin };
 }
 
 // ─── Technical Analysis / Trend Signals ──────────────────────
@@ -535,8 +419,11 @@ export async function getSwapRate(fromCoinId: string, toCoinId: string, amount: 
 }> {
   const prices = await fetchExtendedPrices();
   const priceMap = new Map(prices.map(p => [p.id, p.current_price]));
-  const fromPrice = priceMap.get(fromCoinId) || 1;
-  const toPrice = priceMap.get(toCoinId) || 1;
+  const fromPrice = priceMap.get(fromCoinId) || 0;
+  const toPrice = priceMap.get(toCoinId) || 0;
+  if (!fromPrice || !toPrice) {
+    return { fromAmount: amount, toAmount: 0, rate: 0, priceImpact: 0, fee: 0, feeAmount: 0, minReceived: 0, slippage: 0 };
+  }
   const usdValue = amount * fromPrice;
   const fee = 0.003;
   const feeAmount = usdValue * fee;
@@ -550,35 +437,14 @@ export async function getSwapRate(fromCoinId: string, toCoinId: string, amount: 
 
 // ─── Staking APY Engine ───────────────────────────────────────
 
-export function getStakingAPY(coinId: string, lockDays: number): { apy: number; dailyRate: number; projectedReward: number } {
-  const baseAPYs: Record<string, number> = {
-    sky444: 44.4, bitcoin: 3.5, ethereum: 4.2, solana: 6.8, dogecoin: 8.0,
-    tether: 5.0, monero: 2.5, trump: 22.2, binancecoin: 5.5, cardano: 4.8,
-  };
-  const baseAPY = baseAPYs[coinId] || 5.0;
-  const lockBonus = lockDays >= 365 ? 1.5 : lockDays >= 90 ? 1.2 : lockDays >= 30 ? 1.1 : 1.0;
-  const apy = baseAPY * lockBonus;
-  const dailyRate = apy / 365 / 100;
-  const projectedReward = dailyRate * lockDays;
-  return { apy, dailyRate, projectedReward };
+export function getStakingAPY(_coinId: string, _lockDays: number): { apy: number; dailyRate: number; projectedReward: number } {
+  return { apy: 0, dailyRate: 0, projectedReward: 0 };
 }
 
 // ─── Mining Reward Engine ─────────────────────────────────────
 
-export function computeMiningReward(coinId: string, hashRatePercent: number, durationSeconds: number): { reward: number; usdValue: number; hashRate: string; efficiency: number } {
-  const miningRates: Record<string, number> = {
-    sky444: 100,    // tokens per hour at 100% hashrate
-    bitcoin: 0.000001,
-    dogecoin: 0.5,
-    monero: 0.002,
-    trump: 0.1,
-  };
-  const baseRate = miningRates[coinId] || 0.001;
-  const efficiency = Math.min(1, hashRatePercent / 100);
-  const hoursElapsed = durationSeconds / 3600;
-  const reward = baseRate * efficiency * hoursElapsed;
-  const hashRateMH = hashRatePercent * 0.5;
-  return { reward, usdValue: 0, hashRate: `${hashRateMH.toFixed(1)} MH/s`, efficiency };
+export function computeMiningReward(_coinId: string, _hashRatePercent: number, _durationSeconds: number): { reward: number; usdValue: number; hashRate: string; efficiency: number } {
+  return { reward: 0, usdValue: 0, hashRate: "0.0 MH/s", efficiency: 0 };
 }
 
 // ─── End of price-feed engine v2 ────────────────────────────

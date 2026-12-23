@@ -97,7 +97,7 @@ async function ensureBalance(userId: number): Promise<void> {
   if (!db) throw new Error("DB unavailable");
   await db.execute(sql`
     INSERT INTO sky_balances (user_id, balance, total_earned, total_spent, total_fees_paid, updated_at)
-    VALUES (${userId}, 100, 0, 0, 0, ${Date.now()})
+    VALUES (${userId}, 0, 0, 0, 0, ${Date.now()})
     ON DUPLICATE KEY UPDATE user_id = user_id
   `);
 }
@@ -180,7 +180,7 @@ export const economicRouter = router({
     );
     const r = (rows as any).rows ?? rows;
     if (r.length === 0) {
-      return { balance: 100, totalEarned: 0, totalSpent: 0, totalFeesPaid: 0 };
+      return { balance: 0, totalEarned: 0, totalSpent: 0, totalFeesPaid: 0 };
     }
     const row = r[0];
     return {
