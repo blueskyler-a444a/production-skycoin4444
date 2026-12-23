@@ -6,7 +6,7 @@
  */
 
 import { notifyOwner } from "./_core/notification";
-import { getDb } from "./db";
+import { getDb, getUserPreferences } from "./db";
 import { notifications } from "../drizzle/schema";
 import { eq, desc, and } from "drizzle-orm";
 
@@ -28,7 +28,24 @@ export interface CreateNotificationParams {
  * Create an in-app notification for a user.
  */
 export async function createUserNotification(params: CreateNotificationParams) {
+  // Keep this database-backed notification path consistent with account settings.
+  // Unknown types and preference lookup failures fail closed.
+  const preferenceByType: Record<CreateNotificationParams["type"], "notifyTips" | "notifyActivity" | "notifyFollows" | "notifySystem"> = {
+    follow: "notifyFollows",
+    like: "notifyActivity",
+    comment: "notifyActivity",
+    mention: "notifyActivity",
+    repost: "notifyActivity",
+    donation: "notifyTips",
+    achievement: "notifySystem",
+    stream_live: "notifySystem",
+    tournament: "notifySystem",
+    system: "notifySystem",
+  };
+  if (!Number.isSafeInteger(params.userId) || params.userId <= 0) return null;
   try {
+    const preferences = await getUserPreferences(params.userId);
+    if (preferences[preferenceByType[params.type]] !== true) return null;
     const db = await getDb();
     if (!db) return null;
     const result = await db.insert(notifications).values({
