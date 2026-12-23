@@ -4,17 +4,18 @@ import { readFileSync } from 'node:fs';
 
 const school = readFileSync(new URL('../client/src/pages/SkySchool.tsx', import.meta.url), 'utf8');
 const social = readFileSync(new URL('../client/src/pages/SocialFeedV2.tsx', import.meta.url), 'utf8');
+const catalog = readFileSync(new URL('../shared/sky-school-catalog.ts', import.meta.url), 'utf8');
 
 test('Sky School does not publish invented course popularity, ratings, rewards, or enrollment claims', () => {
-  assert.match(school, /Course cards are curriculum outlines/);
-  assert.match(school, /enrollment, lesson delivery, certificates, and token rewards are not connected here yet/i);
+  assert.match(school, /Five tracks/);
+  assert.match(school, /SKY444T/);
   assert.doesNotMatch(school, /students:\s*\d+|rating:\s*[0-9.]+|skyReward|xpReward|180K\+|Blockchain-verified certificates/);
   assert.doesNotMatch(school, /enrollMutation|mutate\(\{courseId:\s*0\}\)|toast\.success\([`\"]Enrolled/);
 });
 
-test('Sky School course and learning-path actions navigate to outlines rather than faking enrollment', () => {
-  assert.match(school, /View outline/);
-  assert.match(school, /Explore first course outline/);
+test('Sky School course and learning-path actions navigate to published tracks rather than faking enrollment', () => {
+  assert.match(school, /\/sky-school\/track\//);
+  assert.match(catalog, /quiz-full-stack/);
   assert.doesNotMatch(school, /Starting \$\{path\.name\}|toast\.success\(\"Enrolled/);
 });
 

@@ -10,6 +10,7 @@ import {
 } from "@shared/super-shop-catalog";
 import {
   CHARITY_CAUSES,
+  IMPACT_GAMES,
   isCharityCauseId,
   isLanguagePairId,
   languageTutorFallback,
@@ -29,6 +30,7 @@ import {
   type CharityWagerGame,
   type Sky444tRewardReason,
 } from "@shared/sky444t-treasury";
+import { GAMING_DAILY_CHALLENGES, utcDayStamp } from "@shared/gaming-fairness";
 import {
   charityImpactEvents,
   charityWagerRounds,
@@ -38,6 +40,9 @@ import {
   superShopCartItems,
   superShopProducts,
   superShopSandboxOrders,
+  gamingPlayerStreaks,
+  gamingChallengeCompletions,
+  charityWagerCommits,
 } from "../drizzle/schema-extended";
 
 type CartItem = { sku: string; quantity: number };
@@ -45,6 +50,25 @@ type ImpactEvent = { userId: number | null; source: string; sourceRef?: string; 
 type ScoreRow = { userId: number | null; displayName: string; gameId: string; score: number; points: number; causeId: string; createdAt: Date };
 type LedgerRow = { userId: number | null; amount: number; reason: string; ref?: string; createdAt: Date };
 type PracticeRow = { userId: number | null; roomId: string; pairId: string; role: string; content: string; createdAt: Date };
+type WagerRoundRow = {
+  userId: number;
+  game: string;
+  wager: number;
+  charityBoostBps: number;
+  causeId: string;
+  serverSeedHash: string;
+  serverSeed: string;
+  clientSeed: string;
+  nonce: number;
+  outcome: string;
+  won: boolean;
+  payout: number;
+  charityPoints: number;
+  createdAt: Date;
+};
+type StreakRow = { userId: number; currentStreak: number; bestStreak: number; lastPlayDay: string | null };
+type ChallengeRow = { userId: number; challengeId: string; dayStamp: string; progress: number; completed: boolean };
+type CommitRow = { userId: number; serverSeed: string; serverSeedHash: string; consumed: boolean };
 
 const memory = {
   seeded: false,
@@ -56,6 +80,10 @@ const memory = {
   practice: [] as PracticeRow[],
   starterGranted: new Set<number>(),
   wagerNonce: new Map<number, number>(),
+  wagerRounds: [] as WagerRoundRow[],
+  streaks: new Map<number, StreakRow>(),
+  challenges: [] as ChallengeRow[],
+  commits: new Map<number, CommitRow>(),
 };
 
 function sha256(value: string) {
@@ -261,6 +289,19 @@ export async function awardSky444t(userId: number, reason: Sky444tRewardReason, 
   return { success: true as const, amount, balance: await getUserSky444tBalance(userId), token: SKY444T_TOKEN.symbol };
 }
 
+export async function awardSky444tOnce(userId: number, reason: Sky444tRewardReason, ref: string) {
+  const dbExisting = await withDb(async (db) => {
+    const rows = await db.select().from(sky444tLedger).where(and(eq(sky444tLedger.userId, userId), eq(sky444tLedger.reason, reason), eq(sky444tLedger.ref, ref))).limit(1);
+    return rows.length > 0;
+  }, false);
+  const memoryExisting = memory.ledger.some((row) => row.userId === userId && row.reason === reason && row.ref === ref);
+  if (dbExisting || memoryExisting) {
+    return { success: true as const, amount: 0, alreadyAwarded: true, balance: await getUserSky444tBalance(userId), token: SKY444T_TOKEN.symbol };
+  }
+  const awarded = await awardSky444t(userId, reason, ref);
+  return { ...awarded, alreadyAwarded: false };
+}
+
 export async function grantSandboxStarter(userId: number) {
   if (!isFinancialSandboxEnabled()) {
     return { success: false as const, message: "SKY444T sandbox grants stay fail-closed while financial features are disabled." };
@@ -361,6 +402,7 @@ export async function recordGameScore(input: { userId: number | null; displayNam
   if (input.userId && points > 0) {
     const awarded = await awardSky444t(input.userId, "gamingMilestone", input.gameId);
     reward = awarded.success ? awarded.amount : 0;
+    await recordGamingActivity(input.userId, input.gameId, input.score);
   }
   return { success: true as const, points, reward, token: SKY444T_TOKEN.symbol };
 }
@@ -406,6 +448,26 @@ export async function getImpactSummary() {
     source,
     points: events.filter((event) => event.source === source).reduce((sum, event) => sum + event.points, 0),
   }));
+  const scoreRows = await withDb(async (db) => db.select().from(gamingImpactScores), [] as Array<typeof gamingImpactScores.$inferSelect>);
+  const scores = scoreRows.length > 0
+    ? scoreRows.map((row) => ({ gameId: row.gameId, causeId: row.causeId, points: row.points, score: row.score }))
+    : memory.scores.map((row) => ({ gameId: row.gameId, causeId: row.causeId, points: row.points, score: row.score }));
+  const byGame = IMPACT_GAMES.map((game) => {
+    const rows = scores.filter((row) => row.gameId === game.id);
+    const causes = CHARITY_CAUSES.map((cause) => ({
+      causeId: cause.id,
+      name: cause.name,
+      points: rows.filter((row) => row.causeId === cause.id).reduce((sum, row) => sum + row.points, 0),
+    }));
+    return {
+      gameId: game.id,
+      title: game.title,
+      plays: rows.length,
+      points: rows.reduce((sum, row) => sum + row.points, 0),
+      bestScore: rows.reduce((best, row) => Math.max(best, row.score), 0),
+      causes,
+    };
+  });
   return {
     sandbox: true,
     liveAuditedDisbursements: 0,
@@ -413,6 +475,7 @@ export async function getImpactSummary() {
     totalPoints: events.reduce((sum, event) => sum + event.points, 0),
     byCause,
     bySource,
+    byGame,
   };
 }
 
@@ -498,8 +561,9 @@ export async function playCharityWager(input: {
   const balance = await getUserSky444tBalance(input.userId);
   if (balance < split.wager) return { success: false as const, message: "Insufficient SKY444T test-token balance." };
 
-  const serverSeed = randomBytes(32).toString("hex");
-  const serverSeedHash = sha256(serverSeed);
+  const committed = await takeWagerCommit(input.userId);
+  const serverSeed = committed?.serverSeed ?? randomBytes(32).toString("hex");
+  const serverSeedHash = committed?.serverSeedHash ?? sha256(serverSeed);
   const clientSeed = (input.clientSeed || randomBytes(8).toString("hex")).slice(0, 64);
   const nonce = (memory.wagerNonce.get(input.userId) ?? 0) + 1;
   memory.wagerNonce.set(input.userId, nonce);
@@ -518,22 +582,25 @@ export async function playCharityWager(input: {
     sandbox: true,
     createdAt: new Date(),
   });
+  const round: WagerRoundRow = {
+    userId: input.userId,
+    game: input.game,
+    wager: split.wager,
+    charityBoostBps: input.charityBoostBps ?? 0,
+    causeId: input.causeId,
+    serverSeedHash,
+    serverSeed,
+    clientSeed,
+    nonce,
+    outcome: resolved.outcome,
+    won: resolved.won,
+    payout: settled.payout,
+    charityPoints: settled.charityPoints,
+    createdAt: new Date(),
+  };
+  memory.wagerRounds.push(round);
   await withDb(async (db) => {
-    await db.insert(charityWagerRounds).values({
-      userId: input.userId,
-      game: input.game,
-      wager: split.wager,
-      charityBoostBps: input.charityBoostBps ?? 0,
-      causeId: input.causeId,
-      serverSeedHash,
-      serverSeed,
-      clientSeed,
-      nonce,
-      outcome: resolved.outcome,
-      won: resolved.won,
-      payout: settled.payout,
-      charityPoints: settled.charityPoints,
-    });
+    await db.insert(charityWagerRounds).values(round);
     return true;
   }, false);
 
@@ -550,7 +617,172 @@ export async function playCharityWager(input: {
     serverSeed,
     clientSeed,
     nonce,
+    roll,
     balance: await getUserSky444tBalance(input.userId),
+    disclaimer: SKY444T_TOKEN.disclaimer,
+  };
+}
+
+async function takeWagerCommit(userId: number) {
+  const memoryCommit = memory.commits.get(userId);
+  if (memoryCommit && !memoryCommit.consumed) {
+    memoryCommit.consumed = true;
+    memory.commits.set(userId, memoryCommit);
+    return memoryCommit;
+  }
+  return withDb(async (db) => {
+    const rows = await db.select().from(charityWagerCommits).where(and(eq(charityWagerCommits.userId, userId), eq(charityWagerCommits.consumed, false))).limit(1);
+    const row = rows[0];
+    if (!row) return null;
+    await db.update(charityWagerCommits).set({ consumed: true }).where(eq(charityWagerCommits.id, row.id));
+    return { userId, serverSeed: row.serverSeed, serverSeedHash: row.serverSeedHash, consumed: true };
+  }, null);
+}
+
+export async function commitWagerSeed(userId: number) {
+  if (!isFinancialSandboxEnabled()) {
+    return { success: false as const, message: "Charity wager games stay fail-closed while ENABLE_FINANCIAL_FEATURES is false. SKY444T is a $0-value testnet token and real-money wagering is disabled." };
+  }
+  const serverSeed = randomBytes(32).toString("hex");
+  const serverSeedHash = sha256(serverSeed);
+  memory.commits.set(userId, { userId, serverSeed, serverSeedHash, consumed: false });
+  await withDb(async (db) => {
+    await db.insert(charityWagerCommits).values({ userId, serverSeed, serverSeedHash, consumed: false });
+    return true;
+  }, false);
+  return { success: true as const, serverSeedHash, disclaimer: SKY444T_TOKEN.disclaimer };
+}
+
+export async function listWagerHistory(userId: number) {
+  const dbRows = await withDb(async (db) => {
+    const rows = await db.select().from(charityWagerRounds).where(eq(charityWagerRounds.userId, userId)).orderBy(desc(charityWagerRounds.createdAt)).limit(30);
+    return rows.map((row) => ({
+      game: row.game,
+      wager: row.wager,
+      causeId: row.causeId,
+      serverSeedHash: row.serverSeedHash,
+      serverSeed: row.serverSeed,
+      clientSeed: row.clientSeed,
+      nonce: row.nonce,
+      outcome: row.outcome,
+      won: row.won,
+      payout: row.payout,
+      charityPoints: row.charityPoints,
+      createdAt: row.createdAt,
+    }));
+  }, [] as Array<Record<string, unknown>>);
+  if (dbRows.length > 0) return dbRows;
+  return memory.wagerRounds.filter((row) => row.userId === userId).slice(-30).reverse();
+}
+
+export function verifyFairRound(input: { serverSeed: string; serverSeedHash: string; clientSeed: string; nonce: number }) {
+  const hash = sha256(input.serverSeed);
+  const hashMatches = hash === input.serverSeedHash;
+  const roll = fairRoll(input.serverSeed, input.clientSeed, input.nonce);
+  return {
+    hashMatches,
+    computedHash: hash,
+    roll,
+    dice: (roll % 100) + 1,
+    coin: roll % 2 === 0 ? "heads" : "tails",
+  };
+}
+
+async function recordGamingActivity(userId: number, gameId: string, score: number) {
+  const day = utcDayStamp();
+  const streak = await bumpStreak(userId, day);
+  const game = IMPACT_GAMES.find((item) => item.id === gameId);
+  const hitMilestone = Boolean(game && score >= game.milestone);
+  for (const challenge of GAMING_DAILY_CHALLENGES) {
+    const increment = challenge.kind === "plays" ? 1 : hitMilestone ? 1 : 0;
+    if (increment === 0) continue;
+    await bumpChallenge(userId, challenge.id, day, increment, challenge.target);
+  }
+  if (streak.currentStreak >= 3 && streak.lastPlayDay === day) {
+    await awardSky444tOnce(userId, "gamingStreak", `streak:${day}`);
+  }
+}
+
+async function bumpStreak(userId: number, day: string) {
+  const current = await getStreak(userId);
+  let next = current.currentStreak;
+  if (current.lastPlayDay === day) {
+    next = Math.max(1, current.currentStreak);
+  } else if (current.lastPlayDay && daysBetween(current.lastPlayDay, day) === 1) {
+    next = current.currentStreak + 1;
+  } else {
+    next = 1;
+  }
+  const best = Math.max(current.bestStreak, next);
+  const row = { userId, currentStreak: next, bestStreak: best, lastPlayDay: day };
+  memory.streaks.set(userId, row);
+  await withDb(async (db) => {
+    await db.insert(gamingPlayerStreaks).values(row).onDuplicateKeyUpdate({
+      set: { currentStreak: next, bestStreak: best, lastPlayDay: day },
+    });
+    return true;
+  }, false);
+  return row;
+}
+
+function daysBetween(from: string, to: string) {
+  const start = Date.parse(`${from}T00:00:00Z`);
+  const end = Date.parse(`${to}T00:00:00Z`);
+  return Math.round((end - start) / 86_400_000);
+}
+
+async function getStreak(userId: number): Promise<StreakRow> {
+  const dbRow = await withDb(async (db) => {
+    const rows = await db.select().from(gamingPlayerStreaks).where(eq(gamingPlayerStreaks.userId, userId)).limit(1);
+    const row = rows[0];
+    return row ? { userId, currentStreak: row.currentStreak, bestStreak: row.bestStreak, lastPlayDay: row.lastPlayDay } : null;
+  }, null as StreakRow | null);
+  return dbRow ?? memory.streaks.get(userId) ?? { userId, currentStreak: 0, bestStreak: 0, lastPlayDay: null };
+}
+
+async function bumpChallenge(userId: number, challengeId: string, dayStamp: string, increment: number, target: number) {
+  const existing = (await listChallengeRows(userId, dayStamp)).find((row) => row.challengeId === challengeId);
+  const progress = Math.min(target, (existing?.progress ?? 0) + increment);
+  const completed = progress >= target;
+  const wasCompleted = existing?.completed ?? false;
+  const row = { userId, challengeId, dayStamp, progress, completed };
+  memory.challenges = memory.challenges.filter((item) => !(item.userId === userId && item.challengeId === challengeId && item.dayStamp === dayStamp));
+  memory.challenges.push(row);
+  await withDb(async (db) => {
+    await db.insert(gamingChallengeCompletions).values(row).onDuplicateKeyUpdate({
+      set: { progress, completed },
+    });
+    return true;
+  }, false);
+  if (completed && !wasCompleted) {
+    await awardSky444tOnce(userId, "gamingDailyChallenge", `${challengeId}:${dayStamp}`);
+  }
+}
+
+async function listChallengeRows(userId: number, dayStamp: string) {
+  const dbRows = await withDb(async (db) => {
+    const rows = await db.select().from(gamingChallengeCompletions).where(and(eq(gamingChallengeCompletions.userId, userId), eq(gamingChallengeCompletions.dayStamp, dayStamp)));
+    return rows.map((row) => ({ userId, challengeId: row.challengeId, dayStamp, progress: row.progress, completed: row.completed }));
+  }, null as ChallengeRow[] | null);
+  if (dbRows) return dbRows;
+  return memory.challenges.filter((row) => row.userId === userId && row.dayStamp === dayStamp);
+}
+
+export async function getGamingHubState(userId?: number | null) {
+  const day = utcDayStamp();
+  const streak = userId ? await getStreak(userId) : { currentStreak: 0, bestStreak: 0, lastPlayDay: null };
+  const rows = userId ? await listChallengeRows(userId, day) : [];
+  return {
+    day,
+    streak,
+    challenges: GAMING_DAILY_CHALLENGES.map((challenge) => {
+      const row = rows.find((item) => item.challengeId === challenge.id);
+      return {
+        ...challenge,
+        progress: row?.progress ?? 0,
+        completed: row?.completed ?? false,
+      };
+    }),
     disclaimer: SKY444T_TOKEN.disclaimer,
   };
 }

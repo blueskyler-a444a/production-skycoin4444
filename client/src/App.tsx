@@ -75,6 +75,9 @@ const MissionControl = lazy(() => import("./pages/MissionControl"));
 const GlobalOperationsCenter = lazy(() => import("./pages/GlobalOperationsCenter"));
 const AIToolsHub = lazy(() => import("./pages/AIToolsHub"));
 const SkySchool = lazy(() => import("./pages/SkySchool"));
+const SkySchoolTrack = lazy(() => import("./pages/SkySchoolTrack"));
+const SkySchoolLesson = lazy(() => import("./pages/SkySchoolLesson"));
+const SkySchoolQuiz = lazy(() => import("./pages/SkySchoolQuiz"));
 const TradingTerminal = lazy(() => import("./pages/TradingTerminal"));
 const SocialFeedV2 = lazy(() => import("./pages/SocialFeedV2"));
 const Tournaments = lazy(() => import("./pages/Tournaments"));
@@ -285,7 +288,10 @@ function LegacyRouter() {
         <Route path="/global-operations-center">{() => <Redirect to="/global-ops" />}</Route>
         <Route path="/ai-tools" component={AIToolsHub} />
         <Route path="/ai-agent" component={AIAgent} />
-        <Route path="/sky-school">{() => <Redirect to="/school" />}</Route>
+        <Route path="/sky-school" component={SkySchool} />
+        <Route path="/sky-school/track/:id" component={SkySchoolTrack} />
+        <Route path="/sky-school/lesson/:id" component={SkySchoolLesson} />
+        <Route path="/sky-school/quiz/:id" component={SkySchoolQuiz} />
         <Route path="/trading-terminal" component={TradingTerminal} />
         <Route path="/social-v2">{() => <Redirect to="/social" />}</Route>
         <Route path="/tournaments" component={Tournaments} />
@@ -356,7 +362,7 @@ function LegacyRouter() {
         <Route path="/gallery" component={GeneratedGallery} />
 
         {/* Education & Features */}
-        <Route path="/school" component={School} />
+        <Route path="/school">{() => <Redirect to="/sky-school" />}</Route>
         <Route path="/learning" component={Learning} />
         <Route path="/features" component={Features} />
         <Route path="/proof-vault" component={ProofVault} />

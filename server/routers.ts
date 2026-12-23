@@ -137,6 +137,7 @@ import { aiMarketRouter } from "./ai-market-router";
 import { gamificationRouter } from "./gamification-router";
 import { languageExchangeRouter } from "./language-exchange-router";
 import { ecosystemPillarsRouter } from "./ecosystem-pillars-router";
+import { skySchoolAcademyRouter } from "./sky-school-academy-router";
 import { translationRouter } from "./translation-router";
 import { teachingRouter } from "./teaching-router";
 import { stripeRouter } from "./stripe-router";
@@ -165,6 +166,7 @@ export const appRouter = router({
   social44: social44Router,
   languageExchange: languageExchangeRouter,
   ecosystemPillars: ecosystemPillarsRouter,
+  skySchoolAcademy: skySchoolAcademyRouter,
   translation: translationRouter,
   teaching: teachingRouter,
   stripe: stripeRouter,

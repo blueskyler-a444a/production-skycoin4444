@@ -75,7 +75,7 @@ export default function GameTokenTap() {
   const progressPct = ((30 - timeLeft) / 30) * 100;
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-screen bg-[#09070d] text-white flex flex-col">
       <div className="sticky top-0 z-40 border-b border-border/50 bg-background/95 backdrop-blur px-4 py-3 flex items-center gap-3">
         <Link href="/gaming-for-charity">
           <Button variant="ghost" size="sm" className="gap-1 text-muted-foreground"><ChevronLeft className="h-4 w-4" />Back</Button>
@@ -88,7 +88,7 @@ export default function GameTokenTap() {
           <div className="flex items-center gap-2">
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-500/10 border border-cyan-500/20">
               <Droplets className="h-3.5 w-3.5 text-cyan-400" />
-              <span className="text-xs font-bold text-cyan-400">{donated} SKY444</span>
+              <span className="text-xs font-bold text-cyan-400">{donated} impact taps</span>
             </div>
           </div>
         )}
@@ -99,7 +99,7 @@ export default function GameTokenTap() {
           <div className="text-center">
             <div className="text-7xl mb-6">👆</div>
             <h1 className="text-3xl font-bold mb-3">Token Tap Frenzy</h1>
-            <p className="text-muted-foreground mb-6 max-w-sm mx-auto">Tap as fast as you can for 30 seconds! Every tap donates SKY444 to the Clean Water Initiative. Build combos for multipliers!</p>
+            <p className="text-white/55 mb-6 max-w-sm mx-auto">Tap as fast as you can for 30 seconds. Score converts to Charity Impact Points for Clean Water. SKY444T rewards are $0-value Sepolia test tokens. No real-money wagering or fiat cash-out.</p>
             <div className="grid grid-cols-3 gap-4 mb-8 max-w-xs mx-auto">
               {[{ label: "Duration", value: "30s" }, { label: "Combo 5x", value: "2x pts" }, { label: "Combo 10x", value: "3x pts" }].map(s => (
                 <div key={s.label} className="rounded-xl border border-border/50 bg-card/30 p-3 text-center">
@@ -163,7 +163,7 @@ export default function GameTokenTap() {
               {[
                 { label: "Total Taps", value: taps.toString(), color: "text-purple-400" },
                 { label: "Max Combo", value: `${maxCombo}x`, color: "text-orange-400" },
-                { label: "Donated", value: `${donated} SKY444`, color: "text-cyan-400" },
+                { label: "Impact taps", value: `${donated}`, color: "text-cyan-400" },
               ].map(s => (
                 <div key={s.label} className="rounded-xl border border-border/50 bg-card/30 p-3 text-center">
                   <p className={`text-xl font-bold ${s.color}`}>{s.value}</p>
@@ -173,7 +173,7 @@ export default function GameTokenTap() {
             </div>
             <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/5 p-4 mb-6">
               <p className="text-sm font-semibold text-cyan-400 mb-1">💧 Clean Water Initiative</p>
-              <p className="text-xs text-muted-foreground">{donated} SKY444 donated to provide clean water!</p>
+              <p className="text-xs text-white/50">{donated} sandbox impact taps recorded for Clean Water. This is not a live cash donation.</p>
             </div>
             <div className="flex items-center justify-center gap-3">
               <Button onClick={startGame} variant="outline" className="gap-2"><RotateCcw className="h-4 w-4" />Play Again</Button>

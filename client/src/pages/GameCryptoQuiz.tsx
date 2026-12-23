@@ -92,7 +92,7 @@ export default function GameCryptoQuiz() {
   }, [gameState]);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-[#09070d] text-white">
       {/* Header */}
       <div className="sticky top-0 z-40 border-b border-border/50 bg-background/95 backdrop-blur px-4 py-3 flex items-center gap-3">
         <Link href="/gaming-for-charity">
@@ -107,7 +107,7 @@ export default function GameCryptoQuiz() {
             {streak >= 2 && <Badge className="bg-orange-500/20 text-orange-400 border-orange-500/30 text-xs">🔥 {streak}x streak</Badge>}
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-600/10 border border-purple-500/20">
               <Heart className="h-3.5 w-3.5 text-purple-400" />
-              <span className="text-xs font-bold text-purple-400">{donated} SKY444</span>
+              <span className="text-xs font-bold text-purple-400">{donated} impact</span>
             </div>
           </div>
         )}
@@ -118,7 +118,7 @@ export default function GameCryptoQuiz() {
           <div className="text-center">
             <div className="text-7xl mb-6">🧠</div>
             <h1 className="text-3xl font-bold mb-3">Crypto Quiz Blitz</h1>
-            <p className="text-muted-foreground mb-6 max-w-md mx-auto">Answer 10 blockchain questions. Every correct answer donates SKY444 to the Education Fund. You have 20 seconds per question.</p>
+            <p className="text-white/55 mb-6 max-w-md mx-auto">Answer 10 blockchain questions. Score converts to Charity Impact Points for Education Access. SKY444T is a $0-value Sepolia test token. No real-money wagering or fiat cash-out.</p>
             <div className="grid grid-cols-3 gap-4 mb-8 max-w-sm mx-auto">
               {[
                 { label: "Questions", value: "10" },
@@ -191,7 +191,7 @@ export default function GameCryptoQuiz() {
               {[
                 { label: "Score", value: `${score}/${QUESTIONS.length}`, color: "text-blue-400" },
                 { label: "XP Earned", value: `+${xpEarned}`, color: "text-yellow-400" },
-                { label: "Donated", value: `${donated} SKY444`, color: "text-purple-400" },
+                { label: "Impact", value: `${donated}`, color: "text-purple-400" },
               ].map(s => (
                 <div key={s.label} className="rounded-xl border border-border/50 bg-card/30 p-3 text-center">
                   <p className={`text-xl font-bold ${s.color}`}>{s.value}</p>
@@ -202,7 +202,7 @@ export default function GameCryptoQuiz() {
 
             <div className="rounded-xl border border-purple-500/30 bg-purple-600/5 p-4 mb-6 max-w-sm mx-auto">
               <p className="text-sm font-semibold text-purple-400 mb-1">📚 Education Fund</p>
-              <p className="text-xs text-muted-foreground">{donated} SKY444 has been donated on your behalf!</p>
+              <p className="text-xs text-white/50">{donated} sandbox impact points recorded for Education Access. This is not a live cash donation.</p>
             </div>
 
             <div className="flex items-center justify-center gap-3">

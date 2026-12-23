@@ -126,7 +126,7 @@ export default function GameBlockBuilder() {
   const visibleStack = stack.slice(-8);
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-screen bg-[#09070d] text-white flex flex-col">
       <div className="sticky top-0 z-40 border-b border-border/50 bg-background/95 backdrop-blur px-4 py-3 flex items-center gap-3">
         <Link href="/gaming-for-charity">
           <Button variant="ghost" size="sm" className="gap-1 text-muted-foreground"><ChevronLeft className="h-4 w-4" />Back</Button>
@@ -140,7 +140,7 @@ export default function GameBlockBuilder() {
             {perfectStreak >= 2 && <Badge className="bg-yellow-500/20 text-yellow-400 border-yellow-500/30 text-xs">✨ {perfectStreak} perfect!</Badge>}
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-600/10 border border-purple-500/20">
               <Heart className="h-3.5 w-3.5 text-purple-400" />
-              <span className="text-xs font-bold text-purple-400">{donated} SKY444</span>
+              <span className="text-xs font-bold text-purple-400">{donated} impact</span>
             </div>
           </div>
         )}
@@ -151,9 +151,9 @@ export default function GameBlockBuilder() {
           <div className="text-center">
             <div className="text-7xl mb-6">🏗️</div>
             <h1 className="text-3xl font-bold mb-3">Block Builder</h1>
-            <p className="text-muted-foreground mb-6 max-w-sm mx-auto">Stack blockchain blocks as high as possible! Tap or press Space to drop each block. Perfect drops keep the full width. Each block = 1 SKY444 donated to Hunger Relief.</p>
+            <p className="text-white/55 mb-6 max-w-sm mx-auto">Stack blocks as high as possible. Tap or press Space to drop. Score converts to Charity Impact Points for Hunger Relief. SKY444T is a $0-value Sepolia test token. No real-money wagering or fiat cash-out.</p>
             <div className="grid grid-cols-3 gap-4 mb-8 max-w-xs mx-auto">
-              {[{ label: "Perfect Drop", value: "+2 SKY444" }, { label: "Normal Drop", value: "+1 SKY444" }, { label: "Miss", value: "Game Over" }].map(s => (
+              {[{ label: "Perfect Drop", value: "+2 impact" }, { label: "Normal Drop", value: "+1 impact" }, { label: "Miss", value: "Game Over" }].map(s => (
                 <div key={s.label} className="rounded-xl border border-border/50 bg-card/30 p-3 text-center">
                   <p className="text-sm font-bold text-purple-400">{s.value}</p>
                   <p className="text-xs text-muted-foreground">{s.label}</p>
@@ -210,7 +210,7 @@ export default function GameBlockBuilder() {
               {[
                 { label: "Blocks", value: score.toString(), color: "text-purple-400" },
                 { label: "XP Earned", value: `+${xpEarned}`, color: "text-yellow-400" },
-                { label: "Donated", value: `${donated} SKY444`, color: "text-purple-400" },
+                { label: "Impact", value: `${donated}`, color: "text-purple-400" },
               ].map(s => (
                 <div key={s.label} className="rounded-xl border border-border/50 bg-card/30 p-3 text-center">
                   <p className={`text-xl font-bold ${s.color}`}>{s.value}</p>
@@ -220,7 +220,7 @@ export default function GameBlockBuilder() {
             </div>
             <div className="rounded-xl border border-purple-500/30 bg-purple-600/5 p-4 mb-6">
               <p className="text-sm font-semibold text-purple-400 mb-1">🍎 Hunger Relief</p>
-              <p className="text-xs text-muted-foreground">{donated} SKY444 donated to fight hunger!</p>
+              <p className="text-xs text-white/50">{donated} sandbox impact points recorded for Hunger Relief. This is not a live cash donation.</p>
             </div>
             <div className="flex items-center justify-center gap-3">
               <Button onClick={startGame} variant="outline" className="gap-2"><RotateCcw className="h-4 w-4" />Play Again</Button>

@@ -732,6 +732,133 @@ export const sky444tLedger = mysqlTable("sky444t_ledger", {
   reasonIdx: index("sky444t_ledger_reason_idx").on(t.reason),
 }));
 
+export const skySchoolAcademyTracks = mysqlTable("sky_school_academy_tracks", {
+  id: int("id").autoincrement().primaryKey(),
+  slug: varchar("slug", { length: 64 }).notNull(),
+  title: varchar("title", { length: 160 }).notNull(),
+  summary: text("summary").notNull(),
+  accent: varchar("accent", { length: 24 }).notNull(),
+  glyph: varchar("glyph", { length: 16 }).notNull(),
+  courseId: varchar("course_id", { length: 64 }).notNull(),
+  badgeId: varchar("badge_id", { length: 64 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  slugIdx: uniqueIndex("sky_school_academy_tracks_slug_uidx").on(t.slug),
+}));
+
+export const skySchoolAcademyLessons = mysqlTable("sky_school_academy_lessons", {
+  id: int("id").autoincrement().primaryKey(),
+  slug: varchar("slug", { length: 80 }).notNull(),
+  trackId: varchar("track_id", { length: 64 }).notNull(),
+  courseId: varchar("course_id", { length: 64 }).notNull(),
+  title: varchar("title", { length: 200 }).notNull(),
+  summary: text("summary").notNull(),
+  minutes: int("minutes").notNull(),
+  orderIndex: int("order_index").notNull(),
+  body: json("body").$type<string[]>().notNull(),
+  keyPoints: json("key_points").$type<string[]>().notNull(),
+  practice: text("practice").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  slugIdx: uniqueIndex("sky_school_academy_lessons_slug_uidx").on(t.slug),
+  trackIdx: index("sky_school_academy_lessons_track_idx").on(t.trackId),
+}));
+
+export const skySchoolAcademyQuizzes = mysqlTable("sky_school_academy_quizzes", {
+  id: int("id").autoincrement().primaryKey(),
+  slug: varchar("slug", { length: 80 }).notNull(),
+  trackId: varchar("track_id", { length: 64 }).notNull(),
+  courseId: varchar("course_id", { length: 64 }).notNull(),
+  title: varchar("title", { length: 200 }).notNull(),
+  passPercent: int("pass_percent").notNull(),
+  questions: json("questions").$type<Array<{ id: string; prompt: string; options: string[]; correctIndex: number; explanation: string }>>().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  slugIdx: uniqueIndex("sky_school_academy_quizzes_slug_uidx").on(t.slug),
+}));
+
+export const skySchoolLessonProgress = mysqlTable("sky_school_lesson_progress", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  lessonId: varchar("lesson_id", { length: 80 }).notNull(),
+  trackId: varchar("track_id", { length: 64 }).notNull(),
+  completedAt: timestamp("completed_at").defaultNow().notNull(),
+}, (t) => ({
+  userLessonIdx: uniqueIndex("sky_school_lesson_progress_user_lesson_uidx").on(t.userId, t.lessonId),
+  userTrackIdx: index("sky_school_lesson_progress_user_track_idx").on(t.userId, t.trackId),
+}));
+
+export const skySchoolQuizAttempts = mysqlTable("sky_school_quiz_attempts", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  quizId: varchar("quiz_id", { length: 80 }).notNull(),
+  trackId: varchar("track_id", { length: 64 }).notNull(),
+  answers: json("answers").$type<number[]>().notNull(),
+  percent: int("percent").notNull(),
+  passed: boolean("passed").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userQuizIdx: index("sky_school_quiz_attempts_user_quiz_idx").on(t.userId, t.quizId),
+}));
+
+export const skySchoolMasteryBadges = mysqlTable("sky_school_mastery_badges", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  badgeId: varchar("badge_id", { length: 64 }).notNull(),
+  trackId: varchar("track_id", { length: 64 }).notNull(),
+  awardedAt: timestamp("awarded_at").defaultNow().notNull(),
+}, (t) => ({
+  userBadgeIdx: uniqueIndex("sky_school_mastery_badges_user_badge_uidx").on(t.userId, t.badgeId),
+}));
+
+export const skySchoolRewardClaims = mysqlTable("sky_school_reward_claims", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  milestoneId: varchar("milestone_id", { length: 80 }).notNull(),
+  reason: varchar("reason", { length: 64 }).notNull(),
+  amount: int("amount").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userMilestoneIdx: uniqueIndex("sky_school_reward_claims_user_milestone_uidx").on(t.userId, t.milestoneId),
+}));
+
+export const gamingPlayerStreaks = mysqlTable("gaming_player_streaks", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  currentStreak: int("current_streak").notNull().default(0),
+  bestStreak: int("best_streak").notNull().default(0),
+  lastPlayDay: varchar("last_play_day", { length: 10 }),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  userIdx: uniqueIndex("gaming_player_streaks_user_uidx").on(t.userId),
+}));
+
+export const gamingChallengeCompletions = mysqlTable("gaming_challenge_completions", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  challengeId: varchar("challenge_id", { length: 64 }).notNull(),
+  dayStamp: varchar("day_stamp", { length: 10 }).notNull(),
+  progress: int("progress").notNull().default(0),
+  completed: boolean("completed").notNull().default(false),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  userChallengeDayIdx: uniqueIndex("gaming_challenge_completions_user_challenge_day_uidx").on(t.userId, t.challengeId, t.dayStamp),
+}));
+
+export const charityWagerCommits = mysqlTable("charity_wager_commits", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  serverSeed: varchar("server_seed", { length: 64 }).notNull(),
+  serverSeedHash: varchar("server_seed_hash", { length: 64 }).notNull(),
+  consumed: boolean("consumed").notNull().default(false),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userIdx: index("charity_wager_commits_user_idx").on(t.userId),
+}));
+
 export const charityWagerRounds = mysqlTable("charity_wager_rounds", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("user_id").notNull(),
@@ -814,6 +941,16 @@ export const extendedSchema = {
   languagePracticeMessages,
   sky444tLedger,
   charityWagerRounds,
+  skySchoolAcademyTracks,
+  skySchoolAcademyLessons,
+  skySchoolAcademyQuizzes,
+  skySchoolLessonProgress,
+  skySchoolQuizAttempts,
+  skySchoolMasteryBadges,
+  skySchoolRewardClaims,
+  gamingPlayerStreaks,
+  gamingChallengeCompletions,
+  charityWagerCommits,
 };
 
 // ─── COMMANDMENT ALIAS EXPORTS ───────────────────────────────────────────────
