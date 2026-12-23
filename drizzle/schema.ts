@@ -46,6 +46,21 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
+// Per-account notification and privacy preferences. No preference is trusted from client identity.
+export const userPreferences = mysqlTable("user_preferences", {
+  userId: int("userId").primaryKey(),
+  notifyTips: boolean("notifyTips").default(true).notNull(),
+  notifyFollows: boolean("notifyFollows").default(true).notNull(),
+  notifyMessages: boolean("notifyMessages").default(true).notNull(),
+  notifySystem: boolean("notifySystem").default(true).notNull(),
+  privacyMode: boolean("privacyMode").default(false).notNull(),
+  showOnlineStatus: boolean("showOnlineStatus").default(true).notNull(),
+  allowDMs: boolean("allowDMs").default(true).notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type UserPreferences = typeof userPreferences.$inferSelect;
+
+
 // PGP-backed independent identities. Only public keys are stored.
 export const pgpIdentities = mysqlTable("pgp_identities", {
   id: int("id").autoincrement().primaryKey(),
