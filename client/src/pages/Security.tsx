@@ -20,7 +20,7 @@ export default function Security() {
           <div className="rounded-xl bg-background/70 border border-border/60 p-4">
             <Key className="w-5 h-5 text-primary mb-2" />
             <div className="font-medium">PGP identity</div>
-            <p className="text-xs text-muted-foreground mt-1">Enrollment is disabled until proof-of-possession, browser signing, revocation, and recovery are completed and reviewed.</p>
+            <p className="text-xs text-muted-foreground mt-1">Signed-challenge login is implemented. New PGP registration stays off unless ENABLE_PGP_REGISTRATION=true. Production defaults keep enrollment disabled pending independent review. Open /login to sign a challenge in the browser.</p>
           </div>
           <div className="rounded-xl bg-background/70 border border-border/60 p-4">
             <FileText className="w-5 h-5 text-primary mb-2" />

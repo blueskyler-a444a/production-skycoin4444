@@ -18,5 +18,6 @@ test("catalog UI does not represent categories as live inventory or best sellers
   assert.match(page, /MARKETPLACE_CATEGORIES\.map/);
   assert.match(page, /No verified listings published/);
   assert.match(page, /not supplier offers, verified inventory, best-seller rankings/);
-  assert.doesNotMatch(page, /best.?seller|\$[0-9]+\.[0-9]{2}|rating: [0-9]/i);
+  assert.doesNotMatch(page, /\$[0-9]+\.[0-9]{2}|rating: [0-9]/i);
+  assert.doesNotMatch(page, /best.?seller ranking board|top sellers/i);
 });

@@ -161,7 +161,7 @@ export default function AIAgentMarket() {
   const handleUnlock = (agent: Agent, tier: "basic" | "premium" | "power") => {
     const price = tier === "basic" ? agent.basicPrice : tier === "premium" ? agent.premiumPrice : agent.powerPrice;
     toast.success(`Unlocking ${agent.name} — ${tier.charAt(0).toUpperCase() + tier.slice(1)}`, {
-      description: `$${price} — Payment processing coming soon. Connect Stripe to activate.`,
+      description: `$${price} — Agent checkout is disabled. No Stripe charge or unlock is processed from this page.`,
     });
   };
 

@@ -3,16 +3,20 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const pgp = readFileSync(new URL('../server/_core/pgp-auth.ts', import.meta.url), 'utf8');
+const crypto = readFileSync(new URL('../server/_core/pgp-crypto.ts', import.meta.url), 'utf8');
 
-test('registration stays disabled and states public key is insufficient', () => {
-  assert.match(pgp, /PGP enrollment is not available yet/);
-  assert.match(pgp, /public key alone does not prove identity/);
+test('registration stays gated and states public key is insufficient', () => {
+  assert.match(pgp, /A public key alone does not prove identity/);
+  assert.match(pgp, /ENABLE_PGP_REGISTRATION=true/);
+  assert.match(pgp, /isPgpRegistrationEnabled/);
 });
 
 test('challenge-response verification and single-use consumption exist', () => {
-  assert.match(pgp, /openpgp\.verify/);
+  assert.match(crypto, /openpgp\.verify/);
   assert.match(pgp, /consumedAt/);
   assert.match(pgp, /Challenge expired or already used/);
+  assert.match(pgp, /\/api\/auth\/pgp\/challenge/);
+  assert.match(pgp, /\/api\/auth\/pgp\/verify/);
 });
 
 test('revocation and guidance endpoints exist', () => {

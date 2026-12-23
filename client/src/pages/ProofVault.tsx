@@ -19,7 +19,7 @@ export default function ProofVault() {
         <div className="grid sm:grid-cols-2 gap-3 mt-6">
           {[
             ["Source code", "Repository contents are available for technical review; code presence is not proof of a successful production build."],
-            ["Security", "PGP enrollment and financial operations remain gated pending implementation and independent review."],
+            ["Security", "PGP signed-challenge login is implemented. Registration stays gated by ENABLE_PGP_REGISTRATION, which defaults to false in production. Financial operations remain disabled pending independent review."],
             ["Financial records", "No token sale, real-money checkout, custody, staking, swaps, or payouts are enabled in this preview."],
             ["Operations", "Uptime, latency, incident history, and recovery metrics require external monitoring and reproducible reports."],
           ].map(([title, description]) => (

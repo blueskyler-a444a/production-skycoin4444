@@ -1,16 +1,15 @@
 # PGP Authentication — Current Engineering Findings
 
-**Status: development-only; public registration is hard-disabled in code and is not approved for production onboarding.**
+**Status: signed-challenge login and gated registration are implemented. Production keeps `ENABLE_PGP_REGISTRATION=false` by default. Independent review is still required before treating this as a production identity system.**
 
-The repository contains server routes for PGP registration, challenge issuance, detached-signature verification, revocation, and logout, plus a database migration. This is a useful foundation, but it is not yet a complete, independently usable login product.
+The repository now issues short-lived registration and login challenges, verifies OpenPGP detached signatures, and includes a browser flow that signs locally. A public key alone still never creates an account.
 
-## Blocking findings
+## Remaining findings
 
-1. **Registration does not prove possession of the private key.** `/api/auth/pgp/register` accepts a public key and immediately creates an account. A short-lived registration challenge and detached-signature proof are not implemented. Registration now returns HTTP 503 unconditionally; no environment variable can enable it. Add the complete proof flow and consume the challenge atomically before considering re-enablement.
-2. **No browser-side signing flow is present.** Build a user-facing register/login screen that creates/imports a key locally, signs the exact challenge locally, and never sends private key material to the server.
-3. **Recovery and key rotation are incomplete.** Define a safe recovery policy. A lost private key must not be recoverable by support staff. Add a multi-key or separately authenticated rotation process before enabling account recovery.
-4. **Concurrency semantics need verification.** Confirm the database driver’s affected-row result and challenge-consumption behavior under concurrent requests. Add integration tests proving one and only one successful verification.
-5. **Operational controls need testing.** Verify CSRF/origin protections, session cookie attributes, proxy configuration, rate limits across multiple app instances, challenge cleanup, audit logging, and alerting.
+1. **Registration is gated, not independently reviewed.** `/api/auth/pgp/register/challenge` and `/api/auth/pgp/register` require `ENABLE_PGP_REGISTRATION=true` or `PGP_REGISTRATION_ENABLED=true`. Production templates keep both flags false. Staging may enable the flag after operator review.
+2. **Recovery and key rotation are incomplete.** A lost private key must not be recoverable by support staff. Multi-key rotation is still required before production recovery claims.
+3. **Concurrency semantics need live verification.** Challenge consumption uses a conditional update. Concurrent verification should still be proven against the deployed MySQL instance.
+4. **Operational controls need testing.** CSRF/origin protections, session cookie attributes, proxy configuration, rate limits across multiple app instances, challenge cleanup, audit logging, and alerting still need a live review.
 
 ## Required tests
 

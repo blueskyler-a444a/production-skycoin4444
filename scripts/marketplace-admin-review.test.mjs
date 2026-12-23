@@ -18,6 +18,6 @@ test("supplier product publication review queue is admin-only", () => {
 });
 
 test("review API does not claim supplier verification or audit logging absent from schema", () => {
-  assert.match(router, /current schema has only isActive/);
+  assert.match(router, /current schema has[\s\S]*only isActive/);
   assert.doesNotMatch(router, /supplierVerified|moderationAuditLog/);
 });

@@ -44,10 +44,11 @@ export default function SignUp() {
               <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
             <Button size="lg" variant="outline" onClick={() => { window.location.href = "/onboarding"; }} className="border-slate-600 text-white hover:bg-slate-800">Preview the tour</Button>
+            <Button size="lg" variant="outline" onClick={() => { window.location.href = "/login"; }} className="border-slate-600 text-white hover:bg-slate-800">PGP key login</Button>
           </div>
-          <p className="text-sm text-slate-400">Account access is provided through the configured sign-in service. No signup bonus, earnings, premium access, or user-count claims are implied.</p>
+          <p className="text-sm text-slate-400">Account access is provided through the configured sign-in service or a PGP signed challenge. PGP registration stays off unless this host sets ENABLE_PGP_REGISTRATION=true. No signup bonus, earnings, premium access, or user-count claims are implied.</p>
           {signInUnavailable && (
-            <p className="text-sm text-amber-200">Sign-in is not configured in this environment. Public pages remain available without an account.</p>
+            <p className="text-sm text-amber-200">OAuth sign-in is not configured in this environment. You can still use PGP login if you already have a registered key, or browse public pages without an account.</p>
           )}
         </section>
 

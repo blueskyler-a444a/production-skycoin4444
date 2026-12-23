@@ -99,7 +99,7 @@ export default function MatchFeed() {
           </h1>
           <p className="text-xs text-muted-foreground">{MATCHES.length} connections</p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => toast("Filters coming soon")}>
+        <Button variant="outline" size="sm" onClick={() => toast("Match filters are not available. This page still uses sample preview cards, not a live dating graph.")}>
           <Filter className="w-4 h-4" />
         </Button>
       </div>

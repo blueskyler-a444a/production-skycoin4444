@@ -4,16 +4,19 @@ import { readFileSync } from 'node:fs';
 
 const route = readFileSync('server/_core/pgp-auth.ts', 'utf8');
 const docs = readFileSync('SECURITY_FINDINGS_PGP.md', 'utf8');
+const flag = readFileSync('server/_core/pgp-flag.ts', 'utf8');
 
-test('PGP registration is unconditionally disabled until proof-of-possession ships', () => {
+test('PGP registration is gated by ENABLE_PGP_REGISTRATION and requires proof-of-possession', () => {
   const registration = route.slice(route.indexOf('app.post("/api/auth/pgp/register"'), route.indexOf('// Issue a short-lived, single-use challenge'));
+  assert.match(registration, /isPgpRegistrationEnabled/);
   assert.match(registration, /503/);
-  assert.match(registration, /proof-of-possession/i);
-  assert.doesNotMatch(registration, /PGP_REGISTRATION_ENABLED/);
-  assert.doesNotMatch(registration, /upsertUser|pgpIdentities\)\.values/);
+  assert.match(registration, /verifyDetachedSignature/);
+  assert.match(registration, /challengeId/);
+  assert.match(flag, /ENABLE_PGP_REGISTRATION/);
+  assert.match(route, /\/api\/auth\/pgp\/register\/challenge/);
 });
 
-test('PGP security findings explicitly block public enrollment pending client proof and review', () => {
-  assert.match(docs, /Registration does not prove possession of the private key/);
-  assert.match(docs, /No browser-side signing flow is present/);
+test('PGP security findings document signed-challenge enrollment and remaining review', () => {
+  assert.match(docs, /proof-of-possession/i);
+  assert.match(docs, /ENABLE_PGP_REGISTRATION/);
 });

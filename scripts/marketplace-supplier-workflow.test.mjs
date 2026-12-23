@@ -12,7 +12,7 @@ test("supplier application and audit records are persistent and indexed", () => 
   assert.match(schema, /marketplaceSupplierAuditEvents = mysqlTable\("marketplace_supplier_audit_events"/);
   assert.match(migration, /CREATE TABLE IF NOT EXISTS `marketplace_suppliers`/);
   assert.match(migration, /CREATE TABLE IF NOT EXISTS `marketplace_supplier_audit_events`/);
-  assert.equal(journal.entries.at(-1).tag, "0013_marketplace_supplier_workflow");
+  assert.equal(journal.entries.some((entry) => entry.tag === "0013_marketplace_supplier_workflow"), true);
 });
 
 test("supplier application is authenticated and remains pending for review", () => {

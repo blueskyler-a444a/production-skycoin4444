@@ -10,7 +10,7 @@ const PRODUCT_AREAS = [
   { icon: Gamepad2, title: "Games", description: "Casual, skill-based games designed for friendly play and learning." },
   { icon: Users, title: "Social", description: "Communities, creator publishing, profiles, and safer discovery." },
   { icon: Radio, title: "Live", description: "A developing foundation for creator broadcasts and community events." },
-  { icon: ShieldCheck, title: "Identity & trust", description: "PGP identity is a development path; enrollment remains disabled until proof-of-possession and recovery are reviewed." },
+  { icon: ShieldCheck, title: "Identity & trust", description: "PGP signed-challenge login is implemented. Registration stays disabled by default until ENABLE_PGP_REGISTRATION=true and recovery is independently reviewed." },
 ];
 
 export default function InvestorPortal() {
