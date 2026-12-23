@@ -80,7 +80,6 @@ function LiveStreamViewer({ stream, onClose }: { stream: any; onClose: () => voi
   const { user, isAuthenticated } = useAuth();
   const [chatMsg, setChatMsg] = useState("");
   const [chatMessages, setChatMessages] = useState<Array<{ id: number; user: string; text: string; color: string }>>([]);
-  const [donateAmount, setDonateAmount] = useState(10);
   const chatRef = useRef<HTMLDivElement>(null);
 
   // Poll existing chat messages from DB every 3 seconds
@@ -109,11 +108,6 @@ function LiveStreamViewer({ stream, onClose }: { stream: any; onClose: () => voi
       setTimeout(() => chatRef.current?.scrollTo({ top: chatRef.current.scrollHeight, behavior: "smooth" }), 50);
     },
     onError: () => toast.error("Failed to send message"),
-  });
-
-  const donate = trpc.stream.donate.useMutation({
-    onSuccess: () => toast.success(`Donated ${donateAmount} SKY444! 🎉`),
-    onError: () => toast.error("Donation failed"),
   });
 
   const handleSend = () => {
@@ -154,9 +148,9 @@ function LiveStreamViewer({ stream, onClose }: { stream: any; onClose: () => voi
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Button size="sm" onClick={() => donate.mutate({ streamId: stream.id, amount: donateAmount, message: "🎉", streamerId: stream.streamerId || stream.streamer?.id || 0 })}
+              <Button size="sm" disabled
                 className="bg-gradient-to-r from-yellow-500 to-orange-500 text-black font-bold text-xs">
-                <Gift className="w-3.5 h-3.5 mr-1" /> Donate {donateAmount} SKY
+                <Gift className="w-3.5 h-3.5 mr-1" /> Donations disabled
               </Button>
               <Button size="sm" variant="outline" className="border-white/20 text-white text-xs">
                 <Heart className="w-3.5 h-3.5 mr-1" /> Follow
@@ -201,14 +195,7 @@ function LiveStreamViewer({ stream, onClose }: { stream: any; onClose: () => voi
               <Send className="w-3.5 h-3.5 text-purple-400" />
             </Button>
           </div>
-          <div className="flex gap-1.5 mt-2">
-            {[10, 50, 100, 500].map(amt => (
-              <button key={amt} onClick={() => setDonateAmount(amt)}
-                className={`flex-1 py-1 rounded-lg text-xs font-medium transition-all ${donateAmount === amt ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30" : "bg-white/5 text-slate-500 hover:text-slate-300"}`}>
-                {amt}
-              </button>
-            ))}
-          </div>
+          <p className="mt-2 text-[11px] text-slate-500">Live donations stay disabled while financial features are off.</p>
         </div>
       </div>
     </div>
@@ -292,17 +279,17 @@ export default function Streaming() {
             <div className="space-y-1.5">
               <Label className="text-slate-300 text-sm">Monetization</Label>
               <div className="grid grid-cols-2 gap-2">
-                {[{label:"Donations",on:true},{label:"Subscriptions",on:true},{label:"Clips",on:true},{label:"VOD Archive",on:false}].map(opt => (
+                {[{label:"Donations",on:false},{label:"Subscriptions",on:false},{label:"Clips",on:false},{label:"VOD Archive",on:false}].map(opt => (
                   <div key={opt.label} className={`flex items-center justify-between px-3 py-2 rounded-lg border text-sm ${opt.on ? "border-purple-500/30 bg-purple-500/10 text-purple-300" : "border-white/10 bg-white/5 text-slate-500"}`}>
                     <span>{opt.label}</span>
-                    <div className={`w-2 h-2 rounded-full ${opt.on ? "bg-purple-400" : "bg-slate-600"}`} />
+                    <span className="text-[10px] uppercase tracking-wide">Off</span>
                   </div>
                 ))}
               </div>
             </div>
             <div className="flex gap-2 pt-2">
               <Button variant="outline" className="flex-1 border-white/10 text-white/60 bg-transparent" onClick={() => setShowSettings(false)}>Cancel</Button>
-              <Button className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 text-white border-0" onClick={() => { toast.success("Stream settings saved!"); setShowSettings(false); }}>Save Settings</Button>
+              <Button className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 text-white border-0" onClick={() => { toast.error("Stream settings are not stored yet."); setShowSettings(false); }}>Save Settings</Button>
             </div>
           </div>
         </DialogContent>

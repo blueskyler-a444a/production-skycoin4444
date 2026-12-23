@@ -101,7 +101,7 @@ function CreateListingDialog() {
             </div>
           </div>
           <div>
-            <label className="text-sm text-muted-foreground mb-1.5 block">Price (SKY444)</label>
+            <label className="text-sm text-muted-foreground mb-1.5 block">Preview price</label>
             <Input
               type="number"
               placeholder="Enter price"
@@ -129,7 +129,7 @@ function CreateListingDialog() {
           <Button
             className="w-full bg-primary hover:bg-primary/90 font-semibold"
             disabled={!title || !price || createListing.isPending}
-            onClick={() => createListing.mutate({ title, price: parseFloat(price), type, currency: "SKY444", imageUrl: imageUrl || undefined })}
+            onClick={() => createListing.mutate({ title, price: parseFloat(price), type, currency: "PREVIEW", imageUrl: imageUrl || undefined })}
           >
             {createListing.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Plus className="w-4 h-4 mr-2" />}
             Create Listing
@@ -297,7 +297,7 @@ export default function Marketplace() {
                       <h3 className="font-semibold text-sm mb-1 truncate group-hover:text-primary transition-colors">{listing.title}</h3>
                       <p className="text-xs text-muted-foreground mb-3 line-clamp-2">{listing.description || "No description"}</p>
                       <div className="flex items-center justify-between">
-                        <span className="font-mono text-sm font-bold text-primary">{Number(listing.price).toLocaleString()} {listing.currency}</span>
+                        <span className="font-mono text-sm font-bold text-primary">{Number(listing.price).toLocaleString()} preview</span>
                         <ListingBuyButton />
                       </div>
                     </div>

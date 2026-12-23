@@ -73,7 +73,7 @@ export default function CitizenPassport() {
               <div className="flex flex-wrap gap-2 justify-center md:justify-start">
                 <Badge className="bg-yellow-500/20 text-yellow-400 border-0">{archetype}</Badge>
                 <Badge className="bg-white/10 text-white/60 border-0">Since {joinDate}</Badge>
-                <Badge className="bg-emerald-500/20 text-emerald-400 border-0">VERIFIED</Badge>
+                <Badge className="bg-white/10 text-white/60 border-0">Verification unpublished</Badge>
               </div>
             </div>
 

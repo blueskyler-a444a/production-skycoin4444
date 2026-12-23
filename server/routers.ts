@@ -1488,6 +1488,9 @@ export const appRouter = router({
     joinTournament: protectedProcedure
       .input(z.object({ tournamentId: z.number() }))
       .mutation(async ({ ctx, input }) => {
+        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+          return { success: false, message: "Tournament entry is disabled in this preview." };
+        }
         const result = await db.joinTournament(input.tournamentId, ctx.user.id);
         return { success: !!result };
       }),

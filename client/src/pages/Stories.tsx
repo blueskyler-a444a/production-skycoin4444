@@ -160,12 +160,12 @@ export default function Stories() {
     setReactionBurst(prev => [...prev, { emoji, id }]);
     setTimeout(() => setReactionBurst(prev => prev.filter(r => r.id !== id)), 1500);
     setTimeout(() => setActiveReaction(null), 800);
-    toast.success(`Reacted with ${emoji}`);
+    toast.error("Story reactions are not stored yet.");
   };
 
   const sendReply = () => {
     if (!replyText.trim()) return;
-    toast.success("Reply sent!");
+    toast.error("Story replies are not stored yet.");
     setReplyText("");
   };
 

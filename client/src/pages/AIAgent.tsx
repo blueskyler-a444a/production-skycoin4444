@@ -281,9 +281,10 @@ export default function AIAgent() {
                     placeholder="username/my-project"
                     className="bg-white/5 border-white/10 text-white placeholder:text-slate-600" />
                 </div>
-                <Button onClick={() => toast.success("GitHub integration saved!")}
+                <p className="text-xs text-slate-500">GitHub integration is unpublished. Tokens are not stored from this form.</p>
+                <Button disabled
                   style={{ background: "linear-gradient(135deg, oklch(0.72 0.28 305), oklch(0.72 0.28 340))" }}>
-                  Save Integration
+                  Integration unpublished
                 </Button>
               </div>
             </div>

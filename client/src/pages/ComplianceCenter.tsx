@@ -229,9 +229,9 @@ export default function ComplianceCenter() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent className="bg-gray-800 border-gray-700">
-                          <SelectItem value="basic">Basic (up to $1K/day)</SelectItem>
-                          <SelectItem value="standard">Standard (up to $10K/day)</SelectItem>
-                          <SelectItem value="enhanced">Enhanced (unlimited)</SelectItem>
+                          <SelectItem value="basic">Basic review</SelectItem>
+                          <SelectItem value="standard">Standard review</SelectItem>
+                          <SelectItem value="enhanced">Enhanced review</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>

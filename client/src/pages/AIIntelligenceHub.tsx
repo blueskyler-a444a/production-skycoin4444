@@ -171,7 +171,7 @@ export default function AIIntelligenceHub() {
               <Textarea
                 value={trendTexts}
                 onChange={e => setTrendTexts(e.target.value)}
-                placeholder={"Bitcoin just hit 100k!\nDeFi is the future of finance\nNFT marketplace volume surging\nSOL is pumping hard today\n..."}
+                placeholder={"Paste two or more post texts, one per line.\nNo market prices or token claims are assumed."}
                 className="bg-black/40 border-white/10 text-white placeholder:text-slate-700 text-xs min-h-[200px] resize-none font-mono"
               />
               <Button onClick={handleDetectTrending} className="w-full bg-fuchsia-600 hover:bg-fuchsia-700 text-white font-bold gap-2">

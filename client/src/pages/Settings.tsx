@@ -22,7 +22,6 @@ export default function Settings() {
   const [notifyFollows, setNotifyFollows] = useState(true);
   const [notifyMessages, setNotifyMessages] = useState(true);
   const [notifySystem, setNotifySystem] = useState(true);
-  const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
   const [privacyMode, setPrivacyMode] = useState(false);
   const [showOnlineStatus, setShowOnlineStatus] = useState(true);
   const [allowDMs, setAllowDMs] = useState(true);
@@ -64,7 +63,7 @@ export default function Settings() {
   };
 
   return (
-    <div className="min-h-screen bg-background p-6">
+    <div className="min-h-screen overflow-x-hidden bg-background px-4 py-6 sm:p-6">
       <div className="max-w-4xl mx-auto space-y-6">
         <div>
           <h1 className="text-2xl font-bold">Settings</h1>
@@ -72,7 +71,7 @@ export default function Settings() {
         </div>
 
         <Tabs defaultValue="profile" className="space-y-6">
-          <TabsList className="bg-card border border-border">
+          <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 bg-card border border-border">
             <TabsTrigger value="profile">Profile</TabsTrigger>
             <TabsTrigger value="notifications">Notifications</TabsTrigger>
             <TabsTrigger value="privacy">Privacy</TabsTrigger>
@@ -290,34 +289,25 @@ export default function Settings() {
                 <CardDescription>Protect your account</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-3">
                   <div>
                     <Label>Two-Factor Authentication</Label>
-                    <p className="text-xs text-muted-foreground">Add an extra layer of security</p>
+                    <p className="text-xs text-muted-foreground">Authenticator enrollment is unpublished. This page does not enable 2FA.</p>
                   </div>
-                  <div className="flex items-center gap-2">
-                    {twoFactorEnabled && <Badge className="bg-purple-600/20 text-purple-400">Active</Badge>}
-                    <Switch checked={twoFactorEnabled} onCheckedChange={setTwoFactorEnabled} />
-                  </div>
+                  <Badge variant="outline">Unpublished</Badge>
                 </div>
                 <Separator />
                 <div>
                   <Label>Active Sessions</Label>
-                  <div className="mt-2 space-y-2">
-                    <div className="flex items-center justify-between p-3 rounded-lg bg-muted/30">
-                      <div>
-                        <p className="text-sm font-medium">Current Session</p>
-                        <p className="text-xs text-muted-foreground">Chrome on macOS • Last active now</p>
-                      </div>
-                      <Badge className="bg-purple-600/20 text-purple-400">Active</Badge>
-                    </div>
-                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Device session history is unpublished. This page does not invent a browser, operating system, or last-active time.
+                  </p>
                 </div>
                 <Separator />
                 <div>
                   <Label>Login History</Label>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Last login: {new Date().toLocaleDateString()} from your current device
+                    Login history is unpublished. This page does not invent a last-login date or device.
                   </p>
                 </div>
               </CardContent>
@@ -329,30 +319,28 @@ export default function Settings() {
             <Card className="bg-card/50 border-border">
               <CardHeader>
                 <CardTitle>Wallet Settings</CardTitle>
-                <CardDescription>Manage your SKY444 wallet</CardDescription>
+                <CardDescription>Wallet custody and staking stay disabled in this preview</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="p-4 rounded-lg bg-gradient-to-r from-purple-500/10 to-pink-500/10 border border-purple-500/20">
                   <p className="text-sm text-muted-foreground">Wallet Address</p>
-                  <p className="font-mono text-sm mt-1 break-all">
-                    {user?.id ? `0x${user.id.toString(16).padStart(40, '0')}` : "Not connected"}
-                  </p>
+                  <p className="font-mono text-sm mt-1 break-all">Unpublished</p>
                 </div>
                 <Separator />
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-3">
                   <div>
                     <Label>Auto-stake Rewards</Label>
-                    <p className="text-xs text-muted-foreground">Automatically stake earned tokens</p>
+                    <p className="text-xs text-muted-foreground">Staking rewards stay disabled while financial features are off.</p>
                   </div>
-                  <Switch />
+                  <Badge variant="outline">Disabled</Badge>
                 </div>
                 <Separator />
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-3">
                   <div>
                     <Label>Transaction Notifications</Label>
-                    <p className="text-xs text-muted-foreground">Get notified for all wallet activity</p>
+                    <p className="text-xs text-muted-foreground">Wallet activity alerts stay unpublished until custody is connected.</p>
                   </div>
-                  <Switch defaultChecked />
+                  <Badge variant="outline">Unpublished</Badge>
                 </div>
               </CardContent>
             </Card>

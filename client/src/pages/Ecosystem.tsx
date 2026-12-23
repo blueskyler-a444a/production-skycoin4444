@@ -279,7 +279,7 @@ export default function Ecosystem() {
             The <span className="text-[oklch(0.72 0.28 305)]">SKYCOIN4444</span> Ecosystem
           </h1>
           <p className="text-lg text-muted-foreground max-w-3xl mx-auto mb-8">
-            Eight fully integrated sectors. Click any card to explore that section.
+            Eight sectors. Open a card to see whether that section is live, unpublished, or disabled.
           </p>
           {/* Quick nav pills */}
           <div className="flex flex-wrap justify-center gap-2 mb-4">
@@ -423,7 +423,7 @@ export default function Ecosystem() {
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-red-500/70" />
-                    $2M–$5M+ development cost
+                    Separate vendors and duplicated build work
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-red-500/70" />
@@ -477,7 +477,7 @@ export default function Ecosystem() {
             Explore the Platform
           </h2>
           <p className="text-muted-foreground mb-8 max-w-lg mx-auto">
-            Dive into any sector. Every feature is live and connected.
+            Open a sector to see whether it is live, unpublished, or disabled in this preview.
           </p>
           <div className="flex flex-wrap justify-center gap-3">
             <Link href="/proof-vault">

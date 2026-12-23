@@ -337,18 +337,26 @@ const aiMarketplaceRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
+      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true" && input.priceCents > 0) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Paid SKY444 listings are disabled in this preview." });
+      }
       const id = await repo.createMarketListing({ sellerId: ctx.user.id, ...input });
       return { id, success: id !== null };
     }),
 
-  // Buyer's spendable SKY444 balance (for the checkout UI).
+  // Buyer's spendable SKY444 balance stays unpublished while financial features are off.
   balance: protectedProcedure.query(async ({ ctx }) => {
+    if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+      return { token: "SKY444", balance: 0, status: "unpublished" as const };
+    }
     return { token: "SKY444", balance: await repo.getCoinBalance(ctx.user.id) };
   }),
 
-  // Purchase settles in SKY444 (debit buyer, credit seller, record txns) then
-  // grants access to the listing's content payload. Idempotent for re-buys.
+  // Purchase stays fail-closed while financial features are off.
   purchase: protectedProcedure.input(z.object({ listingId: z.number() })).mutation(async ({ ctx, input }) => {
+    if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+      throw new TRPCError({ code: "FORBIDDEN", message: "SKY444 marketplace purchases are disabled in this preview." });
+    }
     const listing = await repo.getListingFull(input.listingId);
     if (!listing || !listing.active) throw new TRPCError({ code: "NOT_FOUND" });
     if (listing.sellerId === ctx.user.id) throw new TRPCError({ code: "BAD_REQUEST", message: "You own this listing." });

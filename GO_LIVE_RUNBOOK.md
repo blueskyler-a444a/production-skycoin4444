@@ -93,28 +93,32 @@ Templates in this repository:
 - `fly.toml`
 - `.env.railway.staging.example`
 
-Do not click deploy on those platforms until the operator says go live.
+This repository does not deploy Railway, change DNS, or promote commits. Keep financial features and PGP registration disabled.
 
-## Unblock the first Railway deploy
+## Railway source and current deploy
 
-Railway cannot build this app until the web service has a source. The Origin repository is not a GitHub repository, and the Railway web service currently has no GitHub or image source attached. Use one of these operator steps. This repository does not perform them.
+A GitHub mirror and an initial `RAILWAY_TOKEN` are no longer blockers for the first staging deploy. Read-only Railway inspection on 2026-12-23 found:
 
-1. Mirror Origin to GitHub, then attach that GitHub repository to the Railway web service. After the source is attached, Railway can build the existing `Dockerfile`.
-2. Or deploy from a machine that already has the repository and a Railway token:
+- Staging project `skycoin4444`, service `skycoin4444-web`, connected to `blueskyler-a444a/production-skycoin4444@main`
+- Staging domains `https://staging.skycoin4444.com` and `https://skycoin4444-web-staging.up.railway.app`
+- Production project `skycoin4444-production`, service `skycoin4444-web`, connected to the same GitHub `main`
+- Production domains `https://skycoin4444-web-production.up.railway.app` and the attached custom host `skycoin4444.com`
+- Both web services last deployed commit `44b2db3` (`Merge initial GitHub README into Skycoin4444 Sprint 56`)
 
-```bash
-# Store the token only in the operator environment. Do not commit it.
-export RAILWAY_TOKEN=...
-npx @railway/cli up
-```
+Newer hardening sprints on this branch are not on `main` until the operator promotes them. This sprint does not push, deploy, or change DNS.
 
-`railway up` uploads the local checkout and does not require a GitHub source. Keep `ENABLE_FINANCIAL_FEATURES=false` and PGP registration disabled during the first deploy.
+Remaining operator steps:
 
-If neither a GitHub source nor `RAILWAY_TOKEN` is available, the Railway web service stays undeployed. `/api/health` on the Railway hostname will keep returning an application-not-found response until one of those steps is completed.
+1. Promote approved newer sprints to `blueskyler-a444a/production-skycoin4444@main` when ready.
+2. Complete the IONOS → Cloudflare nameserver switch for `skycoin4444.com`.
+3. Configure external uptime monitoring for `/api/live` and `/api/ready`.
+4. Configure S3-compatible or Cloudflare R2 media storage if uploaded media must be served.
+
+Historical fallback only, if a future Railway service has no GitHub source: attach `blueskyler-a444a/production-skycoin4444`, or run `railway up` with `RAILWAY_TOKEN` stored only in the operator environment. Do not commit the token.
 
 ## Railway staging first boot
 
-This repository does not deploy Railway. The current staging project has MySQL 9 running and an undeployed web service. Use this sequence only after the operator says to deploy staging.
+This repository does not deploy Railway. Staging and production web services are already connected to GitHub `main` and currently run commit `44b2db3`. Use this sequence after the operator promotes a newer approved commit.
 
 MySQL 9 notes:
 
@@ -150,17 +154,19 @@ Rollback:
 
 ## Railway Staging Verification Checklist
 
-Run these only after the operator deploys staging. This sprint does not perform the deploy.
+Run these against the already connected staging host after the operator promotes a newer approved commit. This sprint does not perform a deploy, push, or DNS change.
 
 - [ ] `GET /api/live` returns `live`
 - [ ] `GET /api/ready` returns `ready`
 - [ ] `GET /api/health` returns `status: ok`, `financialFeaturesEnabled: false`, and `pgpRegistrationEnabled: false`
 - [ ] Response headers include the production CSP, `X-Content-Type-Options: nosniff`, and HSTS on HTTPS
 - [ ] Sign-in cookies are `HttpOnly`, `SameSite=Lax`, and `Secure` on `https://staging.skycoin4444.com`
-- [ ] Anonymous `/explore`, `/social`, `/wallet`, `/about`, `/system-status`, `/mining`, `/school`, `/language-partners`, and `/webhooks` return 200
+- [ ] Anonymous `/explore`, `/social`, `/wallet`, `/about`, `/system-status`, `/mining`, `/school`, `/language-partners`, `/webhooks`, `/retention`, `/governance-wizard`, `/create/drop`, and `/creator` return 200
 - [ ] `/mining` shows **Rewards disabled** and does not publish earned SKY444 figures
 - [ ] `/school` shows curriculum outlines and does not publish student counts, certificates, or SKY444 lesson rewards
 - [ ] `/privacy` and `/ghost-mode` stay unpublished and do not claim invisibility, fingerprint masking, or invented privacy scores
+- [ ] `/retention`, `/governance-wizard`, and `/create/drop` stay unpublished and do not invent SKY444 stakes, streak payouts, or launched drops
+- [ ] `/2fa`, `/ai-market-agents`, `/blockchain-custody`, and `/tournament-bracket` stay unpublished and do not invent authenticator secrets, market signals, custody broadcasts, or SKY444 prize pools
 - [ ] `/wallet` shows the market-data notice; non-market pages do not
 - [ ] PGP registration and Stripe webhook remain 503
 - [ ] `node scripts/check-prod-env.mjs --from-env --railway-staging` passes against the Railway variables

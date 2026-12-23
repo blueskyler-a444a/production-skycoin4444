@@ -514,7 +514,7 @@ export default function AICodeStudio() {
         <div className="p-12 text-center max-w-md rounded-2xl border border-border/40 bg-secondary/10">
           <Code2 className="w-12 h-12 text-primary mx-auto mb-4" />
           <h2 className="text-2xl font-bold mb-2">AI Code Studio</h2>
-          <p className="text-muted-foreground mb-6">Sign in to access the AI self-coding system — 12 bots generating real production code.</p>
+          <p className="text-muted-foreground mb-6">Sign in to open the AI coding workspace. Autonomous bot counts and production pushes stay unpublished.</p>
           <a href={getLoginUrl()}><Button className="bg-primary text-primary-foreground font-semibold">Sign In to Continue</Button></a>
         </div>
       </div>
@@ -527,8 +527,8 @@ export default function AICodeStudio() {
         <PageHeader
           icon={Code2}
           title="AI Code Studio"
-          subtitle="12 AI bots powered by real LLM — generate, analyze, and autonomously improve platform code"
-          badge="12 BOTS LIVE"
+          subtitle="Coding tools stay in preview. Bot counts and autonomous production pushes are unpublished."
+          badge="Preview"
           backHref="/ai-engineer"
         />
         {/* Stats Bar */}
