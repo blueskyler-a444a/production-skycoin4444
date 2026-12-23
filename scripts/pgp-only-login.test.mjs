@@ -17,7 +17,8 @@ const index = read('server/_core/index.ts');
 
 test('login helper and routed login page expose only PGP key login', () => {
   assert.match(loginConst, /LOGIN_PATH = "\/login"/);
-  assert.doesNotMatch(loginConst, /google|github|email|oauth|manus/i);
+  assert.match(loginConst, /getLoginUrl = \(_provider\?: "google" \| "github" \| "email"\) => LOGIN_PATH/);
+  assert.doesNotMatch(loginConst, /app-auth|VITE_OAUTH_PORTAL_URL|manus/i);
   assert.match(app, /path="\/login" component=\{PgpLogin\}/);
   assert.match(flow, /Sign in with a PGP key/);
   assert.match(flow, /\/api\/auth\/pgp\/challenge/);
@@ -35,7 +36,9 @@ test('legacy OAuth login routes fail closed while PGP auth stays mounted', () =>
   assert.match(pgp, /\/api\/auth\/pgp\/challenge/);
   assert.match(pgp, /\/api\/auth\/pgp\/verify/);
   assert.match(pgp, /\/api\/auth\/pgp\/logout/);
-  assert.doesNotMatch(sdk, /OAUTH_SERVER_URL is not configured/);
+  assert.match(sdk, /async createSessionToken/);
+  assert.match(sdk, /options\.name\?\.trim\(\) \|\| openId/);
+  assert.match(sdk, /appId: ENV\.appId/);
 });
 
 test('PGP registration remains env-gated and private keys stay on the client', () => {

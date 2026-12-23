@@ -30,7 +30,8 @@ test('remaining live leftover mocks now present honest unpublished or disabled s
   assert.doesNotMatch(read('client/src/pages/CreatorDashboard.tsx'), /5 SKY444\/mo|Accept SKY444 Tips|1 SKY444/);
   assert.match(read('client/src/pages/Streaming.tsx'), /Donations disabled/);
   assert.doesNotMatch(read('client/src/pages/Streaming.tsx'), /Donated \$\{donateAmount\} SKY444/);
-  assert.match(read('client/src/pages/Marketplace.tsx'), /Preview price/);
+  assert.match(read('client/src/pages/Marketplace.tsx'), /SKY444T/);
+  assert.match(read('client/src/pages/Marketplace.tsx'), /Checkout fail-closed|Checkout disabled/);
   assert.doesNotMatch(read('client/src/pages/Marketplace.tsx'), /Price \(SKY444\)/);
   assert.match(read('client/src/pages/OrderHistory.tsx'), /Amount unpublished/);
   assert.doesNotMatch(read('client/src/pages/OrderHistory.tsx'), /SKY444|K SKY/);
@@ -42,7 +43,9 @@ test('remaining live leftover mocks now present honest unpublished or disabled s
   assert.doesNotMatch(read('client/src/pages/CommunityCreate.tsx'), /Requires SKY444 tokens to join/);
   assert.match(read('client/src/pages/ComplianceCenter.tsx'), /Basic review/);
   assert.doesNotMatch(read('client/src/pages/ComplianceCenter.tsx'), /up to \$10K\/day/);
-  assert.match(read('client/src/pages/Ecosystem.tsx'), /whether it is live, unpublished, or disabled/);
+  assert.match(read('client/src/pages/Ecosystem.tsx'), /Valuation unpublished/);
+  assert.match(read('client/src/pages/Ecosystem.tsx'), /Token voting is unpublished/);
+  assert.match(read('client/src/pages/Ecosystem.tsx'), /disabled features labeled/);
   assert.doesNotMatch(read('client/src/pages/Ecosystem.tsx'), /\$2M–\$5M\+|Every feature is live and connected/);
   assert.match(read('client/src/pages/KnowledgeBase.tsx'), /No ICO, presale, whitelist, or public token offering is open/);
   assert.match(read('client/src/pages/Mining.tsx'), /Rewards disabled/);

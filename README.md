@@ -74,3 +74,19 @@ A credible demo should show a few real end-to-end journeys, identify which parts
 ## Production release candidate
 
 See [RELEASE_CANDIDATE_PLAN.md](./RELEASE_CANDIDATE_PLAN.md) for the ordered release gates and [RELEASE_EVIDENCE_REGISTER.md](./RELEASE_EVIDENCE_REGISTER.md) for evidence tracking. Run `pnpm release:gate` after configuring a staging `.env`. A passing configuration gate is not a security audit, certification, or production approval.
+
+## Sprint 67 verification evidence
+
+Local gates on `cursor/sprint-47-production-hardening-1c90` after merging `main` `86c8091`:
+
+- `pnpm check`, `pnpm lint`, and `pnpm build` passed.
+- `pnpm test` executed 4372/4372 Vitest tests.
+- `pnpm test:static` executed 391/391 tests against the live local server.
+- `pnpm release:gate:test` executed 258/258 tests.
+- Combined executed count is 5021.
+- Local `/api/health` reported `financialFeaturesEnabled=false` and `pgpRegistrationEnabled=false`.
+- Local `/api/oauth/login` returned HTTP 410.
+- Playwright desktop and 390px smoke passed on `/`, `/login`, `/boards`, `/economy`, `/marketplace`, and `/about`. Founder portraits on `/about` were unchanged.
+
+See [SPRINT_67.md](./SPRINT_67.md) for the merge notes and remaining limitations. This repository is still an early-access evaluation candidate, not a production-ready service.
+

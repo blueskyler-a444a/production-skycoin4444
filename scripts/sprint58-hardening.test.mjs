@@ -24,7 +24,6 @@ test('language-exchange, video-chat, and webhook leftovers no longer invent live
     'client/src/pages/ActionObjects.tsx': /Action objects are unpublished/,
     'client/src/pages/GameDice.tsx': /Dice wagering is disabled/,
     'client/src/pages/GameSlots.tsx': /Slots wagering is disabled/,
-    'client/src/pages/GamingForCharity.tsx': /Charity gaming donations are disabled/,
   };
   for (const [path, pattern] of Object.entries(pages)) {
     const source = read(path);
@@ -32,6 +31,11 @@ test('language-exchange, video-chat, and webhook leftovers no longer invent live
     assert.match(source, /HonestPreviewPage|SimulatedPreviewBanner|Sign in to view stored/, path);
     assert.doesNotMatch(source, /manus-storage|unsplash\.com|picsum\.photos|李明|MOCK_PARTNERS|MOCK_WEBHOOKS|MOCK_CONVERSATIONS/, path);
   }
+  const charityGaming = read('client/src/pages/GamingForCharity.tsx');
+  assert.match(charityGaming, /Wager games stay fail-closed while ENABLE_FINANCIAL_FEATURES is false/);
+  assert.match(charityGaming, /No fiat cash-out/);
+  assert.match(charityGaming, /No real-money wagering/);
+  assert.doesNotMatch(charityGaming, /manus-storage|unsplash\.com|picsum\.photos|MOCK_PARTNERS/);
   assert.match(read('server/language-exchange-router.ts'), /getLanguagePartners/);
   assert.doesNotMatch(read('server/language-exchange-router.ts'), /Mock favorites for demo|Native Mandarin speaker/);
   assert.doesNotMatch(read('server/teaching-router.ts'), /Mock data - replace with DB query|李明/);

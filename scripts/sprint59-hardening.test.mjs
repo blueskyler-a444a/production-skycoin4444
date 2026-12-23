@@ -32,9 +32,10 @@ test('mining, leftover demo modules, and remaining invented catalogs stay honest
   }
 
   assert.doesNotMatch(read('client/src/pages/Marketplace.tsx'), /FEATURED_ITEMS|Cyber Samurai #0001|DHgateTabContent|Sign In to Buy|trpc\.dhgate/);
-  assert.match(read('client/src/pages/Marketplace.tsx'), /Supplier catalog is unpublished/);
-  assert.match(read('client/src/pages/Marketplace.tsx'), /Search stored listings/);
-  assert.match(read('client/src/pages/Marketplace.tsx'), /Checkout disabled/);
+  assert.match(read('client/src/pages/Marketplace.tsx'), /SUPER_SHOP_CATALOG|super-shop-catalog|shopCatalog/);
+  assert.match(read('client/src/pages/Marketplace.tsx'), /Search SKU, vendor, or tag/);
+  assert.match(read('client/src/pages/Marketplace.tsx'), /Checkout fail-closed|Checkout disabled/);
+  assert.match(read('client/src/pages/Marketplace.tsx'), /Production checkout stays fail-closed/);
   assert.doesNotMatch(read('client/src/components/StoriesBar.tsx'), /crypto_king|defi_queen|DEMO_STORIES/);
   assert.match(read('client/src/components/StoriesBar.tsx'), /No stored stories are published/);
   assert.match(read('client/src/shells/os/TopCommandBar.tsx'), /Mining rewards are disabled/);

@@ -72,7 +72,8 @@ test('Sprint 63 leftover routes, links, and APIs stay honest', () => {
   assert.doesNotMatch(read('server/trust-safety-router.ts'), /AVG\(score\)|INSERT INTO trust_scores/);
   assert.match(read('client/src/shells/os/TopCommandBar.tsx'), /overflow-x-hidden/);
   assert.match(read('client/src/shells/os/OSShell.tsx'), /overflow-x-hidden/);
-  assert.match(read('client/src/pages/Ecosystem.tsx'), /Open-source repository stats are unpublished/);
+  assert.match(read('client/src/pages/Ecosystem.tsx'), /Valuation unpublished/);
+  assert.match(read('client/src/pages/Ecosystem.tsx'), /SKYCOIN4444 is built in public/);
   assert.match(read('client/src/pages/LifeCommand.tsx'), /Rank unpublished/);
   assert.doesNotMatch(read('client/src/pages/LifeCommand.tsx'), /Joined MANIUS ecosystem|Boost Knowledge score|\+XP|LEGENDARY/);
   assert.match(read('server/trust-safety-router.ts'), /getModerationRules: adminProcedure/);

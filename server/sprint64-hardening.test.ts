@@ -132,10 +132,10 @@ describe("Sprint 64 admin procedure guards", () => {
   });
 });
 
-describe("journaled migrations 0000-0014", () => {
-  it("records exactly fifteen sequential journal entries", () => {
-    expect(journal.entries).toHaveLength(15);
-    expect(journal.entries.map((entry) => entry.idx)).toEqual([...Array(15).keys()]);
+describe("journaled migrations 0000-0019", () => {
+  it("records exactly twenty sequential journal entries", () => {
+    expect(journal.entries).toHaveLength(20);
+    expect(journal.entries.map((entry) => entry.idx)).toEqual([...Array(20).keys()]);
   });
 
   it.each(journal.entries)("journals $tag with a matching SQL file", (entry) => {

@@ -27,9 +27,11 @@ test('unused seed catalogs stay quarantined and empty', () => {
 });
 
 test('live leftover mock routes now present honest unpublished or disabled states', () => {
-  assert.match(read('client/src/App.tsx'), /path="\/school" component=\{SkySchool\}/);
+  assert.match(read('client/src/App.tsx'), /path="\/sky-school" component=\{SkySchool\}/);
+  assert.match(read('client/src/App.tsx'), /path="\/school"/);
+  assert.match(read('client/src/App.tsx'), /Redirect to="\/sky-school"/);
   assert.match(read('client/src/pages/School.tsx'), /export \{ default \} from "\.\/SkySchool"/);
-  assert.match(read('client/src/pages/SkySchool.tsx'), /Learn, Explore, Build/);
+  assert.match(read('client/src/pages/SkySchool.tsx'), /Five tracks\. Real lessons\. Mastery badges/);
   assert.doesNotMatch(read('client/src/pages/School.tsx'), /231K|Alex Chen|8\.4M/);
 
   const leftovers = {
@@ -70,7 +72,8 @@ test('live leftover mock routes now present honest unpublished or disabled state
 });
 
 test('live invented commerce, analytics, token, and ICO figures stay unpublished', () => {
-  assert.match(read('server/commerce-marketplace-upgrades.ts'), /Commerce marketplace upgrades are disabled/);
+  assert.match(read('server/commerce-marketplace-upgrades.ts'), /status: "unavailable"/);
+  assert.match(read('server/commerce-marketplace-upgrades.ts'), /not connected to a verified production service/);
   assert.doesNotMatch(read('server/commerce-marketplace-upgrades.ts'), /BTC: 67420|rating: 4\.8|Math\.random\(\) \* 1000/);
   assert.match(read('server/analytics-intelligence-upgrades.ts'), /Analytics intelligence figures are unpublished/);
   assert.doesNotMatch(read('server/analytics-intelligence-upgrades.ts'), /Math\.random\(\) \* 100000/);
