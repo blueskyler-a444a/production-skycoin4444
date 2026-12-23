@@ -105,6 +105,7 @@ export async function updateUserProfile(userId: number, data: { displayName?: st
 
 export type UserPreferencesInput = {
   notifyTips?: boolean;
+  notifyActivity?: boolean;
   notifyFollows?: boolean;
   notifyMessages?: boolean;
   notifySystem?: boolean;
@@ -115,6 +116,7 @@ export type UserPreferencesInput = {
 
 const DEFAULT_USER_PREFERENCES = {
   notifyTips: true,
+  notifyActivity: true,
   notifyFollows: true,
   notifyMessages: true,
   notifySystem: true,
@@ -1100,6 +1102,14 @@ export async function markAllNotificationsRead(userId: number): Promise<void> {
 export async function createNotification(data: { userId: number; type: string; title: string; message: string; actionUrl?: string }) {
   const db = await getDb();
   if (!db) return null;
+  const preferences = await getUserPreferences(data.userId);
+  const preferenceEnabled =
+    data.type === "follow" ? preferences.notifyFollows :
+    data.type === "donation" ? preferences.notifyTips :
+    ["like", "comment", "mention", "repost"].includes(data.type) ? preferences.notifyActivity :
+    ["achievement", "stream_live", "tournament", "system"].includes(data.type) ? preferences.notifySystem :
+    true;
+  if (!preferenceEnabled) return null;
   const [result] = await db.insert(notifications).values({
     userId: data.userId,
     type: data.type as any,
