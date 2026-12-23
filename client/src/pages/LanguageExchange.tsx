@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { Sky444tTreasuryBanner } from "@/components/Sky444tTreasuryBanner";
 import { LANGUAGE_PAIRS, LANGUAGE_PROMPTS, LANGUAGE_ROOMS, type LanguagePairId } from "@shared/ecosystem-impact";
+import { InlineTranslateButton } from "@/components/InlineTranslateButton";
 
 export default function LanguageExchange() {
   const { isAuthenticated } = useAuth();
@@ -64,7 +65,10 @@ export default function LanguageExchange() {
             <h2 className="mb-3 font-semibold">Practice chat</h2>
             <div className="mb-3 max-h-56 space-y-2 overflow-y-auto text-sm">
               {(messages.data ?? []).length === 0 ? <p className="text-white/40">No messages in this room yet.</p> : (messages.data ?? []).map((msg: any, i: number) => (
-                <p key={msg.id ?? i}>{msg.content}</p>
+                <div key={msg.id ?? i}>
+                  <p>{msg.content}</p>
+                  {msg.content && <InlineTranslateButton text={msg.content} surface="language-room" contentId={msg.id ?? i} />}
+                </div>
               ))}
             </div>
             {!isAuthenticated ? (

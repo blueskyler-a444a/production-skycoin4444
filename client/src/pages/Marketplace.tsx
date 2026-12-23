@@ -15,6 +15,7 @@ import { ONBOARDING_SHOP_KEY, emitRewardBurst, markOnboardingFlag } from "@/lib/
 import { useModalLock } from "@/lib/modalLock";
 import { GuestBrowseCta } from "@/components/GuestBrowseCta";
 import { RoundUpToggle } from "@/components/RoundUpToggle";
+import { FlashDropsGroupBuyPanel } from "@/components/FlashDropsGroupBuyPanel";
 
 export default function Marketplace() {
   const { isAuthenticated } = useAuth();
@@ -206,6 +207,8 @@ export default function Marketplace() {
             </div>
           </div>
         </div>
+
+        <FlashDropsGroupBuyPanel />
 
         <DropshipCatalog />
 

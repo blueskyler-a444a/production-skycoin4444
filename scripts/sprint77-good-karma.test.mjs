@@ -31,7 +31,7 @@ test("Sprint 77 registers Good Karma, Mistake Jar, Round-Up, deeds, and cause vo
   assert.match(router, /dropMistakeJar/);
   assert.match(router, /castCauseVote/);
   assert.match(sql, /mistake_jar_drops/);
-  assert.equal(journal.entries.at(-1).tag, "0029_sprint77_good_karma_mistake_jar");
+  assert.equal(journal.entries.some((entry) => entry.tag === "0029_sprint77_good_karma_mistake_jar"), true);
   assert.equal(existsSync(new URL("../client/src/components/MistakeJarPanel.tsx", import.meta.url)), true);
 });
 

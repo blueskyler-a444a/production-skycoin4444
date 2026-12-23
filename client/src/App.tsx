@@ -297,7 +297,7 @@ function LegacyRouter() {
         {/* Marketplace */}
         <Route path="/marketplace" component={Marketplace} />
         <Route path="/escrow">{() => <Redirect to="/marketplace" />}</Route>
-        <Route path="/shop">{() => <Redirect to="/marketplace" />}</Route>
+        <Route path="/shop" component={Marketplace} />
         <Route path="/escrow-shop">{() => <Redirect to="/marketplace" />}</Route>
         <Route path="/sky-store" component={SkyStore} />
         <Route path="/store">{() => <Redirect to="/sky-store" />}</Route>
@@ -345,7 +345,7 @@ function LegacyRouter() {
 
         {/* AI */}
         <Route path="/ai-brain" component={AIBrain} />
-        <Route path="/ai" component={AIBrain} />
+        <Route path="/ai" component={HopeAI} />
         <Route path="/ai-core" component={AICore} />
         <Route path="/ai-engineer" component={AIEngineer} />
         <Route path="/ai-code-studio" component={AICodeStudio} />

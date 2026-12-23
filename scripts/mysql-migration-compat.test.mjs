@@ -159,3 +159,18 @@ test('sprint 77 good karma migration is journaled as 0029 and stays MySQL-compat
   assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
   assert.match(sql, /--> statement-breakpoint/);
 });
+
+test('sprint 83 flash drops translation studio migration is journaled as 0030 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0030_sprint83_flash_drops_translate_studio.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0030_sprint83_flash_drops_translate_studio'), true);
+  assert.ok(tags.indexOf('0029_sprint77_good_karma_mistake_jar') < tags.indexOf('0030_sprint83_flash_drops_translate_studio'));
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `flash_drops`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `group_buys`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `group_buy_members`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `translation_cache`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `creator_studio_settings`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `hope_ai_mode_events`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});

@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { TipButton } from "@/components/TipButton";
 import { GuestBrowseCta } from "@/components/GuestBrowseCta";
 import { MistakeJarQuickButton } from "@/components/MistakeJarQuickButton";
+import { InlineTranslateButton } from "@/components/InlineTranslateButton";
 import {
   LittyAgeGate,
   LittyFlairPicker,
@@ -339,6 +340,7 @@ export default function Boards() {
                 </header>
                 {post.mediaUrl && <img src={post.mediaUrl} alt="" className="max-h-72 border border-white/10" />}
                 <div className="space-y-1 text-sm leading-6">{renderPostBody(post.content, insertQuote)}</div>
+                <InlineTranslateButton text={post.content} surface="board-reply" contentId={post.id} />
                 {post.backlinks.length > 0 && (
                   <p className="font-mono text-[11px] text-zinc-500">
                     Replies: {post.backlinks.map(id => (

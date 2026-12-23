@@ -1776,6 +1776,106 @@ export const communityCauseVotes = mysqlTable("community_cause_votes", {
   weekIdx: index("community_cause_votes_week_idx").on(t.weekKey, t.causeId),
 }));
 
+export const flashDrops = mysqlTable("flash_drops", {
+  id: int("id").autoincrement().primaryKey(),
+  slug: varchar("slug", { length: 64 }).notNull(),
+  sku: varchar("sku", { length: 64 }).notNull(),
+  title: varchar("title", { length: 160 }).notNull(),
+  blurb: varchar("blurb", { length: 280 }).notNull(),
+  stockTotal: int("stock_total").notNull(),
+  stockRemaining: int("stock_remaining").notNull(),
+  priceCents: int("price_cents").notNull(),
+  sky444tPrice: int("sky444t_price").notNull(),
+  charityCauseId: varchar("charity_cause_id", { length: 64 }),
+  charityAllocationBps: int("charity_allocation_bps").default(0).notNull(),
+  startsAt: timestamp("starts_at").notNull(),
+  endsAt: timestamp("ends_at").notNull(),
+  status: varchar("status", { length: 16 }).default("live").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  slugUidx: uniqueIndex("flash_drops_slug_uidx").on(t.slug),
+  statusIdx: index("flash_drops_status_idx").on(t.status, t.endsAt),
+}));
+
+export const flashDropOrders = mysqlTable("flash_drop_orders", {
+  id: int("id").autoincrement().primaryKey(),
+  dropId: int("drop_id").notNull(),
+  userId: int("user_id").notNull(),
+  paymentMethod: varchar("payment_method", { length: 16 }).notNull(),
+  amountSky444t: int("amount_sky444t").default(0).notNull(),
+  amountCents: int("amount_cents").default(0).notNull(),
+  stripeSessionId: varchar("stripe_session_id", { length: 128 }),
+  paymentStatus: varchar("payment_status", { length: 32 }).default("paid").notNull(),
+  fulfillmentStatus: varchar("fulfillment_status", { length: 32 }).default("pending").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  dropIdx: index("flash_drop_orders_drop_idx").on(t.dropId, t.createdAt),
+  userIdx: index("flash_drop_orders_user_idx").on(t.userId, t.createdAt),
+  fulfillmentIdx: index("flash_drop_orders_fulfillment_idx").on(t.fulfillmentStatus, t.createdAt),
+}));
+
+export const groupBuys = mysqlTable("group_buys", {
+  id: int("id").autoincrement().primaryKey(),
+  inviteCode: varchar("invite_code", { length: 24 }).notNull(),
+  sku: varchar("sku", { length: 64 }).notNull(),
+  title: varchar("title", { length: 160 }).notNull(),
+  hostUserId: int("host_user_id"),
+  status: varchar("status", { length: 16 }).default("open").notNull(),
+  expiresAt: timestamp("expires_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  inviteUidx: uniqueIndex("group_buys_invite_uidx").on(t.inviteCode),
+  skuIdx: index("group_buys_sku_idx").on(t.sku, t.status),
+}));
+
+export const groupBuyMembers = mysqlTable("group_buy_members", {
+  id: int("id").autoincrement().primaryKey(),
+  groupBuyId: int("group_buy_id").notNull(),
+  userId: int("user_id").notNull(),
+  checkedOut: boolean("checked_out").default(false).notNull(),
+  paidSky444t: int("paid_sky444t").default(0).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  pairUidx: uniqueIndex("group_buy_members_uidx").on(t.groupBuyId, t.userId),
+  userIdx: index("group_buy_members_user_idx").on(t.userId, t.createdAt),
+}));
+
+export const translationCache = mysqlTable("translation_cache", {
+  id: int("id").autoincrement().primaryKey(),
+  contentHash: varchar("content_hash", { length: 64 }).notNull(),
+  targetLanguage: varchar("target_language", { length: 8 }).notNull(),
+  sourceLanguage: varchar("source_language", { length: 16 }).default("auto").notNull(),
+  originalText: varchar("original_text", { length: 5000 }).notNull(),
+  translatedText: varchar("translated_text", { length: 5000 }).notNull(),
+  provider: varchar("provider", { length: 24 }).default("fallback").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  hashUidx: uniqueIndex("translation_cache_uidx").on(t.contentHash, t.targetLanguage),
+}));
+
+export const creatorStudioSettings = mysqlTable("creator_studio_settings", {
+  userId: int("user_id").primaryKey(),
+  tipGoalSky444t: int("tip_goal_sky444t").default(100).notNull(),
+  vipClubEnabled: boolean("vip_club_enabled").default(false).notNull(),
+  vipClubPriceSky444t: int("vip_club_price_sky444t").default(50).notNull(),
+  impactCardNote: varchar("impact_card_note", { length: 280 }).default("Thanks for backing this studio.").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const hopeAiModeEvents = mysqlTable("hope_ai_mode_events", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id"),
+  assistantMode: varchar("assistant_mode", { length: 32 }).notNull(),
+  billedUsd: decimal("billed_usd", { precision: 18, scale: 10 }).notNull(),
+  charityUsd: decimal("charity_usd", { precision: 18, scale: 10 }).notNull(),
+  charitySky444t: int("charity_sky444t").default(0).notNull(),
+  fallback: boolean("fallback").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userIdx: index("hope_ai_mode_events_user_idx").on(t.userId, t.createdAt),
+  modeIdx: index("hope_ai_mode_events_mode_idx").on(t.assistantMode, t.createdAt),
+}));
+
 // ─── COMMANDMENT ALIAS EXPORTS ───────────────────────────────────────────────
 // The test suite imports specific names; re-export with those exact names.
 

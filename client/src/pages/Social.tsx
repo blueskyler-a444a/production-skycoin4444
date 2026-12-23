@@ -23,6 +23,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { TipButton } from "@/components/TipButton";
 import { ProfileFrameBadges } from "@/components/ProfileFrameBadges";
 import { GuestBrowseCta } from "@/components/GuestBrowseCta";
+import { InlineTranslateButton } from "@/components/InlineTranslateButton";
 
 
 function SocialBadgeSpend() {
@@ -195,9 +196,12 @@ function PostCard({ post, onLike, onComment, onBookmark, showNSFW }: {
 
         {/* Content */}
         {post.content && (
-          <p className={`text-[15px] text-white/85 leading-relaxed mb-3 whitespace-pre-wrap transition-all ${shouldBlur ? "blur-sm select-none" : ""}`}>
-            {post.content.length > 300 ? post.content.slice(0, 300) + "…" : post.content}
-          </p>
+          <>
+            <p className={`text-[15px] text-white/85 leading-relaxed mb-3 whitespace-pre-wrap transition-all ${shouldBlur ? "blur-sm select-none" : ""}`}>
+              {post.content.length > 300 ? post.content.slice(0, 300) + "…" : post.content}
+            </p>
+            {!shouldBlur && <InlineTranslateButton text={post.content} surface="social-post" contentId={post.id} />}
+          </>
         )}
 
         {/* Hashtags */}
@@ -294,6 +298,7 @@ function PostCard({ post, onLike, onComment, onBookmark, showNSFW }: {
                 <div className="flex-1 bg-white/5 rounded-xl px-3 py-2">
                   <span className="text-xs font-semibold text-white/70 mr-2">{c.author?.displayName || c.author?.name}</span>
                   <span className="text-xs text-white/60">{c.content}</span>
+                  <InlineTranslateButton text={c.content} surface="social-comment" contentId={c.id} />
                   <TipButton recipientId={c.authorId || c.author?.id} recipientName={c.author?.displayName || c.author?.name || "Commenter"} surface="social-comment" targetId={String(c.id)} compact />
                 </div>
               </div>

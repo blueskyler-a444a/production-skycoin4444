@@ -18,6 +18,7 @@
  */
 
 import { invokeLLM } from "./_core/llm";
+import { hopeModeFallback, hopeModeSystemPrompt, resolveHopeAssistantMode } from "@shared/hope-ai-modes";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -293,13 +294,17 @@ export function inferEmotionalState(signals: UserSignals): HopeAnalysis {
 export async function generateHopeResponse(
   signals: UserSignals,
   analysis: HopeAnalysis,
-  overrideTone?: ToneMode
+  overrideTone?: ToneMode,
+  assistantMode?: string,
 ): Promise<HopeResponse> {
   const tone = overrideTone || analysis.recommendedTone;
   const persona = TONE_PERSONAS[tone];
   const history = signals.conversationHistory || [];
+  const mode = resolveHopeAssistantMode(assistantMode);
 
-  const systemPrompt = `${persona}
+  const systemPrompt = `${hopeModeSystemPrompt(mode)}
+
+${persona}
 
 CONTEXT ABOUT THIS USER RIGHT NOW:
 - Emotional state detected: ${analysis.inferredState} (confidence: ${Math.round(analysis.confidence * 100)}%)
@@ -374,7 +379,7 @@ Format: conversational, not listy. Feel like a real person, not a chatbot.`;
   } catch (err) {
     console.error("[HopeAI] LLM error:", err);
     return {
-      message: getFallbackResponse(tone, analysis.inferredState),
+      message: mode === "companion" ? getFallbackResponse(tone, analysis.inferredState) : hopeModeFallback(mode, signals.messageText || ""),
       tone,
       emotionalState: analysis.inferredState,
       followUpPrompts: generateDefaultPrompts(analysis.inferredState),

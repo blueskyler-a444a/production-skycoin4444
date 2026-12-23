@@ -9,6 +9,8 @@ import { Link } from "wouter";
 import { getLoginUrl } from "@/const";
 import { ONBOARDING_HOPE_KEY, markOnboardingFlag } from "@/lib/rewardFx";
 import { Eye, Lock, Unlock, Trash2 } from "lucide-react";
+import { HopeModeSelector } from "@/components/HopeModeSelector";
+import { HOPE_MODE_DISCLAIMER, type HopeAssistantMode } from "@shared/hope-ai-modes";
 
 interface GraySignal { feature: string; score: number; label: string; severity: string; }
 const SEVERITY_COLORS: Record<string, string> = {
@@ -71,6 +73,7 @@ export default function HopeAI() {
   const [dominantSignal, setDominantSignal] = useState("");
   const [overallRisk, setOverallRisk] = useState(0);
   const [hopeMode, setHopeMode] = useState("companion");
+  const [assistantMode, setAssistantMode] = useState<HopeAssistantMode>("companion");
   const [topicHistory, setTopicHistory] = useState<string[]>([]);
   const [msgCount, setMsgCount] = useState(0);
   const [lastCost, setLastCost] = useState<string | null>(null);
@@ -198,10 +201,11 @@ export default function HopeAI() {
       messageText: userMsg.content,
       conversationHistory: history,
       overrideTone: selectedTone === "auto" ? undefined : selectedTone,
+      assistantMode,
       // Do not collect or transmit keystroke cadence, backspaces, or behavioral telemetry.
       signals: { lastEmotionalState: currentState },
     });
-  }, [input, isLoading, messages, selectedTone, sessionStartMs, currentState, showGrayArea, msgCount, topicHistory, user, sessionId, saveMessage, grayAreaMutation, chatMutation]);
+  }, [input, isLoading, messages, selectedTone, sessionStartMs, currentState, showGrayArea, msgCount, topicHistory, user, sessionId, saveMessage, grayAreaMutation, chatMutation, assistantMode]);
 
   const sm = STATE_META[currentState];
   const activeTones = (Object.keys(TONE_META) as ToneMode[]);
@@ -251,6 +255,14 @@ export default function HopeAI() {
               Gray Area
             </Button>
           </div>
+        </div>
+      </div>
+
+      <div className="border-b border-cyan-500/10 bg-[#070b14] px-4 py-3" data-testid="hope-specialized-modes">
+        <div className="mx-auto max-w-4xl space-y-2">
+          <p className="font-mono text-[10px] tracking-[0.2em] text-cyan-300">SPECIALIZED MODES</p>
+          <HopeModeSelector value={assistantMode} onChange={setAssistantMode} />
+          <p className="text-[11px] leading-5 text-zinc-500">{HOPE_MODE_DISCLAIMER}</p>
         </div>
       </div>
 
