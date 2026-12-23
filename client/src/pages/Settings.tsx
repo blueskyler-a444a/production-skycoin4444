@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { useFileUpload } from "@/hooks/useFileUpload";
+import { PushNotificationSettings } from "@/components/PushNotificationSettings";
 
 export default function Settings() {
   const { user } = useAuth();
@@ -235,6 +236,15 @@ export default function Settings() {
                   </div>
                   <Switch checked={notifySystem} onCheckedChange={setNotifySystem} />
                 </div>
+              </CardContent>
+            </Card>
+            <Card className="bg-card/50 border-border">
+              <CardHeader>
+                <CardTitle>Installable app & Web Push</CardTitle>
+                <CardDescription>Enable device alerts for tips, DMs, calls, dating matches, and board replies.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <PushNotificationSettings />
               </CardContent>
             </Card>
           </TabsContent>

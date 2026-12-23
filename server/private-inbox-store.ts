@@ -219,6 +219,18 @@ export async function sendInboxMessage(input: {
   row.id = dbId || row.id;
   const memThread = memory.threads.find((item) => item.id === threadId);
   if (memThread) memThread.lastMessageAt = new Date();
+  try {
+    const push = await import("./web-push-store");
+    await push.sendPushToUser({
+      userId: row.recipientId,
+      title: row.kind === "match" ? "New dating match" : "New private message",
+      body: row.encrypted ? "You received an encrypted message." : "Open Messages to read the latest note.",
+      url: row.kind === "match" ? "/dating" : "/messages",
+      pref: row.kind === "match" ? "dating" : "dms",
+    });
+  } catch {
+    // Inbox delivery stays available if push is unconfigured.
+  }
   return { success: true as const, message: row, threadId };
 }
 
@@ -268,6 +280,18 @@ export async function startCall(input: { callerId: number; calleeId: number; med
     await db.insert(webrtcCallSessions).values(call);
     return true;
   }, true);
+  try {
+    const push = await import("./web-push-store");
+    await push.sendPushToUser({
+      userId: input.calleeId,
+      title: input.media === "video" ? "Incoming video call" : "Incoming voice call",
+      body: "Open Messages to answer or decline.",
+      url: "/messages",
+      pref: "calls",
+    });
+  } catch {
+    // Calling stays available if push is unconfigured.
+  }
   return { success: true as const, call };
 }
 

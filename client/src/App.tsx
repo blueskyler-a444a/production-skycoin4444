@@ -16,6 +16,9 @@ import { HopeCompanion } from "./components/HopeCompanion";
 import { AchievementToastContainer } from "./components/AchievementToast";
 import { EngagementHud } from "./components/EngagementHud";
 import { RewardToastLayer } from "./components/RewardToastLayer";
+import { InstallAppPrompt } from "./components/InstallAppPrompt";
+import { StarterQuestWidget } from "./components/StarterQuestWidget";
+import { GuestBonusClaimer } from "./components/GuestBonusClaimer";
 
 // Lazy-loaded pages — each becomes its own chunk, preventing OOM at build time
 // Core
@@ -229,6 +232,7 @@ function LegacyRouter() {
         <>
           <Navigation />
           <EngagementHud />
+          <InstallAppPrompt />
           <MarketDataNotice />
           <MaintenanceBanner />
         </>
@@ -842,6 +846,8 @@ function AppCompanions() {
       <HopeCompanion />
       <AchievementToastContainer />
       <RewardToastLayer />
+      <StarterQuestWidget />
+      <GuestBonusClaimer />
     </>
   );
 }

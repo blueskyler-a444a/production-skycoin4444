@@ -92,3 +92,16 @@ test('universal tips dating calling migration is journaled as 0024 and stays MyS
   assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
   assert.match(sql, /--> statement-breakpoint/);
 });
+
+test('sprint 75 pwa push starter quests migration is journaled as 0025 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0025_sprint75_pwa_push_starter_quests.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0024_universal_tips_dating_calling'), true);
+  assert.equal(tags.includes('0025_sprint75_pwa_push_starter_quests'), true);
+  assert.ok(tags.indexOf('0024_universal_tips_dating_calling') < tags.indexOf('0025_sprint75_pwa_push_starter_quests'));
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `push_subscriptions`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `starter_quest_progress`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `guest_sandbox_sessions`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});

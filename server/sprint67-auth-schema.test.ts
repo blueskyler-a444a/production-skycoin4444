@@ -63,6 +63,7 @@ describe("Sprint 67 PGP login, fail-closed registration, and schema 0015-0019", 
       "0021_pgp_decrypt_darkweb_admin",
       "0022_dropship_token_store_ai_metering",
       "0024_universal_tips_dating_calling",
+      "0025_sprint75_pwa_push_starter_quests",
     ]);
   });
 

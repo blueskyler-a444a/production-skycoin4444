@@ -144,6 +144,7 @@ import { economyProfitabilityRouter } from "./economy-profitability-router";
 import { engagementRouter } from "./engagement-router";
 import { dropshipRouter } from "./dropship-router";
 import { datingHubRouter, privateInboxRouter, universalTipsRouter } from "./sprint71-router";
+import { guestSandboxRouter, sprint75NotificationsRouter, starterQuestsRouter } from "./sprint75-router";
 import { translationRouter } from "./translation-router";
 import { teachingRouter } from "./teaching-router";
 import { stripeRouter } from "./stripe-router";
@@ -182,6 +183,8 @@ export const appRouter = router({
   universalTips: universalTipsRouter,
   privateInbox: privateInboxRouter,
   datingHub: datingHubRouter,
+  guest: guestSandboxRouter,
+  quests: starterQuestsRouter,
   translation: translationRouter,
   teaching: teachingRouter,
   stripe: stripeRouter,
@@ -406,6 +409,12 @@ export const appRouter = router({
         const result = await db.createPost({ authorId: ctx.user.id, ...input, content: sanitizedContent });
         if (!result?.id) {
           return { success: false, error: "Post could not be saved. Please try again." };
+        }
+        try {
+          const starter = await import("./starter-quest-store");
+          await starter.noteStarterEngagement(ctx.user.id, "socialPost");
+        } catch {
+          // Social posting stays available if starter quests are not migrated yet.
         }
         // Broadcast new post to feed subscribers
         if (result.id) {
@@ -2299,6 +2308,12 @@ export const appRouter = router({
         await notificationPipeline.send(input.userId, input.type as any, input.title, input.body, { actionUrl: input.actionUrl });
         return { success: true };
       }),
+    registerPushSubscription: sprint75NotificationsRouter.registerPushSubscription,
+    unregisterPushSubscription: sprint75NotificationsRouter.unregisterPushSubscription,
+    getPushStatus: sprint75NotificationsRouter.getPushStatus,
+    sendTestPush: sprint75NotificationsRouter.sendTestPush,
+    setPushPrefs: sprint75NotificationsRouter.setPushPrefs,
+    pushPrefKeys: sprint75NotificationsRouter.pushPrefKeys,
   }),
 
   // ===============================================================

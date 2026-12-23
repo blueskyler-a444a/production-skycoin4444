@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { TipButton } from "@/components/TipButton";
 import { DATE_RAFFLE_DEFAULT_TICKET, DATING_CONSENT_DISCLOSURE, SUPER_GIFT_COST_SKY444T, TIP_GIFT_BADGES } from "@shared/universal-tips";
 import { getLoginUrl } from "@/const";
+import { GuestBrowseCta } from "@/components/GuestBrowseCta";
 
 export default function DatingHome() {
   const { user, isAuthenticated } = useAuth();
@@ -61,6 +62,7 @@ export default function DatingHome() {
         <p className="font-mono text-xs tracking-[0.25em] text-[#00ff9d]">CONSENSUAL 18+ DATING</p>
         <h1 className="text-3xl font-black">Dating hub, Super-Gift spotlights, and Charity Date Raffles</h1>
         <p className="max-w-3xl text-sm leading-6 text-zinc-400">{DATING_CONSENT_DISCLOSURE}</p>
+        <GuestBrowseCta surface="dating" />
 
         {(pinned.data ?? []).length > 0 && (
           <section className="rounded-xl border border-[#f59e0b]/30 bg-[#f59e0b]/5 p-4" data-testid="super-gift-inbox">

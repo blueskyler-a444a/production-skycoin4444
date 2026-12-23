@@ -15,6 +15,8 @@ const PUBLIC_MUTATIONS = new Set([
   "boards.reply",
   "boards.report",
   "boards.react",
+  "guest.start",
+  "guest.spin",
 ]);
 
 const requireAuthForMutations = t.middleware(async opts => {

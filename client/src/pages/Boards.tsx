@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { TipButton } from "@/components/TipButton";
+import { GuestBrowseCta } from "@/components/GuestBrowseCta";
 
 function BoardSocialSpend() {
   const spend = trpc.dropship.spendBoardsSocial.useMutation({
@@ -175,6 +176,7 @@ export default function Boards() {
             Catalog and thread views with greentext, quotes, optional PGP tripcodes, and moderation. Anonymous posting is allowed. Keep every board clean and ethical.
             Thread boosts spend 3 SKY444T ($1.32 utility). Profile badges spend 2 SKY444T ($0.88 utility).
           </p>
+          <GuestBrowseCta surface="boards" />
           <BoardSocialSpend />
           <nav className="mt-4 flex flex-wrap gap-2" data-testid="boards-nav">
             <Link href="/boards" className="border border-[#00ff9d]/30 px-2 py-1 font-mono text-xs text-[#00ff9d]">/boards</Link>
