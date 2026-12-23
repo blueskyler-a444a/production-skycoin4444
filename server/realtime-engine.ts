@@ -372,10 +372,16 @@ export class NotificationPipeline {
   private notificationCounter = 0;
   private sseManager: SSEConnectionManager;
   private eventBus: EventBus;
+  private preferenceResolver: typeof getUserPreferences;
 
-  constructor(sseManager: SSEConnectionManager, eventBus: EventBus) {
+  constructor(
+    sseManager: SSEConnectionManager,
+    eventBus: EventBus,
+    preferenceResolver: typeof getUserPreferences = getUserPreferences
+  ) {
     this.sseManager = sseManager;
     this.eventBus = eventBus;
+    this.preferenceResolver = preferenceResolver;
   }
 
   async send(userId: number, type: NotificationItem["type"], title: string, body: string, options?: {
@@ -402,7 +408,7 @@ export class NotificationPipeline {
     const preference = preferenceKey[type];
     if (!preference) return null;
     try {
-      const preferences = await getUserPreferences(userId);
+      const preferences = await this.preferenceResolver(userId);
       if (preferences[preference] !== true) return null;
     } catch {
       return null;
