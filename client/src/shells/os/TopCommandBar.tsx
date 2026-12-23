@@ -124,7 +124,7 @@ const NAV_GROUPS = [
       {
         title: "Trade & Earn",
         items: [
-          { label: "Mine SKY444", href: "/mining",         icon: Pickaxe,       desc: "Proof-of-engagement mining" },
+          { label: "Mine SKY444", href: "/mining",         icon: Pickaxe,       desc: "Mining rewards are disabled" },
           { label: "Token Swap",  href: "/token-swap",     icon: ArrowLeftRight,desc: "Swap tokens instantly" },
           { label: "Staking",     href: "/staking",        icon: Zap,           desc: "Earn staking rewards" },
           { label: "Yield Farm",  href: "/yield-farming",  icon: Target,        desc: "Farming pools" },
@@ -155,7 +155,7 @@ const NAV_GROUPS = [
       {
         title: "Mine & Play",
         items: [
-          { label: "Mine SKY444", href: "/mining",         icon: Pickaxe,       desc: "CPU proof-of-engagement" },
+          { label: "Mine SKY444", href: "/mining",         icon: Pickaxe,       desc: "Mining rewards are disabled" },
           { label: "Gaming",      href: "/gaming",         icon: Gamepad2,      desc: "Play-to-earn games" },
           { label: "Tournaments", href: "/tournaments",    icon: Swords,        desc: "Compete & win prizes" },
           { label: "Quest Board", href: "/quests",         icon: Target,        desc: "Daily quests + rewards" },

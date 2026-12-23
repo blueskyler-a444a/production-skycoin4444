@@ -128,7 +128,7 @@ export default function Messages() {
         <EmptyState
           icon={Lock}
           title="Sign in to open messages"
-          description="Private conversations stay closed until you sign in."
+          description="Private conversations stay closed until you sign in. Public posts remain available on Social."
           actionLabel="Sign in"
           onAction={() => { window.location.href = getLoginUrl(); }}
         />

@@ -26,3 +26,16 @@ After staging is deployed and `staging.skycoin4444.com` resolves:
 8. Rehearse locally with `node scripts/smoke-verify.mjs`. Do not print secrets from probe responses.
 
 Prometheus users can run blackbox_exporter with `blackbox.yml` and scrape `prometheus.yml`. Alert rules live in `alerts.yml`.
+
+## Local probe rehearsal
+
+These commands are read-only. They do not connect an external monitor.
+
+```bash
+curl -fsS http://127.0.0.1:3000/api/live
+curl -fsS http://127.0.0.1:3000/api/ready
+curl -fsS http://127.0.0.1:3000/api/health
+SMOKE_BASE_URL=http://127.0.0.1:3000 node scripts/smoke-verify.mjs
+```
+
+After DNS answers, use `bash scripts/post-dns-check.sh`. That script only curls the documented hosts and does not change nameservers.

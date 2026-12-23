@@ -60,6 +60,9 @@ export default function WebhookManager() {
               window.location.href = getLoginUrl();
             }}
           />
+          <p className="mt-4 text-center text-sm text-slate-400">
+            After sign-in, stored endpoints stay on this page. Live delivery logs remain unpublished.
+          </p>
         </div>
       </div>
     );

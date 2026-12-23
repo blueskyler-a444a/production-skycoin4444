@@ -182,7 +182,7 @@ export default function Home() {
                       key={chip.label}
                       type="button"
                       onClick={() => { setHeroCommand(chip.cmd); heroInputRef.current?.focus(); }}
-                      className="text-[10px] font-mono px-3 py-1.5 rounded-full border border-[oklch(0.72_0.28_305)]/25 text-[oklch(0.72_0.28_305)]/80 hover:border-[oklch(0.72_0.28_305)]/70 hover:text-[oklch(0.72_0.28_305)] hover:bg-[oklch(0.72_0.28_305)]/10 transition-all duration-150 cursor-pointer active:scale-95"
+                      className="text-[11px] font-mono px-3 py-1.5 rounded-full border border-[oklch(0.72_0.28_305)]/25 text-[oklch(0.72_0.28_305)]/80 hover:border-[oklch(0.72_0.28_305)]/70 hover:text-[oklch(0.72_0.28_305)] hover:bg-[oklch(0.72_0.28_305)]/10 transition-all duration-150 cursor-pointer active:scale-95"
                     >
                       {chip.label}
                     </button>

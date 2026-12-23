@@ -5,6 +5,7 @@ import { getLoginUrl } from "@/const";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { EmptyState } from "@/components/EmptyState";
 import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
+import { LanguageExchangeNav } from "@/components/LanguageExchangeNav";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
@@ -29,6 +30,7 @@ export function BountySystem() {
     <div className="min-h-screen bg-[#0a0e1a] text-white">
       <div className="mx-auto max-w-4xl px-4 py-8 sm:py-10">
         <SimulatedPreviewBanner feature="Translation bounties and reward totals" />
+        <LanguageExchangeNav />
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Translation bounties</h1>
         <p className="mt-2 text-sm leading-6 text-slate-400">
           Stored bounty records only. This page does not invent rewards, XP, or payout balances.

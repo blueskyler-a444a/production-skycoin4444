@@ -157,7 +157,8 @@ Run these only after the operator deploys staging. This sprint does not perform 
 - [ ] `GET /api/health` returns `status: ok`, `financialFeaturesEnabled: false`, and `pgpRegistrationEnabled: false`
 - [ ] Response headers include the production CSP, `X-Content-Type-Options: nosniff`, and HSTS on HTTPS
 - [ ] Sign-in cookies are `HttpOnly`, `SameSite=Lax`, and `Secure` on `https://staging.skycoin4444.com`
-- [ ] Anonymous `/explore`, `/social`, `/wallet`, `/about`, and `/system-status` return 200
+- [ ] Anonymous `/explore`, `/social`, `/wallet`, `/about`, `/system-status`, `/mining`, `/language-partners`, and `/webhooks` return 200
+- [ ] `/mining` shows **Rewards disabled** and does not publish earned SKY444 figures
 - [ ] `/wallet` shows the market-data notice; non-market pages do not
 - [ ] PGP registration and Stripe webhook remain 503
 - [ ] `node scripts/check-prod-env.mjs --from-env --railway-staging` passes against the Railway variables
@@ -234,7 +235,7 @@ This repository does not perform the nameserver swap.
 Do this on `https://staging.skycoin4444.com` before any production DNS change.
 
 1. `GET /api/live` returns `live`, `GET /api/ready` returns `ready`, and `GET /api/health` returns `status: ok`, `financialFeaturesEnabled: false`, and `pgpRegistrationEnabled: false`.
-2. Browser loads `/`, `/explore`, `/social`, `/system-status`, and `/mining` with no mixed content.
+2. Browser loads `/`, `/explore`, `/social`, `/system-status`, `/mining`, `/messages`, `/language-partners`, and `/webhooks` with no mixed content. `/mining` keeps rewards disabled.
 3. Response headers include HSTS, `X-Content-Type-Options: nosniff`, and the production CSP.
 4. `www` is not required on staging. Confirm `http://staging.skycoin4444.com` upgrades to HTTPS.
 5. OAuth callback URL registered with the provider is `https://staging.skycoin4444.com/api/oauth/callback`.
@@ -348,7 +349,7 @@ This repository does not connect a monitor. After a host is reachable, create tw
 
 Local rehearsal: `SMOKE_BASE_URL=http://127.0.0.1:3000 node scripts/smoke-verify.mjs`
 
-The smoke script also checks that rewritten honest unpublished catalog shells such as `/dating`, `/nsfw-feed`, `/sentiment`, `/devops`, `/language-partners`, `/video-chat`, `/webhooks`, and `/game/dice` return HTTP 200 with CSP. Those pages must keep financial features and PGP registration disabled.
+The smoke script also checks that rewritten honest unpublished catalog shells such as `/dating`, `/nsfw-feed`, `/sentiment`, `/devops`, `/language-partners`, `/video-chat`, `/webhooks`, `/game/dice`, `/mining`, `/vesting`, and `/admin-orders` return HTTP 200 with CSP. Those pages must keep financial features and PGP registration disabled.
 
 Starter Prometheus/blackbox files live in `deploy/monitoring/`. They are templates only. No external monitor is connected from this repository. See `deploy/monitoring/README.md` for probe intervals, TLS checks, and how to wire an uptime monitor.
 

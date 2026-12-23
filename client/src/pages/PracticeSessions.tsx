@@ -4,6 +4,7 @@ import { getLoginUrl } from "@/const";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { EmptyState } from "@/components/EmptyState";
 import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
+import { LanguageExchangeNav } from "@/components/LanguageExchangeNav";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 
@@ -18,6 +19,7 @@ export function PracticeSessions() {
       <div className="min-h-screen bg-[#0a0e1a] px-4 py-12 text-white">
         <div className="mx-auto max-w-3xl">
           <SimulatedPreviewBanner feature="Practice sessions" />
+          <LanguageExchangeNav />
           <EmptyState
             title="Sign in to view stored practice sessions"
             description="This page does not invent partners, schedules, ratings, or session notes."
@@ -37,6 +39,7 @@ export function PracticeSessions() {
     <div className="min-h-screen bg-[#0a0e1a] text-white">
       <div className="mx-auto max-w-4xl px-4 py-8 sm:py-10">
         <SimulatedPreviewBanner feature="Practice sessions" />
+        <LanguageExchangeNav />
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Practice sessions</h1>
         <p className="mt-2 text-sm leading-6 text-slate-400">
           Stored sessions for the signed-in account. Token rewards stay disabled while financial features are off.

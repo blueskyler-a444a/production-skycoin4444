@@ -2,6 +2,7 @@ import { trpc } from "@/lib/trpc";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { EmptyState } from "@/components/EmptyState";
 import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
+import { LanguageExchangeNav } from "@/components/LanguageExchangeNav";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 
@@ -13,6 +14,7 @@ export function TeachingOpportunities() {
     <div className="min-h-screen bg-[#0a0e1a] text-white">
       <div className="mx-auto max-w-5xl px-4 py-8 sm:py-10">
         <SimulatedPreviewBanner feature="Teaching opportunities" />
+        <LanguageExchangeNav />
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Teaching opportunities</h1>
         <p className="mt-2 text-sm leading-6 text-slate-400">
           Stored teacher profiles only. Paid rates, earnings, and bookings stay hidden while financial features are off.
