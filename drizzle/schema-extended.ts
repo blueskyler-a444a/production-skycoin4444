@@ -1588,6 +1588,67 @@ export const charityDateRaffleEntries = mysqlTable("charity_date_raffle_entries"
   raffleIdx: index("charity_date_raffle_entries_raffle_idx").on(t.raffleId),
 }));
 
+export const guestSandboxSessions = mysqlTable("guest_sandbox_sessions", {
+  nonce: varchar("nonce", { length: 64 }).primaryKey(),
+  spinsUsed: int("spins_used").default(0).notNull(),
+  pendingWinnings: int("pending_winnings").default(0).notNull(),
+  charityPoints: int("charity_points").default(0).notNull(),
+  lastSpinJson: text("last_spin_json"),
+  claimedByUserId: int("claimed_by_user_id"),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  expiresIdx: index("guest_sandbox_sessions_expires_idx").on(t.expiresAt),
+  claimedIdx: index("guest_sandbox_sessions_claimed_idx").on(t.claimedByUserId),
+}));
+
+export const guestWelcomeClaims = mysqlTable("guest_welcome_claims", {
+  userId: int("user_id").primaryKey(),
+  nonce: varchar("nonce", { length: 64 }),
+  amount: int("amount").notNull(),
+  claimedAt: timestamp("claimed_at").defaultNow().notNull(),
+}, (t) => ({
+  nonceIdx: index("guest_welcome_claims_nonce_idx").on(t.nonce),
+}));
+
+export const pushSubscriptions = mysqlTable("push_subscriptions", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  endpoint: varchar("endpoint", { length: 2048 }).notNull(),
+  p256dh: varchar("p256dh", { length: 256 }).notNull(),
+  auth: varchar("auth", { length: 256 }).notNull(),
+  userAgent: varchar("user_agent", { length: 320 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  endpointUidx: uniqueIndex("push_subscriptions_endpoint_uidx").on(t.endpoint),
+  userIdx: index("push_subscriptions_user_idx").on(t.userId, t.createdAt),
+}));
+
+export const pushNotificationPrefs = mysqlTable("push_notification_prefs", {
+  userId: int("user_id").primaryKey(),
+  tips: boolean("tips").default(true).notNull(),
+  dms: boolean("dms").default(true).notNull(),
+  calls: boolean("calls").default(true).notNull(),
+  dating: boolean("dating").default(true).notNull(),
+  boards: boolean("boards").default(true).notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const starterQuestProgress = mysqlTable("starter_quest_progress", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  stepId: varchar("step_id", { length: 32 }).notNull(),
+  completed: boolean("completed").default(false).notNull(),
+  claimed: boolean("claimed").default(false).notNull(),
+  completedAt: timestamp("completed_at"),
+  claimedAt: timestamp("claimed_at"),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  userStepUidx: uniqueIndex("starter_quest_progress_user_step_uidx").on(t.userId, t.stepId),
+  userIdx: index("starter_quest_progress_user_idx").on(t.userId),
+}));
+
 // ─── COMMANDMENT ALIAS EXPORTS ───────────────────────────────────────────────
 // The test suite imports specific names; re-export with those exact names.
 

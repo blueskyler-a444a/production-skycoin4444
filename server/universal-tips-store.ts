@@ -163,6 +163,24 @@ export async function sendUniversalTip(input: {
   } catch {
     // Habit-loop tables may lag a migration; the tip itself still records.
   }
+  try {
+    const starter = await import("./starter-quest-store");
+    await starter.noteStarterTip(input.senderId);
+  } catch {
+    // Tips stay available if starter quest tables are not migrated yet.
+  }
+  try {
+    const push = await import("./web-push-store");
+    await push.sendPushToUser({
+      userId: input.recipientId,
+      title: "New SKY444T tip",
+      body: `You received a ${split.amount} SKY444T sandbox tip.`,
+      url: "/social",
+      pref: "tips",
+    });
+  } catch {
+    // Push delivery is fail-closed and must not undo a recorded tip.
+  }
   return {
     success: true as const,
     tip: row,

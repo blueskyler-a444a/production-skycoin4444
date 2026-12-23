@@ -293,6 +293,12 @@ export async function recordEngagement(userId: number | null | undefined, action
     xp: xpGain,
     createdAt: new Date(),
   });
+  try {
+    const starter = await import("./starter-quest-store");
+    await starter.noteStarterEngagement(userId, action);
+  } catch {
+    // Starter quests stay optional if their tables are not migrated yet.
+  }
   return {
     xpAwarded: xpGain,
     badges,

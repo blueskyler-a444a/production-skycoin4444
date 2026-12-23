@@ -15,7 +15,7 @@ Add live platform highlights, a daily charity wheel, escalating login-streak che
 - `/leaderboards` weekly leagues across donors, tippers, charity gamers, and board/lounge hosts, plus animated profile frame badges.
 
 ## Guardrails
-- Migration `0027_sprint76_habit_loops_leaderboards` follows `0026_litty_smokers_lounge_board`.
+- Migration `0028_sprint76_habit_loops_leaderboards` follows `0027_sprint75_pwa_push_starter_quests`.
 - SKY444T remains a $0-value Sepolia testnet / in-app utility credit.
 - `/about` founder portraits and bio copy unchanged.
 - `ENABLE_FINANCIAL_FEATURES=false` and PGP registration disabled by default.

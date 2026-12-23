@@ -85,6 +85,11 @@ export function EngagementHud() {
               >
                 Quests
               </button>
+              {isAuthenticated && (
+                <Link href="/settings" className="shrink-0 rounded-full border border-cyan-400/30 px-2 py-0.5 font-mono text-[10px] text-cyan-200">
+                  Alerts
+                </Link>
+              )}
               <div className="hidden min-w-0 flex-1 overflow-hidden md:block">
                 <div className="engagement-ticker whitespace-nowrap font-mono text-[10px] text-zinc-400" title={tickerText}>{tickerText} · {tickerText}</div>
               </div>

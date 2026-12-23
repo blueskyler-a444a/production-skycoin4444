@@ -12,6 +12,7 @@ import {
 import { Sky444tTreasuryBanner } from "@/components/Sky444tTreasuryBanner";
 import { CharityBossGoalCard } from "@/components/CharityBossGoalCard";
 import { Link } from "wouter";
+import { GuestBrowseCta } from "@/components/GuestBrowseCta";
 
 export default function Charity() {
   const { isAuthenticated } = useAuth();
@@ -60,6 +61,7 @@ export default function Charity() {
             </p>
             <div className="mt-6 max-w-3xl"><Sky444tTreasuryBanner compact /></div>
             <div className="mt-6 max-w-3xl"><CharityBossGoalCard /></div>
+            <div className="mt-4 max-w-3xl"><GuestBrowseCta surface="charity" /></div>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-10">
             {impactMetrics.map((metric, i) => (

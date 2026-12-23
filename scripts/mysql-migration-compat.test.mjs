@@ -119,11 +119,24 @@ test('litty smokers lounge migration is journaled as 0026 and stays MySQL-compat
   assert.match(litty, /--> statement-breakpoint/);
 });
 
-test('sprint 76 habit loops migration is journaled as 0027 and stays MySQL-compatible', () => {
-  const sql = readFileSync(new URL('../drizzle/0027_sprint76_habit_loops_leaderboards.sql', import.meta.url), 'utf8');
+test('sprint 75 pwa push starter quests migration is journaled as 0027 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0027_sprint75_pwa_push_starter_quests.sql', import.meta.url), 'utf8');
   const tags = journal.entries.map(entry => entry.tag);
-  assert.equal(tags.includes('0027_sprint76_habit_loops_leaderboards'), true);
-  assert.ok(tags.indexOf('0026_litty_smokers_lounge_board') < tags.indexOf('0027_sprint76_habit_loops_leaderboards'));
+  assert.equal(tags.includes('0026_litty_smokers_lounge_board'), true);
+  assert.equal(tags.includes('0027_sprint75_pwa_push_starter_quests'), true);
+  assert.ok(tags.indexOf('0026_litty_smokers_lounge_board') < tags.indexOf('0027_sprint75_pwa_push_starter_quests'));
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `push_subscriptions`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `starter_quest_progress`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `guest_sandbox_sessions`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+
+test('sprint 76 habit loops migration is journaled as 0028 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0028_sprint76_habit_loops_leaderboards.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0028_sprint76_habit_loops_leaderboards'), true);
+  assert.ok(tags.indexOf('0027_sprint75_pwa_push_starter_quests') < tags.indexOf('0028_sprint76_habit_loops_leaderboards'));
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `global_activity_ticker`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `daily_wheel_spins`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `habit_login_streaks`/);
