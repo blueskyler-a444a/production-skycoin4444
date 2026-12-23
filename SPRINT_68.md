@@ -51,6 +51,17 @@ Vitest executed 4452 tests. Static tests executed 405. Release-gate tests execut
 | `/about` founder portraits | all five bundled `/media/founder-*.jpg` images loaded on desktop and 390px |
 | `/school` | client redirect landed on `/sky-school` |
 
+## Follow-up after route audits
+Late visual and catalog audits confirmed the first Sprint 68 pass, then remaining in-scope gaps were closed:
+- Home now says stored sessions and Plan a room. Platform-count failures show a retry instead of silent zeros.
+- Explore trending, stored-stream, and creator panels use `surface-card` instead of the unimported `.card` class.
+- Economy KPI cards stay hidden until the ledger query succeeds, and the GMV / revenue labels are marked sandbox.
+- Ecosystem education, social, and commerce taglines no longer imply earnings, live status, or open checkout.
+- Marketplace vendor badges and featured slots are labeled catalog preview, with loading and error copy.
+- `/status` links to local `/system-status` probes. Boards use a single-column catalog on narrow screens. Social stacks the 18+ toggle under the tabs on mobile. The Hope companion sits above the mobile bottom bar.
+
+Re-run gates after this follow-up: Vitest 4452/4452, static 405/405, release-gate 272/272, smoke-verify pass, Playwright desktop and 390px pass on the changed routes, founder portraits unchanged.
+
 ## Guardrails
 - `/about` founder portraits were not changed.
 - Production defaults stayed fail-closed: `ENABLE_FINANCIAL_FEATURES=false` and PGP registration disabled.

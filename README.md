@@ -87,6 +87,7 @@ Local gates on `cursor/sprint-47-production-hardening-1c90` after Sprint 67:
 - Local `/api/health` reported `financialFeaturesEnabled=false` and `pgpRegistrationEnabled=false`.
 - Local `/api/oauth/login` returned HTTP 410.
 - Playwright desktop and 390px smoke passed on `/`, `/login`, `/signup`, `/boards`, `/economy`, `/marketplace`, `/sky-school`, `/status`, `/mining`, `/wallet`, `/explore`, `/social`, `/messages`, and `/about`. Founder portraits on `/about` were unchanged.
+- A follow-up pass closed remaining Home, Explore, Economy, Ecosystem, Marketplace, and status-route honesty and polish gaps from the Sprint 68 audits.
 
 See [SPRINT_68.md](./SPRINT_68.md) for the polish notes and remaining limitations. This repository is still an early-access evaluation candidate, not a production-ready service.
 
