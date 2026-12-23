@@ -15,18 +15,15 @@ export default function CharityLeaderboard() {
   const { data: campaigns, isLoading: campaignsLoading } = trpc.charity.campaigns.useQuery({ limit: 10 });
   const { data: leaderboard, isLoading: leaderboardLoading } = trpc.charity.leaderboard.useQuery({ limit: 20 });
 
-  const fmtSky = (n: number) =>
-    n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : n >= 1_000 ? `${(n / 1_000).toFixed(1)}K` : String(n);
-
   return (
-    <div className="max-w-5xl mx-auto px-4 py-6">
-      <PageHeader backHref="/charity" title="Charity Leaderboard" subtitle="Top donors driving real-world impact with SKY444" icon={Heart} />
+    <div className="max-w-5xl mx-auto overflow-x-hidden px-4 py-6">
+      <PageHeader backHref="/charity" title="Charity Leaderboard" subtitle="Donor rankings stay unpublished until donation processing is connected" icon={Heart} />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
         <Card className="p-4 border-border/50 text-center">
           <DollarSign className="w-6 h-6 text-purple-400 mx-auto mb-2" />
           <p className="text-2xl font-black text-purple-400">
-            {statsLoading ? "…" : fmtSky(stats?.totalRaised ?? 0)} SKY444
+            {statsLoading ? "…" : "Unpublished"}
           </p>
           <p className="text-xs text-muted-foreground">Total Donated</p>
         </Card>
@@ -54,7 +51,7 @@ export default function CharityLeaderboard() {
           ) : !Array.isArray(leaderboard) || leaderboard.length === 0 ? (
             <Card className="p-8 text-center border-border/50">
               <Heart className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
-              <p className="text-muted-foreground">No donations yet. Be the first to give!</p>
+              <p className="text-muted-foreground">Donation processing is not connected. No donor ranking is published.</p>
               <Link href="/charity" className="text-primary text-sm hover:underline mt-2 inline-block">Browse campaigns →</Link>
             </Card>
           ) : (
@@ -67,9 +64,9 @@ export default function CharityLeaderboard() {
                     <p className="text-xs text-muted-foreground">{d.campaignCount ?? 1} campaign{(d.campaignCount ?? 1) !== 1 ? "s" : ""}</p>
                   </div>
                   <div className="text-right">
-                    <p className="text-sm font-bold text-purple-400">{Number(d.totalDonated ?? d.amount ?? 0).toLocaleString()} SKY444</p>
+                    <p className="text-sm font-bold text-purple-400">Unpublished</p>
                     <Badge variant="outline" className="text-[10px] border-primary/30 text-primary">
-                      {i === 0 ? "Diamond Donor" : i === 1 ? "Platinum Donor" : i === 2 ? "Gold Donor" : "Donor"}
+                      Stored donor record
                     </Badge>
                   </div>
                 </Card>
@@ -91,9 +88,7 @@ export default function CharityLeaderboard() {
           ) : (
             <div className="space-y-4">
               {(campaigns as any[]).map((c: any) => {
-                const raised = Number(c.raisedAmount ?? 0);
-                const goal = Number(c.goal ?? 1);
-                const pct = Math.min(100, Math.round((raised / goal) * 100));
+                const pct = 0;
                 return (
                   <Card key={c.id} className="p-4 border-border/50">
                     <div className="flex items-center gap-3 mb-3">
@@ -107,11 +102,11 @@ export default function CharityLeaderboard() {
                       <div className="bg-purple-600 h-2 rounded-full transition-all" style={{ width: `${pct}%` }} />
                     </div>
                     <div className="flex justify-between text-xs text-muted-foreground">
-                      <span>{raised.toLocaleString()} SKY444 raised</span>
-                      <span>Goal: {goal.toLocaleString()} SKY444</span>
+                      <span>Raised totals unpublished</span>
+                      <span>Goal recorded for review</span>
                     </div>
                     <Link href={`/charity/${c.id}`}>
-                      <Button size="sm" className="w-full mt-3 gap-1 h-8 text-xs"><Heart className="w-3 h-3" /> Donate Now</Button>
+                      <Button size="sm" disabled className="w-full mt-3 gap-1 h-8 text-xs"><Heart className="w-3 h-3" /> Donations disabled</Button>
                     </Link>
                   </Card>
                 );
@@ -125,8 +120,8 @@ export default function CharityLeaderboard() {
       <div className="mt-8">
         <Card className="p-6 border-border/50 text-center">
           <TrendingUp className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
-          <p className="text-sm text-muted-foreground">Impact analytics will appear here as donations are made.</p>
-          <Link href="/charity" className="text-primary text-sm hover:underline mt-2 inline-block">Start donating →</Link>
+          <p className="text-sm text-muted-foreground">Impact analytics stay unpublished until donation processing is connected.</p>
+          <Link href="/charity" className="text-primary text-sm hover:underline mt-2 inline-block">Browse campaigns →</Link>
         </Card>
       </div>
     </div>

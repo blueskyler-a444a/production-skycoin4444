@@ -35,7 +35,7 @@ test("five ecosystem pillars are wired to usable pages", () => {
   assert.match(social, /PGP/);
   assert.match(social, /All topics/);
   assert.match(video, /Submit video/);
-  assert.match(video, /LIVE/);
+  assert.match(video, /Stored record|stored rooms/i);
   const app = readFileSync(new URL("../client/src/App.tsx", import.meta.url), "utf8");
   assert.match(app, /path="\/video" component=\{VideoLiveHub\}/);
   assert.match(app, /path="\/gaming" component=\{GamingHub\}/);

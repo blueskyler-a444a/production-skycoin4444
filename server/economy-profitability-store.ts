@@ -453,8 +453,8 @@ export async function listCreatorEarnings(creatorId?: number) {
 }
 
 function schoolPriceSky444t(tierId: string, config: EconomyFeeConfig) {
-  if (tierId === "pro") return Math.max(1, Math.round(config.schoolProMonthlyCents / 10));
-  if (tierId === "certification") return Math.max(1, Math.round(config.schoolCertificationCents / 10));
+  if (tierId === "pro") return sky444tShopPrice(config.schoolProMonthlyCents);
+  if (tierId === "certification") return sky444tShopPrice(config.schoolCertificationCents);
   return 0;
 }
 
@@ -637,8 +637,8 @@ export async function getEconomyDashboard(simulator?: Partial<UnitEconomicsInput
     creatorCharityBps: simulator?.creatorCharityBps ?? config.creatorCharityBps,
     schoolProSubscribers: simulator?.schoolProSubscribers ?? 80,
     schoolCertifications: simulator?.schoolCertifications ?? 12,
-    schoolProPriceSky444t: simulator?.schoolProPriceSky444t ?? 120,
-    schoolCertPriceSky444t: simulator?.schoolCertPriceSky444t ?? 490,
+    schoolProPriceSky444t: simulator?.schoolProPriceSky444t ?? 27,
+    schoolCertPriceSky444t: simulator?.schoolCertPriceSky444t ?? 111,
     featuredSlotSales: simulator?.featuredSlotSales ?? 6,
     sinkSpendSky444t: simulator?.sinkSpendSky444t ?? 1_400,
     monthlyOpexSky444t: simulator?.monthlyOpexSky444t ?? 4_500,

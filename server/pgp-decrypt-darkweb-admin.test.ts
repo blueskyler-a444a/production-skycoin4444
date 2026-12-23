@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import * as openpgp from "openpgp";
+import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
+import { pgpIdentities, users } from "../drizzle/schema";
 import { appRouter } from "./routers";
+import { getDb } from "./db";
 import type { TrpcContext } from "./_core/context";
 import {
   decryptCodesMatch,
@@ -57,6 +60,28 @@ async function makeKeypair() {
   });
 }
 
+async function seedLoginIdentity(publicKey: string, username = "sky_user") {
+  const db = await getDb();
+  if (!db) return;
+  const key = await openpgp.readKey({ armoredKey: publicKey });
+  const fingerprint = key.getFingerprint().toUpperCase();
+  const openId = `decrypt-${fingerprint.slice(0, 24).toLowerCase()}`;
+  const uniqueUsername = `${username}_${fingerprint.slice(0, 8).toLowerCase()}`.slice(0, 32);
+  await db.insert(users).values({
+    openId,
+    name: uniqueUsername,
+    username: uniqueUsername,
+    loginMethod: "pgp",
+  });
+  const [user] = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
+  if (!user) throw new Error("Decrypt-a-Code test user could not be created.");
+  await db.insert(pgpIdentities).values({
+    userId: user.id,
+    fingerprint,
+    publicKey,
+  });
+}
+
 describe("Decrypt-a-Code challenge creation and verification", () => {
   beforeEach(() => {
     resetDecryptMemory();
@@ -65,6 +90,7 @@ describe("Decrypt-a-Code challenge creation and verification", () => {
 
   it("issues an encrypted one-time code and accepts the valid decrypted code", async () => {
     const keys = await makeKeypair();
+    await seedLoginIdentity(keys.publicKey, "sky_user");
     const issued = await issueDecryptChallenge({
       purpose: "login",
       publicKey: keys.publicKey,
@@ -83,6 +109,7 @@ describe("Decrypt-a-Code challenge creation and verification", () => {
 
   it("rejects a wrong code with a constant-time hash compare", async () => {
     const keys = await makeKeypair();
+    await seedLoginIdentity(keys.publicKey);
     const issued = await issueDecryptChallenge({
       purpose: "login",
       publicKey: keys.publicKey,
@@ -96,6 +123,7 @@ describe("Decrypt-a-Code challenge creation and verification", () => {
 
   it("rejects expired and replayed codes", async () => {
     const keys = await makeKeypair();
+    await seedLoginIdentity(keys.publicKey);
     const issued = await issueDecryptChallenge({
       purpose: "login",
       publicKey: keys.publicKey,

@@ -16,6 +16,9 @@ import { serveStatic } from "./static";
 import { log } from "./structured-log";
 import { securityHeaders } from "./security-headers";
 import { canonicalHostRedirect, corsAllowlist } from "./canonical-origin";
+import { liveProbeBody, readyFailureBody, readySuccessBody, PROBE_CACHE_CONTROL } from "./health-probes";
+import { publicRuntimeConfig } from "./runtime-config";
+import { captureServerException, initServerSentry } from "./sentry";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -63,6 +66,7 @@ async function requireAdmin(req: Request, res: Response): Promise<boolean> {
 }
 
 async function startServer() {
+  await initServerSentry();
   if (process.env.NODE_ENV === "production") {
     const secret = process.env.JWT_SECRET ?? "";
     if (secret.length < 48) {
@@ -87,28 +91,34 @@ async function startServer() {
   app.use(requestTimeout(30_000));
 
   app.get("/api/live", (_req: Request, res: Response) => {
-    res.set("Cache-Control", "no-store");
-    res.json({ status: "live", timestamp: new Date().toISOString() });
+    res.set("Cache-Control", PROBE_CACHE_CONTROL);
+    res.json(liveProbeBody());
   });
 
   app.get("/api/ready", async (_req: Request, res: Response) => {
-    res.set("Cache-Control", "no-store");
+    res.set("Cache-Control", PROBE_CACHE_CONTROL);
     try {
       const { getDb } = await import("../db");
       const db = await getDb();
       if (!db) {
-        res.status(503).json({ status: "not_ready", database: "unavailable", timestamp: new Date().toISOString() });
+        res.status(503).json(readyFailureBody("unavailable"));
         return;
       }
       await db.execute(sql`SELECT 1`);
-      res.json({ status: "ready", database: "healthy", timestamp: new Date().toISOString() });
+      res.json(readySuccessBody());
     } catch {
       log("error", "ready.database_unavailable");
-      res.status(503).json({ status: "not_ready", database: "degraded", timestamp: new Date().toISOString() });
+      res.status(503).json(readyFailureBody("degraded"));
     }
   });
 
+  app.get("/api/runtime-config", (_req: Request, res: Response) => {
+    res.set("Cache-Control", PROBE_CACHE_CONTROL);
+    res.json(publicRuntimeConfig());
+  });
+
   app.get("/api/health", async (_req: Request, res: Response) => {
+    res.set("Cache-Control", PROBE_CACHE_CONTROL);
     let dbStatus = "unknown"; let dbLatencyMs = 0;
     try {
       const { getDb } = await import("../db");
@@ -123,7 +133,7 @@ async function startServer() {
       uptime: Math.floor(process.uptime()),
       environment: process.env.NODE_ENV || "production",
       financialFeaturesEnabled: process.env.ENABLE_FINANCIAL_FEATURES === "true",
-      pgpRegistrationEnabled: (await import("./pgp-flag")).isPgpRegistrationEnabled(),
+      pgpRegistrationEnabled: false,
       objectStorageConfigured: (await import("./objectStorage")).isObjectStorageConfigured(),
       services: {
         database: { status: dbStatus, latencyMs: dbLatencyMs },
@@ -327,13 +337,21 @@ async function startServer() {
   app.use("/api/trpc", apiLimiter, createExpressMiddleware({
     router: appRouter,
     createContext,
-    onError: ({ error, path }) => { if (error.code !== "UNAUTHORIZED" && error.code !== "NOT_FOUND") log("error", "trpc.error", { path, message: error.message, code: error.code }); },
+    onError: ({ error, path }) => {
+      if (error.code !== "UNAUTHORIZED" && error.code !== "NOT_FOUND") {
+        log("error", "trpc.error", { path, message: error.message, code: error.code });
+        captureServerException(error, { path, code: error.code });
+      }
+    },
   }));
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
     const message = status < 500 ? err.message : "Internal server error";
-    if (status >= 500) log("error", "server.error", { status, message: err?.message || "unknown" });
+    if (status >= 500) {
+      log("error", "server.error", { status, message: err?.message || "unknown" });
+      captureServerException(err, { status });
+    }
     if (!res.headersSent) res.status(status).json({ error: message });
   });
 
@@ -361,8 +379,15 @@ async function startServer() {
   };
   process.on("SIGTERM", () => shutdown("SIGTERM"));
   process.on("SIGINT", () => shutdown("SIGINT"));
-  process.on("unhandledRejection", (reason) => log("error", "server.unhandled_rejection", { reason: String(reason) }));
-  process.on("uncaughtException", (err) => { log("error", "server.uncaught_exception", { message: err.message }); process.exit(1); });
+  process.on("unhandledRejection", (reason) => {
+    log("error", "server.unhandled_rejection", { reason: String(reason) });
+    captureServerException(reason);
+  });
+  process.on("uncaughtException", (err) => {
+    log("error", "server.uncaught_exception", { message: err.message });
+    captureServerException(err);
+    process.exit(1);
+  });
   server.on("error", (err) => {
     log("error", "server.listen_failed", { message: err.message });
     process.exit(1);

@@ -23,7 +23,7 @@ test('live storage prefers S3-compatible configuration and keeps Forge as fallba
   assert.match(read('server/production-integrations.ts'), /In-memory mock used by unit tests/);
 });
 
-test('env templates and runbook document exact object-storage and Railway unblock names', () => {
+test('env templates and runbook document exact object-storage and Railway source status', () => {
   for (const path of ['.env.example', '.env.production.example', '.env.staging.example', '.env.railway.staging.example']) {
     const source = read(path);
     assert.match(source, /S3_BUCKET=/);
@@ -34,9 +34,15 @@ test('env templates and runbook document exact object-storage and Railway unbloc
     assert.doesNotMatch(source, /S3_SECRET_ACCESS_KEY=.+/);
   }
   const runbook = read('GO_LIVE_RUNBOOK.md');
-  assert.match(runbook, /Mirror Origin to GitHub/);
-  assert.match(runbook, /RAILWAY_TOKEN/);
-  assert.match(runbook, /railway\/cli up|railway up/);
+  assert.match(runbook, /blueskyler-a444a\/production-skycoin4444@main/);
+  assert.match(runbook, /staging\.skycoin4444\.com/);
+  assert.match(runbook, /skycoin4444-web-production\.up\.railway\.app/);
+  assert.match(runbook, /67e1548/);
+  assert.match(runbook, /IONOS/);
+  assert.match(runbook, /Cloudflare nameserver/);
+  assert.match(runbook, /\/api\/live/);
+  assert.match(runbook, /\/api\/ready/);
+  assert.doesNotMatch(runbook, /Railway web service is provisioned but not deployed|undeployed web service/);
   assert.match(runbook, /S3_FORCE_PATH_STYLE/);
   assert.match(runbook, /cloudflarestorage\.com/);
 });
@@ -61,10 +67,13 @@ test('high-visibility leftover modules present honest disabled or unpublished st
   assert.match(read('client/src/pages/Arcade.tsx'), /Wagering disabled/);
   assert.doesNotMatch(read('client/src/pages/Arcade.tsx'), /earn tokens|SKY444 Wagering/);
   assert.match(read('client/src/pages/Referrals.tsx'), /Referral rewards are disabled/);
-  assert.match(read('client/src/pages/CryptoMine.tsx'), /SimulatedPreviewBanner/);
-  assert.match(read('server/dhgate-router.ts'), /Checkout is unavailable: supplier ordering, payment authorization, and fulfillment are not connected and verified/);
+  assert.match(read('client/src/pages/CryptoMine.tsx'), /SimulatedPreviewBanner|HonestPreviewPage/);
+  assert.match(read('server/dhgate-router.ts'), /Checkout is unavailable: supplier ordering, payment authorization, and fulfillment are not connected and verified|Marketplace orders are disabled/);
   assert.match(read('server/dhgate-router.ts'), /\/media\/photo-placeholder\.svg/);
   assert.doesNotMatch(read('server/dhgate-engine.ts'), /images\.unsplash\.com/);
+  assert.match(read('server/dhgate-engine.ts'), /export const DHGATE_PRODUCTS: DHgateProduct\[\] = \[\]/);
+  assert.match(read('server/dhgate-engine.ts'), /export const DHGATE_REVIEWS: DHgateReview\[\] = \[\]/);
+  assert.doesNotMatch(read('server/dhgate-engine.ts'), /Designer Tote Bag|Sarah M\.|soldCount: 15420/);
 });
 
 test('BullMQ 5 still cannot take patched cron-parser without a major upgrade', () => {

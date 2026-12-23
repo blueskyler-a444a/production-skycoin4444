@@ -1,0 +1,120 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+const base = process.env.SPRINT64_BASE_URL || process.env.SPRINT63_BASE_URL || process.env.SMOKE_BASE_URL;
+
+test('Sentry wiring stays env-gated and free of hardcoded DSNs', () => {
+  assert.match(read('package.json'), /"@sentry\/node": "11\.29\.0"/);
+  assert.match(read('package.json'), /"@sentry\/react": "11\.29\.0"/);
+  assert.match(read('.env.example'), /SENTRY_DSN=/);
+  assert.match(read('.env.example'), /VITE_SENTRY_DSN=/);
+  assert.doesNotMatch(read('.env.example'), /https:\/\/[a-z0-9]+@/);
+  assert.match(read('server/_core/sentry.ts'), /userInfo: false/);
+  assert.match(read('server/_core/sentry.ts'), /httpHeaders: false/);
+  assert.match(read('server/_core/sentry.ts'), /scrubSentryEvent/);
+  assert.match(read('client/src/lib/sentry.ts'), /userInfo: false/);
+  assert.match(read('client/src/lib/sentry.ts'), /cookies: false/);
+  assert.match(read('client/src/main.tsx'), /initClientSentry/);
+  assert.match(read('client/src/components/ErrorBoundary.tsx'), /captureClientException/);
+  assert.match(read('client/index.html'), /skycoin-runtime-sentry-dsn/);
+  assert.match(read('server/_core/index.ts'), /initServerSentry/);
+  assert.match(read('server/_core/index.ts'), /captureServerException/);
+  assert.match(read('server/_core/index.ts'), /\/api\/runtime-config/);
+  assert.doesNotMatch(read('server/_core/sentry.ts'), /https:\/\/[a-z0-9]{8,}@/);
+});
+
+test('health probes stay monitor-ready and uncached', () => {
+  assert.match(read('server/_core/health-probes.ts'), /status: "live"/);
+  assert.match(read('server/_core/health-probes.ts'), /status: "ready"/);
+  assert.match(read('server/_core/index.ts'), /\/api\/health/);
+  assert.match(read('server/_core/index.ts'), /PROBE_CACHE_CONTROL/);
+  assert.match(read('GO_LIVE_RUNBOOK.md'), /\/api\/runtime-config/);
+  assert.match(read('deploy/monitoring/README.md'), /Cache-Control: no-store/);
+});
+
+test('Sprint 64 leftover honesty and admin guards stay in source', () => {
+  assert.match(read('server/skyschool-gaming-router.ts'), /seedCourses: adminProcedure/);
+  assert.match(read('server/skyschool-gaming-router.ts'), /rewardsUnpublished: true/);
+  assert.match(read('server/translation-router.ts'), /clearCache: adminProcedure/);
+  assert.match(read('server/translation-router.ts'), /cacheHitRate: "Unpublished"/);
+  assert.doesNotMatch(read('server/translation-router.ts'), /92\.3%/);
+  assert.match(read('client/src/pages/Stories.tsx'), /label: "Stored"/);
+  assert.doesNotMatch(read('client/src/pages/Stories.tsx'), />LIVE</);
+  assert.match(read('client/src/pages/VODArchive.tsx'), /Viewer counts unpublished/);
+  assert.doesNotMatch(read('client/src/pages/VODArchive.tsx'), />LIVE</);
+  assert.match(read('client/src/pages/CreateLiveStream.tsx'), /Create stored record/);
+  assert.match(read('client/src/pages/CreateLiveStream.tsx'), /flex-wrap/);
+  assert.match(read('client/src/pages/Streaming.tsx'), /No stored stream records yet/);
+  assert.doesNotMatch(read('client/src/pages/Streaming.tsx'), /Live now!|Start Streaming|No live streams right now/);
+  assert.doesNotMatch(read('client/src/pages/CreateLiveStream.tsx'), /Go Live|0 watching/);
+  assert.match(read('client/src/components/WebRTCBroadcaster.tsx'), /Create stored record/);
+  assert.doesNotMatch(read('client/src/components/WebRTCBroadcaster.tsx'), /Go Live/);
+  assert.match(read('client/src/components/StreamViewer.tsx'), /viewer counts unpublished/);
+  assert.match(read('client/src/pages/About.tsx'), /FOUNDER_GALLERY/);
+  assert.match(read('server/_core/cron-expression.ts'), /cron expression list is too long/);
+  assert.match(read('server/routers.ts'), /scheduleRecurring: adminProcedure/);
+  assert.match(read('server/simulation-router.ts'), /runCycle: adminProcedure/);
+  assert.match(read('server/simulation-router.ts'), /seedIfEmpty: adminProcedure/);
+  assert.match(read('server/algorithm-router.ts'), /analyzeFraud: adminProcedure/);
+  assert.match(read('server/algorithm-router.ts'), /getRunningTests: adminProcedure/);
+  assert.match(read('server/_core/runtime-config.ts'), /productionCspConnectSrc/);
+});
+
+test('journaled migrations 0000-0019 remain present', () => {
+  const journal = JSON.parse(read('drizzle/meta/_journal.json'));
+  assert.equal(journal.entries.length, 24);
+  assert.equal(journal.entries[14].tag, '0014_supplier_product_submissions');
+  assert.equal(journal.entries[19].tag, '0019_economy_profitability_model');
+  assert.equal(journal.entries[20].tag, '0020_engagement_fun_sprint');
+  assert.equal(journal.entries[21].tag, '0021_pgp_decrypt_darkweb_admin');
+  assert.equal(journal.entries[22].tag, '0022_dropship_token_store_ai_metering');
+  assert.equal(journal.entries[23].tag, '0023_referrals_notifications_zaps');
+  for (const entry of journal.entries) {
+    assert.equal(existsSync(new URL(`../drizzle/${entry.tag}.sql`, import.meta.url)), true, entry.tag);
+  }
+});
+
+test('live probes, runtime config, and rewritten leftover shells', { skip: !base }, async () => {
+  const live = await fetch(`${base}/api/live`);
+  const liveJson = await live.json();
+  assert.equal(live.status, 200);
+  assert.equal(live.headers.get('cache-control'), 'no-store');
+  assert.equal(liveJson.status, 'live');
+
+  const ready = await fetch(`${base}/api/ready`);
+  const readyJson = await ready.json();
+  assert.equal(ready.status, 200);
+  assert.equal(ready.headers.get('cache-control'), 'no-store');
+  assert.equal(readyJson.status, 'ready');
+
+  const health = await fetch(`${base}/api/health`);
+  const healthJson = await health.json();
+  assert.equal(health.status, 200);
+  assert.equal(health.headers.get('cache-control'), 'no-store');
+  assert.equal(healthJson.financialFeaturesEnabled, false);
+  assert.equal(healthJson.pgpRegistrationEnabled, false);
+
+  const runtime = await fetch(`${base}/api/runtime-config`);
+  const runtimeJson = await runtime.json();
+  assert.equal(runtime.status, 200);
+  assert.equal(runtime.headers.get('cache-control'), 'no-store');
+  assert.equal(typeof runtimeJson.sentryEnabled, 'boolean');
+  assert.equal(JSON.stringify(runtimeJson).includes('SENTRY_DSN'), false);
+
+  for (const path of ['/stories', '/vod-archive', '/create/live', '/streaming', '/about', '/system-status']) {
+    const response = await fetch(`${base}${path}`);
+    assert.equal(response.status, 200, path);
+    const csp = response.headers.get('content-security-policy') || '';
+    assert.match(csp, /default-src 'self'/);
+  }
+
+  const home = await fetch(`${base}/`);
+  const html = await home.text();
+  assert.match(html, /skycoin-runtime-sentry-dsn/);
+  assert.doesNotMatch(html, /sentry\.io/);
+
+  const portrait = await fetch(`${base}/media/founder-1-glasses.jpg`);
+  assert.equal(portrait.status, 200);
+});

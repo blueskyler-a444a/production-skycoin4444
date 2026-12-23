@@ -96,8 +96,9 @@ test('server and client wire canonical origin for listen, CORS, and PGP login', 
   assert.match(index, /server\.listen\(preferredPort, "0\.0\.0\.0"/);
   assert.match(index, /await import\("\.\/vite\.ts"\)/);
   assert.doesNotMatch(index, /from "\.\/vite"/);
-  assert.match(oauth, /PGP key signed-challenge authentication only/);
   assert.match(oauth, /status\(410\)/);
+  assert.match(oauth, /pgp-signed-challenge/);
+  assert.match(oauth, /PGP key signed-challenge authentication only/);
   assert.match(clientConst, /LOGIN_PATH = "\/login"/);
 });
 

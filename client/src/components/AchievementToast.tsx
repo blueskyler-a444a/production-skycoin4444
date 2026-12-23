@@ -128,14 +128,5 @@ export function AchievementToastContainer() {
   );
 }
 
-// ── Sample achievements for testing ──────────────────────────────────────────
-export const SAMPLE_ACHIEVEMENTS: Achievement[] = [
-  { id: "first_post",     title: "First Post!",         description: "You made your first post on SKYCOIN4444",  icon: "✍️",  xpReward: 100,  rarity: "common"    },
-  { id: "first_stake",    title: "Staker",               description: "You staked SKY444 tokens for the first time", icon: "💎", xpReward: 250,  rarity: "rare"      },
-  { id: "7_day_streak",   title: "7-Day Streak!",        description: "Logged in 7 days in a row",               icon: "🔥",  xpReward: 500,  rarity: "rare"      },
-  { id: "first_invest",   title: "Project reader",       description: "Opened the project briefing",                 icon: "🚀",  xpReward: 1000, rarity: "epic"      },
-  { id: "whale",          title: "Whale Alert",          description: "Held 10,000+ SKY444 tokens",              icon: "🐋",  xpReward: 2500, rarity: "legendary" },
-  { id: "charity_donor",  title: "Philanthropist",       description: "Donated to a charity campaign",           icon: "❤️",  xpReward: 300,  rarity: "rare"      },
-  { id: "first_stream",   title: "Streamer",             description: "Went live for the first time",            icon: "📡",  xpReward: 500,  rarity: "rare"      },
-  { id: "course_complete","title": "Scholar",            description: "Completed your first SkySchool course",   icon: "🎓",  xpReward: 750,  rarity: "epic"      },
-];
+// Sample achievement catalog stays empty. Rewards are unpublished.
+export const SAMPLE_ACHIEVEMENTS: Achievement[] = [];

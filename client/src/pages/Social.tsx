@@ -24,6 +24,22 @@ import { EmptyState } from "@/components/EmptyState";
 import { ZapButton } from "@/components/ZapButton";
 
 
+function SocialBadgeSpend() {
+  const spend = trpc.dropship.spendBoardsSocial.useMutation({
+    onSuccess: (result) => {
+      if (!result.success) toast.error(result.message);
+      else toast.success("Social profile badge unlocked for 2 SKY444T");
+    },
+  });
+  return (
+    <div className="mb-4">
+      <Button size="sm" variant="outline" onClick={() => spend.mutate({ sinkId: "social-profile-badge" })}>
+        Unlock profile badge · 2 SKY444T ($0.88 utility)
+      </Button>
+    </div>
+  );
+}
+
 function timeAgo(date: Date | string) {
   const d = new Date(date);
   const diff = (Date.now() - d.getTime()) / 1000;
@@ -34,10 +50,10 @@ function timeAgo(date: Date | string) {
 }
 
 const GRAD = [
-  "from-[oklch(0.72_0.28_305)] to-[oklch(0.72_0.28_340)]",
-  "from-[oklch(0.72_0.28_340)] to-[oklch(0.80_0.20_200)]",
-  "from-[oklch(0.80_0.20_200)] to-[oklch(0.80_0.18_70)]",
-  "from-[oklch(0.72_0.28_305)] to-[oklch(0.80_0.18_70)]",
+  "from-[#00ff9d] to-[#f59e0b]",
+  "from-[#f59e0b] to-[#00ff9d]",
+  "from-[#00ff9d] to-[#f59e0b]",
+  "from-[#f59e0b] to-[#00ff9d]",
 ];
 
 function TipButton({ authorId, authorName, postId }: { authorId: number; authorName: string; postId: number }) {
@@ -54,27 +70,28 @@ function WhySeeingButton({ postId }: { postId: number }) {
   return (
     <div className="relative">
       <button onClick={() => setOpen(p => !p)}
-        className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs text-white/25 hover:text-purple-400 hover:bg-purple-500/10 transition-all duration-150">
+        aria-label="Why you're seeing this post"
+        className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs text-white/25 hover:text-[#00ff9d] hover:bg-[#00ff9d]/10 transition-all duration-150">
         <Info className="w-3.5 h-3.5" />
       </button>
       {open && (
-        <div className="absolute bottom-8 left-0 z-50 w-56 bg-[#1a1025] border border-white/10 rounded-xl p-3 shadow-xl">
+        <div className="absolute bottom-8 left-0 z-50 w-56 bg-[#10141c] border border-white/10 rounded-xl p-3 shadow-xl">
           <div className="flex items-center gap-1.5 mb-2">
-            <HelpCircle className="w-3.5 h-3.5 text-purple-400" />
+            <HelpCircle className="w-3.5 h-3.5 text-[#00ff9d]" />
             <span className="text-xs font-semibold text-white/70">Why you're seeing this</span>
           </div>
           {isFetching ? (
             <div className="space-y-1.5">{[0,1].map(i => <div key={i} className="h-3 bg-white/10 rounded animate-pulse" />)}</div>
           ) : (
             <ul className="space-y-1">
-              {(data?.reasons || ["Trending in your network"]).map((r: string, i: number) => (
+              {(data?.reasons || ["Recommendation reasons are unpublished"]).map((r: string, i: number) => (
                 <li key={i} className="text-xs text-white/50 flex items-start gap-1.5">
-                  <span className="w-1 h-1 rounded-full bg-purple-400 mt-1.5 shrink-0" />{r}
+                  <span className="w-1 h-1 rounded-full bg-[#00ff9d] mt-1.5 shrink-0" />{r}
                 </li>
               ))}
             </ul>
           )}
-          <button onClick={() => setOpen(false)} className="absolute top-2 right-2 text-white/30 hover:text-white/60">
+          <button onClick={() => setOpen(false)} aria-label="Close recommendation reasons" className="absolute top-2 right-2 text-white/30 hover:text-white/60">
             <X className="w-3 h-3" />
           </button>
         </div>
@@ -122,7 +139,7 @@ function PostCard({ post, onLike, onComment, onBookmark, showNSFW }: {
   const grad = GRAD[post.id % GRAD.length];
 
   return (
-    <article className="group relative bg-[#0e0a1a]/90 border border-white/5 rounded-2xl overflow-hidden hover:border-white/10 transition-all duration-200">
+    <article className="group relative bg-[#10141c]/90 border border-white/5 rounded-md overflow-hidden hover:border-white/10 transition-all duration-200">
       <div className={`absolute top-0 left-0 right-0 h-px bg-gradient-to-r ${grad} opacity-50 group-hover:opacity-100 transition-opacity`} />
       <div className="p-4">
         {/* Author */}
@@ -130,9 +147,9 @@ function PostCard({ post, onLike, onComment, onBookmark, showNSFW }: {
           <Link href={`/profile/${post.author?.username || post.authorId}`}>
             <div className="flex items-center gap-3 cursor-pointer group/author">
               <div className="relative">
-                <Avatar className="w-10 h-10 ring-2 ring-white/5 group-hover/author:ring-purple-500/40 transition-all">
+                <Avatar className="w-10 h-10 ring-2 ring-white/5 group-hover/author:ring-[#00ff9d]/40 transition-all">
                   <AvatarImage src={post.author?.avatar} />
-                  <AvatarFallback className="bg-gradient-to-br from-purple-600 to-pink-600 text-white text-sm font-bold">
+                  <AvatarFallback className="bg-gradient-to-br from-[#00ff9d] to-[#f59e0b] text-[#07090d] text-sm font-bold">
                     {(post.author?.displayName || post.author?.name || "U")[0].toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
@@ -144,7 +161,7 @@ function PostCard({ post, onLike, onComment, onBookmark, showNSFW }: {
               </div>
               <div>
                 <div className="flex items-center gap-1.5">
-                  <span className="font-semibold text-sm text-white group-hover/author:text-purple-300 transition-colors">
+                  <span className="font-semibold text-sm text-white group-hover/author:text-[#00ff9d] transition-colors">
                     {post.author?.displayName || post.author?.name || "User"}
                   </span>
                   {post.author?.level >= 5 && <Crown className="w-3 h-3 text-yellow-400" />}
@@ -189,7 +206,7 @@ function PostCard({ post, onLike, onComment, onBookmark, showNSFW }: {
         {post.hashtags && Array.isArray(post.hashtags) && post.hashtags.length > 0 && (
           <div className="flex flex-wrap gap-1.5 mb-3">
             {post.hashtags.slice(0, 4).map((tag: string) => (
-              <span key={tag} className="text-xs text-purple-400 hover:text-purple-300 cursor-pointer transition-colors">#{tag}</span>
+              <span key={tag} className="text-xs text-[#00ff9d] hover:text-[#00ff9d] cursor-pointer transition-colors">#{tag}</span>
             ))}
           </div>
         )}
@@ -229,8 +246,8 @@ function PostCard({ post, onLike, onComment, onBookmark, showNSFW }: {
         {/* Actions */}
         <div className="flex items-center gap-1">
           <button onClick={handleLike}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 active:scale-95 ${liked ? "text-pink-400 bg-pink-500/10" : "text-white/40 hover:text-pink-400 hover:bg-pink-500/10"}`}>
-            <Heart className={`w-4 h-4 ${liked ? "fill-pink-400" : ""}`} />
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 active:scale-95 ${liked ? "text-[#f59e0b] bg-[#f59e0b]/10" : "text-white/40 hover:text-[#f59e0b] hover:bg-[#f59e0b]/10"}`}>
+            <Heart className={`w-4 h-4 ${liked ? "fill-[#f59e0b]" : ""}`} />
             <span>{likeCount}</span>
           </button>
           <button onClick={() => setShowComments(p => !p)}
@@ -257,14 +274,14 @@ function PostCard({ post, onLike, onComment, onBookmark, showNSFW }: {
               <div className="flex items-center gap-2">
                 <Avatar className="w-7 h-7 shrink-0">
                   <AvatarImage src={user.avatar ?? undefined} />
-                  <AvatarFallback className="bg-purple-600 text-white text-xs">{(user.name || "U")[0]}</AvatarFallback>
+                  <AvatarFallback className="bg-[#00ff9d] text-[#07090d] text-xs">{(user.name || "U")[0]}</AvatarFallback>
                 </Avatar>
                 <div className="flex-1 flex items-center gap-2 bg-white/5 rounded-xl px-3 py-2">
                   <input value={commentText} onChange={e => setCommentText(e.target.value)}
                     onKeyDown={e => e.key === "Enter" && handleComment()}
                     placeholder="Add a comment…"
                     className="flex-1 bg-transparent text-sm text-white placeholder-white/30 outline-none" />
-                  <button onClick={handleComment} disabled={!commentText.trim()} className="text-purple-400 hover:text-purple-300 disabled:opacity-30 transition-colors">
+                  <button onClick={handleComment} disabled={!commentText.trim()} className="text-[#00ff9d] hover:text-[#00ff9d] disabled:opacity-30 transition-colors">
                     <Send className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -293,9 +310,9 @@ function PostCard({ post, onLike, onComment, onBookmark, showNSFW }: {
 
 function StoryRing({ story, isOwn, onAddStory }: { story: any; isOwn?: boolean; onAddStory?: () => void }) {
   const grads = [
-    "from-purple-500 via-pink-500 to-orange-400",
-    "from-cyan-400 via-blue-500 to-purple-600",
-    "from-pink-500 via-rose-500 to-red-500",
+    "from-[#00ff9d] via-[#f59e0b] to-[#00ff9d]",
+    "from-[#00ff9d] via-[#10141c] to-[#f59e0b]",
+    "from-[#f59e0b] via-[#00ff9d] to-[#f59e0b]",
     "from-green-400 via-teal-500 to-cyan-500",
     "from-yellow-400 via-orange-500 to-red-500",
   ];
@@ -303,7 +320,7 @@ function StoryRing({ story, isOwn, onAddStory }: { story: any; isOwn?: boolean; 
   return (
     <button className="flex flex-col items-center gap-1.5 shrink-0 group" onClick={isOwn ? onAddStory : undefined}>
       <div className={`relative p-0.5 rounded-full bg-gradient-to-br ${g}`}>
-        <div className="p-0.5 rounded-full bg-[#07050f]">
+        <div className="p-0.5 rounded-full bg-[#07090d]">
           <Avatar className="w-14 h-14">
             <AvatarImage src={story.author?.avatar || story.avatar} />
             <AvatarFallback className="bg-slate-800 text-white text-lg font-bold">
@@ -312,7 +329,7 @@ function StoryRing({ story, isOwn, onAddStory }: { story: any; isOwn?: boolean; 
           </Avatar>
         </div>
         {isOwn && (
-          <div className="absolute bottom-0 right-0 w-5 h-5 rounded-full bg-purple-500 border-2 border-[#07050f] flex items-center justify-center">
+          <div className="absolute bottom-0 right-0 w-5 h-5 rounded-full bg-[#00ff9d] border-2 border-[#07090d] flex items-center justify-center">
             <Plus className="w-3 h-3 text-white" />
           </div>
         )}
@@ -343,22 +360,22 @@ function PostComposer({ user, onPost }: { user: any; onPost: () => void }) {
 
   if (!user) {
     return (
-      <div className="bg-[#0e0a1a]/90 border border-white/5 rounded-2xl p-5 text-center">
+      <div className="bg-[#10141c]/90 border border-white/5 rounded-md p-5 text-center">
         <p className="text-white/50 text-sm mb-3">Sign in to share your thoughts</p>
         <a href="/login">
-          <Button size="sm" className="bg-gradient-to-r from-purple-600 to-pink-600 hover:opacity-90 text-white border-0">Sign In</Button>
+          <Button size="sm" className="bg-gradient-to-r from-[#00ff9d] to-[#f59e0b] hover:opacity-90 text-[#07090d] border-0">Sign In</Button>
         </a>
       </div>
     );
   }
 
   return (
-    <div className="bg-[#0e0a1a]/90 border border-white/5 rounded-2xl overflow-hidden hover:border-white/10 transition-all">
+    <div className="bg-[#10141c]/90 border border-white/5 rounded-md overflow-hidden hover:border-white/10 transition-all">
       <div className="p-4">
         <div className="flex items-start gap-3">
-          <Avatar className="w-9 h-9 shrink-0 ring-2 ring-purple-500/20">
+          <Avatar className="w-9 h-9 shrink-0 ring-2 ring-[#00ff9d]/20">
             <AvatarImage src={user.avatar} />
-            <AvatarFallback className="bg-gradient-to-br from-purple-600 to-pink-600 text-white text-sm font-bold">
+            <AvatarFallback className="bg-gradient-to-br from-[#00ff9d] to-[#f59e0b] text-[#07090d] text-sm font-bold">
               {(user.name || "U")[0].toUpperCase()}
             </AvatarFallback>
           </Avatar>
@@ -388,17 +405,17 @@ function PostComposer({ user, onPost }: { user: any; onPost: () => void }) {
                   reader.readAsDataURL(file);
                 }
               }} />
-              <button onClick={() => fileRef.current?.click()} className="p-2 rounded-lg text-white/40 hover:text-purple-400 hover:bg-purple-500/10 transition-all" title="Image">
+              <button onClick={() => fileRef.current?.click()} className="p-2 rounded-lg text-white/40 hover:text-[#00ff9d] hover:bg-[#00ff9d]/10 transition-all" title="Image" aria-label="Attach image">
                 <Image className="w-4 h-4" />
               </button>
-              <button onClick={() => fileRef.current?.click()} className="p-2 rounded-lg text-white/40 hover:text-pink-400 hover:bg-pink-500/10 transition-all" title="Video">
+              <button onClick={() => fileRef.current?.click()} className="p-2 rounded-lg text-white/40 hover:text-[#f59e0b] hover:bg-[#f59e0b]/10 transition-all" title="Video" aria-label="Attach video">
                 <Video className="w-4 h-4" />
               </button>
               <button onClick={() => setType(t => t === "poll" ? "text" : "poll")}
-                className={`p-2 rounded-lg transition-all ${type === "poll" ? "text-cyan-400 bg-cyan-500/10" : "text-white/40 hover:text-cyan-400 hover:bg-cyan-500/10"}`} title="Poll">
+                className={`p-2 rounded-lg transition-all ${type === "poll" ? "text-cyan-400 bg-cyan-500/10" : "text-white/40 hover:text-cyan-400 hover:bg-cyan-500/10"}`} title="Poll" aria-label="Toggle poll">
                 <BarChart2 className="w-4 h-4" />
               </button>
-              <button className="p-2 rounded-lg text-white/40 hover:text-yellow-400 hover:bg-yellow-500/10 transition-all" title="Emoji">
+              <button className="p-2 rounded-lg text-white/40 hover:text-yellow-400 hover:bg-yellow-500/10 transition-all" title="Emoji" aria-label="Insert emoji">
                 <Smile className="w-4 h-4" />
               </button>
             </div>
@@ -408,7 +425,7 @@ function PostComposer({ user, onPost }: { user: any; onPost: () => void }) {
               )}
               <Button size="sm" onClick={handleSubmit}
                 disabled={(!content.trim() && !mediaUrl) || createPost.isPending}
-                className="bg-gradient-to-r from-purple-600 to-pink-600 hover:opacity-90 text-white border-0 text-xs px-4 disabled:opacity-40">
+                className="bg-gradient-to-r from-[#00ff9d] to-[#f59e0b] hover:opacity-90 text-[#07090d] border-0 text-xs px-4 disabled:opacity-40">
                 {createPost.isPending ? "Posting…" : "Post"}
               </Button>
             </div>
@@ -429,7 +446,7 @@ function TrendingSidebar() {
   return (
     <div className="space-y-4 sticky top-20">
       {/* Platform stats */}
-      <div className="bg-[#0e0a1a]/90 border border-white/5 rounded-2xl p-4">
+      <div className="bg-[#10141c]/90 border border-white/5 rounded-md p-4">
         <div className="flex items-center gap-2 mb-3">
           <Zap className="w-4 h-4 text-yellow-400" />
           <h3 className="text-sm font-bold text-white">Platform</h3>
@@ -450,7 +467,7 @@ function TrendingSidebar() {
       </div>
 
       {/* Trending */}
-      <div className="bg-[#0e0a1a]/90 border border-white/5 rounded-2xl p-4">
+      <div className="bg-[#10141c]/90 border border-white/5 rounded-md p-4">
         <div className="flex items-center gap-2 mb-4">
           <TrendingUp className="w-4 h-4 text-orange-400" />
           <h3 className="text-sm font-bold text-white">Trending</h3>
@@ -461,7 +478,7 @@ function TrendingSidebar() {
               <div key={tag.hashtag || i} className="flex items-center justify-between group cursor-pointer">
                 <div>
                   <p className="text-[11px] text-white/30">#{i + 1} · Trending</p>
-                  <p className="text-sm font-semibold text-white group-hover:text-purple-300 transition-colors">#{tag.hashtag}</p>
+                  <p className="text-sm font-semibold text-white group-hover:text-[#00ff9d] transition-colors">#{tag.hashtag}</p>
                   {tag.count && <p className="text-[11px] text-white/25">{tag.count} posts</p>}
                 </div>
                 <Flame className="w-3.5 h-3.5 text-orange-400 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -475,7 +492,7 @@ function TrendingSidebar() {
 
       {/* Who to follow */}
       {user && (
-        <div className="bg-[#0e0a1a]/90 border border-white/5 rounded-2xl p-4">
+        <div className="bg-[#10141c]/90 border border-white/5 rounded-md p-4">
           <div className="flex items-center gap-2 mb-4">
             <Users className="w-4 h-4 text-cyan-400" />
             <h3 className="text-sm font-bold text-white">Who to Follow</h3>
@@ -485,9 +502,9 @@ function TrendingSidebar() {
               {suggestions.slice(0, 5).map((u: any) => (
                 <div key={u.id} className="flex items-center gap-3">
                   <Link href={`/profile/${u.username}`}>
-                    <Avatar className="w-9 h-9 cursor-pointer hover:ring-2 hover:ring-purple-500/40 transition-all">
+                    <Avatar className="w-9 h-9 cursor-pointer hover:ring-2 hover:ring-[#00ff9d]/40 transition-all">
                       <AvatarImage src={u.avatar} />
-                      <AvatarFallback className="bg-gradient-to-br from-purple-600 to-pink-600 text-white text-xs font-bold">
+                      <AvatarFallback className="bg-gradient-to-br from-[#00ff9d] to-[#f59e0b] text-[#07090d] text-xs font-bold">
                         {(u.displayName || u.name || "U")[0].toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
@@ -501,7 +518,7 @@ function TrendingSidebar() {
                   </div>
                   <Button size="sm" variant="outline"
                     onClick={() => followUser.mutate({ userId: u.id })}
-                    className="text-xs h-7 px-3 border-purple-500/30 text-purple-300 hover:bg-purple-500/10 hover:border-purple-500/60 bg-transparent">
+                    className="text-xs h-7 px-3 border-[#00ff9d]/30 text-[#00ff9d] hover:bg-[#00ff9d]/10 hover:border-[#00ff9d]/60 bg-transparent">
                     Follow
                   </Button>
                 </div>
@@ -514,7 +531,7 @@ function TrendingSidebar() {
       )}
 
       {/* SKY444 price */}
-      <div className="bg-[#0e0a1a]/90 border border-white/5 rounded-2xl p-4">
+      <div className="bg-[#10141c]/90 border border-white/5 rounded-md p-4">
         <div className="flex items-center gap-2 mb-3">
           <Zap className="w-4 h-4 text-yellow-400" />
           <h3 className="text-sm font-bold text-white">SKY444</h3>
@@ -617,10 +634,10 @@ export default function Social() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#07050f]">
+    <div className="cyber-shell min-h-screen overflow-x-hidden">
       {/* Story Creation Modal */}
       <Dialog open={showStoryModal} onOpenChange={setShowStoryModal}>
-        <DialogContent className="bg-[#0e0a1a] border-white/10 text-white max-w-md">
+        <DialogContent className="bg-[#10141c] border-white/10 text-white max-w-md">
           <DialogHeader>
             <DialogTitle className="text-white">Add Your Story</DialogTitle>
           </DialogHeader>
@@ -635,7 +652,7 @@ export default function Social() {
             )}
             <button
               onClick={() => storyFileRef.current?.click()}
-              className="w-full border-2 border-dashed border-white/10 rounded-xl p-4 text-center text-white/40 hover:border-purple-500/40 hover:text-purple-400 transition-all flex flex-col items-center gap-2"
+              className="w-full border-2 border-dashed border-white/10 rounded-xl p-4 text-center text-white/40 hover:border-[#00ff9d]/40 hover:text-[#00ff9d] transition-all flex flex-col items-center gap-2"
             >
               <Image className="w-6 h-6" />
               <span className="text-sm">{storyMediaUrl ? "Change photo/video" : "Add photo or video"}</span>
@@ -651,7 +668,7 @@ export default function Social() {
             <div className="flex gap-2">
               <Button variant="outline" className="flex-1 border-white/10 text-white/60 bg-transparent" onClick={() => setShowStoryModal(false)}>Cancel</Button>
               <Button
-                className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 text-white border-0"
+                className="flex-1 bg-gradient-to-r from-[#00ff9d] to-[#f59e0b] text-[#07090d] border-0"
                 disabled={createStory.isPending || (!storyCaption.trim() && !storyMediaUrl)}
                 onClick={() => createStory.mutate({ content: storyCaption, mediaUrl: storyMediaUrl || undefined, visibility: "public" })}
               >
@@ -664,6 +681,7 @@ export default function Social() {
 
       <div className="max-w-screen-xl mx-auto px-4 py-6">
         <div className="mb-4"><Sky444tTreasuryBanner compact /></div>
+        <SocialBadgeSpend />
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6">
 
           {/* Main feed */}
@@ -671,7 +689,7 @@ export default function Social() {
 
             {/* Stories */}
             {isAuthenticated && (
-              <div className="bg-[#0e0a1a]/90 border border-white/5 rounded-2xl p-4">
+              <div className="bg-[#10141c]/90 border border-white/5 rounded-md p-4">
                 <div className="flex items-center gap-4 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
                   <StoryRing story={{ userId: user?.id, author: user, name: user?.name || "You" }} isOwn onAddStory={() => setShowStoryModal(true)} />
                   {stories && stories.length > 0 ? (
@@ -685,13 +703,13 @@ export default function Social() {
 
             {/* Reels Row */}
             {reels && (reels as any[]).length > 0 && (
-              <div className="bg-[#0e0a1a]/90 border border-white/5 rounded-2xl p-4">
+              <div className="bg-[#10141c]/90 border border-white/5 rounded-md p-4">
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
-                    <Play className="w-4 h-4 text-pink-400" />
+                    <Play className="w-4 h-4 text-[#f59e0b]" />
                     <span className="text-sm font-bold text-white">Reels</span>
                   </div>
-                  <button className="text-xs text-purple-400 hover:text-purple-300">See all</button>
+                  <button className="text-xs text-[#00ff9d] hover:text-[#00ff9d]">See all</button>
                 </div>
                 <div className="flex gap-3 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
                   {(reels as any[]).slice(0, 8).map((reel: any) => (
@@ -699,7 +717,7 @@ export default function Social() {
                       {reel.thumbnailUrl ? (
                         <img src={reel.thumbnailUrl} alt={reel.caption} className="w-full h-full object-cover" />
                       ) : (
-                        <div className="w-full h-full bg-gradient-to-br from-purple-900/50 to-pink-900/50 flex items-center justify-center">
+                        <div className="w-full h-full bg-gradient-to-br from-[#00ff9d]/20 to-[#f59e0b]/20 flex items-center justify-center">
                           <Play className="w-8 h-8 text-white/40" />
                         </div>
                       )}
@@ -720,15 +738,15 @@ export default function Social() {
               </div>
             )}
             {/* Feed header: tabs + NSFW toggle */}
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1 bg-[#0e0a1a]/90 border border-white/5 rounded-2xl p-1.5 flex-1">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-1 bg-[#10141c]/90 border border-white/5 rounded-md p-1.5 flex-1">
                 {tabs.map(t => {
                   if (t.auth && !isAuthenticated) return null;
                   const active = tab === t.id;
                   return (
                     <button key={t.id} onClick={() => setTab(t.id)}
                       className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-sm font-medium transition-all duration-200 ${active ? "text-white" : "text-white/40 hover:text-white/70"}`}
-                      style={active ? { background: "linear-gradient(135deg, oklch(0.72 0.28 305 / 0.25), oklch(0.72 0.28 340 / 0.15))" } : {}}>
+                      style={active ? { background: "linear-gradient(135deg, rgba(0, 255, 157, 0.25), rgba(245, 158, 11, 0.15))" } : {}}>
                       <t.icon className="w-3.5 h-3.5" />
                       {t.label}
                     </button>
@@ -736,7 +754,7 @@ export default function Social() {
                 })}
               </div>
               {/* NSFW toggle */}
-              <div className="flex items-center gap-2 px-3 py-2 bg-[#0e0a1a]/90 border border-white/5 rounded-2xl shrink-0">
+              <div className="flex items-center gap-2 px-3 py-2 bg-[#10141c]/90 border border-white/5 rounded-md shrink-0">
                 <Flame className="w-3.5 h-3.5 text-orange-400" />
                 <Label className="text-xs text-white/50 cursor-pointer whitespace-nowrap">18+</Label>
                 <Switch
@@ -762,9 +780,9 @@ export default function Social() {
 
             {topicTags.length > 0 && (
               <div className="flex gap-2 overflow-x-auto">
-                <button onClick={() => setTopic("all")} className={`rounded-full px-3 py-1 text-xs ${topic === "all" ? "bg-purple-500/20 text-purple-200" : "bg-white/5 text-white/40"}`}>All topics</button>
+                <button onClick={() => setTopic("all")} className={`rounded-full px-3 py-1 text-xs ${topic === "all" ? "bg-[#00ff9d]/20 text-[#00ff9d]" : "bg-white/5 text-white/40"}`}>All topics</button>
                 {topicTags.map((tag) => (
-                  <button key={tag} onClick={() => setTopic(tag)} className={`rounded-full px-3 py-1 text-xs ${topic === tag ? "bg-purple-500/20 text-purple-200" : "bg-white/5 text-white/40"}`}>#{tag}</button>
+                  <button key={tag} onClick={() => setTopic(tag)} className={`rounded-full px-3 py-1 text-xs ${topic === tag ? "bg-[#00ff9d]/20 text-[#00ff9d]" : "bg-white/5 text-white/40"}`}>#{tag}</button>
                 ))}
               </div>
             )}
@@ -776,7 +794,7 @@ export default function Social() {
             {isLoading ? (
               <div className="space-y-4">
                 {Array.from({ length: 3 }).map((_, i) => (
-                  <div key={i} className="bg-[#0e0a1a]/90 border border-white/5 rounded-2xl p-4 space-y-3">
+                  <div key={i} className="bg-[#10141c]/90 border border-white/5 rounded-md p-4 space-y-3">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-full bg-white/5 animate-pulse" />
                       <div className="space-y-1.5 flex-1">

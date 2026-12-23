@@ -54,7 +54,7 @@ function OrderCard({ order }: { order: any }) {
         <div className="flex items-center gap-3 text-xs text-slate-500">
           <span className="flex items-center gap-1">
             <DollarSign className="w-3 h-3" />
-            <span className="text-white font-bold">{Number(order.totalPrice || 0).toLocaleString()} SKY444</span>
+            <span className="text-white font-bold">Amount unpublished</span>
           </span>
           {order.escrowStatus && (
             <span className="flex items-center gap-1 text-cyan-400">
@@ -110,7 +110,7 @@ export default function OrderHistory() {
     total: orders?.length || 0,
     active: orders?.filter((o: any) => ["pending", "processing", "shipped"].includes(o.status)).length || 0,
     completed: orders?.filter((o: any) => ["completed", "delivered"].includes(o.status)).length || 0,
-    totalSpent: orders?.reduce((s: number, o: any) => s + Number(o.totalPrice || 0), 0) || 0,
+    totalSpent: "Unpublished",
   };
 
   return (
@@ -123,7 +123,7 @@ export default function OrderHistory() {
             { label: "Total Orders", value: stats.total, color: "text-white" },
             { label: "Active", value: stats.active, color: "text-yellow-400" },
             { label: "Completed", value: stats.completed, color: "text-green-400" },
-            { label: "Total Spent", value: `${(stats.totalSpent / 1000).toFixed(1)}K SKY`, color: "text-purple-400" },
+            { label: "Total Spent", value: stats.totalSpent, color: "text-purple-400" },
           ].map(stat => (
             <div key={stat.label} className="bg-[#0e0a1a] border border-white/5 rounded-xl p-3">
               <p className={`text-xl font-black ${stat.color}`}>{stat.value}</p>

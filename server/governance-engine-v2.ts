@@ -264,7 +264,7 @@ Simulate the likely outcome and economic impact. Respond in JSON:
    * Get governance health metrics.
    */
   async getGovernanceHealth(): Promise<GovernanceHealth> {
-    const empty: GovernanceHealth = { totalProposals: 0, activeProposals: 0, passRate: 0, avgParticipation: 85, aiProposalsCount: 0, dangerousProposalsBlocked: 0 };
+    const empty: GovernanceHealth = { totalProposals: 0, activeProposals: 0, passRate: 0, avgParticipation: 0, aiProposalsCount: 0, dangerousProposalsBlocked: 0 };
     try {
       const db = await getDb();
       if (!db) return empty;
@@ -287,7 +287,7 @@ Simulate the likely outcome and economic impact. Respond in JSON:
         totalProposals: Number(total),
         activeProposals: Number(active),
         passRate: Math.round(passRate),
-        avgParticipation: 85,
+        avgParticipation: 0,
         aiProposalsCount: 0,
         dangerousProposalsBlocked: 0,
       };

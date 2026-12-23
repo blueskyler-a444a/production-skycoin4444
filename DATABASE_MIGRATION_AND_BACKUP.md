@@ -40,5 +40,5 @@ Docker is optional. If Docker is unavailable, a local MariaDB/MySQL server is su
 Perform a restore drill at least quarterly and document the time-to-recover.
 
 ## Honest remaining gaps
-- `drizzle/schema-extended.ts` tables are journaled as `0012_schema_extended_tables` and covered by `pnpm db:verify`.
+- `drizzle/schema-extended.ts` tables are journaled as `0012_schema_extended_tables`. Supplier workflow tables and product review columns are journaled as `0013_marketplace_supplier_workflow` and `0014_supplier_product_submissions`. `0014` includes Drizzle `--> statement-breakpoint` markers so a fresh migrate can apply the three SQL statements. Staging that already applied `0014` skips it by journal timestamp. All of these are covered by `pnpm db:verify`.
 - Production backup encryption, off-host retention, and provider PITR are operator responsibilities and are not configured in this repository. See `GO_LIVE_RUNBOOK.md` for the encrypted dump procedure.

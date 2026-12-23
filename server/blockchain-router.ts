@@ -17,10 +17,17 @@
  */
 
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure, adminProcedure } from "./_core/trpc.js";
 import { blockchainCustody, SUPPORTED_CHAINS } from "./blockchain-custody.js";
 
-const CHAIN_IDS = Object.values(SUPPORTED_CHAINS).map((c) => c.chainId);
+const financialOff = () => process.env.ENABLE_FINANCIAL_FEATURES !== "true";
+const custodyDisabled = () => {
+  throw new TRPCError({
+    code: "FORBIDDEN",
+    message: "On-chain custody is disabled in this preview.",
+  });
+};
 
 export const blockchainRouter = router({
   /**
@@ -47,6 +54,7 @@ export const blockchainRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
+      if (financialOff()) custodyDisabled();
       return blockchainCustody.registerWallet(ctx.user.id, input.chain, input.label);
     }),
 
@@ -54,6 +62,7 @@ export const blockchainRouter = router({
    * Get all wallets for the current user.
    */
   myWallets: protectedProcedure.query(async ({ ctx }) => {
+    if (financialOff()) return [];
     return blockchainCustody.getUserWallets(ctx.user.id);
   }),
 
@@ -80,6 +89,7 @@ export const blockchainRouter = router({
       })
     )
     .query(async ({ input }) => {
+      if (financialOff()) custodyDisabled();
       return blockchainCustody.estimateGas(
         input.from,
         input.to,
@@ -110,6 +120,7 @@ export const blockchainRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
+      if (financialOff()) custodyDisabled();
       return blockchainCustody.buildAndSignTransaction(ctx.user.id, input);
     }),
 
@@ -119,6 +130,7 @@ export const blockchainRouter = router({
   broadcast: protectedProcedure
     .input(z.object({ txId: z.number().int().positive() }))
     .mutation(async ({ ctx, input }) => {
+      if (financialOff()) custodyDisabled();
       return blockchainCustody.broadcastTransaction(input.txId, ctx.user.id);
     }),
 
@@ -128,6 +140,7 @@ export const blockchainRouter = router({
   myTransactions: protectedProcedure
     .input(z.object({ limit: z.number().int().min(1).max(200).optional() }))
     .query(async ({ ctx, input }) => {
+      if (financialOff()) return [];
       const txs = await blockchainCustody.getTransactionHistory(ctx.user.id, input.limit ?? 50);
       // Never expose signedTxHex to client
       return txs.map(({ signedTxHex: _stripped, ...tx }) => tx);
@@ -144,6 +157,9 @@ export const blockchainRouter = router({
       })
     )
     .query(async ({ input }) => {
+      if (financialOff()) {
+        return { address: input.address, chainId: input.chainId, balance: null, unit: "ETH", status: "unpublished" as const };
+      }
       const balance = await blockchainCustody.getOnChainBalance(input.address, input.chainId);
       return { address: input.address, chainId: input.chainId, balance, unit: "ETH" };
     }),
@@ -161,6 +177,9 @@ export const blockchainRouter = router({
       })
     )
     .query(async ({ input }) => {
+      if (financialOff()) {
+        return { address: input.address, tokenContract: input.tokenContract, balance: null, status: "unpublished" as const };
+      }
       const balance = await blockchainCustody.getTokenBalance(
         input.address,
         input.tokenContract,

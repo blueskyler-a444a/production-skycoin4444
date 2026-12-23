@@ -51,7 +51,7 @@ print("all schema.ts and schema-extended.ts tables are present")
 column_checks = {
     "users": ["shadowId", "identityMode", "behaviorScore", "toxicityScore", "contributionScore", "reliabilityScore", "verifiedReveal"],
     "streams": ["streamKey", "hlsUrl", "rtmpUrl"],
-    "dhgateProducts": ["price", "currency", "stock", "supplier"],
+    "dhgateProducts": ["price", "currency", "stock", "supplier", "supplier_id", "sku", "review_status"],
 }
 missing_columns = []
 for table, columns in column_checks.items():

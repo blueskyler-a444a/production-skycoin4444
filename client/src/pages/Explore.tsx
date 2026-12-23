@@ -8,21 +8,21 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Input } from "@/components/ui/input";
 import {
   Compass, TrendingUp, Users, Video, Gamepad2, Coins, Heart,
-  Code2, Globe, Zap, Star, Radio, Search, Hash, Flame, Eye
+  Code2, Globe, Zap, Star, Radio, Search, Hash, Flame
 } from "lucide-react";
 import { useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
 
 const CATEGORIES = [
-  { icon: TrendingUp, label: "Trending",    desc: "What's hot right now",           href: "/social",      color: "text-primary",    bg: "bg-primary/10" },
-  { icon: Radio,      label: "Live",        desc: "Creators streaming now",          href: "/streaming",   color: "text-red-400",    bg: "bg-red-500/10" },
+  { icon: TrendingUp, label: "Trending",    desc: "Stored trending posts",           href: "/social",      color: "text-primary",    bg: "bg-primary/10" },
+  { icon: Radio,      label: "Live",        desc: "Stored stream records only",      href: "/streaming",   color: "text-red-400",    bg: "bg-red-500/10" },
   { icon: Video,      label: "Reels",       desc: "Short-form video",                href: "/reels",       color: "text-pink-400",   bg: "bg-pink-500/10" },
   { icon: Gamepad2,   label: "Gaming",      desc: "Tournaments and arcade games",    href: "/arcade",      color: "text-purple-400", bg: "bg-purple-500/10" },
   { icon: Coins,      label: "DeFi",        desc: "Financial features are disabled", href: "/staking",     color: "text-amber-400",  bg: "bg-amber-500/10" },
   { icon: Heart,      label: "Charity",     desc: "Donations are disabled",          href: "/charity",     color: "text-rose-400",   bg: "bg-rose-500/10" },
   { icon: Code2,      label: "Dev Tools",   desc: "AI coding and developer assets",  href: "/ai-engineer", color: "text-cyan-400",   bg: "bg-cyan-500/10" },
   { icon: Users,      label: "Communities", desc: "Groups and forums",               href: "/community",   color: "text-violet-400", bg: "bg-violet-500/10" },
-  { icon: Globe,      label: "Governance",  desc: "Vote on platform decisions",      href: "/governance",  color: "text-blue-400",   bg: "bg-blue-500/10" },
+  { icon: Globe,      label: "Governance",  desc: "Stored proposals; token voting stays disabled",      href: "/governance",  color: "text-blue-400",   bg: "bg-blue-500/10" },
   { icon: Star,       label: "Marketplace", desc: "Checkout is disabled",            href: "/marketplace", color: "text-orange-400", bg: "bg-orange-500/10" },
   { icon: Zap,        label: "Asset preview", desc: "No token sale is open",         href: "/ico",         color: "text-yellow-400", bg: "bg-yellow-500/10" },
   { icon: Hash,       label: "Channels",    desc: "Creator channels & subscriptions",href: "/channels",    color: "text-green-400",  bg: "bg-green-500/10" },
@@ -40,7 +40,7 @@ export default function Explore() {
   );
 
   return (
-    <div className="container py-8 max-w-6xl animate-page-in space-y-8">
+    <div className="container overflow-x-hidden py-8 max-w-6xl animate-page-in space-y-8">
       <PageHeader backHref="/social" icon={Compass} title="Explore" subtitle="Discover everything the SKYCOIN4444 ecosystem has to offer" />
 
       {/* Search */}
@@ -115,8 +115,8 @@ export default function Explore() {
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-bold flex items-center gap-2">
               <Radio className="w-5 h-5 text-red-400" />
-              <span>Live Now</span>
-              <Badge className="bg-red-500 text-white text-xs animate-pulse">LIVE</Badge>
+              <span>Stored stream records</span>
+              <Badge className="bg-slate-600 text-white text-xs">No live ingest</Badge>
             </h2>
             <Link href="/streaming">
               <Button variant="ghost" size="sm">See all →</Button>
@@ -125,19 +125,14 @@ export default function Explore() {
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {(liveStreams as any[]).slice(0, 3).map((s: any) => (
               <Link key={s.id} href="/streaming">
-                <div className="card overflow-hidden hover:border-red-500/40 transition-all cursor-pointer group">
+                <div className="surface-card overflow-hidden hover:border-red-500/40 transition-all cursor-pointer group">
                   <div className="aspect-video bg-gradient-to-br from-zinc-800 to-zinc-900 relative flex items-center justify-center">
                     <Radio className="w-8 h-8 text-red-400 opacity-60" />
-                    <Badge className="absolute top-2 left-2 bg-red-500 text-white text-xs">LIVE</Badge>
-                    {s.viewerCount > 0 && (
-                      <div className="absolute bottom-2 right-2 flex items-center gap-1 bg-black/60 rounded px-2 py-0.5 text-xs text-white">
-                        <Eye className="w-3 h-3" /> {s.viewerCount}
-                      </div>
-                    )}
+                    <Badge className="absolute top-2 left-2 bg-slate-700 text-white text-xs" aria-label="Stored stream record, not a verified live broadcast">Stored</Badge>
                   </div>
                   <div className="p-3">
                     <div className="font-semibold text-sm truncate">{s.title}</div>
-                    <div className="text-xs text-muted-foreground mt-1">{s.category || "Live Stream"}</div>
+                    <div className="text-xs text-muted-foreground mt-1">{s.category || "Stored stream"}</div>
                   </div>
                 </div>
               </Link>
@@ -191,7 +186,7 @@ export default function Explore() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {(trending as any[]).slice(0, 4).map((tag: any) => (
-              <div key={tag.id || tag.tag || tag.hashtag} className="card p-4 hover:border-primary/30 transition-all">
+              <div key={tag.id || tag.tag || tag.hashtag} className="surface-card p-4 hover:border-primary/30 transition-all">
                 <div className="font-semibold text-sm">#{tag.tag || tag.hashtag}</div>
                 <p className="text-sm text-muted-foreground mt-1">{tag.postCount ?? tag.count ?? 0} posts</p>
               </div>
@@ -211,7 +206,7 @@ export default function Explore() {
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
             {(suggestions as any[]).slice(0, 5).map((u: any) => (
               <Link key={u.id} href={`/creator/${u.handle || u.id}`}>
-                <div className="card p-4 text-center hover:border-primary/40 transition-all cursor-pointer group">
+                <div className="surface-card p-4 text-center hover:border-primary/40 transition-all cursor-pointer group">
                   <Avatar className="w-12 h-12 mx-auto mb-2">
                     <AvatarFallback className="text-sm">{(u.name || u.username || "U")[0]}</AvatarFallback>
                   </Avatar>

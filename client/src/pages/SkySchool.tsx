@@ -20,14 +20,15 @@ export default function SkySchool() {
   const tracks = catalog.data?.tracks ?? [];
   const badges = catalog.data?.badges ?? [];
   const milestones = catalog.data?.milestones ?? [];
+  const sandbox = pricing.data?.financialSandboxEnabled ?? false;
 
   return (
-    <div className="min-h-screen bg-[#07050f] text-white">
+    <div className="cyber-shell min-h-screen overflow-x-hidden text-white">
       <div className="border-b border-white/10 bg-[radial-gradient(circle_at_top,_rgba(56,189,248,0.16),_transparent_42%),radial-gradient(circle_at_80%_20%,_rgba(168,85,247,0.16),_transparent_36%)]">
-        <div className="container mx-auto px-4 py-12">
+        <div className="container mx-auto px-4 py-8 sm:py-12">
           <p className="font-mono text-xs tracking-[0.28em] text-cyan-300">SKY SCHOOL</p>
-          <h1 className="mt-3 max-w-3xl text-4xl font-black md:text-6xl">Five tracks. Real lessons. Mastery badges.</h1>
-          <p className="mt-4 max-w-2xl text-sm text-white/60">
+          <h1 className="mt-3 max-w-3xl text-3xl font-black sm:text-4xl md:text-6xl">Five tracks. Real lessons. Mastery badges.</h1>
+          <p className="mt-4 max-w-2xl text-sm leading-6 text-white/60">
             Study Full-Stack Engineering, DevOps & Cloud Security, AI Integration, Cryptography & PGP, and Web3 Testnet Basics.
             Progress, quizzes, and HOPE AI Study Tutor stay grounded in the published lesson text.
           </p>
@@ -44,6 +45,13 @@ export default function SkySchool() {
         <div>
           <h2 className="text-lg font-semibold">Core tracks stay free. Sky School Pro and Certification tiers are optional.</h2>
         </div>
+        {pricing.isLoading && <p className="text-sm text-white/50">Loading school tiers…</p>}
+        {pricing.isError && (
+          <div className="rounded-2xl border border-amber-400/30 p-4 text-sm text-amber-200">
+            School pricing could not load. Paid checkout stays fail-closed.
+            <button type="button" className="ml-3 underline" onClick={() => pricing.refetch()}>Retry</button>
+          </div>
+        )}
         <div className="grid gap-4 md:grid-cols-3">
           {(pricing.data?.tiers ?? []).map((tier) => (
             <div key={tier.id} className="rounded-3xl border border-white/10 p-5">
@@ -52,14 +60,14 @@ export default function SkySchool() {
               <p className="mt-2 text-sm text-white/55">{tier.summary}</p>
               <p className="mt-3 font-mono text-sm text-amber-200">{tier.priceCents === 0 ? "Free core access" : `${tier.priceSky444t} SKY444T · $${(tier.priceCents / 100).toFixed(2)} modeled`}</p>
               {tier.id !== "core" && (
-                <Button className="mt-3" disabled={!isAuthenticated || checkout.isPending} onClick={() => checkout.mutate({ tierId: tier.id as "pro" | "certification" })}>
-                  {pricing.data?.financialSandboxEnabled ? "Sandbox checkout" : "Checkout fail-closed"}
+                <Button className="mt-3" disabled={!sandbox || !isAuthenticated || checkout.isPending} onClick={() => checkout.mutate({ tierId: tier.id as "pro" | "certification" })}>
+                  {sandbox ? "Sandbox checkout" : "Checkout fail-closed"}
                 </Button>
               )}
             </div>
           ))}
         </div>
-        <p className="text-xs text-white/45">Pro and Certification checkout is Stripe-ready in sandbox when ENABLE_FINANCIAL_FEATURES=true, and stays fail-closed when the flag is false. SKY444T has $0 cash value and no fiat cash-out.</p>
+        <p className="text-xs text-white/45">Pro and Certification checkout is Stripe-ready in sandbox when ENABLE_FINANCIAL_FEATURES=true, and stays fail-closed when the flag is false. SKY444T unlocks use the $0.44 in-app utility credit value, with $0 cash-out.</p>
 
         {!isAuthenticated && (
           <p className="rounded-2xl border border-cyan-400/20 bg-cyan-400/5 p-4 text-sm text-white/70">
@@ -67,6 +75,17 @@ export default function SkySchool() {
           </p>
         )}
 
+        {catalog.isLoading && (
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+            {[0, 1, 2].map((i) => <div key={i} className="h-40 animate-pulse rounded-3xl bg-white/5" />)}
+          </div>
+        )}
+        {catalog.isError && (
+          <div className="rounded-2xl border border-amber-400/30 p-4 text-sm text-amber-200">
+            Sky School catalog could not load.
+            <button type="button" className="ml-3 underline" onClick={() => catalog.refetch()}>Retry</button>
+          </div>
+        )}
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {tracks.map((track) => (
             <Link key={track.id} href={`/sky-school/track/${track.id}`} className="rounded-3xl border border-white/10 bg-white/[0.03] p-5 transition hover:border-cyan-300/40">

@@ -439,13 +439,38 @@ class WebhookSystem {
       userId,
       url,
       events,
-      secret: `whsec_${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`,
+      secret: `whsec_${crypto.randomUUID().replace(/-/g, "")}`,
       isActive: true,
       failureCount: 0,
       createdAt: new Date(),
     };
     this.endpoints.set(endpoint.id, endpoint);
     return endpoint;
+  }
+
+  register(userId: number, url: string, events: string[], secret?: string) {
+    const endpoint = this.registerEndpoint(userId, url, events);
+    if (secret) endpoint.secret = secret;
+    return { success: true, webhookId: endpoint.id, secret: endpoint.secret };
+  }
+
+  list(userId: number) {
+    return this.getUserEndpoints(userId).map((endpoint) => ({
+      id: endpoint.id,
+      userId: endpoint.userId,
+      url: endpoint.url,
+      events: endpoint.events,
+      secret: `${endpoint.secret.slice(0, 8)}…`,
+      active: endpoint.isActive,
+      createdAt: endpoint.createdAt,
+    }));
+  }
+
+  delete(webhookId: string, userId: number) {
+    const endpoint = this.endpoints.get(webhookId);
+    if (!endpoint || endpoint.userId !== userId) return { success: false };
+    this.endpoints.delete(webhookId);
+    return { success: true };
   }
 
   async deliver(event: string, payload: Record<string, unknown>, userId?: number): Promise<void> {
@@ -470,25 +495,10 @@ class WebhookSystem {
 
   private async attemptDelivery(endpoint: WebhookEndpoint, delivery: WebhookDelivery): Promise<void> {
     delivery.attempts++;
-    try {
-      const signature = this.generateSignature(delivery.payload, endpoint.secret);
-      // In production: POST to endpoint.url with signature header
-      // const response = await fetch(endpoint.url, { method: "POST", headers: { "X-ShadowChat-Signature": signature, "Content-Type": "application/json" }, body: JSON.stringify(delivery.payload) });
-      delivery.status = "delivered";
-      delivery.statusCode = 200;
-      delivery.deliveredAt = new Date();
-      endpoint.lastDeliveryAt = new Date();
-      endpoint.lastDeliveryStatus = 200;
-      endpoint.failureCount = 0;
-    } catch {
-      delivery.status = "failed";
-      endpoint.failureCount++;
-      if (endpoint.failureCount >= 10) endpoint.isActive = false;
-      if (delivery.attempts < 3) {
-        delivery.status = "retrying";
-        delivery.nextRetryAt = new Date(Date.now() + Math.pow(2, delivery.attempts) * 60000);
-      }
-    }
+    delivery.status = "failed";
+    endpoint.failureCount++;
+    endpoint.lastDeliveryAt = new Date();
+    endpoint.lastDeliveryStatus = 0;
   }
 
   private generateSignature(payload: Record<string, unknown>, secret: string): string {

@@ -28,7 +28,7 @@ const QUICK_COMMANDS = [
   { label: "What's trending?",         icon: TrendingUp },
   { label: "Show me top creators",     icon: Star       },
   { label: "Summarize my feed",        icon: Sparkles   },
-  { label: "Best crypto plays today",  icon: Wallet     },
+  { label: "Show stored market pages", icon: Wallet     },
   { label: "Find communities to join", icon: Users      },
   { label: "Recommend streams",        icon: Radio      },
 ];
@@ -47,8 +47,8 @@ const QUICK_LINKS = [
 export function DiscoverMode() {
   const { user } = useAuth();
   const { setMode, setChatOverlayOpen, setPendingActionText, feedFilter, setFeedFilter } = useAppStore();
-  const { data: postsRaw } = trpc.social.getFeed.useQuery({ limit: 8 });
-  const { data: trendingRaw } = trpc.explore.getTrending.useQuery();
+  const { data: postsRaw, isLoading: feedLoading, isError: feedError, refetch: refetchFeed } = trpc.social.getFeed.useQuery({ limit: 8 });
+  const { data: trendingRaw, isError: trendingError } = trpc.explore.getTrending.useQuery();
   const TRENDING_TOPICS: { tag: string; posts: string; hot: boolean }[] = Array.isArray(trendingRaw)
     ? (trendingRaw as any[]).slice(0, 6).map((t: any, i: number) => ({
         tag: t.hashtag?.startsWith("#") ? t.hashtag : `#${t.hashtag ?? "trending"}`,
@@ -87,39 +87,25 @@ export function DiscoverMode() {
     <div className="min-h-screen bg-background">
       <div className="max-w-2xl mx-auto px-4 py-4 space-y-4">
 
-        {/* ── Vote #1 Announcement + Create Account Banner (always visible, sticky) ── */}
+        {/* ── Honest status + Create Account Banner ── */}
         <div className="sticky top-0 z-30 -mx-4 px-4 pt-1 pb-2 bg-background/95 backdrop-blur-md">
-          {/* Vote #1 pill */}
           <Link href="/governance">
-            <div className="flex items-center justify-center gap-2 py-1.5 px-3 rounded-full border border-green-500/30 bg-green-500/10 hover:bg-green-500/15 transition-colors cursor-pointer mb-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse shrink-0" />
-              <span className="text-green-300 text-xs font-bold tracking-wider uppercase">Vote #1 Passed</span>
-              <span className="w-px h-3 bg-green-500/30" />
-              <span className="text-xs font-semibold">
-                <span className="text-amber-400 font-mono">SKY4444</span>
-                <span className="text-white/40 mx-1">+</span>
-                <span className="text-yellow-300 font-mono">DOGE</span>
-                <span className="text-white/40 mx-1">+</span>
-                <span className="text-red-400 font-mono">TRUMP</span>
-              </span>
-              <span className="text-white/30 text-xs ml-1">now live →</span>
+            <div className="flex items-center justify-center gap-2 py-1.5 px-3 rounded-full border border-white/10 bg-white/5 hover:bg-white/10 transition-colors cursor-pointer mb-2">
+              <span className="text-slate-300 text-xs font-bold tracking-wider uppercase">Governance records stay stored</span>
+              <span className="text-white/30 text-xs ml-1">No token vote is live →</span>
             </div>
           </Link>
 
-          {/* Create Account CTA — only for logged-out users */}
           {!user && (
-            <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-red-500/5 to-yellow-500/5 p-3 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+            <div className="rounded-2xl border border-white/10 bg-white/5 p-3 flex flex-col sm:flex-row items-start sm:items-center gap-3">
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold text-white mb-0.5">Create your account — earn TRUMP, DOGE &amp; SKY4444</p>
+                <p className="text-sm font-bold text-white mb-0.5">Create an account to use stored social features</p>
                 <p className="text-xs text-white/50">
-                  New accounts receive an airdrop:
-                  {" "}<span className="text-amber-400 font-mono font-semibold">100 SKY4444</span>
-                  {" + "}<span className="text-yellow-300 font-mono font-semibold">50 DOGE</span>
-                  {" + "}<span className="text-red-400 font-mono font-semibold">10 TRUMP</span>
+                  Signup does not issue tokens, airdrops, or cash rewards. Financial features stay disabled.
                 </p>
               </div>
               <a href={getLoginUrl()} className="shrink-0">
-                <button className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-black text-sm font-bold hover:opacity-90 active:scale-95 transition-all whitespace-nowrap">
+                <button className="px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 text-sm font-bold hover:opacity-90 active:scale-95 transition-all whitespace-nowrap">
                   Create Account →
                 </button>
               </a>
@@ -150,6 +136,7 @@ export function DiscoverMode() {
             <button
               onClick={submitCommand}
               disabled={!command.trim()}
+              aria-label="Send command"
               className="absolute right-2.5 bottom-2.5 w-9 h-9 rounded-lg bg-gradient-to-br from-purple-500 to-cyan-500 flex items-center justify-center text-white shadow-md hover:scale-105 active:scale-95 transition-all duration-150 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100"
             >
               <Send className="w-4 h-4" />
@@ -213,8 +200,10 @@ export function DiscoverMode() {
             <span className="text-sm font-semibold">Trending Now</span>
           </div>
           <div className="grid grid-cols-2 gap-1.5">
-            {TRENDING_TOPICS.length === 0 ? (
-              <div className="col-span-2 text-center text-xs text-slate-500 py-4">No trending topics yet — be the first to post!</div>
+            {trendingError ? (
+              <div className="col-span-2 text-center text-xs text-slate-500 py-4">Trending topics could not be loaded.</div>
+            ) : TRENDING_TOPICS.length === 0 ? (
+              <div className="col-span-2 text-center text-xs text-slate-500 py-4">No stored trending topics yet.</div>
             ) : TRENDING_TOPICS.map(t => (
               <button
                 key={t.tag}
@@ -237,8 +226,8 @@ export function DiscoverMode() {
         <div className="card p-4">
           <div className="flex items-center gap-2 mb-3">
             <Bot className="w-4 h-4 text-cyan-400" />
-            <span className="text-sm font-semibold">AI World — Live</span>
-            <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse ml-auto" />
+            <span className="text-sm font-semibold">AI personas</span>
+            <span className="text-[10px] text-muted-foreground ml-auto">Preview only</span>
           </div>
           <div className="grid grid-cols-3 gap-2">
             {AI_PERSONAS.map(p => (
@@ -251,7 +240,7 @@ export function DiscoverMode() {
                   {p.avatar}
                 </div>
                 <div className="text-xs font-semibold text-slate-200">{p.name}</div>
-                <div className="text-[10px] text-muted-foreground">{p.status}</div>
+                <div className="text-[10px] text-muted-foreground">unpublished</div>
               </button>
             ))}
           </div>
@@ -259,10 +248,26 @@ export function DiscoverMode() {
 
         {/* ── Live feed posts ── */}
         <div className="space-y-3">
-          {posts.length === 0 ? (
+          {feedLoading ? (
             <div className="card p-8 text-center">
               <Globe className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
-              <p className="text-sm text-muted-foreground">Feed loading...</p>
+              <p className="text-sm text-muted-foreground">Loading stored feed...</p>
+            </div>
+          ) : feedError ? (
+            <div className="card p-8 text-center">
+              <Globe className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+              <p className="text-sm text-muted-foreground">The stored feed could not be loaded.</p>
+              <button
+                onClick={() => refetchFeed()}
+                className="mt-3 px-4 py-2 rounded-xl bg-primary/20 text-primary text-xs font-medium hover:bg-primary/30 active:scale-[0.98] transition-all"
+              >
+                Retry feed
+              </button>
+            </div>
+          ) : posts.length === 0 ? (
+            <div className="card p-8 text-center">
+              <Globe className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+              <p className="text-sm text-muted-foreground">No stored posts yet.</p>
               <button
                 onClick={() => handleActionFromPost("Show me what's trending")}
                 className="mt-3 px-4 py-2 rounded-xl bg-primary/20 text-primary text-xs font-medium hover:bg-primary/30 active:scale-[0.98] transition-all"
@@ -286,13 +291,13 @@ export function DiscoverMode() {
                     </div>
                     <p className="text-sm text-foreground/90 leading-relaxed">{post.content}</p>
                     <div className="flex items-center gap-1 mt-3">
-                      <button className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-muted-foreground hover:text-red-400 hover:bg-red-500/10 active:scale-95 transition-all">
+                      <button type="button" disabled aria-label="Likes stay on the social feed" className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-muted-foreground">
                         <Heart className="w-3.5 h-3.5" />{post._count?.likes ?? 0}
                       </button>
-                      <button className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-muted-foreground hover:text-blue-400 hover:bg-blue-500/10 active:scale-95 transition-all">
+                      <button type="button" disabled aria-label="Comments stay on the social feed" className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-muted-foreground">
                         <MessageSquare className="w-3.5 h-3.5" />{post._count?.comments ?? 0}
                       </button>
-                      <button className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-muted-foreground hover:text-green-400 hover:bg-green-500/10 active:scale-95 transition-all">
+                      <button type="button" disabled aria-label="Sharing stays on the social feed" className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-muted-foreground">
                         <Share2 className="w-3.5 h-3.5" />Share
                       </button>
                       <button

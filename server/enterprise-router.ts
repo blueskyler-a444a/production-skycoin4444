@@ -51,6 +51,9 @@ const economyRouter = router({
       })
     )
     .mutation(async ({ input }) => {
+      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+        return { success: false, message: "Token minting is disabled in this preview." };
+      }
       return economyEngine.mint(input.token as TokenSymbol, input.userId, input.amount, input.reason);
     }),
 
@@ -63,12 +66,18 @@ const economyRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
+      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+        return { success: false, newBalance: 0, message: "Token burning is disabled in this preview." };
+      }
       return economyEngine.burn(input.token as TokenSymbol, ctx.user.id, input.amount, input.reason);
     }),
 
   applySinkPressure: adminProcedure
     .input(z.object({ token: z.string(), multiplier: z.number().min(0.1).max(5) }))
     .mutation(async ({ input }) => {
+      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+        return { success: false, message: "Token sink pressure is disabled in this preview." };
+      }
       await economyEngine.applySinkPressure(input.token as TokenSymbol, input.multiplier);
       return { success: true };
     }),
@@ -146,11 +155,10 @@ const governanceV2Router = router({
       z.object({
         proposalId: z.number().int().positive(),
         vote: z.enum(["for", "against"]),
-        votingPower: z.number().min(1).max(100).optional(),
       })
     )
     .mutation(async ({ ctx, input }) => {
-      return governanceEngineV2.castVote(input.proposalId, ctx.user.id, input.vote, input.votingPower ?? 1);
+      return governanceEngineV2.castVote(input.proposalId, ctx.user.id, input.vote, 1);
     }),
 
   proposeAutonomously: adminProcedure

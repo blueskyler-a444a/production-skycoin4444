@@ -10,6 +10,21 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 
+function BoardSocialSpend() {
+  const spend = trpc.dropship.spendBoardsSocial.useMutation({
+    onSuccess: (result) => {
+      if (!result.success) toast.error(result.message);
+      else toast.success(`${result.sink.label} recorded`);
+    },
+  });
+  return (
+    <div className="mt-3 flex flex-wrap gap-2">
+      <Button size="sm" variant="outline" onClick={() => spend.mutate({ sinkId: "board-thread-boost", targetRef: "catalog" })}>Boost thread · 3 SKY444T</Button>
+      <Button size="sm" variant="outline" onClick={() => spend.mutate({ sinkId: "social-profile-badge" })}>Profile badge · 2 SKY444T</Button>
+    </div>
+  );
+}
+
 function renderPostBody(content: string, onQuote: (id: number) => void) {
   return content.split("\n").map((line, index) => {
     const greentext = line.startsWith(">");
@@ -151,14 +166,16 @@ export default function Boards() {
   };
 
   return (
-    <div className="cyber-shell min-h-screen px-3 py-6 text-zinc-100 sm:px-4" data-testid="boards-page">
+    <div className="cyber-shell min-h-screen overflow-x-hidden px-3 py-6 text-zinc-100 sm:px-4" data-testid="boards-page">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
         <header className="cyber-card p-4">
           <p className="font-mono text-[11px] tracking-[0.28em] text-[#00ff9d]">SKYCOIN4444 IMAGEBOARDS</p>
           <h1 className="mt-1 font-mono text-2xl font-bold sm:text-3xl">Lawful topic boards</h1>
           <p className="mt-2 max-w-3xl text-sm text-zinc-400">
             Catalog and thread views with greentext, quotes, optional PGP tripcodes, and moderation. Anonymous posting is allowed. Keep every board clean and ethical.
+            Thread boosts spend 3 SKY444T ($1.32 utility). Profile badges spend 2 SKY444T ($0.88 utility).
           </p>
+          <BoardSocialSpend />
           <nav className="mt-4 flex flex-wrap gap-2" data-testid="boards-nav">
             <Link href="/boards" className="border border-[#00ff9d]/30 px-2 py-1 font-mono text-xs text-[#00ff9d]">/boards</Link>
             {IMAGEBOARD_SEED.map(board => (
@@ -171,6 +188,13 @@ export default function Boards() {
 
         {!slug && (
           <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="boards-index">
+            {boards.isLoading && <p className="font-mono text-sm text-zinc-400">Loading boards…</p>}
+            {boards.isError && (
+              <p className="text-sm text-amber-200">
+                Board list could not load. Seeded lawful boards stay visible.
+                <button type="button" className="ml-3 underline" onClick={() => boards.refetch()}>Retry</button>
+              </p>
+            )}
             {(boards.data ?? IMAGEBOARD_SEED).map((board: any) => (
               <Link key={board.slug} href={`/boards/${board.slug}`} className="cyber-card block p-4 hover:border-[#00ff9d]/40">
                 <div className="font-mono text-[#f59e0b]">{board.path}</div>
@@ -213,8 +237,14 @@ export default function Boards() {
               }}
             />
             {catalog.isLoading && <p className="font-mono text-sm text-zinc-400">Loading catalog…</p>}
+            {catalog.isError && (
+              <p className="text-sm text-amber-200">
+                Catalog could not load.
+                <button type="button" className="ml-3 underline" onClick={() => catalog.refetch()}>Retry</button>
+              </p>
+            )}
             {catalog.data?.threads.length === 0 && <p className="text-sm text-zinc-400">No threads yet. Start the first lawful topic.</p>}
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
               {catalog.data?.threads.map(item => (
                 <Link key={item.id} href={`/boards/${slug}/${item.id}`} className={`cyber-card block overflow-hidden ${item.proMember ? "ring-1 ring-[#f59e0b]/70" : ""}`} data-testid="board-thread-card">
                   <div className="flex h-28 items-center justify-center bg-black/50">
@@ -244,6 +274,13 @@ export default function Boards() {
                 <p className="font-mono text-[11px] text-zinc-500">Replies bump this thread unless sage is checked.</p>
               </div>
             </div>
+            {thread.isLoading && <p className="font-mono text-sm text-zinc-400">Loading thread…</p>}
+            {thread.isError && (
+              <p className="text-sm text-amber-200">
+                Thread could not load.
+                <button type="button" className="ml-3 underline" onClick={() => thread.refetch()}>Retry</button>
+              </p>
+            )}
             {thread.data?.posts.map(post => (
               <article key={post.id} id={`post-${post.id}`} className={`cyber-card space-y-2 p-4 ${post.proMember ? "ring-1 ring-[#f59e0b]/70" : ""}`}>
                 <header className="flex flex-wrap items-center gap-2 font-mono text-xs">

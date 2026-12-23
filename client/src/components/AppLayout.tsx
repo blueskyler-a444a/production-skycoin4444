@@ -107,17 +107,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 <Link href="/proof-vault" className="flex items-center gap-1.5 text-sm text-white/40 hover:text-white transition-colors">
                   <Shield className="h-3 w-3" /> Proof Vault
                 </Link>
-                <Link href="/system-status" className="flex items-center gap-1.5 text-sm text-white/40 hover:text-white transition-colors">
-                  <ExternalLink className="h-3 w-3" /> System status
+                <Link href="/status" className="flex items-center gap-1.5 text-sm text-white/40 hover:text-white transition-colors">
+                  <ExternalLink className="h-3 w-3" /> System Status
                 </Link>
-                <a href="https://github.com/skylerblue333/Final-intergation-shadowchat-" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-sm text-white/40 hover:text-white transition-colors">
-                  <Github className="h-3 w-3" /> GitHub (Final)
-                </a>
-                <a href="https://github.com/skylerblue333/Skycoin-done-444-fix" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-sm text-white/40 hover:text-white transition-colors">
-                  <Github className="h-3 w-3" /> GitHub (Prod)
-                </a>
-                <a href="https://drive.google.com/file/d/1HKXHGjYNu2FUa41b4aiPelf75ThRZ_Za/view?usp=drivesdk" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-sm text-white/40 hover:text-white transition-colors">
-                  <ExternalLink className="h-3 w-3" /> Download ZIP
+                <a href="https://github.com/blueskyler-a444a/production-skycoin4444" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-sm text-white/40 hover:text-white transition-colors">
+                  <Github className="h-3 w-3" /> Source repository
                 </a>
               </div>
             </div>

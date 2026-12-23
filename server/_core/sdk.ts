@@ -30,7 +30,14 @@ const GET_USER_INFO_PATH = `/webdev.v1.WebDevAuthPublicService/GetUserInfo`;
 const GET_USER_INFO_WITH_JWT_PATH = `/webdev.v1.WebDevAuthPublicService/GetUserInfoWithJwt`;
 
 class OAuthService {
-  constructor(private client: ReturnType<typeof axios.create>) {}
+  constructor(private client: ReturnType<typeof axios.create>) {
+    console.log("[OAuth] Initialized with baseURL:", ENV.oAuthServerUrl);
+    if (!ENV.oAuthServerUrl) {
+      console.error(
+        "[OAuth] ERROR: OAUTH_SERVER_URL is not configured! Set OAUTH_SERVER_URL environment variable."
+      );
+    }
+  }
 
   private decodeState(state: string): string {
     return decodeOAuthState(state);
@@ -167,8 +174,8 @@ class SDKServer {
     return this.signSession(
       {
         openId,
-        appId: ENV.appId || "skycoin4444",
-        name: options.name || "",
+        appId: ENV.appId,
+        name: options.name?.trim() || openId,
       },
       options
     );
@@ -185,7 +192,7 @@ class SDKServer {
 
     return new SignJWT({
       openId: payload.openId,
-      appId: payload.appId || ENV.appId || "skycoin4444",
+      appId: payload.appId,
       name: payload.name,
     })
       .setProtectedHeader({ alg: "HS256", typ: "JWT" })
@@ -208,11 +215,10 @@ class SDKServer {
         algorithms: ["HS256"],
       });
       const { openId, appId, name } = payload as Record<string, unknown>;
-      const resolvedAppId = isNonEmptyString(appId) ? appId : (ENV.appId || "skycoin4444");
 
       if (
         !isNonEmptyString(openId) ||
-        !isNonEmptyString(resolvedAppId) ||
+        !isNonEmptyString(appId) ||
         !isNonEmptyString(name)
       ) {
         console.warn("[Auth] Session payload missing required fields");
@@ -221,7 +227,7 @@ class SDKServer {
 
       return {
         openId,
-        appId: resolvedAppId,
+        appId,
         name,
         issuedAt: typeof payload.iat === "number" ? payload.iat : 0,
       };
@@ -276,7 +282,25 @@ class SDKServer {
 
     const sessionUserId = session.openId;
     const signedInAt = new Date();
-    const user = await db.getUserByOpenId(sessionUserId);
+    let user = await db.getUserByOpenId(sessionUserId);
+
+    // If user not in DB, sync from OAuth server automatically
+    if (!user) {
+      try {
+        const userInfo = await this.getUserInfoWithJwt(sessionCookie ?? "");
+        await db.upsertUser({
+          openId: userInfo.openId,
+          name: userInfo.name || null,
+          email: userInfo.email ?? null,
+          loginMethod: userInfo.loginMethod ?? userInfo.platform ?? null,
+          lastSignedIn: signedInAt,
+        });
+        user = await db.getUserByOpenId(userInfo.openId);
+      } catch (error) {
+        console.error("[Auth] Failed to sync user from OAuth:", error);
+        throw ForbiddenError("Failed to sync user info");
+      }
+    }
 
     if (!user) {
       throw ForbiddenError("User not found");

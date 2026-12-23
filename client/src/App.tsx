@@ -3,6 +3,7 @@ import { Navigation } from "@/components/Navigation";
 import { MarketDataNotice } from "@/components/MarketDataNotice";
 import { MaintenanceBanner, TrustFooterBadge } from "@/components/TrustFooterBadge";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
+import { AuthFocusBar } from "@/components/AuthFocusBar";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Route, Switch, Redirect, useLocation } from "wouter";
@@ -45,10 +46,8 @@ const Discover = lazy(() => import("./pages/Discover"));
 
 // Streaming & Video
 const Streaming = lazy(() => import("./pages/Streaming"));
-const VideoArea = lazy(() => import("./pages/VideoArea"));
 const CreatorDashboard = lazy(() => import("./pages/CreatorDashboard"));
 const CreatorStudio = lazy(() => import("./pages/CreatorStudio"));
-const Live = lazy(() => import("./pages/Live"));
 
 // Marketplace & Commerce
 const Marketplace = lazy(() => import("./pages/Marketplace"));
@@ -124,6 +123,7 @@ const WhaleMonitor = lazy(() => import("@/pages/WhaleMonitor"));
 const InvestorRoom = lazy(() => import("./pages/InvestorRoom"));
 const Ecosystem = lazy(() => import("./pages/Ecosystem"));
 const Economy = lazy(() => import("./pages/Economy"));
+const TokenStore = lazy(() => import("./pages/TokenStore"));
 const Economics = lazy(() => import("./pages/Economics"));
 const Growth = lazy(() => import("./pages/Growth"));
 const Retention = lazy(() => import("./pages/Retention"));
@@ -144,7 +144,6 @@ const GeneratedApiExplorer = lazy(() => import("./pages/GeneratedApiExplorer"));
 const GeneratedGallery = lazy(() => import("./pages/GeneratedGallery"));
 
 // Education & Features
-const School = lazy(() => import("./pages/School"));
 const Learning = lazy(() => import("./pages/Learning"));
 const Features = lazy(() => import("./pages/Features"));
 const ProofVault = lazy(() => import("./pages/ProofVault"));
@@ -178,7 +177,6 @@ const NarrativeEngine = lazy(() => import("./pages/NarrativeEngine"));
 const ConnectorIntelligence = lazy(() => import("./pages/ConnectorIntelligence"));
 const ProductBrain = lazy(() => import("./pages/ProductBrain"));
 const CompanySimulator = lazy(() => import("./pages/CompanySimulator"));
-const AnalyticsDashboard = lazy(() => import("./pages/AnalyticsDashboard"));
 const APIDocs = lazy(() => import("./pages/APIDocs"));
 const AdvancedAdminPanel = lazy(() => import("./pages/AdvancedAdminPanel"));
 
@@ -215,15 +213,29 @@ function Router() {
   if (shell === "os" && OS_HOME_PATHS.has(location)) return <OSShell />;
   return <LegacyRouter />;
 }
+const AUTH_FOCUS_PATHS = new Set(["/login", "/signup", "/pgp-login"]);
+
+function isAuthFocusPath(location: string) {
+  return AUTH_FOCUS_PATHS.has(location);
+}
+
 function LegacyRouter() {
+  const [location] = useLocation();
+  const authFocus = isAuthFocusPath(location);
   return (
-    <div className="min-h-screen bg-background">
-      <Navigation />
-      <EngagementHud />
-      <GlobalPulse />
-      <MarketDataNotice />
-      <MaintenanceBanner />
-      <main id="main-content" className="pb-20 lg:pb-0">
+    <div className={`min-h-screen ${authFocus ? "bg-[#07090d]" : "bg-background"}`}>
+      {authFocus ? (
+        <AuthFocusBar />
+      ) : (
+        <>
+          <Navigation />
+          <EngagementHud />
+          <GlobalPulse />
+          <MarketDataNotice />
+          <MaintenanceBanner />
+        </>
+      )}
+      <main id="main-content" className={authFocus ? "overflow-x-hidden" : "pb-20 lg:pb-0"}>
     <Suspense fallback={<PageLoader />}>
       <ErrorBoundary>
       <Switch>
@@ -240,8 +252,10 @@ function LegacyRouter() {
         <Route path="/dm" component={Messages} />
         <Route path="/onboarding" component={Onboarding} />
         <Route path="/signup" component={SignUp} />
+        <Route path="/join">{() => <Redirect to={`/signup${typeof window !== "undefined" ? window.location.search : ""}`} />}</Route>
         <Route path="/login" component={PgpLogin} />
         <Route path="/pgp-login" component={PgpLogin} />
+        <Route path="/home">{() => <Redirect to="/" />}</Route>
         <Route path="/canary" component={Canary} />
         <Route path="/dead-drop" component={DeadDrop} />
         <Route path="/modlog" component={ModLog} />
@@ -263,12 +277,14 @@ function LegacyRouter() {
         <Route path="/streaming" component={Streaming} />
         <Route path="/live" component={VideoLiveHub} />
         <Route path="/video" component={VideoLiveHub} />
+        <Route path="/videos">{() => <Redirect to="/video" />}</Route>
         <Route path="/creator" component={CreatorDashboard} />
         <Route path="/creator-dashboard" component={CreatorDashboard} />
         <Route path="/creator-studio" component={CreatorStudio} />
 
         {/* Marketplace */}
         <Route path="/marketplace" component={Marketplace} />
+        <Route path="/escrow">{() => <Redirect to="/marketplace" />}</Route>
         <Route path="/shop">{() => <Redirect to="/marketplace" />}</Route>
         <Route path="/escrow-shop">{() => <Redirect to="/marketplace" />}</Route>
         <Route path="/sky-store" component={SkyStore} />
@@ -326,10 +342,12 @@ function LegacyRouter() {
         {/* Governance & Community */}
         <Route path="/governance" component={Governance} />
         <Route path="/charity" component={Charity} />
+        <Route path="/charity-analytics">{() => <Redirect to="/charity" />}</Route>
         <Route path="/leaderboards">{() => <Redirect to="/leaderboard" />}</Route>
           <Route path="/leaderboard" component={Leaderboard} />
           <Route path="/referrals" component={Referrals} />
           <Route path="/status" component={PlatformStatus} />
+          <Route path="/platform-status">{() => <Redirect to="/status" />}</Route>
           <Route path="/security" component={SecurityDashboard} />
           <Route path="/security-panel" component={Security} />
           <Route path="/audit-log" component={AuditLog} />
@@ -347,6 +365,7 @@ function LegacyRouter() {
         <Route path="/ai-agents-market" component={AIMarketAgents} />
         <Route path="/ecosystem" component={Ecosystem} />
         <Route path="/economy" component={Economy} />
+        <Route path="/token-store" component={TokenStore} />
         <Route path="/platform-map" component={PlatformMap} />
         <Route path="/economics" component={Economics} />
         <Route path="/growth" component={Growth} />
@@ -363,7 +382,6 @@ function LegacyRouter() {
         <Route path="/connector-intelligence" component={ConnectorIntelligence} />
         <Route path="/product-brain" component={ProductBrain} />
         <Route path="/company-simulator" component={CompanySimulator} />
-        <Route path="/analytics" component={AnalyticsDashboard} />
         <Route path="/advanced-analytics" component={AdvancedAnalytics} />
 
         {/* Admin & Dev */}
@@ -444,6 +462,7 @@ function LegacyRouter() {
           <Route path="/trust-safety" component={TrustSafetyDashboard} />
           <Route path="/code-intelligence" component={CodeIntelligence} />
           <Route path="/ai-intelligence" component={AIIntelligenceHub} />
+          <Route path="/ai-intelligence-hub">{() => <Redirect to="/ai-intelligence" />}</Route>
           <Route path="/governance-wizard" component={GovernanceWizard} />
           <Route path="/tournament-bracket" component={TournamentBracketPage} />
           <Route path="/order-history" component={OrderHistory} />
@@ -582,6 +601,13 @@ function LegacyRouter() {
           <Route path="/self-host" component={ServerInstaller} />
           <Route path="/creator-spotlight" component={CreatorSpotlight} />
           <Route path="/book" component={BookPage} />
+        <Route path="/whitepaper">{() => <Redirect to="/book" />}</Route>
+        <Route path="/legal/token-sale-agreement">{() => <Redirect to="/privacy" />}</Route>
+        <Route path="/legal/risk-disclosures">{() => <Redirect to="/privacy" />}</Route>
+        <Route path="/legal/kyc-aml-policy">{() => <Redirect to="/privacy" />}</Route>
+        <Route path="/study-groups">{() => <Redirect to="/school" />}</Route>
+        <Route path="/creator-gifting">{() => <Redirect to="/creator" />}</Route>
+        <Route path="/creator-profile">{() => <Redirect to="/creator" />}</Route>
           <Route path="/the-chosen-one" component={BookPage} />
           <Route path="/nsfw-feed" component={NSFWFeed} />
           <Route path="/18plus" component={NSFWFeed} />
@@ -615,8 +641,8 @@ function LegacyRouter() {
       </ErrorBoundary>
     </Suspense>
       </main>
-      <TrustFooterBadge />
-      <MobileBottomNav />
+      {!authFocus && <TrustFooterBadge />}
+      {!authFocus && <MobileBottomNav />}
     </div>
   );
 }
@@ -810,6 +836,18 @@ const AgentCity = lazy(() => import("./pages/AgentCity"));
 const CivilizationSimulator = lazy(() => import("./pages/CivilizationSimulator"));
 const InvestorMetrics = lazy(() => import("./pages/InvestorMetrics"));
 
+function AppCompanions() {
+  const [location] = useLocation();
+  if (isAuthFocusPath(location)) return <AchievementToastContainer />;
+  return (
+    <>
+      <AlwaysOnVoice />
+      <HopeCompanion />
+      <AchievementToastContainer />
+    </>
+  );
+}
+
 function App() {
   return (
     <ErrorBoundary>
@@ -817,9 +855,7 @@ function App() {
         <TooltipProvider>
           <Toaster />
           <Router />
-          <AlwaysOnVoice />
-          <HopeCompanion />
-          <AchievementToastContainer />
+          <AppCompanions />
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>

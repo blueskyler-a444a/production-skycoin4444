@@ -55,9 +55,10 @@ test('live and ready probes keep a no-store contract without secrets', () => {
   const index = read('server/_core/index.ts');
   assert.match(index, /app\.get\("\/api\/live"/);
   assert.match(index, /app\.get\("\/api\/ready"/);
-  assert.match(index, /Cache-Control", "no-store"/);
-  assert.match(index, /status: "live"/);
-  assert.match(index, /status: "ready"/);
+  assert.match(index, /PROBE_CACHE_CONTROL/);
+  assert.match(read('server/_core/health-probes.ts'), /status: "live"/);
+  assert.match(read('server/_core/health-probes.ts'), /status: "ready"/);
+  assert.match(read('server/_core/health-probes.ts'), /no-store/);
   assert.doesNotMatch(index, /\/api\/live[\s\S]{0,200}DATABASE_URL/);
 });
 

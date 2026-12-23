@@ -15,12 +15,12 @@ export default function GamingHub() {
   const impact = trpc.ecosystemPillars.impact.useQuery(undefined, { refetchInterval: 8000 });
 
   return (
-    <div className="min-h-screen bg-[#09070d] text-white">
+    <div className="cyber-shell min-h-screen overflow-x-hidden text-white">
       <div className="container mx-auto space-y-6 px-4 py-8">
         <div>
           <p className="font-mono text-xs tracking-[0.25em] text-amber-300">ARCADE / CYBER-NOIR</p>
-          <h1 className="mt-2 text-4xl font-black md:text-5xl">Playable arcade, live boards, daily streaks</h1>
-          <p className="mt-2 max-w-2xl text-sm text-white/50">
+          <h1 className="mt-2 text-3xl font-black sm:text-4xl md:text-5xl">Playable arcade, stored scores, daily streaks</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-white/50">
             Casual games award Charity Impact Points and $0-value SKY444T test tokens. Token payouts and real-money wagering stay disabled.
           </p>
           <p className="mt-2 max-w-2xl text-xs text-amber-200/80">{SKY444T_TOKEN.disclaimer} No fiat cash-out.</p>
@@ -75,7 +75,7 @@ export default function GamingHub() {
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="rounded-2xl border border-white/10 p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-semibold">Live leaderboard</h2>
+              <h2 className="font-semibold">Stored leaderboard</h2>
               <div className="flex flex-wrap gap-2">
                 {([
                   ["xp", "Top XP"],
@@ -94,7 +94,7 @@ export default function GamingHub() {
                 ))}
               </div>
             </div>
-            {(engagementBoard.data ?? []).length === 0 && (leaderboard.data ?? []).length === 0 ? <p className="text-sm text-white/40">No scores recorded yet. Finish a game to light up the board.</p> : (
+            {leaderboard.isLoading ? <p className="text-sm text-white/40">Loading stored scores…</p> : leaderboard.isError ? <p className="text-sm text-amber-200">Stored scores could not load. Retry shortly.</p> : (engagementBoard.data ?? []).length === 0 && (leaderboard.data ?? []).length === 0 ? <p className="text-sm text-white/40">No scores recorded yet. Finish a game to add a stored score.</p> : (
               <div className="space-y-2 text-sm">
                 {(engagementBoard.data ?? []).map((row) => (
                   <div key={`${row.displayName}-${row.rank}`} className="flex justify-between font-mono">

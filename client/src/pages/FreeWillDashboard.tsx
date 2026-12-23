@@ -27,6 +27,7 @@ import {
   Loader2, Sparkles, GitBranch, Database
 } from "lucide-react";
 import { Link } from "wouter";
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 import {
   LineChart, Line, AreaChart, Area, XAxis, YAxis, Tooltip,
   ResponsiveContainer, RadarChart, Radar, PolarGrid,
@@ -196,14 +197,7 @@ export default function FreeWillDashboard() {
         value: Math.round(value * 100),
         fullMark: 100,
       }))
-    : [
-        { subject: "Explorer", value: 72, fullMark: 100 },
-        { subject: "Creator", value: 45, fullMark: 100 },
-        { subject: "Trader", value: 88, fullMark: 100 },
-        { subject: "Governor", value: 34, fullMark: 100 },
-        { subject: "Builder", value: 61, fullMark: 100 },
-        { subject: "Guardian", value: 29, fullMark: 100 },
-      ];
+    : [];
 
   const optimizationChart = optimizations.length > 0
     ? optimizations.slice(-20).map((o, i) => ({
@@ -211,20 +205,30 @@ export default function FreeWillDashboard() {
         score: ((o.improvementScore as number) ?? 0) * 100,
         confidence: ((o.confidence as number) ?? 0) * 100,
       }))
-    : Array.from({ length: 12 }, (_, i) => ({
-        i,
-        score: 50 + Math.sin(i * 0.5) * 20 + i * 2,
-        confidence: 60 + Math.cos(i * 0.3) * 15,
-      }));
+    : [];
+
+  const proposalCount = typeof governance?.totalProposals === "number" ? governance.totalProposals : 0;
+  const governanceMetrics = [
+    { label: "Participation Rate", raw: null },
+    { label: "Proposal Quality", raw: governance?.proposalQuality },
+    { label: "Consensus Score", raw: proposalCount > 0 ? (governance?.passRate ?? governance?.consensusScore) : null },
+  ].map((metric) => {
+    const numeric = typeof metric.raw === "number" ? metric.raw : null;
+    const percent = numeric == null ? null : numeric > 1 ? numeric : numeric * 100;
+    return { ...metric, percent };
+  });
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-white">
+    <div className="min-h-screen overflow-x-hidden bg-zinc-950 text-white">
+      <div className="px-4 pt-4">
+        <SimulatedPreviewBanner feature="Free Will Engine" />
+      </div>
       {/* Header */}
       <div className="border-b border-zinc-800/60 bg-zinc-900/40 backdrop-blur-sm sticky top-0 z-10">
-        <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+        <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <Link href="/hope-ai-control">
-              <button className="text-zinc-500 hover:text-white transition-colors">
+              <button className="text-zinc-500 hover:text-white transition-colors" aria-label="Back to HOPE AI control">
                 <ChevronRight className="w-4 h-4 rotate-180" />
               </button>
             </Link>
@@ -244,7 +248,7 @@ export default function FreeWillDashboard() {
               {engine?.running ? "Engine Active" : "Engine Idle"}
             </div>
             <Button size="sm" variant="ghost" onClick={() => void engineQuery.refetch()}
-              className="text-zinc-500 hover:text-white h-8 w-8 p-0">
+              className="text-zinc-500 hover:text-white h-8 w-8 p-0" aria-label="Refresh engine snapshot">
               <RefreshCw className="w-3.5 h-3.5" />
             </Button>
           </div>
@@ -256,15 +260,15 @@ export default function FreeWillDashboard() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <MetricCard
             label="Active Goals" value={goals.filter((g) => g.status === "active").length}
-            sub={`${goals.length} total`} icon={Target} color="text-violet-400" trend={12.5}
+            sub={`${goals.length} total`} icon={Target} color="text-violet-400"
           />
           <MetricCard
             label="Decisions Made" value={(engine?.totalDecisions as number) ?? 0}
-            sub="this session" icon={Lightbulb} color="text-amber-400" trend={8.3}
+            sub="stored records" icon={Lightbulb} color="text-amber-400"
           />
           <MetricCard
-            label="Optimization Score" value={`${((engine?.optimizationScore as number) ?? 0.72) * 100 | 0}%`}
-            sub="self-improvement" icon={TrendingUp} color="text-emerald-400" trend={3.1}
+            label="Optimization Score" value={engine?.optimizationScore == null ? "Unpublished" : `${Math.round((engine.optimizationScore as number) * 100)}%`}
+            sub="unpublished until a stored score exists" icon={TrendingUp} color="text-emerald-400"
           />
           <MetricCard
             label="Memory Nodes" value={(engine?.memoryNodes as number) ?? 0}
@@ -276,7 +280,7 @@ export default function FreeWillDashboard() {
           {/* Left: Goals */}
           <div className="lg:col-span-2 space-y-4">
             <Tabs defaultValue="goals">
-              <TabsList className="bg-zinc-900 border border-zinc-800">
+              <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 bg-zinc-900 border border-zinc-800">
                 <TabsTrigger value="goals" className="data-[state=active]:bg-violet-500/20 data-[state=active]:text-violet-400">
                   <Target className="w-3.5 h-3.5 mr-1.5" /> Goals ({goals.length})
                 </TabsTrigger>
@@ -326,6 +330,9 @@ export default function FreeWillDashboard() {
                     <CardTitle className="text-sm text-zinc-300">Self-Optimization History</CardTitle>
                   </CardHeader>
                   <CardContent>
+                    {optimizationChart.length === 0 ? (
+                      <p className="text-sm text-zinc-500 py-10 text-center">Optimization history is unpublished until stored records exist.</p>
+                    ) : (
                     <ResponsiveContainer width="100%" height={200}>
                       <AreaChart data={optimizationChart}>
                         <defs>
@@ -344,6 +351,7 @@ export default function FreeWillDashboard() {
                         <Area type="monotone" dataKey="confidence" stroke="#34d399" fill="none" strokeWidth={1.5} strokeDasharray="4 2" name="Confidence" />
                       </AreaChart>
                     </ResponsiveContainer>
+                    )}
                     <div className="flex gap-4 mt-2 justify-center">
                       <div className="flex items-center gap-1.5 text-xs text-zinc-400">
                         <div className="w-3 h-0.5 bg-violet-500" /> Optimization Score
@@ -368,6 +376,9 @@ export default function FreeWillDashboard() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
+                {archetypeData.length === 0 ? (
+                  <p className="text-sm text-zinc-500 py-10 text-center">Archetype scores stay unpublished until a stored profile exists.</p>
+                ) : (
                 <ResponsiveContainer width="100%" height={200}>
                   <RadarChart data={archetypeData}>
                     <PolarGrid stroke="#3f3f46" />
@@ -376,6 +387,7 @@ export default function FreeWillDashboard() {
                     <Radar name="Archetype" dataKey="value" stroke="#8b5cf6" fill="#8b5cf6" fillOpacity={0.25} strokeWidth={2} />
                   </RadarChart>
                 </ResponsiveContainer>
+                )}
                 {!!behavior?.primaryArchetype && (
                   <div className="text-center mt-1">
                     <Badge style={{
@@ -398,18 +410,14 @@ export default function FreeWillDashboard() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                {[
-                  { label: "Participation Rate", value: (governance?.participationRate as number) ?? 0.67, color: "bg-amber-500" },
-                  { label: "Proposal Quality", value: (governance?.proposalQuality as number) ?? 0.81, color: "bg-violet-500" },
-                  { label: "Consensus Score", value: (governance?.consensusScore as number) ?? 0.74, color: "bg-emerald-500" },
-                ].map((m) => (
+                {governanceMetrics.map((m) => (
                   <div key={m.label}>
                     <div className="flex justify-between text-xs mb-1">
                       <span className="text-zinc-500">{m.label}</span>
-                      <span className="text-zinc-300">{(m.value * 100).toFixed(0)}%</span>
+                      <span className="text-zinc-300">{m.percent == null ? "Unpublished" : `${m.percent.toFixed(0)}%`}</span>
                     </div>
                     <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
-                      <div className={`h-full ${m.color} rounded-full transition-all`} style={{ width: `${m.value * 100}%` }} />
+                      <div className="h-full bg-zinc-600 rounded-full transition-all" style={{ width: `${m.percent ?? 0}%` }} />
                     </div>
                   </div>
                 ))}
@@ -425,10 +433,10 @@ export default function FreeWillDashboard() {
               </CardHeader>
               <CardContent className="space-y-2">
                 {[
-                  { label: "DAU", value: (analytics?.dau as number) ?? 0 },
-                  { label: "Token Velocity", value: `${((analytics?.tokenVelocity as number) ?? 0).toFixed(2)}x` },
-                  { label: "Retention 7d", value: `${((analytics?.retention7d as number) ?? 0).toFixed(1)}%` },
-                  { label: "AI Actions/hr", value: (analytics?.aiActionsPerHour as number) ?? 0 },
+                  { label: "DAU", value: analytics?.dau == null ? "Unpublished" : String(analytics.dau) },
+                  { label: "Token Velocity", value: "Unpublished" },
+                  { label: "Retention 7d", value: analytics?.retention7d == null ? "Unpublished" : `${Number(analytics.retention7d).toFixed(1)}%` },
+                  { label: "AI Actions/hr", value: analytics?.aiActionsPerHour == null ? "Unpublished" : String(analytics.aiActionsPerHour) },
                 ].map((s) => (
                   <div key={s.label} className="flex justify-between text-xs">
                     <span className="text-zinc-500">{s.label}</span>

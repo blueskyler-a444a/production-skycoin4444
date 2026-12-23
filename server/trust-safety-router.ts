@@ -3,7 +3,7 @@
  * Moderation rules, rate limiting, audit logs, trust score system
  */
 import { z } from "zod";
-import { router, protectedProcedure, publicProcedure } from "./_core/trpc";
+import { router, protectedProcedure, publicProcedure, adminProcedure } from "./_core/trpc";
 import { getDb } from "./db";
 import { sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
@@ -26,27 +26,6 @@ const TRUST_WEIGHTS = {
 async function ensureTrustTables() {
   const db = await getDb();
   if (!db) throw new Error("DB unavailable");
-
-  await db.execute(sql`
-    CREATE TABLE IF NOT EXISTS trust_scores (
-      user_id INT PRIMARY KEY,
-      score DECIMAL(5,2) NOT NULL DEFAULT 50.00,
-      account_age_days INT NOT NULL DEFAULT 0,
-      post_count INT NOT NULL DEFAULT 0,
-      like_ratio DECIMAL(5,2) NOT NULL DEFAULT 0,
-      report_count INT NOT NULL DEFAULT 0,
-      verified_email TINYINT(1) NOT NULL DEFAULT 0,
-      wallet_connected TINYINT(1) NOT NULL DEFAULT 0,
-      followers_count INT NOT NULL DEFAULT 0,
-      charity_donations INT NOT NULL DEFAULT 0,
-      quests_completed INT NOT NULL DEFAULT 0,
-      kyc_verified TINYINT(1) NOT NULL DEFAULT 0,
-      risk_level ENUM('low','medium','high','critical') NOT NULL DEFAULT 'medium',
-      last_calculated BIGINT NOT NULL,
-      INDEX idx_score (score),
-      INDEX idx_risk_level (risk_level)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-  `);
 
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS moderation_rules (
@@ -144,74 +123,83 @@ async function logAuditEvent(opts: {
   `);
 }
 
-async function calculateTrustScore(userId: number): Promise<number> {
-  const db = await getDb();
-  if (!db) return 50;
+function riskLevelForScore(score: number): "low" | "medium" | "high" | "critical" {
+  if (score >= 70) return "low";
+  if (score >= 40) return "medium";
+  if (score >= 20) return "high";
+  return "critical";
+}
 
-  // Get user data
+function queryRows<T = Record<string, unknown>>(result: unknown): T[] {
+  if (Array.isArray(result)) {
+    if (result.length > 0 && Array.isArray(result[0])) return result[0] as T[];
+    return result as T[];
+  }
+  const rows = (result as { rows?: T[] } | null)?.rows;
+  return Array.isArray(rows) ? rows : [];
+}
+
+function toInt(value: unknown): number {
+  const parsed = parseInt(String(value ?? "0"), 10);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function toFloat(value: unknown): number {
+  const parsed = parseFloat(String(value ?? "0"));
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+async function loadActivityBreakdown(userId: number) {
+  const db = await getDb();
+  if (!db) return null;
+
   const userRows = await db.execute(sql`
-    SELECT u.created_at, u.email,
+    SELECT u.createdAt, u.email,
       COUNT(DISTINCT p.id) as post_count,
-      COALESCE(SUM(p.likes_count), 0) as total_likes,
-      COUNT(DISTINCT f.follower_id) as followers_count
+      COALESCE(SUM(p.likeCount), 0) as total_likes,
+      COUNT(DISTINCT f.followerId) as followers_count
     FROM users u
-    LEFT JOIN posts p ON p.user_id = u.id
-    LEFT JOIN follows f ON f.following_id = u.id
+    LEFT JOIN posts p ON p.authorId = u.id
+    LEFT JOIN follows f ON f.followingId = u.id
     WHERE u.id = ${userId}
     GROUP BY u.id
   `);
-  const ur = (userRows as any).rows ?? userRows;
-  if (ur.length === 0) return 50;
+  const ur = queryRows<{
+    createdAt?: Date | string | number;
+    post_count?: string | number;
+    total_likes?: string | number;
+    followers_count?: string | number;
+  }>(userRows);
+  if (ur.length === 0) return null;
   const user = ur[0];
-
-  const accountAgeDays = Math.floor(
-    (Date.now() - Number(user.created_at)) / (1000 * 60 * 60 * 24)
-  );
-  const postCount = parseInt(user.post_count ?? "0");
-  const totalLikes = parseInt(user.total_likes ?? "0");
+  const createdAt = user.createdAt instanceof Date ? user.createdAt.getTime() : Number(user.createdAt);
+  const accountAgeDays = Math.max(0, Math.floor((Date.now() - createdAt) / (1000 * 60 * 60 * 24)));
+  const postCount = toInt(user.post_count);
+  const totalLikes = toInt(user.total_likes);
   const likeRatio = postCount > 0 ? totalLikes / postCount : 0;
-  const followersCount = parseInt(user.followers_count ?? "0");
+  const followersCount = toInt(user.followers_count);
 
-  // Get report count
   const reportRows = await db.execute(sql`
     SELECT COUNT(*) as cnt FROM moderation_actions
     WHERE user_id = ${userId} AND action_type IN ('flag','warn','ban') AND is_active = 1
   `);
-  const rr = (reportRows as any).rows ?? reportRows;
-  const reportCount = parseInt(rr[0]?.cnt ?? "0");
+  const rr = queryRows<{ cnt?: string | number }>(reportRows);
+  const reportCount = toInt(rr[0]?.cnt);
 
-  // Compute score (0-100)
-  let score = 50; // baseline
-  score += Math.min(accountAgeDays / 365, 1) * 100 * TRUST_WEIGHTS.accountAge;
-  score += Math.min(postCount / 100, 1) * 100 * TRUST_WEIGHTS.postCount;
-  score += Math.min(likeRatio / 10, 1) * 100 * TRUST_WEIGHTS.likeRatio;
-  score += Math.min(followersCount / 1000, 1) * 100 * TRUST_WEIGHTS.followersCount;
-  score -= Math.min(reportCount * 10, 50) * Math.abs(TRUST_WEIGHTS.reportCount);
+  return { accountAgeDays, postCount, likeRatio, reportCount, followersCount };
+}
 
-  score = Math.max(0, Math.min(100, score));
+async function calculateTrustScore(userId: number): Promise<number> {
+  const breakdown = await loadActivityBreakdown(userId);
+  if (!breakdown) return 0;
 
-  const riskLevel =
-    score >= 70 ? "low" : score >= 40 ? "medium" : score >= 20 ? "high" : "critical";
-
-  await db.execute(sql`
-    INSERT INTO trust_scores
-      (user_id, score, account_age_days, post_count, like_ratio, report_count,
-       followers_count, risk_level, last_calculated)
-    VALUES
-      (${userId}, ${score}, ${accountAgeDays}, ${postCount}, ${likeRatio}, ${reportCount},
-       ${followersCount}, ${riskLevel}, ${Date.now()})
-    ON DUPLICATE KEY UPDATE
-      score = ${score},
-      account_age_days = ${accountAgeDays},
-      post_count = ${postCount},
-      like_ratio = ${likeRatio},
-      report_count = ${reportCount},
-      followers_count = ${followersCount},
-      risk_level = ${riskLevel},
-      last_calculated = ${Date.now()}
-  `);
-
-  return score;
+  let score = 50;
+  score += Math.min(breakdown.accountAgeDays / 365, 1) * 100 * TRUST_WEIGHTS.accountAge;
+  score += Math.min(breakdown.postCount / 100, 1) * 100 * TRUST_WEIGHTS.postCount;
+  score += Math.min(breakdown.likeRatio / 10, 1) * 100 * TRUST_WEIGHTS.likeRatio;
+  score += Math.min(breakdown.followersCount / 1000, 1) * 100 * TRUST_WEIGHTS.followersCount;
+  score -= Math.min(breakdown.reportCount * 10, 50) * Math.abs(TRUST_WEIGHTS.reportCount);
+  return Math.max(0, Math.min(100, score));
 }
 
 // ─── Default Moderation Rules ─────────────────────────────────────────────────
@@ -232,32 +220,23 @@ export const trustSafetyRouter = router({
   getMyTrustScore: protectedProcedure.query(async ({ ctx }) => {
     await ensureTrustTables();
     const score = await calculateTrustScore(ctx.user.id);
-    const db = await getDb();
-    if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
-    const rows = await db.execute(
-      sql`SELECT * FROM trust_scores WHERE user_id = ${ctx.user.id}`
-    );
-    const r = (rows as any).rows ?? rows;
-    if (r.length === 0) {
-      return { score, riskLevel: "medium", breakdown: {} };
-    }
-    const row = r[0];
+    const breakdown = await loadActivityBreakdown(ctx.user.id);
     return {
-      score: parseFloat(row.score ?? "50"),
-      riskLevel: row.risk_level,
-      breakdown: {
-        accountAgeDays: row.account_age_days,
-        postCount: row.post_count,
-        likeRatio: parseFloat(row.like_ratio ?? "0"),
-        reportCount: row.report_count,
-        followersCount: row.followers_count,
+      score,
+      riskLevel: riskLevelForScore(score),
+      breakdown: breakdown ?? {
+        accountAgeDays: 0,
+        postCount: 0,
+        likeRatio: 0,
+        reportCount: 0,
+        followersCount: 0,
       },
-      lastCalculated: Number(row.last_calculated),
+      lastCalculated: Date.now(),
     };
   }),
 
-  // Get trust score for any user (public)
-  getUserTrustScore: publicProcedure
+  // Get trust score for any user (signed-in only)
+  getUserTrustScore: protectedProcedure
     .input(z.object({ userId: z.number() }))
     .query(async ({ input }) => {
       await ensureTrustTables();
@@ -266,15 +245,15 @@ export const trustSafetyRouter = router({
     }),
 
   // Get moderation rules (admin)
-  getModerationRules: protectedProcedure.query(async ({ ctx }) => {
+  getModerationRules: adminProcedure.query(async () => {
     await ensureTrustTables();
     const db = await getDb();
     if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
 
     // Seed default rules if empty
     const countRows = await db.execute(sql`SELECT COUNT(*) as cnt FROM moderation_rules`);
-    const cr = (countRows as any).rows ?? countRows;
-    if (parseInt(cr[0]?.cnt ?? "0") === 0) {
+    const cr = queryRows<{ cnt?: string | number }>(countRows);
+    if (toInt(cr[0]?.cnt) === 0) {
       const now = Date.now();
       for (const rule of DEFAULT_RULES) {
         await db.execute(sql`
@@ -287,7 +266,7 @@ export const trustSafetyRouter = router({
     const rows = await db.execute(sql`
       SELECT * FROM moderation_rules ORDER BY severity DESC, trigger_count DESC
     `);
-    const r = (rows as any).rows ?? rows;
+    const r = queryRows(rows);
     return {
       rules: r.map((row: any) => ({
         id: row.id,
@@ -304,7 +283,7 @@ export const trustSafetyRouter = router({
   }),
 
   // Toggle moderation rule active state
-  toggleRule: protectedProcedure
+  toggleRule: adminProcedure
     .input(z.object({ ruleId: z.number(), isActive: z.boolean() }))
     .mutation(async ({ ctx, input }) => {
       await ensureTrustTables();
@@ -327,7 +306,7 @@ export const trustSafetyRouter = router({
     }),
 
   // Get moderation actions (admin view)
-  getModerationActions: protectedProcedure
+  getModerationActions: adminProcedure
     .input(
       z.object({
         limit: z.number().min(1).max(100).default(50),
@@ -350,7 +329,7 @@ export const trustSafetyRouter = router({
         ORDER BY ma.created_at DESC
         LIMIT ${input.limit} OFFSET ${input.offset}
       `);
-      const r = (rows as any).rows ?? rows;
+      const r = queryRows(rows);
       return {
         actions: r.map((row: any) => ({
           id: row.id,
@@ -369,7 +348,7 @@ export const trustSafetyRouter = router({
     }),
 
   // Apply moderation action
-  applyModerationAction: protectedProcedure
+  applyModerationAction: adminProcedure
     .input(
       z.object({
         userId: z.number(),
@@ -422,7 +401,7 @@ export const trustSafetyRouter = router({
     }),
 
   // Get audit log
-  getAuditLog: protectedProcedure
+  getAuditLog: adminProcedure
     .input(
       z.object({
         limit: z.number().min(1).max(200).default(100),
@@ -445,7 +424,7 @@ export const trustSafetyRouter = router({
         ORDER BY sal.created_at DESC
         LIMIT ${input.limit} OFFSET ${input.offset}
       `);
-      const r = (rows as any).rows ?? rows;
+      const r = queryRows(rows);
       return {
         events: r.map((row: any) => ({
           id: row.id,
@@ -464,7 +443,7 @@ export const trustSafetyRouter = router({
     }),
 
   // Get rate limit stats
-  getRateLimitStats: protectedProcedure.query(async () => {
+  getRateLimitStats: adminProcedure.query(async () => {
     await ensureTrustTables();
     const db = await getDb();
     if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
@@ -482,29 +461,29 @@ export const trustSafetyRouter = router({
       GROUP BY action_type
       ORDER BY total_requests DESC
     `);
-    const r = (rows as any).rows ?? rows;
+    const r = queryRows(rows);
 
     const totalBlocked = await db.execute(sql`
       SELECT COUNT(*) as cnt FROM rate_limit_events
       WHERE is_blocked = 1 AND window_start > ${windowStart}
     `);
-    const tb = (totalBlocked as any).rows ?? totalBlocked;
+    const tb = queryRows<{ cnt?: string | number }>(totalBlocked);
 
     return {
       byAction: r.map((row: any) => ({
         actionType: row.action_type,
-        eventCount: parseInt(row.event_count ?? "0"),
-        totalRequests: parseInt(row.total_requests ?? "0"),
-        blockedCount: parseInt(row.blocked_count ?? "0"),
-        uniqueUsers: parseInt(row.unique_users ?? "0"),
+        eventCount: toInt(row.event_count),
+        totalRequests: toInt(row.total_requests),
+        blockedCount: toInt(row.blocked_count),
+        uniqueUsers: toInt(row.unique_users),
       })),
-      totalBlockedLastHour: parseInt(tb[0]?.cnt ?? "0"),
+      totalBlockedLastHour: toInt(tb[0]?.cnt),
       windowHours: 1,
     };
   }),
 
   // Record a rate limit event (called by middleware)
-  recordRateLimitEvent: protectedProcedure
+  recordRateLimitEvent: adminProcedure
     .input(
       z.object({
         actionType: z.string(),
@@ -546,12 +525,12 @@ export const trustSafetyRouter = router({
     const [scoreRows, actionRows, auditRows] = await Promise.all([
       db.execute(sql`
         SELECT
-          AVG(score) as avg_score,
+          AVG(overallScore) as avg_score,
           COUNT(*) as total_scored,
-          SUM(CASE WHEN risk_level = 'low' THEN 1 ELSE 0 END) as low_risk,
-          SUM(CASE WHEN risk_level = 'medium' THEN 1 ELSE 0 END) as medium_risk,
-          SUM(CASE WHEN risk_level = 'high' THEN 1 ELSE 0 END) as high_risk,
-          SUM(CASE WHEN risk_level = 'critical' THEN 1 ELSE 0 END) as critical_risk
+          SUM(CASE WHEN overallScore >= 70 THEN 1 ELSE 0 END) as low_risk,
+          SUM(CASE WHEN overallScore >= 40 AND overallScore < 70 THEN 1 ELSE 0 END) as medium_risk,
+          SUM(CASE WHEN overallScore >= 20 AND overallScore < 40 THEN 1 ELSE 0 END) as high_risk,
+          SUM(CASE WHEN overallScore < 20 THEN 1 ELSE 0 END) as critical_risk
         FROM trust_scores
       `),
       db.execute(sql`
@@ -568,27 +547,38 @@ export const trustSafetyRouter = router({
       `),
     ]);
 
-    const sr = (scoreRows as any).rows ?? scoreRows;
-    const ar = (actionRows as any).rows ?? actionRows;
-    const aur = (auditRows as any).rows ?? auditRows;
+    const sr = queryRows<{
+      avg_score?: string | number | null;
+      total_scored?: string | number;
+      low_risk?: string | number;
+      medium_risk?: string | number;
+      high_risk?: string | number;
+      critical_risk?: string | number;
+    }>(scoreRows);
+    const ar = queryRows<{ action_type?: string | null; cnt?: string | number }>(actionRows);
+    const aur = queryRows<{ severity?: string | null; cnt?: string | number }>(auditRows);
 
     return {
       trustScores: {
-        avgScore: parseFloat(sr[0]?.avg_score ?? "50"),
-        totalScored: parseInt(sr[0]?.total_scored ?? "0"),
-        lowRisk: parseInt(sr[0]?.low_risk ?? "0"),
-        mediumRisk: parseInt(sr[0]?.medium_risk ?? "0"),
-        highRisk: parseInt(sr[0]?.high_risk ?? "0"),
-        criticalRisk: parseInt(sr[0]?.critical_risk ?? "0"),
+        avgScore: sr[0]?.avg_score == null ? 0 : toFloat(sr[0].avg_score),
+        totalScored: toInt(sr[0]?.total_scored),
+        lowRisk: toInt(sr[0]?.low_risk),
+        mediumRisk: toInt(sr[0]?.medium_risk),
+        highRisk: toInt(sr[0]?.high_risk),
+        criticalRisk: toInt(sr[0]?.critical_risk),
       },
-      moderationActions24h: ar.map((row: any) => ({
-        actionType: row.action_type,
-        count: parseInt(row.cnt ?? "0"),
-      })),
-      auditEvents24h: aur.map((row: any) => ({
-        severity: row.severity,
-        count: parseInt(row.cnt ?? "0"),
-      })),
+      moderationActions24h: ar
+        .filter((row) => Boolean(row.action_type))
+        .map((row) => ({
+          actionType: row.action_type,
+          count: toInt(row.cnt),
+        })),
+      auditEvents24h: aur
+        .filter((row) => Boolean(row.severity))
+        .map((row) => ({
+          severity: row.severity,
+          count: toInt(row.cnt),
+        })),
     };
   }),
 });

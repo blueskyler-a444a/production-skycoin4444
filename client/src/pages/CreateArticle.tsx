@@ -148,12 +148,12 @@ export default function CreateArticle() {
 
           {/* Monetization */}
           <div className="rounded-xl border border-yellow-500/30 bg-yellow-500/5 p-4">
-            <p className="text-sm font-semibold text-yellow-400 mb-1">💰 Monetization</p>
-            <p className="text-xs text-muted-foreground mb-3">Earn SKY444 from tips and subscriber reads.</p>
+            <p className="text-sm font-semibold text-yellow-400 mb-1">Monetization disabled</p>
+            <p className="text-xs text-muted-foreground mb-3">Tips, subscriber bonuses, and SKY444 read payouts are not offered in this preview.</p>
             <div className="space-y-2 text-xs text-muted-foreground">
-              <div className="flex justify-between"><span>Tip button</span><span className="text-purple-400">Enabled</span></div>
-              <div className="flex justify-between"><span>Subscriber bonus</span><span className="text-purple-400">+20%</span></div>
-              <div className="flex justify-between"><span>Est. per 1K reads</span><span className="text-yellow-400">~44 SKY444</span></div>
+              <div className="flex justify-between"><span>Tip button</span><span>Disabled</span></div>
+              <div className="flex justify-between"><span>Subscriber bonus</span><span>Disabled</span></div>
+              <div className="flex justify-between"><span>Estimated payout</span><span>Unpublished</span></div>
             </div>
           </div>
         </div>

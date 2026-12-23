@@ -40,8 +40,8 @@ test("SKY444T study and gaming rewards stay labeled as \$0 test tokens", () => {
   assert.match(charityGaming, /No real-money wagering/);
 });
 
-test("gaming hub exposes live leaderboards, challenges, fairness, and fail-closed wagers", () => {
-  assert.match(gaming, /Live leaderboard/);
+test("gaming hub exposes stored leaderboards, challenges, fairness, and fail-closed wagers", () => {
+  assert.match(gaming, /Stored leaderboard/);
   assert.match(gaming, /Daily challenges/);
   assert.match(gaming, /refetchInterval: 5000/);
   assert.match(charityGaming, /Provably fair history/);

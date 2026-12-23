@@ -34,8 +34,8 @@ const COMMANDS = [
   { id: "school",       label: "SkySchool",          icon: GraduationCap, route: "/sky-school",      category: "School",      shortcut: "S" },
   { id: "courses",      label: "My Courses",         icon: GraduationCap, route: "/school-dashboard",category: "School",      shortcut: "" },
   // Streaming
-  { id: "streaming",    label: "Live Streams",       icon: Tv,            route: "/streaming",       category: "Live",        shortcut: "L" },
-  { id: "create-stream",label: "Go Live",            icon: Tv,            route: "/create-stream",   category: "Live",        shortcut: "" },
+  { id: "streaming",    label: "Stored streams",     icon: Tv,            route: "/streaming",       category: "Live",        shortcut: "L" },
+  { id: "create-stream",label: "Create stored stream", icon: Tv,          route: "/create/live",     category: "Live",        shortcut: "" },
   // Creator
   { id: "creator",      label: "Creator Studio",     icon: Star,          route: "/creator-studio",  category: "Creator",     shortcut: "" },
   { id: "creator-analytics", label: "Creator Analytics", icon: Star,      route: "/creator-analytics", category: "Creator",   shortcut: "" },

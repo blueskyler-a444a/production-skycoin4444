@@ -21,8 +21,11 @@ import {
 import {
   CHARITY_WAGER_GAMES,
   SKY444T_REWARDS,
+  SKY444T_SUPPLY_SPLIT,
   SKY444T_TOKEN,
   isFinancialSandboxEnabled,
+  remainingCommunityRewards,
+  remainingTokenStorePool,
   remainingTreasury,
   settleCharityWager,
   sky444tShopPrice,
@@ -216,6 +219,9 @@ export async function getCart(userId: number) {
 }
 
 export async function addToCart(userId: number, sku: string, quantity: number) {
+  if (!isFinancialSandboxEnabled()) {
+    return { success: false as const, message: "SKY444T sandbox cart stays fail-closed while ENABLE_FINANCIAL_FEATURES is false. No funds were moved." };
+  }
   const product = await getSuperShopProduct(sku);
   if (!product) return { success: false as const, message: "Unknown catalog item." };
   const qty = Math.max(1, Math.min(20, Math.floor(quantity)));
@@ -270,6 +276,23 @@ async function distributedSupply() {
   return Math.max(0, memory.ledger.reduce((sum, row) => sum + row.amount, 0));
 }
 
+function isTokenStoreReason(reason: string) {
+  return reason === "tokenStoreTopUp";
+}
+
+async function grantedFromPool(kind: "community" | "store") {
+  const dbTotal = await withDb(async (db) => {
+    const rows = await db.select().from(sky444tLedger);
+    return rows
+      .filter((row) => row.amount > 0 && (kind === "store" ? isTokenStoreReason(row.reason) : !isTokenStoreReason(row.reason)))
+      .reduce((sum, row) => sum + row.amount, 0);
+  }, Number.NaN);
+  if (Number.isFinite(dbTotal)) return Math.max(0, dbTotal);
+  return Math.max(0, memory.ledger
+    .filter((row) => row.amount > 0 && (kind === "store" ? isTokenStoreReason(row.reason) : !isTokenStoreReason(row.reason)))
+    .reduce((sum, row) => sum + row.amount, 0));
+}
+
 export async function getUserSky444tBalance(userId: number) {
   const dbConn = await getDb();
   if (dbConn) {
@@ -285,12 +308,20 @@ export async function getUserSky444tBalance(userId: number) {
 
 export async function getTreasurySnapshot(userId?: number | null) {
   const distributed = await distributedSupply();
+  const communityGranted = await grantedFromPool("community");
+  const storeSold = await grantedFromPool("store");
   const charityPool = await getImpactSummary();
   return {
     token: SKY444T_TOKEN,
     totalSupply: SKY444T_TOKEN.totalSupply,
     distributed,
     remaining: remainingTreasury(distributed),
+    split: SKY444T_SUPPLY_SPLIT,
+    communityRewardsGranted: communityGranted,
+    communityRewardsRemaining: remainingCommunityRewards(communityGranted),
+    tokenStoreSold: storeSold,
+    tokenStoreRemaining: remainingTokenStorePool(storeSold),
+    utilityCreditUsd: SKY444T_TOKEN.utilityCreditUsd,
     userBalance: userId ? await getUserSky444tBalance(userId) : 0,
     financialSandboxEnabled: isFinancialSandboxEnabled(),
     charityImpactPoints: charityPool.totalPoints,
@@ -300,9 +331,9 @@ export async function getTreasurySnapshot(userId?: number | null) {
 
 export async function awardSky444t(userId: number, reason: Sky444tRewardReason, ref?: string) {
   const amount = SKY444T_REWARDS[reason];
-  const distributed = await distributedSupply();
-  if (remainingTreasury(distributed) < amount) {
-    return { success: false as const, message: "Rewards treasury is exhausted.", amount: 0 };
+  const communityGranted = await grantedFromPool("community");
+  if (remainingCommunityRewards(communityGranted) < amount) {
+    return { success: false as const, message: "Community rewards pool is exhausted.", amount: 0 };
   }
   await creditLedger(userId, amount, reason, ref);
   return { success: true as const, amount, balance: await getUserSky444tBalance(userId), token: SKY444T_TOKEN.symbol };
@@ -312,9 +343,16 @@ export async function creditSandboxAmount(userId: number, amount: number, reason
   if (!Number.isInteger(amount) || amount < 1) {
     return { success: false as const, message: "Sandbox credit must be a positive whole SKY444T amount.", amount: 0 };
   }
-  const distributed = await distributedSupply();
-  if (remainingTreasury(distributed) < amount) {
-    return { success: false as const, message: "Rewards treasury is exhausted.", amount: 0 };
+  if (isTokenStoreReason(reason)) {
+    const sold = await grantedFromPool("store");
+    if (remainingTokenStorePool(sold) < amount) {
+      return { success: false as const, message: "Token-store utility pool is exhausted.", amount: 0 };
+    }
+  } else {
+    const communityGranted = await grantedFromPool("community");
+    if (remainingCommunityRewards(communityGranted) < amount) {
+      return { success: false as const, message: "Community rewards pool is exhausted.", amount: 0 };
+    }
   }
   await creditLedger(userId, amount, reason, ref);
   return { success: true as const, amount, balance: await getUserSky444tBalance(userId), token: SKY444T_TOKEN.symbol };

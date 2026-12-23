@@ -72,28 +72,29 @@ function TrustScoreRing({ score }: { score: number }) {
 
 export default function TrustSafetyDashboard() {
   const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const utils = trpc.useUtils();
   const [auditFilter, setAuditFilter] = useState<"info" | "warning" | "error" | "critical" | undefined>(undefined);
 
-  const { data: myScore } = trpc.trustSafety.getMyTrustScore.useQuery(undefined, {
+  const { data: myScore, isLoading: myScoreLoading, isError: myScoreError } = trpc.trustSafety.getMyTrustScore.useQuery(undefined, {
     enabled: !!user,
   });
-  const { data: rules } = trpc.trustSafety.getModerationRules.useQuery(undefined, {
-    enabled: !!user,
+  const { data: rules, isLoading: rulesLoading } = trpc.trustSafety.getModerationRules.useQuery(undefined, {
+    enabled: isAdmin,
   });
-  const { data: actions } = trpc.trustSafety.getModerationActions.useQuery(
+  const { data: actions, isLoading: actionsLoading } = trpc.trustSafety.getModerationActions.useQuery(
     { limit: 50 },
-    { enabled: !!user }
+    { enabled: isAdmin }
   );
-  const { data: auditLog } = trpc.trustSafety.getAuditLog.useQuery(
+  const { data: auditLog, isLoading: auditLoading } = trpc.trustSafety.getAuditLog.useQuery(
     { limit: 100, severity: auditFilter },
-    { enabled: !!user }
+    { enabled: isAdmin }
   );
-  const { data: rateLimits } = trpc.trustSafety.getRateLimitStats.useQuery(undefined, {
-    enabled: !!user,
+  const { data: rateLimits, isLoading: rateLimitsLoading } = trpc.trustSafety.getRateLimitStats.useQuery(undefined, {
+    enabled: isAdmin,
     refetchInterval: 30000,
   });
-  const { data: safetyStats } = trpc.trustSafety.getSafetyStats.useQuery();
+  const { data: safetyStats, isLoading: statsLoading, isError: statsError, refetch: refetchStats } = trpc.trustSafety.getSafetyStats.useQuery();
 
   const toggleRule = trpc.trustSafety.toggleRule.useMutation({
     onSuccess: () => {
@@ -114,7 +115,7 @@ export default function TrustSafetyDashboard() {
       : "text-red-400";
 
   return (
-    <div className="min-h-screen bg-[#07050f] text-white p-4 md:p-6 max-w-5xl mx-auto">
+    <div className="min-h-screen overflow-x-hidden bg-[#07050f] text-white p-4 md:p-6 max-w-5xl mx-auto">
       {/* Header */}
       <div className="flex items-center gap-3 mb-6">
         <div className="p-2 bg-red-900/30 rounded-xl">
@@ -122,11 +123,21 @@ export default function TrustSafetyDashboard() {
         </div>
         <div>
           <h1 className="text-2xl font-bold">Trust & Safety</h1>
-          <p className="text-gray-400 text-sm">Moderation rules, audit logs, trust scores</p>
+          <p className="text-gray-400 text-sm">Stored moderation rules and audit logs. Trust scores are a local activity heuristic, not verified identity.</p>
         </div>
       </div>
 
       {/* My Trust Score */}
+      {user && myScoreLoading && (
+        <Card className="bg-gray-900 border-gray-800 mb-6">
+          <CardContent className="p-6 text-sm text-gray-400">Loading local activity heuristic…</CardContent>
+        </Card>
+      )}
+      {user && myScoreError && (
+        <Card className="bg-gray-900 border-gray-800 mb-6">
+          <CardContent className="p-6 text-sm text-gray-400">The local activity heuristic could not load.</CardContent>
+        </Card>
+      )}
       {user && myScore && (
         <Card className="bg-gray-900 border-gray-800 mb-6">
           <CardContent className="p-6">
@@ -134,7 +145,7 @@ export default function TrustSafetyDashboard() {
               <TrustScoreRing score={myScore.score} />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-2">
-                  <h2 className="text-lg font-bold text-white">Your Trust Score</h2>
+                  <h2 className="text-lg font-bold text-white">Local activity heuristic</h2>
                   <Badge className={SEVERITY_COLORS[riskLevel] ?? ""}>
                     {riskLevel} risk
                   </Badge>
@@ -166,14 +177,23 @@ export default function TrustSafetyDashboard() {
       )}
 
       {/* Platform Stats */}
+      {statsLoading && (
+        <p className="text-sm text-gray-500 mb-6">Loading stored safety stats…</p>
+      )}
+      {statsError && (
+        <div className="mb-6 rounded-xl border border-gray-800 bg-gray-900 p-4 text-sm text-gray-400">
+          Stored safety stats could not load.
+          <button type="button" className="ml-2 underline" onClick={() => { void refetchStats(); }}>Retry</button>
+        </div>
+      )}
       {safetyStats && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
           <Card className="bg-gray-900 border-gray-800">
             <CardContent className="p-4 text-center">
               <p className="text-2xl font-bold text-green-400">
-                {Math.round(safetyStats.trustScores.avgScore)}
+                {safetyStats.trustScores.totalScored > 0 ? Math.round(safetyStats.trustScores.avgScore) : "Unpublished"}
               </p>
-              <p className="text-xs text-gray-400 mt-1">Avg Trust Score</p>
+              <p className="text-xs text-gray-400 mt-1">Avg stored score</p>
             </CardContent>
           </Card>
           <Card className="bg-gray-900 border-gray-800">
@@ -203,9 +223,16 @@ export default function TrustSafetyDashboard() {
         </div>
       )}
 
-      {user && (
+      {user && !isAdmin && (
+        <div className="text-center py-10 text-gray-500">
+          <Shield className="w-12 h-12 mx-auto mb-3 opacity-40" />
+          <p>Moderation rules, audit logs, and rate-limit controls require admin access.</p>
+        </div>
+      )}
+
+      {isAdmin && (
         <Tabs defaultValue="rules">
-          <TabsList className="bg-gray-900 border border-gray-800 mb-6">
+          <TabsList className="bg-gray-900 border border-gray-800 mb-6 flex h-auto flex-wrap">
             <TabsTrigger value="rules" className="data-[state=active]:bg-red-600">
               <Shield className="w-4 h-4 mr-1" /> Rules
             </TabsTrigger>
@@ -223,6 +250,13 @@ export default function TrustSafetyDashboard() {
           {/* Rules Tab */}
           <TabsContent value="rules">
             <div className="space-y-3">
+              {rulesLoading && <p className="text-sm text-gray-500">Loading stored moderation rules…</p>}
+              {!rulesLoading && (rules?.rules ?? []).length === 0 && (
+                <div className="text-center py-16 text-gray-500">
+                  <Shield className="w-12 h-12 mx-auto mb-3 opacity-40" />
+                  <p>No stored moderation rules yet</p>
+                </div>
+              )}
               {(rules?.rules ?? []).map((rule: { id: number; name: string; ruleType: string; pattern: string; action: string; severity: string; isActive: boolean; triggerCount: number; createdAt: number }) => (
                 <Card key={rule.id} className="bg-gray-900 border-gray-800">
                   <CardContent className="p-4">
@@ -253,6 +287,7 @@ export default function TrustSafetyDashboard() {
                         )}
                         <Switch
                           checked={rule.isActive}
+                          aria-label={`${rule.isActive ? "Disable" : "Enable"} ${rule.name}`}
                           onCheckedChange={(checked) =>
                             toggleRule.mutate({ ruleId: rule.id, isActive: checked })
                           }
@@ -268,7 +303,9 @@ export default function TrustSafetyDashboard() {
           {/* Actions Tab */}
           <TabsContent value="actions">
             <div className="space-y-2">
-              {(actions?.actions ?? []).length === 0 ? (
+              {actionsLoading ? (
+                <p className="text-sm text-gray-500">Loading stored moderation actions…</p>
+              ) : (actions?.actions ?? []).length === 0 ? (
                 <div className="text-center py-16 text-gray-500">
                   <Shield className="w-12 h-12 mx-auto mb-3 opacity-40" />
                   <p>No moderation actions yet</p>
@@ -311,6 +348,8 @@ export default function TrustSafetyDashboard() {
               {(["info", "warning", "error", "critical"] as const).map((s) => (
                 <button
                   key={s}
+                  type="button"
+                  aria-pressed={auditFilter === s}
                   onClick={() => setAuditFilter(auditFilter === s ? undefined : s)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all capitalize ${
                     auditFilter === s
@@ -323,7 +362,9 @@ export default function TrustSafetyDashboard() {
               ))}
             </div>
             <div className="space-y-2">
-              {(auditLog?.events ?? []).length === 0 ? (
+              {auditLoading ? (
+                <p className="text-sm text-gray-500">Loading stored audit events…</p>
+              ) : (auditLog?.events ?? []).length === 0 ? (
                 <div className="text-center py-16 text-gray-500">
                   <FileText className="w-12 h-12 mx-auto mb-3 opacity-40" />
                   <p>No audit events yet</p>
@@ -402,7 +443,8 @@ export default function TrustSafetyDashboard() {
                   </CardContent>
                 </Card>
               ))}
-              {(rateLimits?.byAction ?? []).length === 0 && (
+              {rateLimitsLoading && <p className="text-sm text-gray-500">Loading stored rate-limit events…</p>}
+              {!rateLimitsLoading && (rateLimits?.byAction ?? []).length === 0 && (
                 <div className="text-center py-16 text-gray-500">
                   <Activity className="w-12 h-12 mx-auto mb-3 opacity-40" />
                   <p>No rate limit events in the last hour</p>

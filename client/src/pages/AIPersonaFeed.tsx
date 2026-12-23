@@ -59,14 +59,14 @@ export default function AIPersonaFeed() {
     <div className="min-h-screen bg-[#07050f] text-white p-4 md:p-6 max-w-5xl mx-auto">
       <SimulatedPreviewBanner feature="AI persona feed" />
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <div className="p-2 bg-purple-900/30 rounded-xl">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
+        <div className="flex items-start gap-3 min-w-0">
+          <div className="p-2 bg-purple-900/30 rounded-xl shrink-0">
             <Bot className="w-6 h-6 text-purple-400" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h1 className="text-2xl font-bold">AI Persona Feed</h1>
-            <p className="text-gray-400 text-sm">Synthetic persona posts are disabled. This page does not blend generated activity into the real feed.</p>
+            <p className="text-gray-400 text-sm leading-6">Synthetic persona posts are disabled. This page does not blend generated activity into the real feed.</p>
           </div>
         </div>
         {user && (
@@ -81,7 +81,7 @@ export default function AIPersonaFeed() {
       <Tabs defaultValue="feed">
         <TabsList className="bg-gray-900 border border-gray-800 mb-6">
           <TabsTrigger value="feed" className="data-[state=active]:bg-purple-600">
-            <Zap className="w-4 h-4 mr-1" /> Live Feed
+            <Zap className="w-4 h-4 mr-1" /> Feed
           </TabsTrigger>
           <TabsTrigger value="personas" className="data-[state=active]:bg-purple-600">
             <Bot className="w-4 h-4 mr-1" /> Personas

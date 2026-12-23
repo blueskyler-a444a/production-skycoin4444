@@ -120,6 +120,23 @@ export function validateProdEnv(env, options = {}) {
   } else if (!(env.BUILT_IN_FORGE_API_URL && env.BUILT_IN_FORGE_API_KEY)) {
     warnings.push('Object storage is unset. Public pages use bundled /media placeholders; uploads stay disabled');
   }
+  for (const key of ['SENTRY_DSN', 'VITE_SENTRY_DSN']) {
+    const value = String(env[key] ?? '').trim();
+    if (!value) continue;
+    try {
+      const url = new URL(value);
+      const projectId = url.pathname.split('/').filter(Boolean).at(-1) ?? '';
+      const localHttp = url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+      if ((url.protocol !== 'https:' && !localHttp) || !url.username || url.password || !/^\d+$/.test(projectId) || url.search || url.hash) {
+        failures.push(`${key} must be a valid Sentry DSN or left blank`);
+      }
+    } catch {
+      failures.push(`${key} must be a valid Sentry DSN or left blank`);
+    }
+  }
+  if (!String(env.SENTRY_DSN ?? '').trim() && !String(env.VITE_SENTRY_DSN ?? '').trim()) {
+    warnings.push('SENTRY_DSN is unset; server and browser error tracking stay disabled');
+  }
   if (env.NODE_ENV && env.NODE_ENV !== 'production') {
     warnings.push('NODE_ENV is not production');
   }
@@ -144,6 +161,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
     console.log('Railway staging also needs:');
     for (const key of RAILWAY_STAGING_REQUIRED) console.log(` - ${key}`);
     console.log('Optional: REDIS_URL, VITE_APP_ID, VITE_OAUTH_PORTAL_URL, OAUTH_SERVER_URL');
+    console.log('Optional error tracking: SENTRY_DSN, VITE_SENTRY_DSN, SENTRY_ENVIRONMENT');
     console.log('Optional object storage: S3_BUCKET, S3_REGION, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_ENDPOINT, S3_FORCE_PATH_STYLE');
     console.log('Cloudflare R2 aliases: R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_ENDPOINT, R2_REGION');
     console.log('Forge fallback: BUILT_IN_FORGE_API_URL, BUILT_IN_FORGE_API_KEY');
