@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Link } from "wouter";
+import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
@@ -19,6 +20,7 @@ export default function GameTokenTap() {
   const particleId = useRef(0);
   const lastTapTime = useRef(0);
   const comboTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const submitScore = trpc.ecosystemPillars.submitScore.useMutation();
 
   useEffect(() => {
     if (gameState !== "playing") return;
@@ -26,6 +28,10 @@ export default function GameTokenTap() {
     const t = setTimeout(() => setTimeLeft(p => p - 1), 1000);
     return () => clearTimeout(t);
   }, [timeLeft, gameState]);
+
+  useEffect(() => {
+    if (gameState === "finished") submitScore.mutate({ gameId: "token-tap", score: taps, causeId: "clean-water" });
+  }, [gameState]);
 
   const handleTap = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     if (gameState !== "playing") return;

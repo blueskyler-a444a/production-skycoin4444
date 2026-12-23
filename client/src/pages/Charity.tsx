@@ -2,7 +2,6 @@ import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { toast } from "sonner";
-import { getLoginUrl } from "@/const";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -10,6 +9,8 @@ import {
   Heart, HandHeart, Users, Sparkles, Vote,
   Trophy, BarChart3, Target, Coins, Shield,
 } from "lucide-react";
+import { Sky444tTreasuryBanner } from "@/components/Sky444tTreasuryBanner";
+import { Link } from "wouter";
 
 export default function Charity() {
   const { isAuthenticated } = useAuth();
@@ -29,6 +30,7 @@ export default function Charity() {
     { limit: 50 }, { enabled: isAuthenticated, refetchInterval: 30000 }
   );
   const { data: charityStats } = trpc.charity.stats.useQuery();
+  const { data: impactSummary } = trpc.ecosystemPillars.impact.useQuery();
   const impactMetrics = [
     { label: "Active Campaigns", value: String(charityStats?.activeCampaigns ?? "—"), icon: Target, color: "text-primary" },
     { label: "Total Campaigns", value: String(charityStats?.totalCampaigns ?? "—"), icon: HandHeart, color: "text-purple-400" },
@@ -55,6 +57,7 @@ export default function Charity() {
             <p className="text-lg leading-relaxed max-w-xl desc-metallic">
               Discover community causes, review campaign verification, learn about local impact, and support giving when secure donation processing is available.
             </p>
+            <div className="mt-6 max-w-3xl"><Sky444tTreasuryBanner compact /></div>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-10">
             {impactMetrics.map((metric, i) => (
@@ -161,7 +164,7 @@ export default function Charity() {
                 <h2 className="text-xl font-bold mb-2">Submit a community campaign</h2>
                 <p className="text-sm text-muted-foreground mb-5">Applications are reviewed by an authorized administrator. Submission does not create a verified nonprofit status or enable donations.</p>
                 {!isAuthenticated ? (
-                  <Button onClick={() => { window.location.href = getLoginUrl(); }}>Sign in to apply</Button>
+                  <Button onClick={() => { window.location.href = "/login"; }}>Sign in to apply</Button>
                 ) : (
                   <form className="grid grid-cols-1 md:grid-cols-2 gap-4" onSubmit={(event) => {
                     event.preventDefault();
@@ -220,12 +223,25 @@ export default function Charity() {
             <TabsContent value="impact" className="mt-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="p-5 rounded-xl border border-border/50 bg-card/80">
-                  <h3 className="font-semibold mb-3 flex items-center gap-2"><BarChart3 className="w-4 h-4 text-primary" /> Verified impact by category</h3>
-                  <p className="text-sm text-muted-foreground">Category totals will appear after verified campaigns have completed reporting. No estimated or sample impact figures are shown.</p>
+                  <h3 className="font-semibold mb-3 flex items-center gap-2"><BarChart3 className="w-4 h-4 text-primary" /> Sandbox impact by cause</h3>
+                  <p className="text-xs text-muted-foreground mb-3">{impactSummary?.note}</p>
+                  {(impactSummary?.byCause ?? []).map((cause) => (
+                    <div key={cause.id} className="mb-3">
+                      <div className="flex justify-between text-sm"><span>{cause.name}</span><span>{cause.points} pts</span></div>
+                      <div className="mt-1 h-2 rounded-full bg-muted/30"><div className="h-2 rounded-full bg-primary" style={{ width: `${cause.progress}%` }} /></div>
+                    </div>
+                  ))}
                 </div>
                 <div className="p-5 rounded-xl border border-border/50 bg-card/80">
-                  <h3 className="font-semibold mb-3 flex items-center gap-2"><Sparkles className="w-4 h-4 text-yellow-400" /> Reported outcomes</h3>
-                  <p className="text-sm text-muted-foreground">Beneficiary counts and campaign milestones will be published with supporting evidence and review dates.</p>
+                  <h3 className="font-semibold mb-3 flex items-center gap-2"><Sparkles className="w-4 h-4 text-yellow-400" /> Contribution sources</h3>
+                  <p className="text-sm text-muted-foreground mb-3">Live audited disbursements: {impactSummary?.liveAuditedDisbursements ?? 0}. Sandbox points: {impactSummary?.totalPoints ?? 0}.</p>
+                  {(impactSummary?.bySource ?? []).map((row) => (
+                    <div key={row.source} className="flex justify-between text-sm mb-2"><span className="capitalize">{row.source}</span><span>{row.points}</span></div>
+                  ))}
+                  <div className="mt-4 flex gap-2">
+                    <Link href="/gaming-for-charity"><Button size="sm" variant="outline">Gaming for Charity</Button></Link>
+                    <Link href="/marketplace"><Button size="sm" variant="outline">Super Shop</Button></Link>
+                  </div>
                 </div>
                 <div className="p-5 rounded-xl border border-border/50 bg-card/80 md:col-span-2">
                   <h3 className="font-semibold mb-3 flex items-center gap-2"><Shield className="w-4 h-4 text-purple-400" /> Transparency standards</h3>

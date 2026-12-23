@@ -117,6 +117,7 @@ const sectors = [
     href: "/school",
     subLinks: [
       { label: "SKYCOIN Academy", href: "/school" },
+      { label: "Language Exchange", href: "/language-exchange" },
       { label: "Learning Paths", href: "/learning" },
       { label: "Developer Area", href: "/developer" },
       { label: "Code Quality", href: "/code-quality" },
@@ -138,9 +139,9 @@ const sectors = [
     color: "oklch(0.8 0.15 90)",
     href: "/gaming",
     subLinks: [
+      { label: "Gaming for Charity", href: "/gaming-for-charity" },
       { label: "Arcade", href: "/arcade" },
       { label: "Tournaments", href: "/tournaments" },
-      { label: "Quest Board", href: "/quests" },
       { label: "Leaderboards", href: "/leaderboards" },
     ],
     features: [
@@ -161,6 +162,7 @@ const sectors = [
     href: "/social",
     subLinks: [
       { label: "Social Feed", href: "/social" },
+      { label: "Video & Live", href: "/video" },
       { label: "Communities", href: "/community" },
       { label: "Stories", href: "/stories" },
       { label: "Messages", href: "/messages" },
@@ -182,7 +184,7 @@ const sectors = [
     color: "oklch(0.72 0.28 305)",
     href: "/marketplace",
     subLinks: [
-      { label: "Marketplace", href: "/marketplace" },
+      { label: "Super Shop", href: "/marketplace" },
       { label: "Escrow Shop", href: "/shop" },
       { label: "Creator Studio", href: "/creator-studio" },
       { label: "Affiliate", href: "/affiliate" },
@@ -205,7 +207,7 @@ const sectors = [
     href: "/governance",
     subLinks: [
       { label: "Governance", href: "/governance" },
-      { label: "Charity", href: "/charity" },
+      { label: "Charity Impact", href: "/charity" },
       { label: "Project briefing", href: "/investor" },
       { label: "Economics", href: "/economics" },
     ],
@@ -247,7 +249,9 @@ const quickLinks = [
   { label: "Dashboard", href: "/dashboard", icon: BarChart3 },
   { label: "Social Feed", href: "/social", icon: Users },
   { label: "Staking", href: "/staking", icon: Zap },
-  { label: "Marketplace", href: "/marketplace", icon: Store },
+  { label: "Super Shop", href: "/marketplace", icon: Store },
+  { label: "Language", href: "/language-exchange", icon: GraduationCap },
+  { label: "Charity Impact", href: "/charity", icon: CheckCircle2 },
   { label: "AI Brain", href: "/ai-brain", icon: Bot },
   { label: "Security", href: "/security", icon: Lock },
 ];

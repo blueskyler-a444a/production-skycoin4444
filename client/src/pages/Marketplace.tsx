@@ -1,629 +1,174 @@
+import { useMemo, useState } from "react";
 import { Link } from "wouter";
-import { useState, useRef } from "react";
-import { useAuth } from "@/_core/hooks/useAuth";
-import { useFileUpload } from "@/hooks/useFileUpload";
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { getLoginUrl } from "@/const";
+import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import {
-  ShoppingBag, Plus, Tag, Star, TrendingUp, Package, Gavel, Search,
-  Filter, Shield, Clock, Coins, Loader2, ArrowUpRight, Flame, Eye,
-  Heart, Sparkles, Lock, CheckCircle2, Truck, ExternalLink, X,
-  ShoppingCart, RefreshCw, Watch, Footprints, Tablet, Layers
-} from "lucide-react";
-
-// ─── DHgate category config ──────────────────────────────────────────────────
-const DHGATE_CATEGORIES = [
-  { id: "all",         label: "All",         emoji: "🛍️" },
-  { id: "bags",        label: "Bags",        emoji: "👜" },
-  { id: "watches",     label: "Watches",     emoji: "⌚" },
-  { id: "shoes",       label: "Shoes",       emoji: "👟" },
-  { id: "pants",       label: "Pants",       emoji: "👖" },
-  { id: "shirts",      label: "Shirts",      emoji: "👕" },
-  { id: "electronics", label: "Electronics", emoji: "📱" },
-] as const;
-
-type DhgateCat = typeof DHGATE_CATEGORIES[number]["id"];
-
-// ─── DHgate product card ──────────────────────────────────────────────────────
-function DHgateCard({ product, onClick }: { product: any; onClick: () => void }) {
-  const discount = product.discountPercent || 0;
-  return (
-    <button onClick={onClick}
-      className="group relative bg-card border border-border/50 rounded-xl overflow-hidden hover:border-primary/30 transition-all text-left w-full">
-      <div className="relative aspect-square bg-black/20 overflow-hidden">
-        <img src={honestProductImage(product.imageUrl)} alt={product.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
-        {discount > 0 && <Badge className="absolute top-2 left-2 bg-red-500 text-white text-[10px] px-1.5">-{discount}%</Badge>}
-        {product.isHot && <Badge className="absolute top-2 right-2 bg-orange-500/90 text-white text-[10px] px-1.5"><Flame className="w-2.5 h-2.5 mr-0.5" />HOT</Badge>}
-      </div>
-      <div className="p-3">
-        <p className="text-sm font-medium line-clamp-2 mb-1.5 leading-snug">{product.title}</p>
-        <div className="flex items-center gap-1.5 mb-2">
-          {[1,2,3,4,5].map(i => <Star key={i} className={`w-3 h-3 ${i <= Math.round(product.rating||0) ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/20"}`} />)}
-          <span className="text-[10px] text-muted-foreground">({(product.reviewCount||0).toLocaleString()})</span>
-        </div>
-        <div className="flex items-end justify-between">
-          <div>
-            <p className="text-base font-bold text-primary">${product.platformPrice?.toFixed(2)}</p>
-            {discount > 0 && <p className="text-[10px] text-muted-foreground line-through">${(product.platformPrice/(1-discount/100)).toFixed(2)}</p>}
-          </div>
-          <div className="text-right">
-            <p className="text-[10px] text-muted-foreground">{(product.soldCount||0).toLocaleString()} sold</p>
-            <div className="flex items-center gap-0.5 text-[10px] text-muted-foreground">
-              <Truck className="w-2.5 h-2.5" />{product.deliveryDays||"14-21 days"}
-            </div>
-          </div>
-        </div>
-      </div>
-    </button>
-  );
-}
-
-// ─── DHgate product modal ─────────────────────────────────────────────────────
-function honestProductImage(url?: string | null) {
-  if (!url || /unsplash\.com|picsum\.photos|\/manus-storage\//i.test(url)) return "/media/photo-placeholder.svg";
-  return url;
-}
-
-function DHgateModal({ product, onClose }: { product: any; onClose: () => void }) {
-  const [qty, setQty] = useState(1);
-  const [selectedColor, setSelectedColor] = useState(product.colors?.[0] || "");
-  const [selectedSize, setSelectedSize] = useState(product.sizes?.[0] || "");
-  const total = (product.platformPrice || 0) * qty;
-  return (
-    <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-card border border-border rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between p-4 border-b border-border/50">
-          <h3 className="font-bold">Product Details</h3>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-secondary text-muted-foreground"><X className="w-4 h-4" /></button>
-        </div>
-        <div className="p-4 space-y-4">
-          <img src={honestProductImage(product.imageUrl)} alt={product.title} className="w-full h-48 object-cover rounded-xl" />
-          <div>
-            <h4 className="font-bold text-lg leading-snug">{product.title}</h4>
-            <div className="flex items-center gap-2 mt-1">
-              {[1,2,3,4,5].map(i => <Star key={i} className={`w-3.5 h-3.5 ${i <= Math.round(product.rating||0) ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/20"}`} />)}
-              <span className="text-sm text-muted-foreground">{product.rating} · {(product.reviewCount||0).toLocaleString()} reviews</span>
-            </div>
-          </div>
-          {product.description && <p className="text-sm text-muted-foreground leading-relaxed">{product.description}</p>}
-          {product.colors?.length > 0 && (
-            <div>
-              <p className="text-xs text-muted-foreground mb-2">Color: <span className="font-medium text-foreground">{selectedColor}</span></p>
-              <div className="flex flex-wrap gap-2">
-                {product.colors.map((c: string) => (
-                  <button key={c} onClick={() => setSelectedColor(c)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${selectedColor===c ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:bg-secondary/80"}`}>{c}</button>
-                ))}
-              </div>
-            </div>
-          )}
-          {product.sizes?.length > 0 && (
-            <div>
-              <p className="text-xs text-muted-foreground mb-2">Size: <span className="font-medium text-foreground">{selectedSize}</span></p>
-              <div className="flex flex-wrap gap-2">
-                {product.sizes.map((s: string) => (
-                  <button key={s} onClick={() => setSelectedSize(s)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${selectedSize===s ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:bg-secondary/80"}`}>{s}</button>
-                ))}
-              </div>
-            </div>
-          )}
-          <div className="flex items-center gap-3">
-            <p className="text-xs text-muted-foreground">Qty:</p>
-            <div className="flex items-center gap-2 bg-secondary rounded-xl p-1">
-              <button onClick={() => setQty(q => Math.max(1,q-1))} className="w-7 h-7 rounded-lg hover:bg-background/50 font-bold">−</button>
-              <span className="w-8 text-center font-medium">{qty}</span>
-              <button onClick={() => setQty(q => Math.min(99,q+1))} className="w-7 h-7 rounded-lg hover:bg-background/50 font-bold">+</button>
-            </div>
-          </div>
-          <div className="bg-secondary/50 rounded-xl p-3 space-y-1.5">
-            <div className="flex justify-between text-sm"><span className="text-muted-foreground">Subtotal</span><span className="font-medium">${total.toFixed(2)}</span></div>
-            <div className="flex justify-between text-xs"><span className="text-muted-foreground">Shipping</span><span className="text-green-400">Free</span></div>
-            <div className="border-t border-border/50 pt-1.5 flex justify-between"><span className="font-bold">Total</span><span className="font-bold">${total.toFixed(2)}</span></div>
-          </div>
-          <Button className="w-full bg-primary/40 font-bold py-3" disabled>
-            Purchases disabled in preview
-          </Button>
-          <p className="text-[10px] text-muted-foreground text-center">Marketplace concept only · supplier, listing, price, shipping, and checkout data require verification.</p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─── Embedded DHgate tab content ─────────────────────────────────────────────
-function DHgateTabContent() {
-  const { isAuthenticated } = useAuth();
-  const [cat, setCat] = useState<DhgateCat>("all");
-  const [search, setSearch] = useState("");
-  const [sort, setSort] = useState<"featured"|"price_asc"|"price_desc"|"rating"|"sold">("featured");
-  const [selected, setSelected] = useState<any|null>(null);
-  const { data: products, isLoading, refetch } = trpc.dhgate.getProducts.useQuery(
-    { category: cat, search: search||undefined, sort, limit: 24, offset: 0 },
-    { refetchOnWindowFocus: false }
-  );
-  const { data: hotProducts } = trpc.dhgate.getHot.useQuery(undefined, { retry: false });
-  const list = (products as any[]) || [];
-  return (
-    <div className="space-y-4">
-      {selected && <DHgateModal product={selected} onClose={() => setSelected(null)} />}
-      {/* Hot deals */}
-      {hotProducts && (hotProducts as any[]).length > 0 && (
-        <div className="bg-orange-500/5 border border-orange-500/20 rounded-xl p-4">
-          <div className="flex items-center gap-2 mb-3"><Flame className="w-4 h-4 text-orange-400" /><span className="font-bold text-sm">🔥 Hot Deals</span></div>
-          <div className="flex gap-3 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
-            {(hotProducts as any[]).slice(0,5).map((p: any) => (
-              <button key={p.id} onClick={() => setSelected(p)} className="flex-shrink-0 w-32 bg-black/20 rounded-xl overflow-hidden hover:ring-1 hover:ring-orange-500/40 transition-all text-left">
-                <img src={honestProductImage(p.imageUrl)} alt={p.title} className="w-full h-20 object-cover" />
-                <div className="p-2"><p className="text-xs line-clamp-1 font-medium">{p.title}</p><p className="text-sm font-bold text-primary">${p.platformPrice?.toFixed(2)}</p></div>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-      {/* Search + sort */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" /><Input placeholder="Search products..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" /></div>
-        <select value={sort} onChange={e => setSort(e.target.value as any)} className="px-3 py-2 bg-secondary border border-border rounded-xl text-sm">
-          <option value="featured">Featured</option><option value="price_asc">Price ↑</option><option value="price_desc">Price ↓</option><option value="rating">Top Rated</option><option value="sold">Best Selling</option>
-        </select>
-      </div>
-      {/* Category pills */}
-      <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
-        {DHGATE_CATEGORIES.map(c => (
-          <button key={c.id} onClick={() => setCat(c.id)}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all ${cat===c.id ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:text-foreground"}`}>
-            {c.emoji} {c.label}
-          </button>
-        ))}
-      </div>
-      {/* Grid */}
-      {isLoading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-          {Array.from({length:8}).map((_,i) => <div key={i} className="bg-card rounded-xl overflow-hidden"><div className="aspect-square bg-secondary animate-pulse" /><div className="p-3 space-y-2"><div className="h-3 bg-secondary rounded animate-pulse" /><div className="h-4 bg-secondary rounded animate-pulse w-1/2" /></div></div>)}
-        </div>
-      ) : list.length === 0 ? (
-        <div className="text-center py-12 space-y-3">
-          <Package className="w-12 h-12 text-muted-foreground/30 mx-auto" />
-          <p className="text-muted-foreground">No products loaded yet.</p>
-
-        </div>
-      ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-          {list.map((p: any) => <DHgateCard key={p.id} product={p} onClick={() => setSelected(p)} />)}
-        </div>
-      )}
-      <p className="text-center text-xs text-muted-foreground py-2">Supplier catalog preview. Orders, affiliate redirects, and platform fees are disabled.</p>
-    </div>
-  );
-}
-
-const CATEGORIES = [
-  { name: "All", icon: Sparkles, color: "oklch(0.7_0.2_180)" },
-  { name: "NFTs", icon: Star, color: "oklch(0.7_0.2_280)" },
-  { name: "Digital Assets", icon: Package, color: "oklch(0.7_0.15_200)" },
-  { name: "Services", icon: Tag, color: "oklch(0.72 0.28 305)" },
-  { name: "Gaming Items", icon: Gavel, color: "oklch(0.8_0.15_90)" },
-  { name: "Subscriptions", icon: TrendingUp, color: "oklch(0.7_0.2_30)" },
-  { name: "Merch", icon: ShoppingBag, color: "oklch(0.7_0.15_330)" },
-];
-
-const FEATURED_ITEMS = [
-  {
-    id: "feat-1",
-    title: "Cyber Samurai #0001",
-    type: "NFT",
-    price: 25000,
-    currency: "SKY444",
-    seller: "SkylerDev",
-    isAuction: true,
-    bids: 12,
-    endsIn: "2h 34m",
-    rarity: "Legendary",
-    views: 847,
-  },
-  {
-    id: "feat-2",
-    title: "AI Trading Bot License",
-    type: "Digital Asset",
-    price: 5000,
-    currency: "SKY444",
-    seller: "AITrader",
-    isAuction: false,
-    bids: 0,
-    endsIn: "",
-    rarity: "",
-    views: 234,
-  },
-  {
-    id: "feat-3",
-    title: "Shadow Arena Beta Key",
-    type: "Gaming Item",
-    price: 1500,
-    currency: "SKY444",
-    seller: "NeonPlay",
-    isAuction: false,
-    bids: 0,
-    endsIn: "",
-    rarity: "Rare",
-    views: 1203,
-  },
-];
-
-function CreateListingDialog() {
-  const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState("");
-  const [price, setPrice] = useState("");
-  const [type, setType] = useState("nft");
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
-  const { upload, uploading } = useFileUpload();
-  const imgInputRef = useRef<HTMLInputElement>(null);
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const result = await upload(file);
-      if (result) setImageUrl(result.url);
-    } catch { toast.error("Image upload failed"); }
-  };
-
-  const createListing = trpc.marketplace.create.useMutation({
-    onSuccess: () => {
-      toast.success("Listing created successfully!");
-      setOpen(false);
-      setTitle("");
-      setPrice("");
-    },
-    onError: (err: any) => toast.error(err.message || "Failed to create listing"),
-  });
-
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold">
-          <Plus className="w-4 h-4 mr-2" /> List Item
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="bg-card border-border/50">
-        <DialogHeader>
-          <DialogTitle>Create New Listing</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4 mt-4">
-          <div>
-            <label className="text-sm text-muted-foreground mb-1.5 block">Title</label>
-            <Input
-              placeholder="e.g., Cyber Samurai NFT #0042"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="bg-background/50 border-border/30"
-            />
-          </div>
-          <div>
-            <label className="text-sm text-muted-foreground mb-1.5 block">Category</label>
-            <div className="grid grid-cols-3 gap-2">
-              {["nft", "digital", "service", "gaming", "subscription", "merch"].map(t => (
-                <button
-                  key={t}
-                  onClick={() => setType(t)}
-                  className={`p-2 rounded-lg border text-xs font-medium transition-all ${type === t ? "border-primary bg-primary/10 text-primary" : "border-border/30 bg-background/50 text-muted-foreground hover:border-border"}`}
-                >
-                  {t.charAt(0).toUpperCase() + t.slice(1)}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div>
-            <label className="text-sm text-muted-foreground mb-1.5 block">Price (SKY444)</label>
-            <Input
-              type="number"
-              placeholder="Enter price"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              className="bg-background/50 border-border/30 font-mono"
-            />
-          </div>
-          <div>
-            <label className="text-sm text-muted-foreground mb-1.5 block">Image</label>
-            <div className="flex items-center gap-3">
-              <Button type="button" variant="outline" size="sm" onClick={() => imgInputRef.current?.click()} disabled={uploading}>
-                {uploading ? "Uploading..." : imageUrl ? "✓ Attached" : "Upload Image"}
-              </Button>
-              <input ref={imgInputRef} type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
-              {imageUrl && <img src={imageUrl} alt="" className="w-10 h-10 rounded object-cover border border-border/30" />}
-            </div>
-          </div>
-          <div className="p-3 rounded-lg bg-primary/5 border border-primary/20">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Shield className="w-3.5 h-3.5 text-primary" />
-              <span>Escrow protection: Funds held until buyer confirms delivery</span>
-            </div>
-          </div>
-          <Button
-            className="w-full bg-primary hover:bg-primary/90 font-semibold"
-            disabled={!title || !price || createListing.isPending}
-            onClick={() => createListing.mutate({ title, price: parseFloat(price), type: type as "nft" | "digital_asset" | "merch" | "subscription" | "service" | "gaming_item", currency: "SKY444", imageUrl: imageUrl || undefined })}
-          >
-            {createListing.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Plus className="w-4 h-4 mr-2" />}
-            Create Listing
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function FeaturedCard({ item }: { item: typeof FEATURED_ITEMS[0] }) {
-  return (
-    <div className="p-5 rounded-xl border border-border/50 bg-card/80 backdrop-blur hover:border-primary/30 transition-all group relative">
-      {item.isAuction && (
-        <div className="absolute top-3 right-3">
-          <Badge className="bg-orange-500/10 text-orange-400 border-orange-500/30 text-[10px]">
-            <Gavel className="w-3 h-3 mr-0.5" /> AUCTION
-          </Badge>
-        </div>
-      )}
-      {item.rarity && (
-        <div className="absolute top-3 left-3">
-          <Badge className={`text-[10px] ${item.rarity === "Legendary" ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/30" : "bg-blue-500/10 text-blue-400 border-blue-500/30"}`}>
-            {item.rarity}
-          </Badge>
-        </div>
-      )}
-
-      {/* Image placeholder */}
-      <div className="h-36 rounded-lg bg-gradient-to-br from-primary/10 to-[oklch(0.15_0.03_280)] flex items-center justify-center mb-4 overflow-hidden">
-        <Package className="w-10 h-10 text-primary/30 group-hover:scale-110 transition-transform" />
-      </div>
-
-      <h3 className="font-semibold text-sm mb-1 truncate group-hover:text-primary transition-colors">{item.title}</h3>
-      <p className="text-xs text-muted-foreground mb-3">by {item.seller}</p>
-
-      <div className="flex items-center justify-between mb-3">
-        <span className="font-mono text-sm font-bold text-primary">{item.price.toLocaleString()} {item.currency}</span>
-        {item.isAuction && (
-          <span className="text-[10px] text-muted-foreground flex items-center gap-1">
-            <Clock className="w-3 h-3" /> {item.endsIn}
-          </span>
-        )}
-      </div>
-
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
-          <span className="flex items-center gap-0.5"><Eye className="w-3 h-3" /> {item.views}</span>
-          {item.isAuction && <span className="flex items-center gap-0.5"><Gavel className="w-3 h-3" /> {item.bids} bids</span>}
-        </div>
-        <Button size="sm" variant="outline" className="text-xs h-7">
-          {item.isAuction ? "Bid" : "Buy"}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-function ListingBuyButton({ listing }: { listing: any }) {
-  const { isAuthenticated } = useAuth();
-  const checkout = trpc.payments.createStripeCheckout.useMutation({
-    onSuccess: (data: any) => {
-      if (data.url) {
-        toast.success("Redirecting to secure checkout...");
-        window.open(data.url, "_blank");
-      }
-    },
-    onError: (e: any) => toast.error(e.message || "Checkout failed"),
-  });
-  if (!isAuthenticated) return (
-    <a href={getLoginUrl()}><Button size="sm" variant="outline" className="text-xs h-7">Sign In to Buy</Button></a>
-  );
-  return (
-    <Button size="sm" variant="outline" className="text-xs h-7" disabled>
-      Checkout disabled
-    </Button>
-  );
-}
+import { Sky444tTreasuryBanner } from "@/components/Sky444tTreasuryBanner";
+import { SUPER_SHOP_CATEGORIES, formatUsd, type SuperShopProduct, type SuperShopSort } from "@shared/super-shop-catalog";
+import { sky444tShopPrice } from "@shared/sky444t-treasury";
+import { Search, Shield, ShoppingCart, Lock, Star } from "lucide-react";
 
 export default function Marketplace() {
   const { isAuthenticated } = useAuth();
-  const [searchQuery, setSearchQuery] = useState("");
-  const [activeCategory, setActiveCategory] = useState("All");
-  const { data: listings, isLoading } = trpc.marketplace.listings.useQuery({});
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("all");
+  const [sort, setSort] = useState<SuperShopSort>("featured");
+  const [selected, setSelected] = useState<SuperShopProduct | null>(null);
+  const catalog = trpc.ecosystemPillars.shopCatalog.useQuery({ query, category, sort });
+  const cart = trpc.ecosystemPillars.cart.useQuery(undefined, { enabled: isAuthenticated });
+  const treasury = trpc.ecosystemPillars.treasury.useQuery();
+  const addToCart = trpc.ecosystemPillars.addToCart.useMutation({
+    onSuccess: (result) => {
+      if (!result.success) toast.error(result.message);
+      else {
+        toast.success("Added to sandbox cart");
+        cart.refetch();
+      }
+    },
+  });
+  const checkout = trpc.ecosystemPillars.checkout.useMutation({
+    onSuccess: (result) => {
+      if (!result.success) toast.error(result.message);
+      else {
+        toast.success(result.message);
+        cart.refetch();
+        treasury.refetch();
+      }
+    },
+  });
+  const grant = trpc.ecosystemPillars.grantStarter.useMutation({
+    onSuccess: (result) => {
+      if (!result.success) toast.error(result.message);
+      else {
+        toast.success(result.alreadyGranted ? "Starter grant already claimed" : `Granted ${result.amount} SKY444T`);
+        treasury.refetch();
+      }
+    },
+  });
+
+  const products = catalog.data?.products ?? [];
+  const sandbox = catalog.data?.financialSandboxEnabled ?? false;
+  const cartCount = useMemo(() => cart.data?.items.length ?? 0, [cart.data]);
 
   return (
-    <div className="min-h-screen">
-      <div className="container pt-4"><div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-muted-foreground">Marketplace preview. Purchases, escrow, shipping, and payment processing are disabled until supplier and checkout integrations are verified.</div></div>
-      {/* Header */}
-      <section className="relative py-16 overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,oklch(0.2_0.05_280)_0%,transparent_50%)]" />
-        <div className="container mx-auto px-4 relative z-10">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-            <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-purple-500/30 bg-purple-500/5 mb-4">
-                <ShoppingBag className="h-3 w-3 text-[oklch(0.7_0.2_280)]" />
-                <span className="text-xs font-mono text-[oklch(0.7_0.2_280)]">MARKETPLACE PREVIEW</span>
-              </div>
-              <h1 className="text-4xl md:text-5xl font-bold mb-3 text-rainbow">
-                <span className="text-primary">Marketplace</span>
-              </h1>
-              <p className="text-muted-foreground">Browse listings. Checkout, escrow, shipping, and auctions stay disabled until they are verified.</p>
-            </div>
-            {isAuthenticated && <CreateListingDialog />}
-          </div>
-
-          {/* Stats */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
-            <div className="p-4 rounded-xl border border-border/50 bg-card/80 backdrop-blur text-center">
-              <div className="text-2xl font-bold font-mono text-primary">{listings?.length ?? 0}</div>
-              <div className="text-xs text-muted-foreground mt-1">Active Listings</div>
-            </div>
-            <div className="p-4 rounded-xl border border-border/50 bg-card/80 backdrop-blur text-center">
-              <div className="text-2xl font-bold font-mono text-purple-400">Unpublished</div>
-              <div className="text-xs text-muted-foreground mt-1">Total Volume</div>
-            </div>
-            <div className="p-4 rounded-xl border border-border/50 bg-card/80 backdrop-blur text-center">
-              <div className="text-2xl font-bold font-mono text-[oklch(0.7_0.2_280)]">Unpublished</div>
-              <div className="text-xs text-muted-foreground mt-1">Unique Sellers</div>
-            </div>
-            <div className="p-4 rounded-xl border border-border/50 bg-card/80 backdrop-blur text-center">
-              <div className="text-2xl font-bold font-mono text-[oklch(0.7_0.2_60)]">Disabled</div>
-              <div className="text-xs text-muted-foreground mt-1">Escrow</div>
-            </div>
-          </div>
+    <div className="min-h-screen bg-[#05070a] text-zinc-100">
+      <div className="border-b border-cyan-500/10 bg-[radial-gradient(ellipse_at_top,rgba(34,211,238,0.12),transparent_55%)]">
+        <div className="container mx-auto px-4 py-10">
+          <p className="font-mono text-[11px] tracking-[0.3em] text-cyan-400">ECOSYSTEM SUPER SHOP</p>
+          <h1 className="mt-2 text-4xl font-black tracking-tight">Cyber-noir catalog</h1>
+          <p className="mt-3 max-w-2xl text-sm text-zinc-400">
+            Lawful privacy hardware, creator editions, and charity supporter bundles. Visual language is terminal-noir; every listing is an ethical product. Fiat checkout remains Unpublished.
+          </p>
+          <div className="mt-6"><Sky444tTreasuryBanner /></div>
         </div>
-      </section>
+      </div>
 
-      {/* Search & Filters */}
-      <section className="pb-4">
-        <div className="container mx-auto px-4">
-          <div className="flex flex-col md:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input
-                placeholder="Search NFTs, items, services..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 bg-card/80 border-border/50"
-              />
-            </div>
-            <Button variant="outline" className="gap-2" disabled>
-              <Filter className="w-4 h-4" /> Filters unavailable
-            </Button>
+      <div className="container mx-auto px-4 py-8 space-y-6">
+        <div className="flex flex-col gap-3 md:flex-row">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-cyan-500/70" />
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search SKU, vendor, or tag" className="border-cyan-500/20 bg-black/40 pl-9 font-mono" />
           </div>
+          <select value={sort} onChange={(e) => setSort(e.target.value as SuperShopSort)} className="rounded-md border border-cyan-500/20 bg-black/40 px-3 py-2 font-mono text-sm">
+            <option value="featured">Featured</option>
+            <option value="price_asc">Price ↑</option>
+            <option value="price_desc">Price ↓</option>
+            <option value="trust">Trust</option>
+            <option value="charity">Charity allocation</option>
+          </select>
+        </div>
 
-          {/* Categories */}
-          <div className="flex gap-2 mt-4 overflow-x-auto pb-2">
-            {CATEGORIES.map(cat => (
-              <button
-                key={cat.name}
-                onClick={() => setActiveCategory(cat.name)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all border ${
-                  activeCategory === cat.name
-                    ? "border-primary bg-primary/10 text-primary"
-                    : "border-border/30 bg-card/80 text-muted-foreground hover:border-border"
-                }`}
-              >
-                <cat.icon className="w-3.5 h-3.5" style={{ color: cat.color }} />
-                {cat.name}
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {SUPER_SHOP_CATEGORIES.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setCategory(item.id)}
+              className={`whitespace-nowrap rounded-full border px-3 py-1 font-mono text-xs ${category === item.id ? "border-cyan-400 bg-cyan-400/10 text-cyan-200" : "border-white/10 text-zinc-400"}`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        {catalog.isLoading ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-48 animate-pulse rounded-2xl bg-white/5" />)}</div>
+        ) : catalog.isError ? (
+          <div className="rounded-2xl border border-amber-500/30 p-6 text-amber-200">Catalog could not load. Retry shortly.</div>
+        ) : products.length === 0 ? (
+          <div className="rounded-2xl border border-white/10 p-10 text-center text-zinc-400">No listings match this filter.</div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {products.map((product) => (
+              <button key={product.sku} onClick={() => setSelected(product)} className="rounded-2xl border border-white/10 bg-[#0b1016] p-4 text-left hover:border-cyan-400/40">
+                <div className="mb-3 flex items-center justify-between font-mono text-[10px] text-cyan-400">
+                  <span>{product.sku}</span>
+                  <span className="text-emerald-300">{product.glyph}</span>
+                </div>
+                <h2 className="text-lg font-semibold">{product.title}</h2>
+                <p className="mt-2 line-clamp-2 text-sm text-zinc-400">{product.description}</p>
+                <div className="mt-4 flex items-center justify-between">
+                  <span className="font-mono text-cyan-300">{formatUsd(product.priceCents)} · {sky444tShopPrice(product.priceCents)} SKY444T</span>
+                  <span className="flex items-center gap-1 text-xs text-amber-300"><Star className="h-3 w-3" />{product.trustScore}</span>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {product.pgpVerified && <Badge className="border-emerald-500/30 bg-emerald-500/10 text-emerald-300">PGP verified</Badge>}
+                  <Badge variant="outline" className="border-white/10 text-zinc-400">Escrow {product.escrowRating}</Badge>
+                  {product.charityCauseId && <Badge className="border-amber-500/30 bg-amber-500/10 text-amber-200">{product.charityAllocationBps / 100}% impact</Badge>}
+                </div>
               </button>
             ))}
           </div>
+        )}
+
+        <div className="rounded-2xl border border-white/10 bg-[#0b1016] p-5">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="flex items-center gap-2 font-semibold"><ShoppingCart className="h-4 w-4 text-cyan-300" /> Sandbox cart ({cartCount})</h2>
+            {!sandbox && <span className="flex items-center gap-1 font-mono text-xs text-amber-300"><Lock className="h-3 w-3" /> Checkout fail-closed</span>}
+          </div>
+          {!isAuthenticated ? (
+            <p className="text-sm text-zinc-400">Sign in with PGP to use the sandbox cart. <Link href="/login" className="text-cyan-300 underline">Open login</Link></p>
+          ) : (
+            <div className="space-y-3">
+              {(cart.data?.items ?? []).length === 0 ? <p className="text-sm text-zinc-500">Cart is empty.</p> : cart.data?.items.map((item: any) => (
+                <div key={item.sku} className="flex justify-between font-mono text-sm">
+                  <span>{item.product.title} × {item.quantity}</span>
+                  <span>{item.lineSky444t} SKY444T</span>
+                </div>
+              ))}
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" onClick={() => grant.mutate()} disabled={!sandbox || grant.isPending}>Claim 50 SKY444T starter</Button>
+                <Button onClick={() => checkout.mutate()} disabled={!sandbox || checkout.isPending || cartCount === 0}>
+                  {sandbox ? "Sandbox checkout" : "Checkout disabled"}
+                </Button>
+              </div>
+              <p className="text-xs text-zinc-500">SKY444T redemption is sandbox-only and uses $0-value Sepolia test tokens. Production checkout stays fail-closed.</p>
+            </div>
+          )}
         </div>
-      </section>
+      </div>
 
-      {/* Main Content */}
-      <section className="pb-24">
-        <div className="container mx-auto px-4">
-          <Tabs defaultValue="browse" className="w-full">
-            <TabsList className="bg-card/80 border border-border/50 mb-6">
-              <TabsTrigger value="browse">Browse</TabsTrigger>
-              <TabsTrigger value="auctions">Live Auctions</TabsTrigger>
-              <TabsTrigger value="featured">Featured</TabsTrigger>
-              <TabsTrigger value="dhgate">🛍️ DHgate</TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="browse">
-              {isLoading ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {[1, 2, 3, 4, 5, 6].map(i => (
-                    <div key={i} className="p-4 rounded-xl border border-border/50 animate-pulse">
-                      <div className="h-36 bg-muted/20 rounded-lg mb-3" />
-                      <div className="h-4 bg-muted/20 rounded w-2/3 mb-2" />
-                      <div className="h-3 bg-muted/20 rounded w-1/3" />
-                    </div>
-                  ))}
-                </div>
-              ) : listings && listings.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {listings.map((listing: any) => (
-                    <div key={listing.id} className="p-5 rounded-xl border border-border/50 bg-card/80 hover:border-primary/30 transition-all group">
-                      <div className="h-36 rounded-lg bg-gradient-to-br from-primary/10 to-[oklch(0.15_0.03_280)] flex items-center justify-center mb-4 overflow-hidden">
-                        {listing.imageUrl ? (
-                          <img src={honestProductImage(listing.imageUrl)} alt={listing.title} className="w-full h-full object-cover" />
-                        ) : (
-                          <Package className="w-10 h-10 text-primary/30" />
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2 mb-2">
-                        <Badge variant="outline" className="text-[10px]">{listing.type}</Badge>
-                        {listing.isAuction && (
-                          <Badge className="text-[10px] bg-orange-500/10 text-orange-400 border-orange-500/30">
-                            <Gavel className="w-2.5 h-2.5 mr-0.5" /> Auction
-                          </Badge>
-                        )}
-                      </div>
-                      <h3 className="font-semibold text-sm mb-1 truncate group-hover:text-primary transition-colors">{listing.title}</h3>
-                      <p className="text-xs text-muted-foreground mb-3 line-clamp-2">{listing.description || "No description"}</p>
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono text-sm font-bold text-primary">{Number(listing.price).toLocaleString()} {listing.currency}</span>
-                        <ListingBuyButton listing={listing} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-16">
-                  <ShoppingBag className="w-16 h-16 text-muted-foreground/30 mx-auto mb-4" />
-                  <h3 className="text-xl font-bold mb-2">No Listings Yet</h3>
-                  <p className="text-muted-foreground text-sm mb-6 max-w-md mx-auto">
-                    Be the first to list a digital asset, NFT, or service in the SKYCOIN4444 marketplace!
-                  </p>
-                  {isAuthenticated ? (
-                    <CreateListingDialog />
-                  ) : (
-                    <a href={getLoginUrl()}>
-                      <Button variant="outline">Sign In to Start Selling</Button>
-                    </a>
-                  )}
-                </div>
-              )}
-            </TabsContent>
-
-            <TabsContent value="auctions">
-              <div className="text-center py-16">
-                <Gavel className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
-                <h3 className="text-lg font-semibold mb-2">Auctions are disabled</h3>
-                <p className="text-muted-foreground text-sm max-w-md mx-auto">No live auction catalog is published, and bids are not accepted in this preview.</p>
-              </div>
-            </TabsContent>
-
-            <TabsContent value="featured">
-              <div className="text-center py-16">
-                <Star className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
-                <h3 className="text-lg font-semibold mb-2">Featured listings are unpublished</h3>
-                <p className="text-muted-foreground text-sm max-w-md mx-auto">This tab no longer shows sample NFTs, prices, or bid counts.</p>
-              </div>
-            </TabsContent>
-            <TabsContent value="dhgate">
-              <DHgateTabContent />
-            </TabsContent>
-          </Tabs>
-          {/* Escrow & Trust Section */}
-          <div className="mt-16">
-            <h3 className="text-xl font-bold mb-6 text-center">Secure Trading Infrastructure</h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="p-5 rounded-xl border border-border/50 bg-card/80 text-center">
-                <Shield className="w-8 h-8 text-primary mx-auto mb-3" />
-                <h4 className="font-semibold mb-1">Escrow disabled</h4>
-                <p className="text-xs text-muted-foreground">No funds are held, released, or disputed while checkout stays off.</p>
-              </div>
-              <div className="p-5 rounded-xl border border-border/50 bg-card/80 text-center">
-                <CheckCircle2 className="w-8 h-8 text-purple-400 mx-auto mb-3" />
-                <h4 className="font-semibold mb-1">Seller verification unpublished</h4>
-                <p className="text-xs text-muted-foreground">This preview does not claim a completed seller-verification program.</p>
-              </div>
-              <div className="p-5 rounded-xl border border-border/50 bg-card/80 text-center">
-                <Lock className="w-8 h-8 text-[oklch(0.7_0.2_280)] mx-auto mb-3" />
-                <h4 className="font-semibold mb-1">Settlement unavailable</h4>
-                <p className="text-xs text-muted-foreground">Smart-contract settlement is not enabled in this evaluation build.</p>
-              </div>
+      {selected && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" onClick={() => setSelected(null)}>
+          <div className="w-full max-w-lg rounded-2xl border border-cyan-500/20 bg-[#0b1016] p-5" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-2 flex items-center gap-2 font-mono text-xs text-cyan-400"><Shield className="h-3 w-3" /> {selected.vendorName}</div>
+            <h3 className="text-2xl font-bold">{selected.title}</h3>
+            <p className="mt-2 text-sm text-zinc-400">{selected.description}</p>
+            <p className="mt-3 font-mono text-[11px] text-emerald-300">PGP {selected.vendorFingerprint}</p>
+            <p className="mt-2 font-mono text-cyan-300">{formatUsd(selected.priceCents)} · {sky444tShopPrice(selected.priceCents)} SKY444T · trust {selected.trustScore}</p>
+            {selected.charityCauseId && <p className="mt-2 text-xs text-amber-200">Charity impact allocation: {selected.charityAllocationBps / 100}% to {selected.charityCauseId} (sandbox points, not a live disbursement).</p>}
+            <div className="mt-5 flex gap-2">
+              <Button onClick={() => {
+                if (!isAuthenticated) { window.location.href = "/login"; return; }
+                addToCart.mutate({ sku: selected.sku, quantity: 1 });
+              }}>Add to cart</Button>
+              <Button variant="outline" onClick={() => setSelected(null)}>Close</Button>
             </div>
           </div>
         </div>
-      </section>
+      )}
     </div>
   );
 }
