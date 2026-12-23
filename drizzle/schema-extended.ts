@@ -1077,6 +1077,153 @@ export const littyLoungePresence = mysqlTable("litty_lounge_presence", {
   activeIdx: index("litty_lounge_presence_active_idx").on(t.active, t.lastSeenAt),
 }));
 
+export const globalActivityTicker = mysqlTable("global_activity_ticker", {
+  id: int("id").autoincrement().primaryKey(),
+  sourceKey: varchar("source_key", { length: 80 }).notNull(),
+  kind: varchar("kind", { length: 32 }).notNull(),
+  actorUserId: int("actor_user_id"),
+  actorHandle: varchar("actor_handle", { length: 80 }).notNull(),
+  headline: varchar("headline", { length: 240 }).notNull(),
+  amount: int("amount").notNull().default(0),
+  href: varchar("href", { length: 160 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  sourceIdx: uniqueIndex("global_activity_ticker_source_uidx").on(t.sourceKey),
+  createdIdx: index("global_activity_ticker_created_idx").on(t.createdAt),
+}));
+
+export const tickerCongratulations = mysqlTable("ticker_congratulations", {
+  id: int("id").autoincrement().primaryKey(),
+  tickerId: int("ticker_id").notNull(),
+  fromUserId: int("from_user_id").notNull(),
+  tipId: int("tip_id"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userItemIdx: uniqueIndex("ticker_congratulations_user_item_uidx").on(t.fromUserId, t.tickerId),
+}));
+
+export const dailyWheelSpins = mysqlTable("daily_wheel_spins", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  utcDay: varchar("utc_day", { length: 10 }).notNull(),
+  sliceId: varchar("slice_id", { length: 32 }).notNull(),
+  prizeKind: varchar("prize_kind", { length: 24 }).notNull(),
+  prizeAmount: int("prize_amount").notNull().default(0),
+  roll: int("roll").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userDayIdx: uniqueIndex("daily_wheel_spins_user_day_uidx").on(t.userId, t.utcDay),
+}));
+
+export const dailyWheelInventory = mysqlTable("daily_wheel_inventory", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  itemKind: varchar("item_kind", { length: 32 }).notNull(),
+  quantity: int("quantity").notNull().default(0),
+  couponBps: int("coupon_bps").notNull().default(0),
+  expiresAt: timestamp("expires_at"),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  userKindIdx: uniqueIndex("daily_wheel_inventory_user_kind_uidx").on(t.userId, t.itemKind),
+}));
+
+export const habitLoginStreaks = mysqlTable("habit_login_streaks", {
+  userId: int("user_id").primaryKey(),
+  currentStreak: int("current_streak").notNull().default(0),
+  bestStreak: int("best_streak").notNull().default(0),
+  lastLoginDay: varchar("last_login_day", { length: 10 }),
+  freezeCount: int("freeze_count").notNull().default(0),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const streakChestClaims = mysqlTable("streak_chest_claims", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  cycle: int("cycle").notNull(),
+  day: int("day").notNull(),
+  sky444t: int("sky444t").notNull().default(0),
+  xp: int("xp").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userCycleDayIdx: uniqueIndex("streak_chest_claims_user_cycle_day_uidx").on(t.userId, t.cycle, t.day),
+}));
+
+export const streakFreezePurchases = mysqlTable("streak_freeze_purchases", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  costSky444t: int("cost_sky444t").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userIdx: index("streak_freeze_purchases_user_idx").on(t.userId),
+}));
+
+export const charityBossGoals = mysqlTable("charity_boss_goals", {
+  id: int("id").autoincrement().primaryKey(),
+  weekStamp: varchar("week_stamp", { length: 10 }).notNull(),
+  causeId: varchar("cause_id", { length: 32 }).notNull(),
+  causeLabel: varchar("cause_label", { length: 80 }).notNull(),
+  targetSky444t: int("target_sky444t").notNull(),
+  contributedSky444t: int("contributed_sky444t").notNull().default(0),
+  contributorCount: int("contributor_count").notNull().default(0),
+  unlocked: boolean("unlocked").notNull().default(false),
+  unlockedAt: timestamp("unlocked_at"),
+  adminNote: varchar("admin_note", { length: 240 }),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  weekIdx: uniqueIndex("charity_boss_goals_week_uidx").on(t.weekStamp),
+}));
+
+export const charityBossContributions = mysqlTable("charity_boss_contributions", {
+  id: int("id").autoincrement().primaryKey(),
+  goalId: int("goal_id").notNull(),
+  userId: int("user_id").notNull(),
+  amount: int("amount").notNull(),
+  source: varchar("source", { length: 32 }).notNull(),
+  sourceRef: varchar("source_ref", { length: 80 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  goalIdx: index("charity_boss_contributions_goal_idx").on(t.goalId, t.createdAt),
+  userIdx: index("charity_boss_contributions_user_idx").on(t.userId, t.createdAt),
+  sourceIdx: uniqueIndex("charity_boss_contributions_source_uidx").on(t.source, t.sourceRef),
+}));
+
+export const communityPerkWindows = mysqlTable("community_perk_windows", {
+  id: int("id").autoincrement().primaryKey(),
+  perkId: varchar("perk_id", { length: 32 }).notNull(),
+  weekStamp: varchar("week_stamp", { length: 10 }).notNull(),
+  startsAt: timestamp("starts_at").defaultNow().notNull(),
+  endsAt: timestamp("ends_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  perkWeekIdx: uniqueIndex("community_perk_windows_perk_week_uidx").on(t.perkId, t.weekStamp),
+}));
+
+export const weeklyLeaderboardAwards = mysqlTable("weekly_leaderboard_awards", {
+  id: int("id").autoincrement().primaryKey(),
+  weekStamp: varchar("week_stamp", { length: 10 }).notNull(),
+  tabId: varchar("tab_id", { length: 24 }).notNull(),
+  userId: int("user_id").notNull(),
+  rank: int("rank").notNull(),
+  score: int("score").notNull(),
+  leagueId: varchar("league_id", { length: 16 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  weekTabUserIdx: uniqueIndex("weekly_leaderboard_awards_week_tab_user_uidx").on(t.weekStamp, t.tabId, t.userId),
+  weekTabRankIdx: index("weekly_leaderboard_awards_week_tab_rank_idx").on(t.weekStamp, t.tabId, t.rank),
+}));
+
+export const profileFrameBadges = mysqlTable("profile_frame_badges", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  badgeId: varchar("badge_id", { length: 32 }).notNull(),
+  weekStamp: varchar("week_stamp", { length: 10 }).notNull(),
+  awardedAt: timestamp("awarded_at").defaultNow().notNull(),
+}, (t) => ({
+  userBadgeWeekIdx: uniqueIndex("profile_frame_badges_user_badge_week_uidx").on(t.userId, t.badgeId, t.weekStamp),
+  userIdx: index("profile_frame_badges_user_idx").on(t.userId),
+}));
+
+
 export const dropshipProducts = mysqlTable("dropship_products", {
   id: int("id").autoincrement().primaryKey(),
   sku: varchar("sku", { length: 64 }).notNull(),
@@ -1642,6 +1789,133 @@ export const easterEggUnlocks = mysqlTable("easter_egg_unlocks", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (t) => ({
   userIdx: index("easter_egg_unlocks_user_idx").on(t.userId, t.eggKey),
+}));
+
+// ─── SPRINT 77: GOOD KARMA, MISTAKE JAR, ROUND-UP, BOUNTIES, CAUSE VOTES ─────
+
+export const goodKarmaProfiles = mysqlTable("good_karma_profiles", {
+  userId: int("user_id").primaryKey(),
+  karmaScore: int("karma_score").default(0).notNull(),
+  rankId: varchar("rank_id", { length: 32 }).default("turning-it-around").notNull(),
+  roundUpPreference: varchar("round_up_preference", { length: 16 }).default("off").notNull(),
+  lifetimeCharitySky444t: int("lifetime_charity_sky444t").default(0).notNull(),
+  mistakeJarDrops: int("mistake_jar_drops").default(0).notNull(),
+  goodDeedsCompleted: int("good_deeds_completed").default(0).notNull(),
+  cheersGiven: int("cheers_given").default(0).notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const goodKarmaEvents = mysqlTable("good_karma_events", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  action: varchar("action", { length: 48 }).notNull(),
+  karmaAwarded: int("karma_awarded").notNull(),
+  sky444tAmount: int("sky444t_amount").default(0).notNull(),
+  causeId: varchar("cause_id", { length: 40 }),
+  ref: varchar("ref", { length: 80 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userIdx: index("good_karma_events_user_idx").on(t.userId, t.createdAt),
+  actionIdx: index("good_karma_events_action_idx").on(t.action, t.createdAt),
+}));
+
+export const mistakeJarDrops = mysqlTable("mistake_jar_drops", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  amount: int("amount").notNull(),
+  causeId: varchar("cause_id", { length: 40 }).notNull(),
+  confession: varchar("confession", { length: 280 }),
+  anonymous: boolean("anonymous").default(false).notNull(),
+  karmaAwarded: int("karma_awarded").default(0).notNull(),
+  cheerCount: int("cheer_count").default(0).notNull(),
+  matchCount: int("match_count").default(0).notNull(),
+  matchedSky444t: int("matched_sky444t").default(0).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  createdIdx: index("mistake_jar_drops_created_idx").on(t.createdAt),
+  userIdx: index("mistake_jar_drops_user_idx").on(t.userId, t.createdAt),
+}));
+
+export const mistakeJarCheers = mysqlTable("mistake_jar_cheers", {
+  id: int("id").autoincrement().primaryKey(),
+  dropId: int("drop_id").notNull(),
+  userId: int("user_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  pairUidx: uniqueIndex("mistake_jar_cheers_uidx").on(t.dropId, t.userId),
+}));
+
+export const mistakeJarMatches = mysqlTable("mistake_jar_matches", {
+  id: int("id").autoincrement().primaryKey(),
+  dropId: int("drop_id").notNull(),
+  userId: int("user_id").notNull(),
+  amount: int("amount").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  pairUidx: uniqueIndex("mistake_jar_matches_uidx").on(t.dropId, t.userId),
+}));
+
+export const charityRoundUpEvents = mysqlTable("charity_round_up_events", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  surface: varchar("surface", { length: 32 }).notNull(),
+  baseAmount: int("base_amount").notNull(),
+  extraAmount: int("extra_amount").notNull(),
+  preference: varchar("preference", { length: 16 }).notNull(),
+  karmaAwarded: int("karma_awarded").default(0).notNull(),
+  ref: varchar("ref", { length: 80 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userIdx: index("charity_round_up_user_idx").on(t.userId, t.createdAt),
+}));
+
+export const goodDeedBounties = mysqlTable("good_deed_bounties", {
+  id: int("id").autoincrement().primaryKey(),
+  creatorId: int("creator_id"),
+  slug: varchar("slug", { length: 64 }),
+  title: varchar("title", { length: 120 }).notNull(),
+  summary: varchar("summary", { length: 280 }).notNull(),
+  status: varchar("status", { length: 16 }).default("open").notNull(),
+  completionCount: int("completion_count").default(0).notNull(),
+  upvoteCount: int("upvote_count").default(0).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  slugUidx: uniqueIndex("good_deed_bounties_slug_uidx").on(t.slug),
+  statusIdx: index("good_deed_bounties_status_idx").on(t.status, t.createdAt),
+}));
+
+export const goodDeedCompletions = mysqlTable("good_deed_completions", {
+  id: int("id").autoincrement().primaryKey(),
+  bountyId: int("bounty_id").notNull(),
+  userId: int("user_id").notNull(),
+  note: varchar("note", { length: 240 }),
+  karmaAwarded: int("karma_awarded").default(0).notNull(),
+  sky444tAwarded: int("sky444t_awarded").default(0).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  pairUidx: uniqueIndex("good_deed_completions_uidx").on(t.bountyId, t.userId),
+}));
+
+export const goodDeedUpvotes = mysqlTable("good_deed_upvotes", {
+  id: int("id").autoincrement().primaryKey(),
+  bountyId: int("bounty_id").notNull(),
+  userId: int("user_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  pairUidx: uniqueIndex("good_deed_upvotes_uidx").on(t.bountyId, t.userId),
+}));
+
+export const communityCauseVotes = mysqlTable("community_cause_votes", {
+  id: int("id").autoincrement().primaryKey(),
+  weekKey: varchar("week_key", { length: 16 }).notNull(),
+  userId: int("user_id").notNull(),
+  causeId: varchar("cause_id", { length: 40 }).notNull(),
+  weight: int("weight").default(1).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  pairUidx: uniqueIndex("community_cause_votes_uidx").on(t.weekKey, t.userId),
+  weekIdx: index("community_cause_votes_week_idx").on(t.weekKey, t.causeId),
 }));
 
 // ─── COMMANDMENT ALIAS EXPORTS ───────────────────────────────────────────────

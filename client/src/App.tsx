@@ -16,6 +16,7 @@ import { HopeCompanion } from "./components/HopeCompanion";
 import { AchievementToastContainer } from "./components/AchievementToast";
 import { EngagementHud } from "./components/EngagementHud";
 import { RewardToastLayer } from "./components/RewardToastLayer";
+import { GlobalActivityTicker } from "./components/GlobalActivityTicker";
 import { InstallAppPrompt } from "./components/InstallAppPrompt";
 import { StarterQuestWidget } from "./components/StarterQuestWidget";
 import { GuestBonusClaimer } from "./components/GuestBonusClaimer";
@@ -110,7 +111,6 @@ const AIIntelligenceHub = lazy(() => import("./pages/AIIntelligenceHub"));
 const Governance = lazy(() => import("./pages/Governance"));
 const Charity = lazy(() => import("./pages/Charity"));
 const Leaderboards = lazy(() => import("./pages/Leaderboards"));
-const Leaderboard = lazy(() => import("./pages/Leaderboard"));
 const Referrals = lazy(() => import("./pages/Referrals"));
 const PlatformStatus = lazy(() => import("./pages/PlatformStatus"));
 const TwoFactorSetup = lazy(() => import("./pages/TwoFactorSetup"));
@@ -237,6 +237,7 @@ function LegacyRouter() {
       ) : (
         <>
           <Navigation />
+          <GlobalActivityTicker />
           <EngagementHud />
           <InstallAppPrompt />
           <AreaShortcutBar />
@@ -270,6 +271,10 @@ function LegacyRouter() {
 
         {/* Social */}
         <Route path="/social" component={Social} />
+        <Route path="/hangouts" component={HangoutsHub} />
+        <Route path="/languages" component={LanguagesHub} />
+        <Route path="/studio" component={StudioHub} />
+        <Route path="/activity" component={ActivityHub} />
         <Route path="/boards/:slug/:threadId" component={Boards} />
         <Route path="/boards/:slug" component={Boards} />
         <Route path="/boards" component={Boards} />
@@ -351,8 +356,8 @@ function LegacyRouter() {
         <Route path="/governance" component={Governance} />
         <Route path="/charity" component={Charity} />
         <Route path="/charity-analytics">{() => <Redirect to="/charity" />}</Route>
-        <Route path="/leaderboards">{() => <Redirect to="/leaderboard" />}</Route>
-          <Route path="/leaderboard" component={Leaderboard} />
+        <Route path="/leaderboards" component={Leaderboards} />
+          <Route path="/leaderboard" component={Leaderboards} />
           <Route path="/referrals" component={Referrals} />
           <Route path="/status" component={PlatformStatus} />
           <Route path="/platform-status">{() => <Redirect to="/status" />}</Route>
@@ -829,6 +834,10 @@ const LanguageExchange = lazy(() => import("./pages/LanguageExchange"));
 const GameSignalMatch = lazy(() => import("./pages/GameSignalMatch"));
 const VideoLiveHub = lazy(() => import("./pages/VideoLiveHub"));
 const GamingHub = lazy(() => import("./pages/GamingHub"));
+const HangoutsHub = lazy(() => import("./pages/HangoutsHub"));
+const LanguagesHub = lazy(() => import("./pages/LanguagesHub"));
+const StudioHub = lazy(() => import("./pages/StudioHub"));
+const ActivityHub = lazy(() => import("./pages/ActivityHub"));
 // ─── New Engine Pages ─────────────────────────────────────────────────────────
 const BlockchainCustody = lazy(() => import("./pages/BlockchainCustody"));
 const FreeWillDashboard = lazy(() => import("./pages/FreeWillDashboard"));

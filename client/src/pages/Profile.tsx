@@ -19,6 +19,8 @@ import { EmptyState } from "@/components/EmptyState";
 import { WishlistPanel } from "@/components/WishlistPanel";
 import { TipGoalBar } from "@/components/TipGoalBar";
 import { TipGoalCreator } from "@/components/TipGoalCreator";
+import { ProfileFrameBadges, ProfileFrameRing } from "@/components/ProfileFrameBadges";
+import { KarmaBadge } from "@/components/KarmaBadge";
 
 function timeAgo(date: Date | string) {
   const d = new Date(date);
@@ -238,6 +240,7 @@ export default function Profile() {
         <div className="relative -mt-16 mb-6">
           <div className="flex items-end justify-between">
             <div className="relative">
+              <ProfileFrameRing userId={profile.id}>
               <div className="p-1 rounded-full bg-[#07050f] inline-block">
                 <div className="p-0.5 rounded-full bg-gradient-to-br from-purple-500 via-pink-500 to-orange-400">
                   <div className="p-0.5 rounded-full bg-[#07050f]">
@@ -250,6 +253,7 @@ export default function Profile() {
                   </div>
                 </div>
               </div>
+              </ProfileFrameRing>
               {isOwnProfile && (
                 <>
                   <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
@@ -292,6 +296,7 @@ export default function Profile() {
               {profile.verified && <CheckCircle2 className="w-5 h-5 text-blue-400" />}
               {profile.role === "admin" && <Shield className="w-4 h-4 text-yellow-400" />}
               {profile.level >= 5 && <Crown className="w-4 h-4 text-yellow-400" />}
+              <ProfileFrameBadges userId={profile.id} />
             </div>
             <p className="text-sm text-white/40 mb-2">{handle}</p>
             <div className="flex items-center gap-2 flex-wrap mb-3">
@@ -302,6 +307,9 @@ export default function Profile() {
             </div>
 
             {profile.bio && <p className="text-sm text-white/70 leading-relaxed mb-3 max-w-xl">{profile.bio}</p>}
+            <div className="mb-4 max-w-xl">
+              <KarmaBadge userId={profile.id} />
+            </div>
 
             {/* Meta */}
             <div className="flex flex-wrap items-center gap-4 text-xs text-white/40 mb-4">

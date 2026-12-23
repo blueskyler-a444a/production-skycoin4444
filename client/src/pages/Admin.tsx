@@ -9,6 +9,43 @@ import { Lock } from "lucide-react";
 import { UnifiedProfitCard } from "@/components/UnifiedProfitCard";
 import { AdminEasterEggs, AdminWishlistQueue } from "@/components/AdminSprint80Panels";
 
+function AdminBossGoal() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+  const goal = trpc.charity.getBossGoal.useQuery(undefined, { enabled: isAdmin });
+  const utils = trpc.useUtils();
+  const save = trpc.charity.adminSetBossGoal.useMutation({
+    onSuccess: () => {
+      utils.charity.getBossGoal.invalidate();
+    },
+  });
+  const [target, setTarget] = useState("50000");
+  const [contributed, setContributed] = useState("0");
+  const [causeLabel, setCauseLabel] = useState("Clean Water");
+  return (
+    <section className="cyber-card space-y-3 p-5" data-testid="admin-boss-goal">
+      <h2 className="font-mono text-sm text-[#00ff9d]">Weekly charity boss goal override</h2>
+      <p className="text-xs text-zinc-400">Sandbox SKY444T only. Override target, recorded community progress, or force-unlock 2x XP and the 24h Super Shop flash sale.</p>
+      <p className="font-mono text-xs text-zinc-300">
+        Live: {goal.data?.causeLabel ?? "—"} · {goal.data?.contributedSky444t ?? 0}/{goal.data?.targetSky444t ?? 0} · {goal.data?.unlocked ? "unlocked" : "in progress"}
+      </p>
+      <div className="grid gap-2 sm:grid-cols-3">
+        <Input value={causeLabel} onChange={(event) => setCauseLabel(event.target.value)} className="bg-black/50" aria-label="Boss cause label" />
+        <Input value={target} onChange={(event) => setTarget(event.target.value)} className="bg-black/50 font-mono" aria-label="Boss target SKY444T" />
+        <Input value={contributed} onChange={(event) => setContributed(event.target.value)} className="bg-black/50 font-mono" aria-label="Boss contributed SKY444T" />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" onClick={() => save.mutate({
+          causeLabel,
+          targetSky444t: Number.parseInt(target, 10) || 50000,
+          contributedSky444t: Number.parseInt(contributed, 10) || 0,
+        })}>Save override</Button>
+        <Button size="sm" variant="outline" onClick={() => save.mutate({ unlocked: true, adminNote: "Admin unlocked weekly boss perks." })}>Force unlock perks</Button>
+      </div>
+    </section>
+  );
+}
+
 function AdminTipMargin() {
   const { user } = useAuth();
   const margin = trpc.universalTips.adminMargin.useQuery(undefined, { enabled: user?.role === "admin" });
@@ -95,6 +132,7 @@ export default function Admin() {
         <AdminTipMargin />
         <AdminWishlistQueue />
         <AdminEasterEggs />
+        <AdminBossGoal />
 
         <section className="cyber-card space-y-3 p-5">
           <h2 className="font-mono text-sm text-[#00ff9d]">Dropship fulfillment queue</h2>

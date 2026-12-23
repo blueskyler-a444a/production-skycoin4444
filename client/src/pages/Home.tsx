@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { LOCAL_MEDIA } from "@/lib/localMedia";
 import { FirstTimePgpOnboarding } from "@/components/FirstTimePgpOnboarding";
 import { AntiPhishingPrompt } from "@/components/AntiPhishingPrompt";
+import { CharityBossGoalCard } from "@/components/CharityBossGoalCard";
+import { MistakeJarQuickButton } from "@/components/MistakeJarQuickButton";
 
 function useCountUp(target: number, duration = 1500) {
   const [count, setCount] = useState(0);
@@ -207,6 +209,10 @@ export default function Home() {
             </form>
           </div>
 
+          <div className="mx-auto mb-8 max-w-3xl text-left">
+            <CharityBossGoalCard />
+          </div>
+
           <div className="mb-8 flex flex-wrap items-center justify-center gap-3">
             <Link href="/explore">
               <Button size="lg" className="h-11 rounded-xl bg-cyan-500 px-6 text-sm font-semibold text-slate-950 hover:bg-cyan-400">
@@ -229,6 +235,7 @@ export default function Home() {
                 About
               </Button>
             </Link>
+            <MistakeJarQuickButton />
           </div>
           <p className="mb-8 text-xs text-slate-500">No purchase required · No promised token rewards</p>
 

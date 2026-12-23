@@ -216,3 +216,113 @@ h1, h2, h3, .font-mono, code, kbd, samp {
   0% { transform: translateY(0) rotate(0deg); opacity: 1; }
   100% { transform: translateY(220px) rotate(180deg); opacity: 0; }
 }
+
+.boss-thermometer {
+  box-shadow: 0 0 24px rgba(0, 255, 157, 0.28);
+  animation: boss-glow 2.4s ease-in-out infinite;
+}
+
+@keyframes boss-glow {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.18); }
+}
+
+.profile-frame-legend,
+.profile-frame-diamond,
+.profile-frame-tipper,
+.profile-frame-champion {
+  animation: frame-sheen 2.8s linear infinite;
+}
+
+.profile-frame-legend { border-color: rgba(251, 191, 36, 0.8); color: #fde68a; box-shadow: 0 0 12px rgba(251, 191, 36, 0.35); }
+.profile-frame-diamond { border-color: rgba(125, 211, 252, 0.8); color: #bae6fd; box-shadow: 0 0 12px rgba(56, 189, 248, 0.35); }
+.profile-frame-tipper { border-color: rgba(244, 114, 182, 0.8); color: #fbcfe8; box-shadow: 0 0 12px rgba(244, 114, 182, 0.3); }
+.profile-frame-champion { border-color: rgba(52, 211, 153, 0.8); color: #a7f3d0; box-shadow: 0 0 12px rgba(16, 185, 129, 0.3); }
+
+@keyframes frame-sheen {
+  0% { filter: brightness(1); }
+  50% { filter: brightness(1.25); }
+  100% { filter: brightness(1); }
+}
+
+.karma-badge-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid rgba(251, 113, 133, 0.35);
+  border-radius: 999px;
+  padding: 0.15rem 0.55rem;
+  font-family: ui-monospace, monospace;
+  font-size: 10px;
+  color: #fecdd3;
+}
+
+.karma-pulse {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: #fb7185;
+  animation: karma-pulse 1.6s ease-in-out infinite;
+}
+
+.karma-progress {
+  background: linear-gradient(90deg, #fb7185, #f59e0b, #00ff9d);
+  transition: width 500ms ease;
+}
+
+.cause-bar {
+  background: linear-gradient(90deg, #f472b6, #00ff9d);
+  transition: width 600ms ease;
+}
+
+.mistake-jar-card {
+  background:
+    radial-gradient(circle at top right, rgba(245, 158, 11, 0.16), transparent 42%),
+    rgba(7, 9, 13, 0.92);
+}
+
+.mistake-jar-pot {
+  position: relative;
+  min-width: 72px;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  border-radius: 1rem 1rem 1.4rem 1.4rem;
+  padding: 1.1rem 0.7rem 0.7rem;
+  text-align: center;
+  font-family: ui-monospace, monospace;
+  font-size: 10px;
+  color: #fde68a;
+}
+
+.mistake-coin {
+  position: absolute;
+  top: 0.35rem;
+  left: 50%;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-left: -0.35rem;
+  border-radius: 999px;
+  background: #fbbf24;
+  opacity: 0;
+}
+
+.mistake-jar-pot.is-dropping .mistake-coin {
+  animation: coin-drop 700ms ease-in forwards;
+}
+
+@keyframes karma-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.7; }
+  50% { transform: scale(1.35); opacity: 1; }
+}
+
+@keyframes coin-drop {
+  0% { transform: translateY(-18px); opacity: 0; }
+  40% { opacity: 1; }
+  100% { transform: translateY(16px); opacity: 0.2; }
+}
+
+@media (max-width: 390px) {
+  .karma-card,
+  .mistake-jar-card {
+    padding: 0.9rem;
+  }
+}

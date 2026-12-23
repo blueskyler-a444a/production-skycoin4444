@@ -12,7 +12,7 @@ Add a 3-minute 18+ Speed-Dating Roulette, privacy-safe Super Shop wishlist gifti
 - Super Shop items can be added to a wishlist shown on profile and dating cards. Fans can Spoil from Shop with sandbox SKY444T or Stripe test checkout. Recipient shipping stays admin-only. 10% routes to Charity Impact.
 - Creators can open a Live Tip-Goal Challenge. Tips increment the goal atomically and celebrate at 100% on profile, `/live`, and dating cards.
 - Hidden Easter eggs: logo tapped 4 times in 3 seconds, `4444kids` / `kaylee` / `kaylee4444` in search, footer constellation star, and voice phrases “for my kids” / “for Kaylee”. `/admin` can edit copy and toggle each egg. Public payloads strip contact details.
-- Migration `0028_sprint80_speed_dating_wishlists_tip_goals_easter_eggs` follows journaled `0027`.
+- Migration `0030_sprint80_speed_dating_wishlists_tip_goals_easter_eggs` follows journaled `0029` after Sprints 76 and 77 landed on `main`.
 
 ## Guardrails
 - SKY444T remains a $0.44 modeled utility credit and a $0-value Sepolia testnet sandbox token.

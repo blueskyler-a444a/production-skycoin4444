@@ -371,7 +371,16 @@ export async function enterDateRaffle(userId: number, raffleId: number) {
   if (already) return { success: false as const, message: "You already entered this raffle." };
   await ensureSocialSandboxCredits(userId);
   const split = splitDateRaffleTicket(raffle.ticketPrice);
-  const debit = await debitSky444t(userId, split.amount, "dateRaffleTicket", String(raffleId));
+  let usedFreeEntry = false;
+  try {
+    const habit = await import("./habit-loops-store");
+    usedFreeEntry = await habit.consumeRaffleEntry(userId);
+  } catch {
+    usedFreeEntry = false;
+  }
+  const debit = usedFreeEntry
+    ? { success: true as const, balance: 0 }
+    : await debitSky444t(userId, split.amount, "dateRaffleTicket", String(raffleId));
   if (!debit.success) return debit;
   if (split.host > 0) await creditSky444t(raffle.hostUserId, split.host, "dateRaffleHost", String(raffleId));
   const entry: EntryRow = {
@@ -403,7 +412,24 @@ export async function enterDateRaffle(userId: number, raffleId: number) {
     });
     return true;
   }, true);
-  return { success: true as const, entry, split, raffle: publicRaffle(raffle), balance: debit.balance, disclosure: DATING_CONSENT_DISCLOSURE };
+  try {
+    const habit = await import("./habit-loops-store");
+    await habit.noteExternalCharity(userId, split.charity, "raffle", `raffle:${entry.id}`);
+    if (split.amount >= 500) {
+      await habit.recordTickerHighlight({
+        sourceKey: `raffle:${entry.id}`,
+        kind: "date-raffle",
+        actorUserId: userId,
+        headline: `500 SKY444T Charity Date Raffle entry recorded`,
+        amount: split.amount,
+        href: "/dating",
+      });
+    }
+  } catch {
+    // Habit-loop tables may lag a migration.
+  }
+  const balance = usedFreeEntry ? (await import("./ecosystem-pillars-store")).getUserSky444tBalance(userId) : debit.balance;
+  return { success: true as const, entry, split, raffle: publicRaffle(raffle), balance: await balance, usedFreeEntry, disclosure: DATING_CONSENT_DISCLOSURE };
 }
 
 export async function drawDateRaffle(hostUserId: number, raffleId: number, clientSeed: string) {

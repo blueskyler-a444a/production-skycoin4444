@@ -132,12 +132,40 @@ test('sprint 75 pwa push starter quests migration is journaled as 0027 and stays
   assert.match(sql, /--> statement-breakpoint/);
 });
 
-test('sprint 80 speed dating wishlists tip goals easter eggs migration is journaled as 0028 and stays MySQL-compatible', () => {
-  const sql = readFileSync(new URL('../drizzle/0028_sprint80_speed_dating_wishlists_tip_goals_easter_eggs.sql', import.meta.url), 'utf8');
+test('sprint 76 habit loops migration is journaled as 0028 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0028_sprint76_habit_loops_leaderboards.sql', import.meta.url), 'utf8');
   const tags = journal.entries.map(entry => entry.tag);
-  assert.equal(tags.includes('0027_sprint75_pwa_push_starter_quests'), true);
-  assert.equal(tags.includes('0028_sprint80_speed_dating_wishlists_tip_goals_easter_eggs'), true);
-  assert.ok(tags.indexOf('0027_sprint75_pwa_push_starter_quests') < tags.indexOf('0028_sprint80_speed_dating_wishlists_tip_goals_easter_eggs'));
+  assert.equal(tags.includes('0028_sprint76_habit_loops_leaderboards'), true);
+  assert.ok(tags.indexOf('0027_sprint75_pwa_push_starter_quests') < tags.indexOf('0028_sprint76_habit_loops_leaderboards'));
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `global_activity_ticker`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `daily_wheel_spins`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `habit_login_streaks`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `charity_boss_goals`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `weekly_leaderboard_awards`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `profile_frame_badges`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+
+test('sprint 77 good karma migration is journaled as 0029 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0029_sprint77_good_karma_mistake_jar.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0029_sprint77_good_karma_mistake_jar'), true);
+  assert.ok(tags.indexOf('0028_sprint76_habit_loops_leaderboards') < tags.indexOf('0029_sprint77_good_karma_mistake_jar'));
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `good_karma_profiles`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `mistake_jar_drops`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `good_deed_bounties`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `community_cause_votes`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+
+test('sprint 80 speed dating wishlists tip goals easter eggs migration is journaled as 0030 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0030_sprint80_speed_dating_wishlists_tip_goals_easter_eggs.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0029_sprint77_good_karma_mistake_jar'), true);
+  assert.equal(tags.includes('0030_sprint80_speed_dating_wishlists_tip_goals_easter_eggs'), true);
+  assert.ok(tags.indexOf('0029_sprint77_good_karma_mistake_jar') < tags.indexOf('0030_sprint80_speed_dating_wishlists_tip_goals_easter_eggs'));
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `speed_dating_queue`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `wishlist_gift_orders`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `live_tip_goals`/);

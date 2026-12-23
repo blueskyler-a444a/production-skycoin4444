@@ -419,8 +419,16 @@ export async function checkoutSandboxCart(userId: number) {
   }
   const cart = await getCart(userId);
   if (cart.items.length === 0) return { success: false as const, message: "Cart is empty." };
+  let payableSky444t = cart.totalSky444t;
+  try {
+    const habit = await import("./habit-loops-store");
+    const discountBps = await habit.getShopDiscountBps(userId);
+    if (discountBps > 0) payableSky444t = Math.max(1, Math.round(cart.totalSky444t * (10_000 - discountBps) / 10_000));
+  } catch {
+    payableSky444t = cart.totalSky444t;
+  }
   const balance = await getUserSky444tBalance(userId);
-  if (balance < cart.totalSky444t) return { success: false as const, message: "Insufficient SKY444T test-token balance." };
+  if (balance < payableSky444t) return { success: false as const, message: "Insufficient SKY444T test-token balance." };
 
   let charityPoints = 0;
   for (const item of cart.items) {
@@ -440,7 +448,7 @@ export async function checkoutSandboxCart(userId: number) {
     }
   }
 
-  await creditLedger(userId, -cart.totalSky444t, "shopCheckout", "sandbox");
+  await creditLedger(userId, -payableSky444t, "shopCheckout", "sandbox");
   await withDb(async (db) => {
     await db.insert(superShopSandboxOrders).values({
       userId,
@@ -459,6 +467,18 @@ export async function checkoutSandboxCart(userId: number) {
     // Economy ledger tables may be unavailable before migration; checkout still records the sandbox order.
   }
   await noteEngagement(userId, "marketplaceShop", { charityPoints });
+  try {
+    const habit = await import("./habit-loops-store");
+    if (charityPoints > 0) await habit.noteExternalCharity(userId, charityPoints, "shop", `shop:${userId}:${Date.now()}`);
+  } catch {
+    // Boss-goal tables may lag a migration.
+  }
+  try {
+    const karma = await import("./good-karma-store");
+    await karma.noteEligibleCharityAction(userId, "shop-checkout", cart.totalSky444t, "sandbox");
+  } catch {
+    // Karma tables may be unavailable before the Sprint 77 migration.
+  }
   return {
     success: true as const,
     totalSky444t: cart.totalSky444t,
@@ -724,6 +744,30 @@ export async function playCharityWager(input: {
   }, false);
 
   await noteEngagement(input.userId, "charityWager", { charityPoints: settled.charityPoints, won: resolved.won });
+  try {
+    const habit = await import("./habit-loops-store");
+    if (settled.charityPoints > 0) {
+      await habit.noteExternalCharity(input.userId, settled.charityPoints, "wager", `wager:${input.userId}:${nonce}:${Date.now()}`);
+    }
+    if (resolved.won && settled.payout >= 40) {
+      await habit.recordTickerHighlight({
+        sourceKey: `wager:${input.userId}:${nonce}:${Date.now()}`,
+        kind: "big-win",
+        actorUserId: input.userId,
+        headline: `Big charity wager win: ${settled.payout} SKY444T on ${input.game}`,
+        amount: settled.payout,
+        href: "/gaming",
+      });
+    }
+  } catch {
+    // Boss-goal tables may lag a migration.
+  }
+  try {
+    const karma = await import("./good-karma-store");
+    await karma.noteEligibleCharityAction(input.userId, "charity-wager", split.wager, input.game);
+  } catch {
+    // Karma tables may be unavailable before the Sprint 77 migration.
+  }
   return {
     success: true as const,
     game: input.game,

@@ -59,6 +59,10 @@ describe("voiceCommandParser", () => {
   it("parses general navigation, scroll, back, and help", () => {
     expect(parseVoiceCommand("go to messages").route).toBe("/messages");
     expect(parseVoiceCommand("go to shop").route).toBe("/shop");
+    expect(parseVoiceCommand("go to hangouts").route).toBe("/hangouts");
+    expect(parseVoiceCommand("go to creator studio").route).toBe("/studio");
+    expect(parseVoiceCommand("open explore").kind).toBe("explore");
+    expect(parseVoiceCommand("go to hope ai").route).toBe("/ai");
     expect(parseVoiceCommand("go to litty").route).toBe("/boards/litty");
     expect(parseVoiceCommand("smokers lounge").route).toBe("/boards/litty");
     expect(parseVoiceCommand("go to boards").route).toBe("/boards");

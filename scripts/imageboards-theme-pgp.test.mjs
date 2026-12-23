@@ -40,7 +40,8 @@ test('imageboards are routed, seeded, and moderated', () => {
   const journal = read('drizzle/meta/_journal.json');
   assert.match(app, /path="\/boards"/);
   assert.match(social, /href="\/boards"/);
-  assert.match(nav, /href: "\/boards"/);
+  assert.match(read('client/src/lib/navRegistry.ts'), /path: "\/boards"/);
+  assert.match(nav, /navRegistry/);
   assert.match(boards, /greentext|startsWith\(">"\)/);
   assert.match(boards, />>/);
   assert.match(boards, /Report/);

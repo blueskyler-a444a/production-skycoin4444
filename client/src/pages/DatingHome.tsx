@@ -16,6 +16,7 @@ import { SpeedDatingRoulette } from "@/components/SpeedDatingRoulette";
 import { WishlistPanel } from "@/components/WishlistPanel";
 import { TipGoalBar } from "@/components/TipGoalBar";
 import { TipGoalCreator } from "@/components/TipGoalCreator";
+import { RoundUpToggle } from "@/components/RoundUpToggle";
 
 export default function DatingHome() {
   const { user, isAuthenticated } = useAuth();
@@ -130,6 +131,7 @@ export default function DatingHome() {
         <h1 className="text-3xl font-black">Dating hub, Super-Gift spotlights, and Charity Date Raffles</h1>
         <p className="max-w-3xl text-sm leading-6 text-zinc-400">{DATING_CONSENT_DISCLOSURE}</p>
         <GuestBrowseCta surface="dating" />
+        <RoundUpToggle amount={5} />
 
         <div className="flex flex-wrap gap-2" data-testid="dating-mode-tabs">
           <Button size="sm" variant={mode === "hub" ? "default" : "outline"} onClick={() => setMode("hub")}>Dating hub</Button>

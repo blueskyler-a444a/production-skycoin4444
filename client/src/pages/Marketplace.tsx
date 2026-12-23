@@ -15,6 +15,7 @@ import { ONBOARDING_SHOP_KEY, emitRewardBurst, markOnboardingFlag } from "@/lib/
 import { useModalLock } from "@/lib/modalLock";
 import { GuestBrowseCta } from "@/components/GuestBrowseCta";
 import { WishlistPanel } from "@/components/WishlistPanel";
+import { RoundUpToggle } from "@/components/RoundUpToggle";
 
 export default function Marketplace() {
   const { isAuthenticated, user } = useAuth();
@@ -108,6 +109,7 @@ export default function Marketplace() {
           </p>
           <p className="mt-2 text-xs"><Link href="/token-store" className="text-cyan-300 underline">Buy SKY444T utility credits</Link></p>
           <div className="mt-6"><Sky444tTreasuryBanner /></div>
+          <div className="mt-4"><RoundUpToggle amount={cart.data?.totalSky444t || 10} /></div>
           {flashDrop && (
             <button
               type="button"
