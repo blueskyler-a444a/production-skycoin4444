@@ -17,7 +17,7 @@ export const dropshipRouter = router({
     .input(z.object({ query: z.string().max(120).optional(), category: z.string().max(32).optional() }).optional())
     .query(async ({ input }) => ({
       ...(await store.getDropshipCatalogMeta()),
-      products: await store.listDropshipProducts(input ?? {}),
+      products: (await store.listDropshipProducts(input ?? {})).map(({ supplierCostCents: _cost, supplierUrl: _url, supplierNotes: _notes, ...product }) => product),
     })),
   quoteCrypto: publicProcedure
     .input(z.object({

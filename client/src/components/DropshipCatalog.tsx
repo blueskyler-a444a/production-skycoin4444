@@ -76,10 +76,20 @@ export function DropshipCatalog() {
           <div className="w-full max-w-lg space-y-3 rounded-2xl border border-cyan-500/20 bg-[#0b1016] p-5" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-2xl font-bold">{selected.title}</h3>
             <p className="text-sm text-zinc-400">{selected.description}</p>
-            <p className="font-mono text-cyan-300">{formatUsd(selected.retailPriceCents)} retail · supplier {formatUsd(selected.supplierCostCents)} · {selected.sky444tPrice} SKY444T</p>
+            <p className="font-mono text-cyan-300">{formatUsd(selected.retailPriceCents)} · {selected.sky444tPrice} SKY444T at $0.44 utility value</p>
             <div className="grid gap-2 md:grid-cols-2">
-              {(["name", "line1", "city", "region", "postal", "country"] as const).map((field) => (
-                <Input key={field} value={shipping[field]} onChange={(e) => setShipping({ ...shipping, [field]: e.target.value })} placeholder={field} />
+              {([
+                ["name", "Full name"],
+                ["line1", "Address line 1"],
+                ["city", "City"],
+                ["region", "State / region"],
+                ["postal", "Postal code"],
+                ["country", "Country"],
+              ] as const).map(([field, label]) => (
+                <label key={field} className="space-y-1 text-xs text-zinc-400">
+                  <span>{label}</span>
+                  <Input value={shipping[field]} onChange={(e) => setShipping({ ...shipping, [field]: e.target.value })} placeholder={label} />
+                </label>
               ))}
             </div>
             <div className="flex flex-wrap gap-2">

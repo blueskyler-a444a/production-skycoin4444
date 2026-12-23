@@ -18,7 +18,7 @@ function BoardSocialSpend() {
   });
   return (
     <div className="mt-3 flex flex-wrap gap-2">
-      <Button size="sm" variant="outline" onClick={() => spend.mutate({ sinkId: "board-thread-boost" })}>Boost thread · 3 SKY444T</Button>
+      <Button size="sm" variant="outline" onClick={() => spend.mutate({ sinkId: "board-thread-boost", targetRef: "catalog" })}>Boost thread · 3 SKY444T</Button>
       <Button size="sm" variant="outline" onClick={() => spend.mutate({ sinkId: "social-profile-badge" })}>Profile badge · 2 SKY444T</Button>
     </div>
   );
