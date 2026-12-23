@@ -1061,13 +1061,23 @@ export async function getUserNotifications(userId: number, limit = 20) {
   return db.select().from(notifications).where(and(eq(notifications.userId, userId), or(isNull(notifications.actorId), and(notInArray(notifications.actorId, blockedByViewer), notInArray(notifications.actorId, blockedViewer))))).orderBy(desc(notifications.createdAt)).limit(limit);
 }
 
-export async function markNotificationRead(notificationId: number, userId?: number) {
+export async function markNotificationRead(notificationId: number, userId: number): Promise<boolean> {
   const db = await getDb();
-  if (!db) return;
-  const condition = userId
-    ? and(eq(notifications.id, notificationId), eq(notifications.userId, userId))
-    : eq(notifications.id, notificationId);
-  await db.update(notifications).set({ isRead: true }).where(condition!);
+  if (!db || !Number.isSafeInteger(notificationId) || notificationId <= 0 ||
+      !Number.isSafeInteger(userId) || userId <= 0) return false;
+  try {
+    const [ownedNotification] = await db.select({ id: notifications.id })
+      .from(notifications)
+      .where(and(eq(notifications.id, notificationId), eq(notifications.userId, userId)))
+      .limit(1);
+    if (!ownedNotification) return false;
+    await db.update(notifications)
+      .set({ isRead: true })
+      .where(and(eq(notifications.id, notificationId), eq(notifications.userId, userId)));
+    return true;
+  } catch {
+    return false;
+  }
 }
 export async function getNotifications(userId: number, limit = 20, offset = 0): Promise<any[]> {
   const db = await getDb();
