@@ -145,6 +145,21 @@ import { phase2to4Routers } from "./phase2-4-routers";
 import { ecosystemIntegrationRouter } from "./ecosystem-integration-layer";
 import { strategicEnginesRouters } from "./strategic-engines-routers";
 
+// Public presence aggregates must honor each account's saved visibility preference.
+async function getPublicOnlineUserCount(): Promise<number> {
+  const onlineUserIds = sseManager.getOnlineUsers();
+  const visibility = await Promise.all(onlineUserIds.map(async (userId) => {
+    try {
+      const preferences = await db.getUserPreferences(userId);
+      return preferences.showOnlineStatus;
+    } catch {
+      // Fail closed: do not expose presence when preference lookup fails.
+      return false;
+    }
+  }));
+  return visibility.filter(Boolean).length;
+}
+
 export const appRouter = router({
   integrationStatus: publicProcedure.query(() => ({
     stripe: { configured: Boolean(process.env.STRIPE_SECRET_KEY), webhooksEnabled: false, note: "Credentials must be stored in environment variables only. No keys are logged or returned." },
@@ -210,7 +225,7 @@ export const appRouter = router({
         totalCommunities: realStats?.totalCommunities || 0,
         totalListings: realStats?.totalListings || 0,
         totalStakingPositions: realStats?.totalStakingPositions || 0,
-        onlineUsers: sseManager.getOnlineUsers().length,
+        onlineUsers: await getPublicOnlineUserCount(),
         uptime: null,
         version: "development",
       };
@@ -241,7 +256,7 @@ export const appRouter = router({
     }),
     presence: publicProcedure.query(async () => {
       return {
-        onlineUsers: sseManager.getOnlineUsers().length,
+        onlineUsers: await getPublicOnlineUserCount(),
         connections: sseManager.getConnectionCount(),
       };
     }),
@@ -2328,7 +2343,7 @@ export const appRouter = router({
   // ===============================================================
   realtime: router({
     status: publicProcedure.query(async () => ({
-      onlineUsers: sseManager.getOnlineUsers().length,
+      onlineUsers: await getPublicOnlineUserCount(),
       connections: sseManager.getConnectionCount(),
       timestamp: new Date(),
     })),
