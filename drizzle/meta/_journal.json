@@ -204,6 +204,13 @@
       "when": 1798102800000,
       "tag": "0029_sprint77_good_karma_mistake_jar",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "5",
+      "when": 1798106400000,
+      "tag": "0030_sprint81_arcade_messaging2_skyschool_viral",
+      "breakpoints": true
     }
   ]
 }

@@ -8,6 +8,10 @@ const TARGET_SELECTOR = [
   "[data-testid='mobile-bottom-nav'] a",
   "[data-testid='dating-spoil-controls'] button",
   "[data-testid='charity-wager-controls'] button",
+  "[data-testid='charity-arcade-controls'] button",
+  "[data-testid='charity-arcade'] button",
+  "[data-testid='viral-share-card'] button",
+  "[data-testid='private-inbox'] button",
 ].join(",");
 
 function collectTargets(): HTMLElement[] {

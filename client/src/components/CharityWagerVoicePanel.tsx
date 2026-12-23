@@ -40,7 +40,7 @@ export function CharityWagerVoicePanel() {
     },
   });
 
-  const place = (kind: "roll" | "spin" | "flip" | "play") => {
+  const place = (kind: "roll" | "spin" | "flip" | "play" | "drop") => {
     const game = kind === "spin" ? PLAY_GAMES[1] : kind === "flip" ? PLAY_GAMES[2] : kind === "roll" ? PLAY_GAMES[0] : PLAY_GAMES[gameIndex];
     play.mutate({
       game: game.id,
