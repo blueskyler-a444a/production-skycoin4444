@@ -398,10 +398,18 @@ async function startServer() {
   }
 
   const preferredPort = parseInt(process.env.PORT || "3000", 10);
+  const armSkyPulse = () => {
+    void import("../services/skyPulseScheduler").then(({ startSkyPulseScheduler }) => {
+      startSkyPulseScheduler();
+    }).catch((error) => {
+      log("error", "skypulse.scheduler_boot_failed", { message: error instanceof Error ? error.message : String(error) });
+    });
+  };
   if (process.env.NODE_ENV === "production") {
     server.listen(preferredPort, "0.0.0.0", () => {
       log("info", "server.started", { port: preferredPort, host: "0.0.0.0", env: "production" });
       log("info", "server.simulated_engines.disabled", { engines: ["free-will", "emergent-economy", "ai-persona-seed"] });
+      armSkyPulse();
     });
     return;
   }
@@ -410,6 +418,7 @@ async function startServer() {
   server.listen(port, () => {
     log("info", "server.started", { port, env: process.env.NODE_ENV || "development" });
     log("info", "server.simulated_engines.disabled", { engines: ["free-will", "emergent-economy", "ai-persona-seed"] });
+    armSkyPulse();
   });
 }
 
