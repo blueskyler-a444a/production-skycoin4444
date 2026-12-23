@@ -1,165 +1,155 @@
+import { useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import {
-  Shield, Users, Activity, Lock, Database, Eye, Loader2,
-  AlertTriangle, CheckCircle, Clock, Server
-} from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { getLoginUrl } from "@/const";
+import { Lock } from "lucide-react";
 
 export default function Admin() {
   const { user, isAuthenticated, loading } = useAuth();
-  const { data: stats, isLoading: statsLoading } = trpc.platform.stats.useQuery();
-  const { data: health } = trpc.platform.health.useQuery();
-  const { data: modStats } = trpc.moderation.stats.useQuery(undefined, { enabled: isAuthenticated && user?.role === "admin" });
-  const { data: modLogs } = trpc.moderation.logs.useQuery(undefined, { enabled: isAuthenticated && user?.role === "admin" });
+  const isAdmin = user?.role === "admin";
+  const settings = trpc.operator.settings.useQuery(undefined, { enabled: isAdmin });
+  const directory = trpc.operator.directory.useQuery({ query: "" }, { enabled: isAdmin });
+  const shop = trpc.operator.shopQueue.useQuery(undefined, { enabled: isAdmin });
+  const disputes = trpc.operator.disputes.useQuery(undefined, { enabled: isAdmin });
+  const treasury = trpc.operator.treasury.useQuery(undefined, { enabled: isAdmin });
+  const audit = trpc.operator.audit.useQuery(undefined, { enabled: isAdmin });
+  const utils = trpc.useUtils();
+  const updateSettings = trpc.operator.updateSettings.useMutation({ onSuccess: () => utils.operator.settings.invalidate() });
+  const setRole = trpc.operator.setRole.useMutation({ onSuccess: () => utils.operator.directory.invalidate() });
+  const suspend = trpc.operator.suspend.useMutation({ onSuccess: () => utils.operator.directory.invalidate() });
+  const revoke = trpc.operator.revokeSessions.useMutation();
+  const moderateThread = trpc.operator.moderateThread.useMutation();
+  const moderateListing = trpc.operator.moderateListing.useMutation({ onSuccess: () => utils.operator.shopQueue.invalidate() });
+  const resolveDispute = trpc.operator.resolveDispute.useMutation({ onSuccess: () => utils.operator.disputes.invalidate() });
+  const [query, setQuery] = useState("");
+  const [threadId, setThreadId] = useState("");
+  const search = trpc.operator.directory.useQuery({ query }, { enabled: isAdmin });
 
   if (!isAuthenticated && !loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="stat-card p-12 text-center max-w-md">
-          <Lock className="w-12 h-12 text-red-500 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold mb-2">Admin Access Required</h2>
-          <p className="text-muted-foreground mb-6">This area is restricted to platform administrators.</p>
-          <a href={getLoginUrl()}>
-            <Button className="bg-red-500 hover:bg-red-600 text-white font-semibold">Sign In</Button>
-          </a>
+      <div className="flex min-h-[70vh] items-center justify-center px-4 py-16">
+        <div className="stat-card max-w-md p-12 text-center">
+          <Lock className="mx-auto mb-4 h-12 w-12 text-red-500" />
+          <h2 className="mb-2 text-2xl font-bold">Admin Access Required</h2>
+          <a href={getLoginUrl()}><Button>Sign In</Button></a>
         </div>
       </div>
     );
   }
 
+  if (isAuthenticated && !isAdmin) {
+    return (
+      <main className="cyber-shell flex min-h-[70vh] items-center justify-center px-4 py-16" data-testid="admin-access-denied">
+        <div className="cyber-card max-w-md space-y-3 p-8 text-center">
+          <Lock className="mx-auto h-10 w-10 text-[#f59e0b]" />
+          <h1 className="font-mono text-2xl">Access denied</h1>
+          <p className="text-sm text-zinc-300">The operator command center is limited to the admin role. Server procedures also reject non-admin callers.</p>
+        </div>
+      </main>
+    );
+  }
+
+  const current = settings.data;
+
   return (
-    <div className="min-h-screen py-16">
-      <div className="container max-w-6xl">
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-3xl font-bold mb-2">
-              Admin <span className="text-red-500">Panel</span>
-            </h1>
-            <p className="text-muted-foreground">Platform administration and moderation dashboard</p>
-          </div>
-          <Badge variant="outline" className="border-purple-500/30 text-purple-400 flex items-center gap-1.5">
-            <div className="h-1.5 w-1.5 rounded-full bg-purple-600 animate-pulse" />
-            {health?.status === "healthy" ? "HEALTHY" : "CHECKING"}
-          </Badge>
+    <main className="cyber-shell min-h-screen px-4 py-10 text-[var(--noir-fg,#e8fff4)]" data-testid="admin-command-center">
+      <div className="mx-auto max-w-6xl space-y-6">
+        <p className="font-mono text-xs tracking-[0.2em] text-[#00ff9d]">OPERATOR COMMAND CENTER</p>
+        <h1 className="font-mono text-3xl font-bold">/admin</h1>
+        <p className="text-sm text-zinc-300">Sandbox SKY444T controls only. No real-money escrow or cash-out.</p>
+        <div className="flex flex-wrap gap-3 text-sm">
+          <a href="/admin/charity-review" className="text-[#00ff9d] underline">Charity application review</a>
+          <a href="/economy" className="text-[#00ff9d] underline">Economy dashboard</a>
         </div>
 
-        <div className="mb-6 flex flex-wrap gap-3">
-          {user?.role === "admin" && (
-            <a href="/admin/charity-review"><Button variant="outline" className="gap-2"><Shield className="w-4 h-4" /> Charity application review</Button></a>
-          )}
-          <a href="/economy"><Button variant="outline" className="gap-2"><Activity className="w-4 h-4" /> Economy dashboard</Button></a>
-        </div>
-
-        {statsLoading ? (
-          <div className="flex justify-center py-20">
-            <Loader2 className="w-8 h-8 animate-spin text-primary" />
-          </div>
-        ) : (
-          <>
-            {/* Platform Stats */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-              <div className="stat-card">
-                <div className="flex items-center gap-2 mb-2">
-                  <Users className="w-4 h-4 text-primary" />
-                  <span className="text-xs text-muted-foreground">Users</span>
-                </div>
-                <div className="text-2xl font-bold font-mono">{(stats?.totalUsers || 0).toLocaleString()}</div>
-              </div>
-              <div className="stat-card">
-                <div className="flex items-center gap-2 mb-2">
-                  <Activity className="w-4 h-4 text-cyber-blue" />
-                  <span className="text-xs text-muted-foreground">Posts</span>
-                </div>
-                <div className="text-2xl font-bold font-mono">{(stats?.totalPosts || 0).toLocaleString()}</div>
-              </div>
-              <div className="stat-card">
-                <div className="flex items-center gap-2 mb-2">
-                  <Server className="w-4 h-4 text-cyber-green" />
-                  <span className="text-xs text-muted-foreground">Uptime</span>
-                </div>
-                <div className="text-2xl font-bold font-mono">{stats?.uptime != null ? `${stats.uptime}%` : "Not verified"}</div>
-              </div>
-              <div className="stat-card">
-                <div className="flex items-center gap-2 mb-2">
-                  <Database className="w-4 h-4 text-cyber-purple" />
-                  <span className="text-xs text-muted-foreground">Version</span>
-                </div>
-                <div className="text-2xl font-bold font-mono">{stats?.version || "development"}</div>
-              </div>
+        <section className="cyber-card space-y-4 p-5">
+          <h2 className="font-mono text-sm text-[#00ff9d]">System controls</h2>
+          {current && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {([
+                ["maintenanceBanner", "Maintenance banner"],
+                ["boardsReadOnly", "Read-only boards"],
+                ["faucetPaused", "Pause faucet"],
+                ["wagerPaused", "Pause wagers"],
+                ["registrationOpen", "Public registration toggle"],
+              ] as const).map(([key, label]) => (
+                <label key={key} className="flex items-center justify-between border border-white/10 p-3 text-sm">
+                  {label}
+                  <Switch
+                    checked={Boolean(current[key])}
+                    onCheckedChange={value => updateSettings.mutate({ [key]: value })}
+                  />
+                </label>
+              ))}
             </div>
+          )}
+        </section>
 
-            {/* Moderation Stats */}
-            {modStats && (
-              <div className="stat-card mb-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <Shield className="w-5 h-5 text-red-500" />
-                  <h3 className="font-semibold">AI Moderation</h3>
-                  <Badge variant="outline" className="text-xs ml-auto">Powered by LLM</Badge>
-                </div>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <div className="bg-background/50 rounded-lg p-3 border border-border/30">
-                    <div className="text-xs text-muted-foreground mb-1">Total Actions</div>
-                    <div className="font-bold font-mono">{modStats.totalActions || 0}</div>
-                  </div>
-                  <div className="bg-background/50 rounded-lg p-3 border border-border/30">
-                    <div className="text-xs text-muted-foreground mb-1">Auto-flagged</div>
-                    <div className="font-bold font-mono">{modStats.autoModerated || 0}</div>
-                  </div>
-                  <div className="bg-background/50 rounded-lg p-3 border border-border/30">
-                    <div className="text-xs text-muted-foreground mb-1">AI Accuracy</div>
-                    <div className="font-bold font-mono">{modStats.accuracy ? `${(modStats.accuracy * 100).toFixed(1)}%` : "N/A"}</div>
-                  </div>
-                  <div className="bg-background/50 rounded-lg p-3 border border-border/30">
-                    <div className="text-xs text-muted-foreground mb-1">Last 24h</div>
-                    <div className="font-bold font-mono">{modStats.manualReviews || 0}</div>
-                  </div>
-                </div>
-              </div>
-            )}
+        <section className="cyber-card space-y-3 p-5">
+          <h2 className="font-mono text-sm text-[#00ff9d]">User and PGP key directory</h2>
+          <Input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search handle or fingerprint" className="bg-black/50 font-mono" />
+          {(search.data ?? directory.data ?? []).map(row => (
+            <div key={row.id} className="flex flex-wrap items-center gap-2 border border-white/10 p-3 text-xs">
+              <span className="font-mono">#{row.id} @{row.username || row.name} · {row.role} · {row.fingerprint || "no key"}</span>
+              {row.suspendedAt && <span className="text-[#f59e0b]">suspended</span>}
+              <Button size="sm" variant="outline" onClick={() => setRole.mutate({ userId: row.id, role: row.role === "admin" ? "user" : "admin" })}>
+                {row.role === "admin" ? "Demote" : "Promote admin"}
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => suspend.mutate({ userId: row.id, suspended: !row.suspendedAt })}>
+                {row.suspendedAt ? "Unsuspend" : "Suspend"}
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => revoke.mutate({ userId: row.id })}>Revoke sessions</Button>
+            </div>
+          ))}
+        </section>
 
-            {/* Recent Moderation Logs */}
-            <div className="stat-card">
-              <div className="flex items-center gap-3 mb-4">
-                <Eye className="w-5 h-5 text-red-500" />
-                <h3 className="font-semibold">Recent Moderation Logs</h3>
-              </div>
-              {modLogs && modLogs.length > 0 ? (
-                <div className="space-y-2 max-h-80 overflow-y-auto">
-                  {modLogs.slice(0, 15).map((log: any, i: number) => (
-                    <div key={log.id || i} className="flex items-center gap-3 p-3 rounded-lg bg-background/50 border border-border/20">
-                      {log.action === "auto_flag" || log.action === "auto_remove" ? (
-                        <AlertTriangle className="w-4 h-4 text-yellow-500 shrink-0" />
-                      ) : (
-                        <CheckCircle className="w-4 h-4 text-purple-400 shrink-0" />
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm font-medium truncate">{log.reason || "No reason"}</div>
-                        <div className="text-xs text-muted-foreground flex items-center gap-2">
-                          <Badge variant="outline" className="text-[10px] px-1.5 py-0">{log.contentType}</Badge>
-                          <span>{log.action}</span>
-                          {log.isAuto && <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-primary/30 text-primary">AI</Badge>}
-                        </div>
-                      </div>
-                      <div className="text-xs text-muted-foreground flex items-center gap-1">
-                        <Clock className="w-3 h-3" />
-                        {log.createdAt ? new Date(log.createdAt).toLocaleDateString() : "—"}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <Shield className="w-8 h-8 mx-auto mb-3 opacity-50" />
-                  <p className="text-sm">No moderation logs yet. The AI will log actions as content is scanned.</p>
-                </div>
+        <section className="cyber-card space-y-3 p-5">
+          <h2 className="font-mono text-sm text-[#00ff9d]">Board and Super Shop moderation</h2>
+          <div className="flex flex-wrap gap-2">
+            <Input value={threadId} onChange={event => setThreadId(event.target.value)} placeholder="Thread ID" className="w-32 bg-black/50 font-mono" />
+            <Button size="sm" variant="outline" onClick={() => moderateThread.mutate({ threadId: Number(threadId), pinned: true, reason: "Pinned by operator." })}>Pin</Button>
+            <Button size="sm" variant="outline" onClick={() => moderateThread.mutate({ threadId: Number(threadId), locked: true, reason: "Locked by operator." })}>Lock</Button>
+            <Button size="sm" variant="outline" onClick={() => moderateThread.mutate({ threadId: Number(threadId), hidden: true, reason: "Removed by operator." })}>Remove</Button>
+          </div>
+          {(shop.data ?? []).map(item => (
+            <div key={item.sku} className="flex flex-wrap items-center gap-2 border border-white/10 p-3 text-xs">
+              <span>{item.sku} · {item.vendorName}</span>
+              <Button size="sm" variant="outline" onClick={() => moderateListing.mutate({ sku: item.sku, vendorFingerprint: item.vendorFingerprint, verified: true, flagged: false, note: "Vendor verified." })}>Verify</Button>
+              <Button size="sm" variant="outline" onClick={() => moderateListing.mutate({ sku: item.sku, vendorFingerprint: item.vendorFingerprint, verified: false, flagged: true, note: "Listing flagged." })}>Flag</Button>
+            </div>
+          ))}
+          {(disputes.data ?? []).map(item => (
+            <div key={item.id} className="flex flex-wrap items-center gap-2 border border-white/10 p-3 text-xs">
+              <span>Dispute #{item.id} · {item.status} · {item.summary}</span>
+              {item.status !== "resolved" && (
+                <Button size="sm" variant="outline" onClick={() => resolveDispute.mutate({ id: item.id, resolution: "Resolved as sandbox SKY444T dispute. No cash moved." })}>Resolve</Button>
               )}
             </div>
-          </>
-        )}
+          ))}
+        </section>
+
+        <section className="cyber-card space-y-3 p-5">
+          <h2 className="font-mono text-sm text-[#00ff9d]">Treasury and audit</h2>
+          <p className="text-sm text-zinc-300">{treasury.data?.disclaimer}</p>
+          <label className="block text-sm">
+            Daily reward cap
+            <Input
+              type="number"
+              defaultValue={current?.dailyRewardCap ?? 250}
+              className="mt-1 w-40 bg-black/50 font-mono"
+              onBlur={event => updateSettings.mutate({ dailyRewardCap: Number(event.target.value) })}
+            />
+          </label>
+          <div className="space-y-2">
+            {(audit.data ?? []).map(entry => (
+              <p key={entry.id} className="font-mono text-xs text-zinc-400">{new Date(entry.createdAt).toISOString()} · {entry.action}</p>
+            ))}
+          </div>
+        </section>
       </div>
-    </div>
+    </main>
   );
 }

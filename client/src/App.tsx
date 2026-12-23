@@ -1,6 +1,7 @@
 import { Suspense, lazy } from "react";
 import { Navigation } from "@/components/Navigation";
 import { MarketDataNotice } from "@/components/MarketDataNotice";
+import { MaintenanceBanner, TrustFooterBadge } from "@/components/TrustFooterBadge";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -26,6 +27,9 @@ const Messages = lazy(() => import("./pages/Messages"));
 const Onboarding = lazy(() => import("./pages/Onboarding"));
 const SignUp = lazy(() => import("./pages/SignUp"));
 const PgpLogin = lazy(() => import("./pages/PgpLogin"));
+const Canary = lazy(() => import("./pages/Canary"));
+const DeadDrop = lazy(() => import("./pages/DeadDrop"));
+const ModLog = lazy(() => import("./pages/ModLog"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 // Social
@@ -215,6 +219,7 @@ function LegacyRouter() {
       <Navigation />
       <EngagementHud />
       <MarketDataNotice />
+      <MaintenanceBanner />
       <main id="main-content" className="pb-20 lg:pb-0">
     <Suspense fallback={<PageLoader />}>
       <ErrorBoundary>
@@ -233,6 +238,9 @@ function LegacyRouter() {
         <Route path="/signup" component={SignUp} />
         <Route path="/login" component={PgpLogin} />
         <Route path="/pgp-login" component={PgpLogin} />
+        <Route path="/canary" component={Canary} />
+        <Route path="/dead-drop" component={DeadDrop} />
+        <Route path="/modlog" component={ModLog} />
 
         {/* Social */}
         <Route path="/social" component={Social} />
@@ -603,6 +611,7 @@ function LegacyRouter() {
       </ErrorBoundary>
     </Suspense>
       </main>
+      <TrustFooterBadge />
       <MobileBottomNav />
     </div>
   );

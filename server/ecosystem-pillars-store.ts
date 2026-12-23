@@ -337,6 +337,12 @@ export async function grantSandboxStarter(userId: number) {
   if (!isFinancialSandboxEnabled()) {
     return { success: false as const, message: "SKY444T sandbox grants stay fail-closed while financial features are disabled." };
   }
+  const { assertFaucetOpen } = await import("./trust-store");
+  try {
+    await assertFaucetOpen();
+  } catch (error) {
+    return { success: false as const, message: error instanceof Error ? error.message : "Sandbox faucet is paused." };
+  }
   if (memory.starterGranted.has(userId)) {
     return { success: true as const, amount: 0, balance: await getUserSky444tBalance(userId), alreadyGranted: true };
   }
@@ -604,6 +610,12 @@ export async function playCharityWager(input: {
 }) {
   if (!isFinancialSandboxEnabled()) {
     return { success: false as const, message: "Charity wager games stay fail-closed while ENABLE_FINANCIAL_FEATURES is false. SKY444T is a $0-value testnet token and real-money wagering is disabled." };
+  }
+  const { assertWagerOpen } = await import("./trust-store");
+  try {
+    await assertWagerOpen();
+  } catch (error) {
+    return { success: false as const, message: error instanceof Error ? error.message : "Sandbox wagers are paused." };
   }
   if (!CHARITY_WAGER_GAMES.includes(input.game as CharityWagerGame)) return { success: false as const, message: "Unknown wager game." };
   if (!isCharityCauseId(input.causeId)) return { success: false as const, message: "Unknown charity cause." };

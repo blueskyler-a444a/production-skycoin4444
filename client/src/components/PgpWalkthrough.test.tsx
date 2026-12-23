@@ -33,10 +33,10 @@ function renderAuth(mode: "login" | "register") {
 function expectWalkthroughMarkup(html: string) {
   expect(html).toContain(PGP_WALKTHROUGH_TOGGLE);
   expect(html).toContain("Get and paste your public key");
-  expect(html).toContain("Sign the single-use challenge");
+  expect(html).toContain("Decrypt-a-Code, then enter the short code");
   expect(html).toContain("Backup and safety");
   expect(html).toContain("BEGIN PGP PUBLIC KEY BLOCK");
-  expect(html).toContain("BEGIN PGP SIGNED MESSAGE");
+  expect(html).toContain("BEGIN PGP MESSAGE");
   expect(html).toContain("Never paste a private key");
   expect(html).toContain("PGPony");
   expect(html).toContain("PGPony · recommended");
@@ -80,6 +80,7 @@ describe("PGP walkthrough", () => {
   it("renders the walkthrough on the /login PGP auth flow", () => {
     const html = renderAuth("login");
     expect(html).toContain("Sign in with a PGP key");
+    expect(html).toContain("Decrypt-a-Code");
     expectWalkthroughMarkup(html);
     expect(read("client/src/pages/PgpLogin.tsx")).toContain("PgpAuthFlow");
     expect(read("client/src/App.tsx")).toContain('path="/login"');

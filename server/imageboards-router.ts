@@ -3,6 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import * as db from "./db";
 import * as store from "./imageboards-store";
+import { assertBoardsWritable, getThreadFlags } from "./trust-store";
 
 async function actorFromCtx(ctx: { user: { id: number; role: string; username?: string | null; name?: string | null } | null }) {
   if (!ctx.user) return null;
@@ -44,7 +45,14 @@ export const imageboardsRouter = router({
       content: z.string().max(4000).default(""),
       mediaUrl: z.string().max(600_000).nullable().optional(),
     }))
-    .mutation(async ({ ctx, input }) => store.createThread({ ...input, actor: await actorFromCtx(ctx) })),
+    .mutation(async ({ ctx, input }) => {
+      try {
+        await assertBoardsWritable();
+      } catch (error) {
+        throw new TRPCError({ code: "FORBIDDEN", message: error instanceof Error ? error.message : "Boards are read-only." });
+      }
+      return store.createThread({ ...input, actor: await actorFromCtx(ctx) });
+    }),
   reply: publicProcedure
     .input(z.object({
       threadId: z.number().int().positive(),
@@ -52,7 +60,16 @@ export const imageboardsRouter = router({
       mediaUrl: z.string().max(600_000).nullable().optional(),
       sage: z.boolean().optional(),
     }))
-    .mutation(async ({ ctx, input }) => store.replyToThread({ ...input, actor: await actorFromCtx(ctx) })),
+    .mutation(async ({ ctx, input }) => {
+      try {
+        await assertBoardsWritable();
+      } catch (error) {
+        throw new TRPCError({ code: "FORBIDDEN", message: error instanceof Error ? error.message : "Boards are read-only." });
+      }
+      const flags = await getThreadFlags(input.threadId);
+      if (flags.locked) throw new TRPCError({ code: "FORBIDDEN", message: "This thread is locked." });
+      return store.replyToThread({ ...input, actor: await actorFromCtx(ctx) });
+    }),
   react: publicProcedure
     .input(z.object({
       postId: z.number().int().positive(),
