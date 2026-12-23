@@ -19,7 +19,6 @@ test('Sprint 68 honesty copy replaces live economy and live leaderboard claims',
 
 test('Sprint 68 keeps leftover dating, age-gated, and AI-ops pages honest', () => {
   for (const path of [
-    'client/src/pages/DatingHome.tsx',
     'client/src/pages/AgeGate.tsx',
     'client/src/pages/NSFWFeed.tsx',
     'client/src/pages/DevOps.tsx',

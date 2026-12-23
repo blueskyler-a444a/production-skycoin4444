@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
+import { TipButton } from "@/components/TipButton";
 
 function BoardSocialSpend() {
   const spend = trpc.dropship.spendBoardsSocial.useMutation({
@@ -317,6 +318,7 @@ export default function Boards() {
                       {reaction} {post.reactions?.[reaction] ?? 0}
                     </button>
                   ))}
+                  {post.authorUserId ? <TipButton recipientId={post.authorUserId} recipientName={post.displayName} surface="board-thread" targetId={String(post.id)} /> : null}
                   <Button
                     type="button"
                     size="sm"

@@ -1,558 +1,317 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { getLoginUrl } from "@/const";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { TipButton } from "@/components/TipButton";
+import { encryptForPeer } from "@/lib/pgp-dm";
 import {
-  Send, Lock, Shield, MoreVertical, Search,
-  MessageCircle, ArrowLeft, Image, Smile, Mic, Plus,
-  Phone, Video, Trash2, Edit3, Timer, X, Check, CheckCheck,
-  UserPlus, Flame, EyeOff
+  Phone, Video, PhoneOff, Mic, MicOff, VideoOff, Send, Lock, Shield, ArrowLeft, UserPlus,
 } from "lucide-react";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator
-} from "@/components/ui/dropdown-menu";
-import { EmptyState } from "@/components/EmptyState";
 
-function timeAgo(ts: string | Date) {
-  const diff = (Date.now() - new Date(ts).getTime()) / 1000;
-  if (diff < 60) return "now";
-  if (diff < 3600) return `${Math.floor(diff / 60)}m`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h`;
-  return new Date(ts).toLocaleDateString([], { month: "short", day: "numeric" });
-}
+type CallState = "idle" | "outgoing" | "incoming" | "active";
 
 export default function Messages() {
   const { user, isAuthenticated } = useAuth();
-  const [selectedChannelId, setSelectedChannelId] = useState<number | null>(null);
-  const [messageText, setMessageText] = useState("");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [snapMode, setSnapMode] = useState(false);
-  const [editingMsgId, setEditingMsgId] = useState<number | null>(null);
-  const [editText, setEditText] = useState("");
-  const [showNewChat, setShowNewChat] = useState(false);
-  const [newChatUserId, setNewChatUserId] = useState("");
-  const [newChatMsg, setNewChatMsg] = useState("");
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [threadId, setThreadId] = useState<number | null>(null);
+  const [text, setText] = useState("");
+  const [peerIdInput, setPeerIdInput] = useState("");
+  const [encrypted, setEncrypted] = useState(false);
+  const [burn, setBurn] = useState(false);
+  const [callState, setCallState] = useState<CallState>("idle");
+  const [callId, setCallId] = useState<string | null>(null);
+  const [media, setMedia] = useState<"audio" | "video">("video");
+  const [muted, setMuted] = useState(false);
+  const [cameraOff, setCameraOff] = useState(false);
+  const [callError, setCallError] = useState<string | null>(null);
+  const localVideo = useRef<HTMLVideoElement>(null);
+  const remoteVideo = useRef<HTMLVideoElement>(null);
+  const pcRef = useRef<RTCPeerConnection | null>(null);
+  const localStream = useRef<MediaStream | null>(null);
+  const lastSignalId = useRef(0);
   const utils = trpc.useUtils();
 
-  const { data: conversations, isLoading: convoLoading } = trpc.dm.conversations.useQuery(
-    undefined, { enabled: isAuthenticated, refetchInterval: 5000 }
-  );
-  const { data: messages, isLoading: msgLoading } = trpc.dm.messages.useQuery(
-    { channelId: selectedChannelId! },
-    { enabled: !!selectedChannelId, refetchInterval: 3000 }
-  );
-  const { data: unreadData } = trpc.dm.unreadCount.useQuery(
-    undefined, { enabled: isAuthenticated, refetchInterval: 5000 }
-  );
+  const conversations = trpc.privateInbox.conversations.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: 4000 });
+  const messages = trpc.privateInbox.messages.useQuery({ threadId: threadId! }, { enabled: Boolean(threadId), refetchInterval: 2500 });
+  const unread = trpc.privateInbox.unreadCount.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: 4000 });
+  const incoming = trpc.privateInbox.incomingCalls.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: 2000 });
+  const selected = (conversations.data ?? []).find((item) => item.id === threadId);
+  const peerKey = trpc.privateInbox.peerKey.useQuery({ userId: selected?.peerId ?? 0 }, { enabled: Boolean(selected?.peerId) });
 
-  const sendMutation = trpc.dm.send.useMutation({
-    onSuccess: () => {
-      setMessageText("");
-      utils.dm.messages.invalidate({ channelId: selectedChannelId! });
-      utils.dm.conversations.invalidate();
-    },
-    onError: (e) => toast.error(e.message),
-  });
-
-  const deleteMutation = trpc.dm.deleteMessage.useMutation({
-    onSuccess: () => {
-      utils.dm.messages.invalidate({ channelId: selectedChannelId! });
-      toast.success("Message deleted");
-    },
-    onError: (e) => toast.error(e.message),
-  });
-
-  const startConvoMutation = trpc.dm.startConversation.useMutation({
-    onSuccess: (data) => {
-      if (data.channelId) {
-        setSelectedChannelId(data.channelId);
-        utils.dm.conversations.invalidate();
+  const start = trpc.privateInbox.start.useMutation({
+    onSuccess: (result) => {
+      if (!result.success) toast.error(result.message);
+      else {
+        setThreadId(result.thread.id);
+        conversations.refetch();
       }
-      setShowNewChat(false);
-      setNewChatUserId("");
-      setNewChatMsg("");
     },
-    onError: (e) => toast.error(e.message),
   });
-
-  const markReadMutation = trpc.dm.markRead.useMutation();
+  const send = trpc.privateInbox.send.useMutation({
+    onSuccess: (result) => {
+      if (!result.success) toast.error(result.message);
+      else {
+        setText("");
+        messages.refetch();
+        conversations.refetch();
+      }
+    },
+  });
+  const markRead = trpc.privateInbox.markRead.useMutation();
+  const startCall = trpc.privateInbox.startCall.useMutation();
+  const updateCall = trpc.privateInbox.updateCall.useMutation();
+  const signal = trpc.privateInbox.signal.useMutation();
+  const signals = trpc.privateInbox.signals.useQuery(
+    { callId: callId ?? "", afterId: lastSignalId.current },
+    { enabled: Boolean(callId), refetchInterval: 1000 },
+  );
 
   useEffect(() => {
-    if (selectedChannelId) markReadMutation.mutate({ channelId: selectedChannelId });
-  }, [selectedChannelId]);
+    if (threadId) markRead.mutate({ threadId });
+  }, [threadId]);
 
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  const cleanupCall = useCallback(() => {
+    pcRef.current?.close();
+    pcRef.current = null;
+    localStream.current?.getTracks().forEach((track) => track.stop());
+    localStream.current = null;
+    setCallState("idle");
+    setCallId(null);
+    setMuted(false);
+    setCameraOff(false);
+    lastSignalId.current = 0;
+  }, []);
 
-  // Snap mode: auto-delete messages after 10s from view
-  useEffect(() => {
-    if (!snapMode || !messages) return;
-    const timer = setTimeout(() => {
-      (messages as any[]).forEach((msg: any) => {
-        if (msg.senderId === user?.id) {
-          deleteMutation.mutate({ messageId: msg.id });
+  const ensurePc = useCallback(async (kind: "audio" | "video") => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: kind === "video" });
+      localStream.current = stream;
+      if (localVideo.current) localVideo.current.srcObject = stream;
+      const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+      stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+      pc.ontrack = (event) => {
+        if (remoteVideo.current) remoteVideo.current.srcObject = event.streams[0] ?? null;
+      };
+      pc.onicecandidate = (event) => {
+        if (event.candidate && callId) {
+          signal.mutate({ callId, kind: "ice", payload: JSON.stringify(event.candidate) });
         }
-      });
-    }, 10000);
-    return () => clearTimeout(timer);
-  }, [snapMode, messages]);
+      };
+      pcRef.current = pc;
+      setCallError(null);
+      return pc;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Camera or microphone permission was denied.";
+      setCallError(`${message} You can keep chatting without a call.`);
+      toast.error("Call media unavailable");
+      return null;
+    }
+  }, [callId, signal]);
 
-  const handleSend = useCallback(() => {
-    if (!messageText.trim() || !selectedChannelId) return;
-    sendMutation.mutate({ channelId: selectedChannelId, content: messageText.trim() });
-  }, [messageText, selectedChannelId, sendMutation]);
+  useEffect(() => {
+    if (!signals.data?.success || !callId) return;
+    (async () => {
+      for (const item of signals.data.signals) {
+        lastSignalId.current = Math.max(lastSignalId.current, item.id);
+        const pc = pcRef.current;
+        if (!pc) continue;
+        if (item.kind === "offer") {
+          await pc.setRemoteDescription(JSON.parse(item.payload));
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          signal.mutate({ callId, kind: "answer", payload: JSON.stringify(answer) });
+          setCallState("active");
+        } else if (item.kind === "answer") {
+          await pc.setRemoteDescription(JSON.parse(item.payload));
+          setCallState("active");
+        } else if (item.kind === "ice") {
+          try { await pc.addIceCandidate(JSON.parse(item.payload)); } catch { /* ignore late candidates */ }
+        }
+      }
+      if (signals.data.call?.status === "ended" || signals.data.call?.status === "declined") cleanupCall();
+    })().catch(() => undefined);
+  }, [signals.data, callId, cleanupCall, signal]);
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); }
+  const beginCall = async (kind: "audio" | "video") => {
+    if (!selected) return;
+    setMedia(kind);
+    const created = await startCall.mutateAsync({ calleeId: selected.peerId, media: kind });
+    if (!created.success) {
+      toast.error(created.message);
+      return;
+    }
+    setCallId(created.call.id);
+    setCallState("outgoing");
+    const pc = await ensurePc(kind);
+    if (!pc) {
+      await updateCall.mutateAsync({ callId: created.call.id, status: "offline" });
+      cleanupCall();
+      return;
+    }
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    await signal.mutateAsync({ callId: created.call.id, kind: "offer", payload: JSON.stringify(offer) });
   };
 
-  const filteredConvos = (conversations as any[] || []).filter((c: any) =>
-    !searchQuery || (c.participantName || "").toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const answerIncoming = async (incomingCall: { id: string; media: string }) => {
+    setCallId(incomingCall.id);
+    setMedia(incomingCall.media === "audio" ? "audio" : "video");
+    await updateCall.mutateAsync({ callId: incomingCall.id, status: "answered" });
+    const pc = await ensurePc(incomingCall.media === "audio" ? "audio" : "video");
+    if (!pc) {
+      await updateCall.mutateAsync({ callId: incomingCall.id, status: "offline" });
+      cleanupCall();
+      return;
+    }
+    setCallState("active");
+  };
 
-  const selectedConvo = (conversations as any[] || []).find((c: any) => c.id === selectedChannelId);
+  const hangUp = async () => {
+    if (callId) await updateCall.mutateAsync({ callId, status: "ended" });
+    cleanupCall();
+  };
+
+  const handleSend = async () => {
+    if (!threadId || !text.trim()) return;
+    if (encrypted) {
+      if (!peerKey.data?.publicKey) {
+        toast.error("Peer has no published PGP key. Turn off encrypted mode or ask them to publish a key.");
+        return;
+      }
+      try {
+        const ciphertext = await encryptForPeer(text.trim(), peerKey.data.publicKey);
+        send.mutate({ threadId, content: text.trim(), ciphertext, encrypted: true, burnAfterReading: burn });
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "PGP encryption failed");
+      }
+      return;
+    }
+    send.mutate({ threadId, content: text.trim(), burnAfterReading: burn });
+  };
 
   if (!isAuthenticated) {
     return (
-      <div className="mx-auto flex min-h-[50vh] max-w-lg items-center px-4 py-8">
-        <EmptyState
-          icon={Lock}
-          title="Sign in to open messages"
-          description="Private conversations stay closed until you sign in. Public posts remain available on Social."
-          actionLabel="Sign in"
-          onAction={() => { window.location.href = getLoginUrl(); }}
-        />
+      <div className="mx-auto flex min-h-[50vh] max-w-lg items-center px-4 py-8 pb-24">
+        <div className="rounded-xl border border-white/10 p-6 text-center text-white">
+          <Lock className="mx-auto mb-3 h-8 w-8 text-[#00ff9d]" />
+          <h1 className="text-xl font-bold">Private Messages</h1>
+          <p className="mt-2 text-sm text-zinc-400">Sign in with PGP to open your inbox, tips, and calls.</p>
+          <a href={getLoginUrl()}><Button className="mt-4">Sign in</Button></a>
+        </div>
       </div>
     );
   }
 
-  return (
-    <div className="flex min-h-[calc(100dvh-7rem)] overflow-x-hidden">
-      {/* New Chat Dialog */}
-      <Dialog open={showNewChat} onOpenChange={setShowNewChat}>
-        <DialogContent className="bg-[#0e0a1a] border-white/10 text-white max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="text-white flex items-center gap-2">
-              <UserPlus className="w-4 h-4 text-purple-400" /> New Message
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3">
-            <Input
-              placeholder="User ID or username..."
-              value={newChatUserId}
-              onChange={e => setNewChatUserId(e.target.value)}
-              className="bg-white/5 border-white/10 text-white placeholder:text-slate-500"
-            />
-            <Input
-              placeholder="First message (optional)..."
-              value={newChatMsg}
-              onChange={e => setNewChatMsg(e.target.value)}
-              className="bg-white/5 border-white/10 text-white placeholder:text-slate-500"
-            />
-            <div className="flex gap-2">
-              <Button variant="outline" className="flex-1 border-white/10 text-white/60 bg-transparent" onClick={() => setShowNewChat(false)}>Cancel</Button>
-              <Button
-                className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 text-white border-0"
-                disabled={!newChatUserId.trim() || startConvoMutation.isPending}
-                onClick={() => {
-                  const recipientId = parseInt(newChatUserId);
-                  if (isNaN(recipientId)) { toast.error("Enter a valid user ID"); return; }
-                  startConvoMutation.mutate({ recipientId, initialMessage: newChatMsg || undefined });
-                }}
-              >
-                {startConvoMutation.isPending ? "Starting..." : "Start Chat"}
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+  const ringing = incoming.data?.[0];
 
-      {/* Sidebar: Conversation List */}
-      <div className={`${selectedChannelId ? "hidden md:flex" : "flex"} flex-col w-full md:w-80 border-r border-white/5 bg-[#0a0614]/95`}>
-        {/* Header */}
-        <div className="p-4 border-b border-white/5">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-lg font-black text-white">Messages</h2>
-            <div className="flex items-center gap-2">
-              {unreadData && unreadData.count > 0 && (
-                <Badge className="bg-purple-500/20 text-purple-400 border-purple-500/30 text-xs">
-                  {unreadData.count}
-                </Badge>
-              )}
-              <Button
-                size="icon"
-                variant="ghost"
-                className="w-8 h-8 text-slate-400 hover:text-purple-400"
-                onClick={() => setShowNewChat(true)}
-                title="New conversation"
-              >
-                <UserPlus className="w-4 h-4" />
-              </Button>
-              <div className="flex items-center gap-1 text-xs text-slate-400">
-                <Shield className="w-3 h-3" />
-                <span>Direct messages</span>
-              </div>
-            </div>
-          </div>
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-            <Input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search conversations..."
-              className="pl-9 bg-white/5 border-white/10 text-white placeholder:text-slate-500 h-9"
-            />
+  return (
+    <div className="cyber-shell flex min-h-[calc(100vh-5rem)] overflow-x-hidden pb-20 text-white md:pb-0" data-testid="private-inbox">
+      {ringing && callState === "idle" && (
+        <div className="fixed left-3 right-3 top-20 z-[80] rounded-xl border border-[#f59e0b]/40 bg-[#07090d] p-3 shadow-xl" data-testid="incoming-call-banner">
+          <p className="text-sm">Incoming {ringing.media} call from {ringing.callerName}</p>
+          <div className="mt-2 flex gap-2">
+            <Button size="sm" onClick={() => answerIncoming(ringing)}>Answer</Button>
+            <Button size="sm" variant="outline" onClick={() => updateCall.mutate({ callId: ringing.id, status: "declined" })}>Decline</Button>
           </div>
         </div>
+      )}
 
-        {/* Conversations */}
-        <ScrollArea className="flex-1">
-          {convoLoading ? (
-            <div className="p-4 space-y-3">
-              {[1, 2, 3].map(i => (
-                <div key={i} className="flex items-center gap-3 animate-pulse">
-                  <div className="w-12 h-12 rounded-full bg-white/5" />
-                  <div className="flex-1 space-y-2">
-                    <div className="h-3 bg-white/5 rounded w-3/4" />
-                    <div className="h-2 bg-white/5 rounded w-1/2" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : filteredConvos.length === 0 ? (
-            <div className="p-4">
-              <EmptyState
-                icon={MessageCircle}
-                title={searchQuery ? "No matching conversations" : "No conversations yet"}
-                description={searchQuery ? "Try another name, or start a new message." : "Start a conversation to message someone on the platform."}
-                actionLabel="Start a conversation"
-                onAction={() => setShowNewChat(true)}
-              />
-            </div>
-          ) : (
-            <div className="p-2 space-y-1">
-              {filteredConvos.map((convo: any) => (
-                <button
-                  key={convo.id}
-                  onClick={() => setSelectedChannelId(convo.id)}
-                  className={`w-full flex items-center gap-3 p-3 rounded-xl transition-all text-left ${
-                    selectedChannelId === convo.id
-                      ? "bg-purple-500/15 border border-purple-500/30"
-                      : "hover:bg-white/5 border border-transparent"
-                  }`}
-                >
-                  <div className="relative flex-shrink-0">
-                    <Avatar className="w-12 h-12">
-                      <AvatarImage src={convo.participantAvatar || undefined} />
-                      <AvatarFallback className="bg-gradient-to-br from-purple-500 to-pink-500 text-white font-bold">
-                        {(convo.participantName || "?")[0]?.toUpperCase()}
-                      </AvatarFallback>
-                    </Avatar>
-                    {convo.isOnline && (
-                      <div className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-green-500 border-2 border-[#0a0614]" />
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <p className="font-semibold text-white text-sm truncate">{convo.participantName || "Unknown"}</p>
-                      {convo.lastMessageAt && (
-                        <span className="text-xs text-slate-600 flex-shrink-0 ml-2">
-                          {timeAgo(convo.lastMessageAt)}
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <p className="text-xs text-slate-500 truncate">{convo.lastMessage || "Start a conversation"}</p>
-                      {convo.unreadCount > 0 && (
-                        <Badge className="bg-purple-500 text-white text-xs ml-2 flex-shrink-0 min-w-[18px] h-[18px] flex items-center justify-center rounded-full p-0">
-                          {convo.unreadCount}
-                        </Badge>
-                      )}
-                    </div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
-        </ScrollArea>
-      </div>
-
-      {/* Main Chat Area */}
-      <div className={`${selectedChannelId ? "flex" : "hidden md:flex"} flex-1 flex-col bg-[#0a0614]/80`}>
-        {!selectedChannelId ? (
-          <div className="flex-1 flex items-center justify-center">
-            <div className="text-center space-y-4">
-              <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-purple-500/20 to-pink-500/20 border border-purple-500/20 flex items-center justify-center mx-auto">
-                <MessageCircle className="w-10 h-10 text-purple-400" />
-              </div>
-              <h3 className="text-xl font-bold text-white">Select a conversation</h3>
-              <p className="text-slate-500 text-sm">Choose a conversation from the left to start messaging</p>
-              <Button size="sm" className="bg-purple-600/20 text-purple-400 hover:bg-purple-600/30 border-0" onClick={() => setShowNewChat(true)}>
-                <UserPlus className="w-3.5 h-3.5 mr-1.5" /> New Message
-              </Button>
-              <div className="flex items-center gap-2 justify-center text-xs text-green-400">
-                <Shield className="w-3 h-3" />
-                <span>All messages are end-to-end encrypted</span>
-              </div>
-            </div>
+      <aside className={`${threadId ? "hidden md:flex" : "flex"} w-full flex-col border-r border-white/10 md:w-80`}>
+        <div className="border-b border-white/10 p-4">
+          <div className="flex items-center justify-between">
+            <h1 className="font-mono text-lg text-[#00ff9d]">Messages</h1>
+            {unread.data && unread.data.count > 0 && <Badge>{unread.data.count}</Badge>}
           </div>
+          <p className="mt-1 text-xs text-zinc-500">PGP-verified private inbox · optional E2E · burn-after-reading</p>
+          <div className="mt-3 flex gap-2">
+            <Input value={peerIdInput} onChange={(e) => setPeerIdInput(e.target.value)} placeholder="User ID" className="border-white/10 bg-white/5" />
+            <Button size="icon" onClick={() => start.mutate({ recipientId: Number(peerIdInput) })} aria-label="Start conversation"><UserPlus className="h-4 w-4" /></Button>
+          </div>
+        </div>
+        <div className="flex-1 overflow-y-auto p-2">
+          {(conversations.data ?? []).length === 0 && <p className="p-3 text-sm text-zinc-500">No conversations yet.</p>}
+          {(conversations.data ?? []).map((convo) => (
+            <button
+              key={convo.id}
+              type="button"
+              onClick={() => setThreadId(convo.id)}
+              className={`mb-1 w-full rounded-lg border p-3 text-left ${threadId === convo.id ? "border-[#00ff9d]/40 bg-[#00ff9d]/10" : "border-transparent hover:bg-white/5"}`}
+            >
+              <div className="flex justify-between text-sm">
+                <span>{convo.participantName}</span>
+                {convo.unreadCount > 0 && <Badge>{convo.unreadCount}</Badge>}
+              </div>
+              <p className="truncate text-xs text-zinc-500">{convo.pinned ? "📌 " : ""}{convo.lastMessage}</p>
+            </button>
+          ))}
+        </div>
+      </aside>
+
+      <section className={`${threadId ? "flex" : "hidden md:flex"} min-w-0 flex-1 flex-col`}>
+        {!threadId ? (
+          <div className="flex flex-1 items-center justify-center text-sm text-zinc-500">Select a conversation</div>
         ) : (
           <>
-            {/* Chat Header */}
-            <div className="flex items-center gap-3 p-4 border-b border-white/5 bg-[#0a0614]/95">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="md:hidden text-slate-400 hover:text-white"
-                onClick={() => setSelectedChannelId(null)}
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </Button>
-              {selectedConvo && (
-                <>
-                  <Avatar className="w-10 h-10">
-                    <AvatarImage src={selectedConvo.participantAvatar || undefined} />
-                    <AvatarFallback className="bg-gradient-to-br from-purple-500 to-pink-500 text-white font-bold text-sm">
-                      {(selectedConvo.participantName || "?")[0]?.toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1">
-                    <p className="font-bold text-white">{selectedConvo.participantName}</p>
-                    <div className="flex items-center gap-2 text-xs">
-                      <span className="flex items-center gap-1 text-slate-400">
-                        <Shield className="w-3 h-3" /> Direct message
-                      </span>
-                      {snapMode && (
-                        <span className="flex items-center gap-1 text-orange-400">
-                          <Flame className="w-3 h-3" /> Snap Mode
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  {/* Header Actions */}
-                  <div className="flex items-center gap-1">
-                    <Button
-                      variant="ghost" size="icon"
-                      className="text-slate-500 w-9 h-9"
-                      title="Voice calls are not available"
-                      aria-label="Voice calls are not available"
-                      disabled
-                    >
-                      <Phone className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      variant="ghost" size="icon"
-                      className="text-slate-500 w-9 h-9"
-                      title="Video calls are not available"
-                      aria-label="Video calls are not available"
-                      disabled
-                    >
-                      <Video className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      variant="ghost" size="icon"
-                      className={`w-9 h-9 ${snapMode ? "text-orange-400" : "text-slate-400 hover:text-orange-400"}`}
-                      title={snapMode ? "Snap Mode ON — messages disappear" : "Enable Snap Mode"}
-                      onClick={() => { setSnapMode(!snapMode); toast.info(snapMode ? "Snap mode off" : "Snap mode on — messages disappear after 10s"); }}
-                    >
-                      <EyeOff className="w-4 h-4" />
-                    </Button>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="text-slate-400 hover:text-white w-9 h-9">
-                          <MoreVertical className="w-4 h-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="bg-[#0e0a1a] border-white/10 text-white">
-                        <DropdownMenuItem disabled className="text-slate-500">
-                          <Search className="w-4 h-4 mr-2" /> Search in conversation is not available
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator className="bg-white/10" />
-                        <DropdownMenuItem disabled className="text-slate-500">
-                          Block from this menu is not available
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                </>
-              )}
+            <header className="flex flex-wrap items-center gap-2 border-b border-white/10 p-3">
+              <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setThreadId(null)}><ArrowLeft className="h-4 w-4" /></Button>
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold">{selected?.participantName}</p>
+                <p className="flex items-center gap-1 text-xs text-zinc-500"><Shield className="h-3 w-3" /> Private 1:1</p>
+              </div>
+              {selected && <TipButton recipientId={selected.peerId} recipientName={selected.participantName} surface="dm" targetId={String(threadId)} />}
+              <Button size="icon" variant="ghost" onClick={() => beginCall("audio")} aria-label="Start voice call" data-testid="voice-call-button"><Phone className="h-4 w-4" /></Button>
+              <Button size="icon" variant="ghost" onClick={() => beginCall("video")} aria-label="Start video call" data-testid="video-call-button"><Video className="h-4 w-4" /></Button>
+            </header>
+
+            {callState !== "idle" && (
+              <div className="border-b border-white/10 bg-black/40 p-3" data-testid="call-panel">
+                <div className="grid gap-2 md:grid-cols-2">
+                  <video ref={localVideo} autoPlay muted playsInline className="aspect-video w-full rounded-lg bg-black" />
+                  <video ref={remoteVideo} autoPlay playsInline className="aspect-video w-full rounded-lg bg-black" />
+                </div>
+                {callError && <p className="mt-2 text-xs text-[#f59e0b]">{callError}</p>}
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" onClick={() => {
+                    localStream.current?.getAudioTracks().forEach((track) => { track.enabled = muted; });
+                    setMuted(!muted);
+                  }}>{muted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />} Mute</Button>
+                  {media === "video" && (
+                    <Button size="sm" variant="outline" onClick={() => {
+                      localStream.current?.getVideoTracks().forEach((track) => { track.enabled = cameraOff; });
+                      setCameraOff(!cameraOff);
+                    }}>{cameraOff ? <VideoOff className="h-4 w-4" /> : <Video className="h-4 w-4" />} Camera</Button>
+                  )}
+                  <Button size="sm" variant="destructive" onClick={hangUp}><PhoneOff className="mr-1 h-4 w-4" /> Hang up</Button>
+                </div>
+              </div>
+            )}
+
+            <div className="flex-1 space-y-2 overflow-y-auto p-3">
+              {(messages.data ?? []).map((message) => (
+                <div key={message.id} className={`max-w-[85%] rounded-xl px-3 py-2 text-sm ${message.senderId === user?.id ? "ml-auto bg-[#00ff9d]/15" : "bg-white/5"} ${message.pinned ? "border border-[#f59e0b]/40" : ""}`}>
+                  {message.encrypted ? "PGP encrypted message" : message.content}
+                  {message.burnAfterReading && <span className="ml-2 text-[10px] text-[#f59e0b]">burn after reading</span>}
+                </div>
+              ))}
             </div>
 
-            {/* Messages */}
-            <ScrollArea className="flex-1 p-4">
-              {snapMode && (
-                <div className="flex items-center justify-center mb-3">
-                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-orange-500/10 border border-orange-500/20 text-xs text-orange-400">
-                    <Timer className="w-3 h-3" /> Snap Mode: messages disappear after 10s
-                  </div>
-                </div>
-              )}
-              {msgLoading ? (
-                <div className="space-y-3">
-                  {[0, 1, 2].map((index) => (
-                    <div key={index} className="surface-card p-3">
-                      <div className="skeleton mb-2 h-3 w-24" />
-                      <div className="skeleton h-3 w-2/3" />
-                    </div>
-                  ))}
-                </div>
-              ) : !messages || (messages as any[]).length === 0 ? (
-                <EmptyState
-                  icon={Lock}
-                  title="Encrypted conversation started"
-                  description="Send the first message. Messages stay private to this conversation."
-                />
-              ) : (
-                <div className="space-y-2">
-                  {(messages as any[]).map((msg: any) => {
-                    const isOwn = msg.senderId === user?.id;
-                    return (
-                      <div key={msg.id} className={`group flex items-end gap-2 ${isOwn ? "flex-row-reverse" : "flex-row"}`}>
-                        {!isOwn && (
-                          <Avatar className="w-8 h-8 flex-shrink-0">
-                            <AvatarFallback className="bg-gradient-to-br from-purple-500 to-pink-500 text-white text-xs font-bold">
-                              {(selectedConvo?.participantName || "?")[0]?.toUpperCase()}
-                            </AvatarFallback>
-                          </Avatar>
-                        )}
-                        <div className={`max-w-[70%] ${isOwn ? "items-end" : "items-start"} flex flex-col gap-1`}>
-                          {editingMsgId === msg.id ? (
-                            <div className="flex gap-2 items-center">
-                              <Input
-                                value={editText}
-                                onChange={e => setEditText(e.target.value)}
-                                className="bg-white/10 border-white/20 text-white h-8 text-sm"
-                                onKeyDown={e => {
-                                  if (e.key === "Enter") {
-                                    // edit not fully wired to backend yet — just clear
-                                    setEditingMsgId(null);
-                                    toast.info("Edit saved locally");
-                                  }
-                                  if (e.key === "Escape") setEditingMsgId(null);
-                                }}
-                              />
-                              <Button size="icon" variant="ghost" className="w-7 h-7 text-green-400" onClick={() => setEditingMsgId(null)}>
-                                <Check className="w-3.5 h-3.5" />
-                              </Button>
-                              <Button size="icon" variant="ghost" className="w-7 h-7 text-slate-500" onClick={() => setEditingMsgId(null)}>
-                                <X className="w-3.5 h-3.5" />
-                              </Button>
-                            </div>
-                          ) : (
-                            <div className={`px-4 py-2.5 rounded-2xl text-sm relative ${
-                              isOwn
-                                ? "rounded-br-sm text-white"
-                                : "bg-white/5 border border-white/10 text-slate-200 rounded-bl-sm"
-                            }`} style={isOwn ? {
-                              background: "linear-gradient(135deg, oklch(0.55 0.28 305), oklch(0.55 0.28 340))"
-                            } : {}}>
-                              {msg.content}
-                            </div>
-                          )}
-                          <div className="flex items-center gap-1.5">
-                            <Lock className="w-2.5 h-2.5 text-green-500/50" />
-                            <span className="text-xs text-slate-600">
-                              {new Date(msg.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                            </span>
-                            {isOwn && <CheckCheck className="w-3 h-3 text-purple-400/60" />}
-                            {/* Message actions (own messages only) */}
-                            {isOwn && editingMsgId !== msg.id && (
-                              <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <Button
-                                  size="icon"
-                                  variant="ghost"
-                                  className="w-5 h-5 text-slate-500 hover:text-blue-400"
-                                  onClick={() => { setEditingMsgId(msg.id); setEditText(msg.content); }}
-                                >
-                                  <Edit3 className="w-3 h-3" />
-                                </Button>
-                                <Button
-                                  size="icon"
-                                  variant="ghost"
-                                  className="w-5 h-5 text-slate-500 hover:text-red-400"
-                                  onClick={() => deleteMutation.mutate({ messageId: msg.id })}
-                                >
-                                  <Trash2 className="w-3 h-3" />
-                                </Button>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                  <div ref={messagesEndRef} />
-                </div>
-              )}
-            </ScrollArea>
-
-            {/* Message Input */}
-            <div className="p-4 border-t border-white/5 bg-[#0a0614]/95">
-              <input ref={fileRef} type="file" accept="image/*,video/*" className="hidden" disabled aria-hidden="true" />
-              <div className="flex items-end gap-2">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="text-slate-500 hover:text-purple-400 flex-shrink-0">
-                      <Plus className="w-5 h-5" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" side="top" className="bg-[#0e0a1a] border-white/10 text-white">
-                    <DropdownMenuItem disabled className="text-slate-500">
-                      <Image className="w-4 h-4 mr-2" /> Photo and video upload is not available
-                    </DropdownMenuItem>
-                    <DropdownMenuItem disabled className="text-slate-500">
-                      <Smile className="w-4 h-4 mr-2" /> GIF picker is not available
-                    </DropdownMenuItem>
-                    <DropdownMenuItem disabled className="text-slate-500">
-                      <Mic className="w-4 h-4 mr-2" /> Voice messages are not available
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-                <div className="flex-1 relative">
-                  <Input
-                    value={messageText}
-                    onChange={(e) => setMessageText(e.target.value)}
-                    onKeyDown={handleKeyDown}
-                    placeholder={snapMode ? "Snap message (disappears in 10s)..." : "Send a direct message..."}
-                    className={`bg-white/5 border-white/10 text-white placeholder:text-slate-500 pr-10 rounded-2xl ${snapMode ? "border-orange-500/30" : ""}`}
-                    maxLength={2000}
-                  />
-                  <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 text-slate-500 hover:text-purple-400 w-8 h-8">
-                    <Smile className="w-4 h-4" />
-                  </Button>
-                </div>
-                <Button
-                  onClick={handleSend}
-                  disabled={!messageText.trim() || sendMutation.isPending}
-                  size="icon"
-                  className="flex-shrink-0 rounded-2xl w-10 h-10"
-                  style={{ background: messageText.trim() ? "linear-gradient(135deg, oklch(0.72 0.28 305), oklch(0.72 0.28 340))" : undefined }}
-                >
-                  {sendMutation.isPending ? (
-                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  ) : (
-                    <Send className="w-4 h-4" />
-                  )}
-                </Button>
+            <div className="border-t border-white/10 p-3">
+              <div className="mb-2 flex flex-wrap items-center gap-3 text-xs">
+                <label className="flex items-center gap-2"><Switch checked={encrypted} onCheckedChange={setEncrypted} /> PGP E2E</label>
+                <label className="flex items-center gap-2"><Switch checked={burn} onCheckedChange={setBurn} /> Burn after reading</label>
               </div>
-              <p className="text-xs text-slate-700 text-center mt-2 flex items-center justify-center gap-1">
-                <Shield className="w-3 h-3 text-green-600" />
-                Messages are encrypted and private
-              </p>
+              <div className="flex gap-2">
+                <Input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && handleSend()} placeholder="Private message" className="border-white/10 bg-white/5" />
+                <Button onClick={handleSend} disabled={!text.trim() || send.isPending}><Send className="h-4 w-4" /></Button>
+              </div>
             </div>
           </>
         )}
-      </div>
+      </section>
     </div>
   );
 }

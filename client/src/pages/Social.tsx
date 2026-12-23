@@ -17,10 +17,10 @@ import {
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { EmptyState } from "@/components/EmptyState";
+import { TipButton } from "@/components/TipButton";
 
 
 function SocialBadgeSpend() {
@@ -55,26 +55,6 @@ const GRAD = [
   "from-[#f59e0b] to-[#00ff9d]",
 ];
 
-function TipButton({ authorName }: { authorId: number; authorName: string }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          disabled
-          aria-label={`Tips to ${authorName} are disabled`}
-          className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium text-white/25 cursor-not-allowed"
-        >
-          <Zap className="w-3.5 h-3.5" />
-          <span>Tips off</span>
-        </button>
-      </TooltipTrigger>
-      <TooltipContent side="top" className="bg-black/90 border-white/20 text-white text-xs">
-        Tips and token transfers stay disabled until financial features are independently reviewed.
-      </TooltipContent>
-    </Tooltip>
-  );
-}
 
 function WhySeeingButton({ postId }: { postId: number }) {
   const [open, setOpen] = useState(false);
@@ -272,7 +252,7 @@ function PostCard({ post, onLike, onComment, onBookmark, showNSFW }: {
             <Share2 className="w-4 h-4" />
           </button>
           <WhySeeingButton postId={post.id} />
-          <TipButton authorId={post.authorId} authorName={post.author?.displayName || post.author?.name || "Creator"} />
+          <TipButton recipientId={post.authorId} recipientName={post.author?.displayName || post.author?.name || "Creator"} surface="social-post" targetId={String(post.id)} />
           <button onClick={() => { setBookmarked(p => !p); onBookmark(post.id); }}
             className={`ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 active:scale-95 ${bookmarked ? "text-yellow-400 bg-yellow-500/10" : "text-white/40 hover:text-yellow-400 hover:bg-yellow-500/10"}`}>
             <Bookmark className={`w-4 h-4 ${bookmarked ? "fill-yellow-400" : ""}`} />
@@ -308,6 +288,7 @@ function PostCard({ post, onLike, onComment, onBookmark, showNSFW }: {
                 <div className="flex-1 bg-white/5 rounded-xl px-3 py-2">
                   <span className="text-xs font-semibold text-white/70 mr-2">{c.author?.displayName || c.author?.name}</span>
                   <span className="text-xs text-white/60">{c.content}</span>
+                  <TipButton recipientId={c.authorId || c.author?.id} recipientName={c.author?.displayName || c.author?.name || "Commenter"} surface="social-comment" targetId={String(c.id)} compact />
                 </div>
               </div>
             )) : (
@@ -646,7 +627,7 @@ export default function Social() {
   ];
 
   return (
-    <div className="cyber-shell min-h-screen overflow-x-hidden">
+    <div className="cyber-shell min-h-screen overflow-x-hidden pb-24">
       {/* Story Creation Modal */}
       <Dialog open={showStoryModal} onOpenChange={setShowStoryModal}>
         <DialogContent className="bg-[#10141c] border-white/10 text-white max-w-md">

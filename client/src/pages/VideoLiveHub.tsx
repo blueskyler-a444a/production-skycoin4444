@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { Sky444tTreasuryBanner } from "@/components/Sky444tTreasuryBanner";
 import { validateVideoSubmission } from "@shared/ecosystem-impact";
 import { Radio, Upload, Play, Users } from "lucide-react";
+import { LiveTipBanner, TipButton } from "@/components/TipButton";
 
 function CreatorEconomyPanel() {
   const { isAuthenticated } = useAuth();
@@ -70,7 +71,7 @@ export default function VideoLiveHub() {
   const validation = useMemo(() => validateVideoSubmission(form), [form]);
 
   return (
-    <div className="cyber-shell min-h-screen overflow-x-hidden text-white">
+    <div className="cyber-shell min-h-screen overflow-x-hidden pb-24 text-white">
       <div className="container mx-auto px-4 py-8 space-y-6">
         <div>
           <p className="font-mono text-xs tracking-[0.25em] text-cyan-400">VIDEO & STORED ROOMS</p>
@@ -154,12 +155,16 @@ export default function VideoLiveHub() {
               {activeStream ? (
                 <>
                   <div className="mb-3 flex items-center gap-2"><Radio className="h-4 w-4 text-red-400" /><span className="font-semibold">{activeStream.title}</span></div>
-                  <div className="mb-4 flex aspect-video items-center justify-center rounded-xl bg-black/50 text-white/40">
+                  <div className="relative mb-4 flex aspect-video items-center justify-center rounded-xl bg-black/50 text-white/40">
+                    <LiveTipBanner streamId={String(activeStream.id)} />
                     {activeStream.hlsUrl ? <video className="h-full w-full" src={activeStream.hlsUrl} controls /> : "Stream preview — waiting for a published playback URL"}
+                  </div>
+                  <div className="mb-3">
+                    <TipButton recipientId={activeStream.streamerId} recipientName={activeStream.title || "Streamer"} surface="live-stream" targetId={String(activeStream.id)} />
                   </div>
                   <div className="mb-3 max-h-48 space-y-2 overflow-y-auto text-sm">
                     {(chat.data ?? []).length === 0 ? <p className="text-white/40">No chat messages yet.</p> : (chat.data ?? []).map((msg: any) => (
-                      <p key={msg.id}><span className="text-cyan-300">{msg.userId}</span> {msg.message}</p>
+                      <p key={msg.id} className="flex items-center gap-2"><span className="text-cyan-300">{msg.userId}</span> {msg.message}<TipButton recipientId={msg.userId} recipientName={`user ${msg.userId}`} surface="live-chat" targetId={String(activeStream.id)} compact /></p>
                     ))}
                   </div>
                   {isAuthenticated ? (
