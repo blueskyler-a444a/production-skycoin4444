@@ -629,6 +629,18 @@ export const appRouter = router({
   // USER PROFILES & SOCIAL
   // ===============================================================
   user: router({
+    getPreferences: protectedProcedure.query(async ({ ctx }) => db.getUserPreferences(ctx.user.id)),
+    updatePreferences: protectedProcedure
+      .input(z.object({
+        notifyTips: z.boolean().optional(),
+        notifyFollows: z.boolean().optional(),
+        notifyMessages: z.boolean().optional(),
+        notifySystem: z.boolean().optional(),
+        privacyMode: z.boolean().optional(),
+        showOnlineStatus: z.boolean().optional(),
+        allowDMs: z.boolean().optional(),
+      }).strict())
+      .mutation(async ({ ctx, input }) => db.updateUserPreferences(ctx.user.id, input)),
     profile: publicProcedure
       .input(z.object({ userId: z.number() }))
       .query(async ({ input }) => {
