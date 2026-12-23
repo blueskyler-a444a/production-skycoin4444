@@ -285,11 +285,8 @@ export const appRouter = router({
       .input(z.object({ limit: z.number().min(1).max(50).default(20), offset: z.number().min(0).default(0), ranked: z.boolean().default(false) }).optional())
       .query(async ({ input }) => {
         const opts = input || { limit: 20, offset: 0, ranked: false };
-        // Try cache for first page unranked feed
-        if (!opts.ranked && opts.offset === 0) {
-          const cached = await cache.get<unknown[]>(cacheKeys.trending("feed_global"));
-          if (cached) return cached;
-        }
+        // Do not serve the shared global cache here: per-author privacy preferences
+        // must be evaluated on every request to avoid stale visibility leaks.
         const posts = await db.getFeed({ limit: opts.limit, offset: opts.offset });
         if (opts.ranked && posts.length > 1) {
           try {
