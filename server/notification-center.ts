@@ -562,8 +562,8 @@ export class NotificationCenter {
     }
 
     return {
-      userId,
-      period: `Last ${hoursBack} hours`,
+      userId: safeUserId,
+      period: `Last ${safeHoursBack} hours`,
       notifications: Object.entries(grouped).map(([type, data]) => ({
         type,
         count: data.count,
