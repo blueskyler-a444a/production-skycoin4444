@@ -52,7 +52,7 @@ describe("Sprint 67 PGP login, fail-closed registration, and schema 0015-0019", 
     expect(entry.breakpoints).toBe(true);
   });
 
-  it("keeps migrations 0015 through 0020 in order", () => {
+  it("keeps migrations 0015 through 0021 in order", () => {
     expect(journal.entries.map((entry) => entry.tag).slice(15)).toEqual([
       "0015_pgp_registration_challenges",
       "0016_ecosystem_super_shop_sky444t",
@@ -60,6 +60,7 @@ describe("Sprint 67 PGP login, fail-closed registration, and schema 0015-0019", 
       "0018_imageboards",
       "0019_economy_profitability_model",
       "0020_engagement_fun_sprint",
+      "0021_pgp_decrypt_darkweb_admin",
     ]);
   });
 
@@ -70,12 +71,12 @@ describe("Sprint 67 PGP login, fail-closed registration, and schema 0015-0019", 
     expect(JSON.stringify(result)).toContain(table);
   });
 
-  it("records applied drizzle migrations through 0020", async () => {
+  it("records applied drizzle migrations through 0021", async () => {
     const db = await getDb();
     const result = await db!.execute(sql`SELECT COUNT(*) AS n FROM __drizzle_migrations`);
     const serialized = JSON.stringify(result);
     const match = serialized.match(/"n":(\d+)/) || serialized.match(/n: (\d+)/);
-    expect(Number(match?.[1])).toBeGreaterThanOrEqual(21);
+    expect(Number(match?.[1])).toBeGreaterThanOrEqual(22);
   });
 
   it.each(validFingerprints)("accepts normalized fingerprint %s", (fingerprint) => {

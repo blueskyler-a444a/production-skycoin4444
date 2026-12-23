@@ -25,6 +25,12 @@ export default function Settings() {
   const [privacyMode, setPrivacyMode] = useState(false);
   const [showOnlineStatus, setShowOnlineStatus] = useState(true);
   const [allowDMs, setAllowDMs] = useState(true);
+  const [antiPhishingPhrase, setAntiPhishingPhrase] = useState("");
+  const phraseQuery = trpc.trust.phrase.useQuery(undefined, { enabled: !!user });
+  const setPhrase = trpc.trust.setPhrase.useMutation({
+    onSuccess: () => toast.success("Anti-phishing phrase saved."),
+    onError: (err) => toast.error(err.message),
+  });
 
   const { upload, uploading } = useFileUpload();
 
@@ -45,6 +51,10 @@ export default function Settings() {
       setEmail(profile.email || "");
     }
   }, [profile]);
+
+  useEffect(() => {
+    if (phraseQuery.data?.phrase) setAntiPhishingPhrase(phraseQuery.data.phrase);
+  }, [phraseQuery.data?.phrase]);
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -283,6 +293,18 @@ export default function Settings() {
 
           {/* Security Tab */}
           <TabsContent value="security" className="space-y-4">
+            <Card className="bg-card/50 border-border">
+              <CardHeader>
+                <CardTitle>Personal anti-phishing phrase</CardTitle>
+                <CardDescription>Shown on the login challenge card so you can recognize the authentic site.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <Input value={antiPhishingPhrase} onChange={(e) => setAntiPhishingPhrase(e.target.value)} placeholder="amber circuit lantern" />
+                <Button onClick={() => setPhrase.mutate({ phrase: antiPhishingPhrase })} disabled={antiPhishingPhrase.trim().length < 3}>
+                  Save phrase
+                </Button>
+              </CardContent>
+            </Card>
             <Card className="bg-card/50 border-border">
               <CardHeader>
                 <CardTitle>Security</CardTitle>

@@ -7,12 +7,12 @@ This checklist is for anyone evaluating or preparing to run the platform.
 - [x] TypeScript check passes (`pnpm check`) — verified 2026-12-23
 - [x] Lint gate passes (`pnpm lint`) — verified 2026-12-23
 - [x] Production build succeeds (`pnpm build`) — verified 2026-12-23
-- [x] Full test suite passes on clean environment — Vitest 4468/4468, static suite 426/426 with a live server, release-gate tests 293/293 on 2026-12-23
+- [x] Full test suite passes on clean environment — Vitest 4479/4479, static suite 427/427 with a live server, release-gate tests 294/294 on 2026-12-23
 - [x] Critical and high dependency vulnerabilities remediated — `pnpm audit` reports 1 moderate finding and 0 critical/high/low on 2026-12-23
 - [x] Production Content Security Policy enabled and browser-checked on core routes plus rewritten leftover, secondary, dating, age-gated, AI/ops, language-exchange, video-chat, webhook, school, CRM, privacy, Ghost Mode, retention, governance-wizard, creator-drop, charity, creator-hub, 2FA, AI market-agent, custody, tournament-bracket, settings, free-will, global-ops, power-tools, referrals, compliance, arcade, citizen-passport, leaderboard, trust-safety, guilds, streaming, explore, and OS-shell routes at desktop and 390px with zero CSP console violations
 - [x] Home, About, and other founder slots use bundled `/media/` founder JPEGs; known legacy `/manus-storage/` founder keys return those local photos with HTTP 200 when object storage is unconfigured — verified 2026-12-23
 - [x] S3-compatible / Cloudflare R2 storage path exists, fails closed when unset, and documents exact variable names without requiring a live bucket — verified 2026-12-23
-- [x] Local MySQL/MariaDB provisioned in this environment, Drizzle migrations `0000`–`0020` applied, `/api/health` reports database healthy, and a backup/restore drill passed — verified 2026-12-23
+- [x] Local MySQL/MariaDB provisioned in this environment, Drizzle migrations `0000`–`0021` applied, `/api/health` reports database healthy, and a backup/restore drill passed — verified 2026-12-23
 - [x] `drizzle/schema-extended.ts` tables used by the live server are journaled as `0012_schema_extended_tables` and verified present
 - [x] Automated E2E/integration coverage exists for auth/session lifecycle, admin endpoint authorization, messaging rejection, CSP/security headers, and fail-closed financial/PGP gates
 - [x] Public chrome, Home hero, founder photos, and core empty/loading states were visually checked on desktop and 390px mobile with zero horizontal overflow, zero broken images, and zero `/manus-storage/` 503/404 media errors
@@ -55,7 +55,7 @@ This checklist is for anyone evaluating or preparing to run the platform.
 - [x] Sprint 66 executed API/tRPC contract, sanitization, CSP/CSRF, schema/migration, HOPE AI, Sky School, charity, gaming/social/messaging authorization, and Sentry PII tests — verified 2026-12-23
 - [x] Sprint 67 merged `main` `86c8091`, applied migrations `0015`–`0019`, and executed economy, boards, PGP, Super Shop, Sky School, and charity-wager tests — verified 2026-12-23
 - [x] Sprint 68 polished merged and core routes, labeled catalog figures as modeled or stored, fail-closed sandbox cart and school checkout, and rehearsed Caddy/runbook/PGP-only staging checks — verified 2026-12-23
-- [x] Sprint 69 merged `main` `35ca880` and `80b58c3`, kept the PGPony walkthrough on `/login` and `/signup`, unified Home and Social cyber-noir chrome, hid full navigation on the PGP auth pages, and replaced leftover Home archive cards with `/status` plus the flagship repository link — verified 2026-12-23
+- [x] Sprint 69 merged `main` `35ca880`, `80b58c3`, and `291efcd`, kept the PGPony walkthrough on `/login` and `/signup`, unified Home and Social cyber-noir chrome, hid full navigation on the PGP auth pages, and replaced leftover Home archive cards with `/status` plus the flagship repository link — verified 2026-12-23
 
 ## Current strengths (from Sprints 22–69)
 - Block-aware messaging and discovery
@@ -100,7 +100,7 @@ This checklist is for anyone evaluating or preparing to run the platform.
 - Production health currently reports financial features and PGP registration disabled
 
 ## Honest status
-Early-access evaluation candidate. Not production-ready, not audited. Quality gates, local MySQL verification, CSP, lint, journaled migrations through `0020`, E2E security coverage, critical/high dependency remediation, Sprint 50–69 UI/a11y polish, deployment configs, S3/R2-ready storage, smoke verification, optional Sentry wiring, live Cloudflare DNS, and the encrypted backup drill now pass in this environment. Railway staging (`staging.skycoin4444.com`) and production (`skycoin4444.com`) currently run `blueskyler-a444a/production-skycoin4444@main` commit `f33e359`. Production health reports `financialFeaturesEnabled=false` and `pgpRegistrationEnabled=false`. Staging health currently reports both flags true. Independent review, promotion of this hardening branch to `main`, connected monitoring, Sentry ingest confirmation, one remaining moderate `cron-parser` advisory, and operator-configured production object storage remain open.
+Early-access evaluation candidate. Not production-ready, not audited. Quality gates, local MySQL verification, CSP, lint, journaled migrations through `0021`, E2E security coverage, critical/high dependency remediation, Sprint 50–69 UI/a11y polish, deployment configs, S3/R2-ready storage, smoke verification, optional Sentry wiring, live Cloudflare DNS, and the encrypted backup drill now pass in this environment. Railway staging (`staging.skycoin4444.com`) and production (`skycoin4444.com`) currently run `blueskyler-a444a/production-skycoin4444@main` commit `f33e359`. Production health reports `financialFeaturesEnabled=false` and `pgpRegistrationEnabled=false`. Staging health currently reports both flags true. Independent review, promotion of this hardening branch to `main`, connected monitoring, Sentry ingest confirmation, one remaining moderate `cron-parser` advisory, and operator-configured production object storage remain open.
 
 ## Quick static check
 Run `node scripts/readiness-gate.mjs` for a lightweight posture verification.

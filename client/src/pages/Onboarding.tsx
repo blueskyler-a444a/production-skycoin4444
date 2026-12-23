@@ -2,6 +2,9 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { Progress } from "@/components/ui/progress";
 import { CheckCircle, ArrowRight, Zap, BookOpen, Gamepad2, Heart, Users } from "lucide-react";
 
@@ -64,7 +67,10 @@ const ONBOARDING_STEPS = [
 export default function Onboarding() {
   const [currentStep, setCurrentStep] = useState(0);
   const [completed, setCompleted] = useState<number[]>([]);
+  const [phrase, setPhrase] = useState("");
   const [, navigate] = useLocation();
+  const { isAuthenticated } = useAuth();
+  const setPhraseMutation = trpc.trust.setPhrase.useMutation();
 
   const step = ONBOARDING_STEPS[currentStep];
   const Icon = step.icon;
@@ -193,6 +199,17 @@ export default function Onboarding() {
             </div>
           </div>
         </div>
+
+        {isAuthenticated && (
+          <Card className="border-slate-700 bg-slate-900/60 p-6">
+            <h3 className="font-semibold text-white">Personal anti-phishing phrase</h3>
+            <p className="mt-1 text-sm text-slate-300">Set a phrase now. It will appear on the login challenge card so you can recognize the authentic site.</p>
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+              <Input value={phrase} onChange={event => setPhrase(event.target.value)} placeholder="amber circuit lantern" />
+              <Button type="button" onClick={() => setPhraseMutation.mutate({ phrase })} disabled={phrase.trim().length < 3}>Save phrase</Button>
+            </div>
+          </Card>
+        )}
 
         {/* Completion Message */}
         {currentStep === ONBOARDING_STEPS.length - 1 && (

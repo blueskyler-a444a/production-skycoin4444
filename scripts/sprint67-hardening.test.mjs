@@ -43,7 +43,7 @@ test('production defaults stay fail-closed after the main merge', () => {
   assert.match(read('client/src/pages/Marketplace.tsx'), /Checkout fail-closed|checkout stays disabled|Checkout disabled/);
 });
 
-test('journaled migrations 0015 through 0020 stay sequential and MySQL-compatible', () => {
+test('journaled migrations 0015 through 0021 stay sequential and MySQL-compatible', () => {
   const journal = JSON.parse(read('drizzle/meta/_journal.json'));
   assert.deepEqual(journal.entries.slice(15).map((entry) => entry.tag), [
     '0015_pgp_registration_challenges',
@@ -52,6 +52,7 @@ test('journaled migrations 0015 through 0020 stay sequential and MySQL-compatibl
     '0018_imageboards',
     '0019_economy_profitability_model',
     '0020_engagement_fun_sprint',
+    '0021_pgp_decrypt_darkweb_admin',
   ]);
   for (const tag of journal.entries.slice(15).map((entry) => entry.tag)) {
     const sql = read(`drizzle/${tag}.sql`);

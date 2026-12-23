@@ -196,13 +196,14 @@ class SDKServer {
       name: payload.name,
     })
       .setProtectedHeader({ alg: "HS256", typ: "JWT" })
+      .setIssuedAt(Math.floor(issuedAt / 1000))
       .setExpirationTime(expirationSeconds)
       .sign(secretKey);
   }
 
   async verifySession(
     cookieValue: string | undefined | null
-  ): Promise<{ openId: string; appId: string; name: string } | null> {
+  ): Promise<{ openId: string; appId: string; name: string; issuedAt: number } | null> {
     if (!cookieValue) {
       console.warn("[Auth] Missing session cookie");
       return null;
@@ -228,6 +229,7 @@ class SDKServer {
         openId,
         appId,
         name,
+        issuedAt: typeof payload.iat === "number" ? payload.iat : 0,
       };
     } catch (error) {
       console.warn("[Auth] Session verification failed", String(error));
@@ -302,6 +304,16 @@ class SDKServer {
 
     if (!user) {
       throw ForbiddenError("User not found");
+    }
+
+    const { getAccountControls } = await import("../trust-store");
+    const controls = await getAccountControls(user.id);
+    if (controls.suspendedAt || user.suspendedAt) {
+      throw ForbiddenError("Account suspended");
+    }
+    const revokedAt = controls.sessionsRevokedAt || user.sessionsRevokedAt;
+    if (revokedAt && session.issuedAt * 1000 <= new Date(revokedAt).getTime()) {
+      throw ForbiddenError("Session revoked");
     }
 
     await db.upsertUser({

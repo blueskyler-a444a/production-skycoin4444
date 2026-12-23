@@ -20,6 +20,8 @@ import {
   readArmoredPublicKey,
   verifySignedChallenge,
 } from "./pgp-crypto";
+import { issueDecryptChallenge, verifyDecryptChallenge } from "../pgp-decrypt-store";
+import { getAntiPhishingPhrase, getRuntimeSettings } from "../trust-store";
 
 const challengeLifetimeMs = 5 * 60 * 1000;
 const usernamePattern = /^[a-zA-Z0-9_]{3,32}$/;
@@ -59,11 +61,13 @@ export function registerPgpAuthRoutes(app: Express) {
     legacyHeaders: false,
   });
 
-  app.get("/api/auth/pgp/status", (_req: Request, res: Response) => {
+  app.get("/api/auth/pgp/status", async (_req: Request, res: Response) => {
+    const settings = await getRuntimeSettings();
     res.json({
-      registrationEnabled: isPgpRegistrationEnabled(),
+      registrationEnabled: isPgpRegistrationEnabled() && settings.registrationOpen,
       loginAvailable: true,
-      algorithm: "OpenPGP detached signature",
+      algorithm: "OpenPGP decrypt-a-code",
+      clearsignAvailable: true,
       privateKeysStayOnDevice: true,
     });
   });
@@ -185,11 +189,13 @@ export function registerPgpAuthRoutes(app: Express) {
       }
       const [user] = await db.select().from(users).where(eq(users.id, identity.userId)).limit(1);
       const username = user?.username || user?.name || null;
+      const antiPhishingPhrase = user ? await getAntiPhishingPhrase(user.id) : null;
       res.json({
         fingerprint,
         registered: true,
         username,
         handle: username ? `@${username}` : null,
+        antiPhishingPhrase,
       });
     } catch (error) {
       fail(res, 400, error instanceof Error ? error.message : "Could not read that public key.");
@@ -287,5 +293,78 @@ export function registerPgpAuthRoutes(app: Express) {
     const cookieOptions = getSessionCookieOptions(req);
     res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
     res.json({ success: true });
+  });
+
+  app.post("/api/auth/pgp/decrypt/challenge", limiter, async (req: Request, res: Response) => {
+    try {
+      const purpose = req.body?.purpose === "register" ? "register" : "login";
+      const issued = await issueDecryptChallenge({
+        purpose,
+        publicKey: String(req.body?.publicKey ?? ""),
+        username: req.body?.username ? String(req.body.username) : undefined,
+      });
+      res.json({
+        challengeId: issued.challengeId,
+        encryptedMessage: issued.encryptedMessage,
+        expiresAt: issued.expiresAt,
+        fingerprint: issued.fingerprint,
+        antiPhishingPhrase: issued.antiPhishingPhrase,
+        method: issued.method,
+        ttlSeconds: issued.ttlSeconds,
+      });
+    } catch (error) {
+      const status = typeof (error as { status?: number }).status === "number" ? (error as { status: number }).status : 400;
+      fail(res, status, error instanceof Error ? error.message : "Could not issue a decrypt-a-code challenge.");
+    }
+  });
+
+  app.post("/api/auth/pgp/decrypt/verify", limiter, async (req: Request, res: Response) => {
+    try {
+      const challengeId = String(req.body?.challengeId ?? "");
+      const code = String(req.body?.code ?? "");
+      if (!/^[0-9a-f-]{36}$/i.test(challengeId) || code.trim().length < 8 || code.length > 64) {
+        return fail(res, 400, "Decrypt-a-code verification requires a challenge ID and the short decrypted code.");
+      }
+      const pending = await verifyDecryptChallenge({ challengeId, code });
+      const db = await getDb();
+      if (!db) return fail(res, 503, "Identity database unavailable.");
+
+      if (pending.purpose === "register") {
+        const settings = await getRuntimeSettings();
+        if (!isPgpRegistrationEnabled() || !settings.registrationOpen) {
+          return fail(res, 503, "PGP enrollment is not available yet.");
+        }
+        if (!pending.username) return fail(res, 400, "Registration challenge is missing a username.");
+        const openId = `pgp:${pending.fingerprint}`.slice(0, 64);
+        const consumedAt = new Date();
+        await db.insert(users).values({
+          openId,
+          name: pending.username,
+          username: pending.username,
+          displayName: pending.username,
+          loginMethod: "pgp",
+          lastSignedIn: consumedAt,
+        });
+        const [user] = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
+        if (!user) return fail(res, 500, "Account could not be created.");
+        await db.insert(pgpIdentities).values({
+          userId: user.id,
+          fingerprint: pending.fingerprint,
+          publicKey: pending.publicKey,
+        });
+        await issueSession(req, res, user, pending.fingerprint);
+        return;
+      }
+
+      const [identity] = await db.select().from(pgpIdentities).where(and(eq(pgpIdentities.fingerprint, pending.fingerprint), isNull(pgpIdentities.revokedAt))).limit(1);
+      if (!identity) return fail(res, 401, "Identity is revoked or unavailable.");
+      const [user] = await db.select().from(users).where(eq(users.id, identity.userId)).limit(1);
+      if (!user) return fail(res, 401, "Account unavailable.");
+      if (user.suspendedAt) return fail(res, 403, "This account is suspended.");
+      await issueSession(req, res, user, identity.fingerprint);
+    } catch (error) {
+      const status = typeof (error as { status?: number }).status === "number" ? (error as { status: number }).status : 401;
+      fail(res, status, error instanceof Error ? error.message : "Could not verify the decrypted code.");
+    }
   });
 }

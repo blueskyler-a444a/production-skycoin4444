@@ -35,6 +35,8 @@ test('legacy OAuth login routes fail closed while PGP auth stays mounted', () =>
   assert.match(index, /registerPgpAuthRoutes/);
   assert.match(pgp, /\/api\/auth\/pgp\/challenge/);
   assert.match(pgp, /\/api\/auth\/pgp\/verify/);
+  assert.match(pgp, /\/api\/auth\/pgp\/decrypt\/challenge/);
+  assert.match(pgp, /\/api\/auth\/pgp\/decrypt\/verify/);
   assert.match(pgp, /\/api\/auth\/pgp\/logout/);
   assert.match(sdk, /async createSessionToken/);
   assert.match(sdk, /options\.name\?\.trim\(\) \|\| openId/);
