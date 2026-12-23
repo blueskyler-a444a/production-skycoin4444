@@ -29,7 +29,7 @@ test('legacy channel message reads and writes require current community membersh
 
 test('notification read mutation is scoped to the authenticated account', () => {
   assert.match(routers, /markNotificationRead: protectedProcedure[\s\S]*?db\.markNotificationRead\(input\.id, ctx\.user\.id\)/);
-  assert.match(db, /export async function markNotificationRead\(notificationId: number, userId\?: number\)/);
+  assert.match(db, /export async function markNotificationRead\(notificationId: number, userId: number\)/);
 });
 
 test('dashboard does not grant founder UI based on a self-comparison', () => {
