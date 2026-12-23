@@ -67,6 +67,12 @@ async function requireAdmin(req: Request, res: Response): Promise<boolean> {
 
 async function startServer() {
   await initServerSentry();
+  try {
+    const { bootstrapFounderPgpAdmin } = await import("../founder-admin-bootstrap");
+    await bootstrapFounderPgpAdmin();
+  } catch {
+    // Founder bootstrap must never block process start when the database is unavailable.
+  }
   if (process.env.NODE_ENV === "production") {
     const secret = process.env.JWT_SECRET ?? "";
     if (secret.length < 48) {

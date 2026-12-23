@@ -17,7 +17,12 @@ import {
   setThreadFlags,
   setUserRole,
   updateRuntimeSettings,
+  warnUser,
 } from "./trust-store";
+import { isPgpRegistrationEnabled } from "./_core/pgp-flag";
+import { adjustUserSky444tBalance, getImpactSummary } from "./ecosystem-pillars-store";
+import { getHopeAiUnitEconomics } from "./dropship-store";
+import * as db from "./db";
 
 export const operatorRouter = router({
   settings: adminProcedure.query(async () => getRuntimeSettings()),
@@ -25,10 +30,13 @@ export const operatorRouter = router({
     .input(z.object({
       maintenanceBanner: z.boolean().optional(),
       maintenanceMessage: z.string().max(240).optional(),
+      announcementMessage: z.string().max(240).optional(),
       boardsReadOnly: z.boolean().optional(),
+      siteReadOnly: z.boolean().optional(),
       faucetPaused: z.boolean().optional(),
       wagerPaused: z.boolean().optional(),
       registrationOpen: z.boolean().optional(),
+      financialFeaturesPaused: z.boolean().optional(),
       dailyRewardCap: z.number().int().min(0).max(10_000).optional(),
     }))
     .mutation(async ({ ctx, input }) => updateRuntimeSettings(input, ctx.user.id)),
@@ -44,6 +52,73 @@ export const operatorRouter = router({
   suspend: adminProcedure
     .input(z.object({ userId: z.number().int().positive(), suspended: z.boolean() }))
     .mutation(async ({ ctx, input }) => setSuspended(input.userId, input.suspended, ctx.user.id)),
+  warnUser: adminProcedure
+    .input(z.object({ userId: z.number().int().positive(), reason: z.string().min(3).max(240).default("Operator warning.") }))
+    .mutation(async ({ ctx, input }) => warnUser(input.userId, ctx.user.id, input.reason)),
+  adjustBalance: adminProcedure
+    .input(z.object({
+      userId: z.number().int().positive(),
+      delta: z.number().int().refine(value => value !== 0, "Adjustment must be non-zero."),
+      reason: z.string().min(3).max(120),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const result = await adjustUserSky444tBalance(input.userId, input.delta, `adminAdjust:${input.reason}`, `admin:${ctx.user.id}`);
+      const { writeAdminAudit } = await import("./trust-store");
+      await writeAdminAudit(ctx.user.id, "user.balance", { userId: input.userId, delta: input.delta, reason: input.reason, balance: result.balance });
+      return result;
+    }),
+  siteControls: adminProcedure.query(async () => {
+    const settings = await getRuntimeSettings();
+    const skyPulse = await (await import("./services/skyPulseStore")).getSkyPulseRuntime();
+    return {
+      settings,
+      pgpRegistrationEnvEnabled: isPgpRegistrationEnabled(),
+      pgpRegistrationLive: isPgpRegistrationEnabled() && settings.registrationOpen,
+      financialFeaturesEnvEnabled: process.env.ENABLE_FINANCIAL_FEATURES === "true",
+      financialFeaturesLive: process.env.ENABLE_FINANCIAL_FEATURES === "true" && !settings.financialFeaturesPaused,
+      skyPulseAutopostEnvEnabled: process.env.ENABLE_SKYPULSE_AUTOPOST === "true",
+      skyPulseAutopostLive: Boolean(skyPulse.enabled),
+    };
+  }),
+  economyKpis: adminProcedure.query(async () => {
+    const snapshot = await store.getTreasurySnapshot(null);
+    const charity = await getImpactSummary();
+    const hope = await getHopeAiUnitEconomics();
+    const audit = await listAdminAudit(20);
+    return {
+      giveawayPoolTotal: snapshot.split.communityRewardsPool,
+      giveawayPoolRemaining: snapshot.communityRewardsRemaining,
+      salePoolTotal: snapshot.split.tokenStorePool,
+      salePoolRemaining: snapshot.tokenStoreRemaining,
+      salePriceUsd: snapshot.utilityCreditUsd,
+      charityImpactPoints: charity.totalPoints,
+      charitySplitPercent: 10,
+      hopeAi: hope,
+      recentAudit: audit,
+      sandbox: true,
+    };
+  }),
+  contentReports: adminProcedure
+    .input(z.object({ status: z.enum(["pending", "reviewed", "actioned", "dismissed"]).optional(), limit: z.number().int().min(1).max(100).default(50) }).optional())
+    .query(async ({ input }) => db.getContentReports({ status: input?.status ?? "pending", limit: input?.limit ?? 50 })),
+  reviewReport: adminProcedure
+    .input(z.object({
+      reportId: z.number().int().positive(),
+      action: z.enum(["dismiss", "remove", "warn"]),
+      targetUserId: z.number().int().positive().optional(),
+      reason: z.string().max(240).optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      if (input.action === "warn") {
+        if (input.targetUserId) await warnUser(input.targetUserId, ctx.user.id, input.reason || "Warned from content report.");
+        return db.resolveContentReport({ reportId: input.reportId, moderatorId: ctx.user.id, action: "dismiss" });
+      }
+      return db.resolveContentReport({
+        reportId: input.reportId,
+        moderatorId: ctx.user.id,
+        action: input.action === "remove" ? "remove" : "dismiss",
+      });
+    }),
   revokeSessions: adminProcedure
     .input(z.object({ userId: z.number().int().positive() }))
     .mutation(async ({ ctx, input }) => revokeSessions(input.userId, ctx.user.id)),
@@ -76,10 +151,12 @@ export const operatorRouter = router({
   treasury: adminProcedure.query(async () => {
     const snapshot = await store.getTreasurySnapshot(null);
     const settings = await getRuntimeSettings();
+    const charity = await getImpactSummary();
     return {
       token: SKY444T_TOKEN,
       snapshot,
       dailyRewardCap: settings.dailyRewardCap,
+      charityImpactPoints: charity.totalPoints,
       sandbox: true,
       disclaimer: SKY444T_TOKEN.disclaimer,
     };

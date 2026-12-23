@@ -138,6 +138,12 @@ export function tokenStorePriceCents(quantity: number): number {
   return usdCentsForSky444t(quantity);
 }
 
+let runtimeFinancialFeaturesPaused = false;
+
+export function setRuntimeFinancialFeaturesPaused(paused: boolean) {
+  runtimeFinancialFeaturesPaused = Boolean(paused);
+}
+
 export function isFinancialSandboxEnabled(flag = process.env.ENABLE_FINANCIAL_FEATURES): boolean {
-  return flag === "true";
+  return flag === "true" && !runtimeFinancialFeaturesPaused;
 }

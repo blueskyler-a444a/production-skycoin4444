@@ -306,6 +306,9 @@ class SDKServer {
       throw ForbiddenError("User not found");
     }
 
+    const { ensureAdminRoleForUser } = await import("../founder-admin-bootstrap");
+    user = await ensureAdminRoleForUser(user);
+
     const { getAccountControls } = await import("../trust-store");
     const controls = await getAccountControls(user.id);
     if (controls.suspendedAt || user.suspendedAt) {

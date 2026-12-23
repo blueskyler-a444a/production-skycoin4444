@@ -16,24 +16,31 @@ import {
   users,
 } from "../drizzle/schema";
 import { superShopProducts } from "../drizzle/schema-extended";
+import { setRuntimeFinancialFeaturesPaused } from "@shared/sky444t-treasury";
 
 export type RuntimeSettings = {
   maintenanceBanner: boolean;
   maintenanceMessage: string;
+  announcementMessage: string;
   boardsReadOnly: boolean;
+  siteReadOnly: boolean;
   faucetPaused: boolean;
   wagerPaused: boolean;
   registrationOpen: boolean;
+  financialFeaturesPaused: boolean;
   dailyRewardCap: number;
 };
 
 export const DEFAULT_RUNTIME_SETTINGS: RuntimeSettings = {
   maintenanceBanner: false,
   maintenanceMessage: "Scheduled maintenance is in progress. Public pages remain readable.",
+  announcementMessage: "",
   boardsReadOnly: false,
+  siteReadOnly: false,
   faucetPaused: false,
   wagerPaused: false,
   registrationOpen: true,
+  financialFeaturesPaused: false,
   dailyRewardCap: 250,
 };
 
@@ -133,6 +140,7 @@ export function resetTrustMemory() {
   memory.modlog = [];
   memory.nextMod = 1;
   memory.settings = { ...DEFAULT_RUNTIME_SETTINGS };
+  setRuntimeFinancialFeaturesPaused(false);
   memory.audit = [];
   memory.nextAudit = 1;
   memory.controls.clear();
@@ -171,14 +179,19 @@ export async function getRuntimeSettings(): Promise<RuntimeSettings> {
     return {
       maintenanceBanner: parseBool(map.get("maintenanceBanner"), DEFAULT_RUNTIME_SETTINGS.maintenanceBanner),
       maintenanceMessage: map.get("maintenanceMessage") || DEFAULT_RUNTIME_SETTINGS.maintenanceMessage,
+      announcementMessage: map.get("announcementMessage") ?? DEFAULT_RUNTIME_SETTINGS.announcementMessage,
       boardsReadOnly: parseBool(map.get("boardsReadOnly"), DEFAULT_RUNTIME_SETTINGS.boardsReadOnly),
+      siteReadOnly: parseBool(map.get("siteReadOnly"), DEFAULT_RUNTIME_SETTINGS.siteReadOnly),
       faucetPaused: parseBool(map.get("faucetPaused"), DEFAULT_RUNTIME_SETTINGS.faucetPaused),
       wagerPaused: parseBool(map.get("wagerPaused"), DEFAULT_RUNTIME_SETTINGS.wagerPaused),
       registrationOpen: parseBool(map.get("registrationOpen"), DEFAULT_RUNTIME_SETTINGS.registrationOpen),
+      financialFeaturesPaused: parseBool(map.get("financialFeaturesPaused"), DEFAULT_RUNTIME_SETTINGS.financialFeaturesPaused),
       dailyRewardCap: Number(map.get("dailyRewardCap") || DEFAULT_RUNTIME_SETTINGS.dailyRewardCap),
     } satisfies RuntimeSettings;
   });
-  return dbResult ?? { ...memory.settings };
+  const settings = dbResult ?? { ...memory.settings };
+  setRuntimeFinancialFeaturesPaused(settings.financialFeaturesPaused);
+  return settings;
 }
 
 export async function updateRuntimeSettings(patch: Partial<RuntimeSettings>, actorUserId: number) {
@@ -186,15 +199,20 @@ export async function updateRuntimeSettings(patch: Partial<RuntimeSettings>, act
   const next: RuntimeSettings = {
     ...current,
     ...patch,
+    maintenanceMessage: String(patch.maintenanceMessage ?? current.maintenanceMessage).slice(0, 240),
+    announcementMessage: String(patch.announcementMessage ?? current.announcementMessage).slice(0, 240),
     dailyRewardCap: Math.max(0, Math.min(10_000, Number(patch.dailyRewardCap ?? current.dailyRewardCap))),
   };
   const entries: Array<[keyof RuntimeSettings, string]> = [
     ["maintenanceBanner", String(next.maintenanceBanner)],
     ["maintenanceMessage", next.maintenanceMessage.slice(0, 240)],
+    ["announcementMessage", next.announcementMessage.slice(0, 240)],
     ["boardsReadOnly", String(next.boardsReadOnly)],
+    ["siteReadOnly", String(next.siteReadOnly)],
     ["faucetPaused", String(next.faucetPaused)],
     ["wagerPaused", String(next.wagerPaused)],
     ["registrationOpen", String(next.registrationOpen)],
+    ["financialFeaturesPaused", String(next.financialFeaturesPaused)],
     ["dailyRewardCap", String(next.dailyRewardCap)],
   ];
   await withDb(async db => {
@@ -208,6 +226,7 @@ export async function updateRuntimeSettings(patch: Partial<RuntimeSettings>, act
     return true;
   });
   memory.settings = next;
+  setRuntimeFinancialFeaturesPaused(next.financialFeaturesPaused);
   await writeAdminAudit(actorUserId, "runtime.update", next);
   return next;
 }
@@ -347,6 +366,7 @@ export async function searchDirectory(query: string) {
       id: users.id,
       username: users.username,
       name: users.name,
+      email: users.email,
       role: users.role,
       fingerprint: pgpIdentities.fingerprint,
       revokedAt: pgpIdentities.revokedAt,
@@ -355,17 +375,35 @@ export async function searchDirectory(query: string) {
       .where(q ? or(
         like(users.username, `%${q}%`),
         like(users.name, `%${q}%`),
+        like(users.email, `%${q}%`),
         like(pgpIdentities.fingerprint, `%${q.toUpperCase()}%`),
       ) : sql`1=1`)
       .limit(50);
+    const { getUserSky444tBalance } = await import("./ecosystem-pillars-store");
     const controls = await Promise.all(rows.map(async row => ({
       ...row,
       ...(await getAccountControls(row.id)),
+      sky444tBalance: await getUserSky444tBalance(row.id),
+      status: (await getAccountControls(row.id)).suspendedAt ? "banned" : "active",
     })));
     return controls;
   });
   if (dbResult) return dbResult;
   return [];
+}
+
+export async function warnUser(userId: number, actorUserId: number, reason: string) {
+  const cleaned = reason.trim().slice(0, 240) || "Operator warning.";
+  await writeAdminAudit(actorUserId, "user.warn", { userId, reason: cleaned });
+  await appendModlog({
+    action: "warn",
+    targetType: "user",
+    targetId: String(userId),
+    reasonCode: "WARN",
+    reason: cleaned,
+    actorUserId,
+  });
+  return { userId, warned: true as const, reason: cleaned };
 }
 
 export async function setUserRole(userId: number, role: "user" | "admin" | "creator" | "moderator", actorUserId: number) {
