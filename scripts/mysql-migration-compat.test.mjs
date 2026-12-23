@@ -160,11 +160,25 @@ test('sprint 77 good karma migration is journaled as 0029 and stays MySQL-compat
   assert.match(sql, /--> statement-breakpoint/);
 });
 
-test('sprint 82 squads chests bounties impact map migration is journaled as 0030 and stays MySQL-compatible', () => {
-  const sql = readFileSync(new URL('../drizzle/0030_sprint82_squads_chests_bounties_impact_map.sql', import.meta.url), 'utf8');
+test('sprint 81 arcade messaging school viral migration is journaled as 0030 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0030_sprint81_arcade_messaging2_skyschool_viral.sql', import.meta.url), 'utf8');
   const tags = journal.entries.map(entry => entry.tag);
-  assert.equal(tags.includes('0030_sprint82_squads_chests_bounties_impact_map'), true);
-  assert.ok(tags.indexOf('0029_sprint77_good_karma_mistake_jar') < tags.indexOf('0030_sprint82_squads_chests_bounties_impact_map'));
+  assert.equal(tags.includes('0029_sprint77_good_karma_mistake_jar'), true);
+  assert.equal(tags.includes('0030_sprint81_arcade_messaging2_skyschool_viral'), true);
+  assert.ok(tags.indexOf('0029_sprint77_good_karma_mistake_jar') < tags.indexOf('0030_sprint81_arcade_messaging2_skyschool_viral'));
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `msg2_group_rooms`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `arcade_rounds`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `sky_school_lte_certificates`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `viral_share_events`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+
+test('sprint 82 squads chests bounties impact map migration is journaled as 0031 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0031_sprint82_squads_chests_bounties_impact_map.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0031_sprint82_squads_chests_bounties_impact_map'), true);
+  assert.ok(tags.indexOf('0030_sprint81_arcade_messaging2_skyschool_viral') < tags.indexOf('0031_sprint82_squads_chests_bounties_impact_map'));
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `charity_squads`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `coop_mystery_chests`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `micro_bounties`/);

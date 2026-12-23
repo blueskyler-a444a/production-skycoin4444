@@ -33,6 +33,7 @@ export default function SkySchool() {
             Progress, quizzes, and HOPE AI Study Tutor stay grounded in the published lesson text.
           </p>
           <p className="mt-3 max-w-2xl text-xs text-amber-200/80">{SKY444T_TOKEN.disclaimer}</p>
+          <Link href="/academy" className="mt-4 inline-flex rounded-full bg-cyan-400/15 px-4 py-2 text-sm text-cyan-100">Open Learn-to-Earn Academy</Link>
         </div>
       </div>
 

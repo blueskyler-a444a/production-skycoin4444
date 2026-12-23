@@ -147,6 +147,7 @@ import { datingHubRouter, privateInboxRouter, universalTipsRouter } from "./spri
 import { activityRouter, charityBossProcedures, leaderboardsRouter, rewardsRouter } from "./habit-loops-router";
 import { guestSandboxRouter, sprint75NotificationsRouter, starterQuestsRouter } from "./sprint75-router";
 import { bountiesRouter, chestsRouter, impactMapRouter, squadsRouter } from "./sprint82-router";
+import { charityArcadeRouter, messaging2Router, skySchoolLteRouter, viralShareRouter } from "./sprint81-router";
 import { charityKarmaRouter } from "./sprint77-router";
 import { translationRouter } from "./translation-router";
 import { teachingRouter } from "./teaching-router";
@@ -195,6 +196,10 @@ export const appRouter = router({
   chests: chestsRouter,
   bounties: bountiesRouter,
   impactMap: impactMapRouter,
+  messaging2: messaging2Router,
+  charityArcade: charityArcadeRouter,
+  skySchoolLte: skySchoolLteRouter,
+  viralShare: viralShareRouter,
   translation: translationRouter,
   teaching: teachingRouter,
   stripe: stripeRouter,
