@@ -1,3 +1,5 @@
+import { getUserPreferences } from "./db";
+
 /**
  * REAL-TIME EVENT ENGINE
  * Server-Sent Events based real-time system:
@@ -381,7 +383,31 @@ export class NotificationPipeline {
     priority?: NotificationItem["priority"];
     metadata?: Record<string, unknown>;
     expiresAt?: Date;
-  }): Promise<NotificationItem> {
+  }): Promise<NotificationItem | null> {
+    if (!Number.isSafeInteger(userId) || userId <= 0) return null;
+
+    // Realtime notifications must honor the same persisted preferences as
+    // database-backed notifications. Unknown categories and lookup failures
+    // fail closed rather than leaking unwanted activity.
+    const preferenceKey: Record<string, "notifyMessages" | "notifyTips" | "notifyFollows" | "notifyActivity" | "notifySystem"> = {
+      message: "notifyMessages",
+      mention: "notifyActivity",
+      follow: "notifyFollows",
+      like: "notifyActivity",
+      comment: "notifyActivity",
+      tip: "notifyTips",
+      achievement: "notifySystem",
+      system: "notifySystem",
+    };
+    const preference = preferenceKey[type];
+    if (!preference) return null;
+    try {
+      const preferences = await getUserPreferences(userId);
+      if (preferences[preference] !== true) return null;
+    } catch {
+      return null;
+    }
+
     this.notificationCounter++;
 
     const notification: NotificationItem = {
@@ -428,9 +454,9 @@ export class NotificationPipeline {
 
   async sendBulk(userIds: number[], type: NotificationItem["type"], title: string, body: string): Promise<number> {
     let sent = 0;
-    for (const userId of userIds) {
-      await this.send(userId, type, title, body);
-      sent++;
+    for (const userId of new Set(userIds)) {
+      const notification = await this.send(userId, type, title, body);
+      if (notification) sent++;
     }
     return sent;
   }
