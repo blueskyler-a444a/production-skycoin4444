@@ -21,6 +21,7 @@ import { describe, it, expect, vi } from "vitest";
 // ─── MOCK SETUP ───────────────────────────────────────────────────────────────
 vi.mock("./db", () => ({
   getDb: vi.fn().mockResolvedValue(null),
+  getUserPreferences: vi.fn().mockResolvedValue({ notifyMessages: true, notifyActivity: true, notifyFollows: true, notifyTips: true, notifySystem: true }),
   getFeed: vi.fn().mockResolvedValue([
     { id: 1, content: "Test post #crypto", authorId: 1, likeCount: 10, commentCount: 3, viewCount: 100, createdAt: new Date(), type: "text" },
     { id: 2, content: "Another post #gaming", authorId: 2, likeCount: 5, commentCount: 1, viewCount: 50, createdAt: new Date(), type: "text" },
