@@ -62,7 +62,8 @@ test('high-visibility leftover modules present honest disabled or unpublished st
   assert.doesNotMatch(read('client/src/pages/Arcade.tsx'), /earn tokens|SKY444 Wagering/);
   assert.match(read('client/src/pages/Referrals.tsx'), /Referral rewards are disabled/);
   assert.match(read('client/src/pages/CryptoMine.tsx'), /SimulatedPreviewBanner/);
-  assert.match(read('server/dhgate-router.ts'), /Marketplace orders are disabled/);
+  assert.match(read('server/dhgate-router.ts'), /checkoutProvider: "DHgate"/);
+  assert.match(read('server/dhgate-router.ts'), /platformPaymentCollection: false/);
   assert.match(read('server/dhgate-router.ts'), /\/media\/photo-placeholder\.svg/);
   assert.doesNotMatch(read('server/dhgate-engine.ts'), /images\.unsplash\.com/);
 });
