@@ -48,7 +48,7 @@ test('PGP registration remains env-gated and private keys stay on the client', (
   assert.match(flow, /never uploaded/);
   assert.match(flow, /BEGIN PGP PRIVATE KEY BLOCK/);
   assert.doesNotMatch(flow, /privateKey: privateKey/);
-  assert.match(flow, /Generate New Test PGP Keypair in Browser/);
+  assert.match(flow, /Create Instant Browser PGP Key/);
   assert.match(flow, /STEP \{step\} \/ 2|STEP 1 \/ 2|Continue to challenge/);
   assert.match(flow, /PgpWalkthrough/);
   assert.match(read('client/src/components/PgpWalkthrough.tsx'), /New to PGP\? Step-by-step walkthrough/);

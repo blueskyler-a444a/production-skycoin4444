@@ -3,7 +3,7 @@ import { trpc } from "@/lib/trpc";
 export default function ModLog() {
   const { data } = trpc.trust.modlog.useQuery({ limit: 50 });
   return (
-    <main className="cyber-shell min-h-screen px-4 py-10 text-[var(--noir-fg,#e8fff4)]">
+    <div className="cyber-shell min-h-screen overflow-x-hidden px-4 py-10 text-[var(--noir-fg,#e8fff4)]">
       <div className="mx-auto max-w-3xl space-y-6">
         <p className="font-mono text-xs tracking-[0.2em] text-[#00ff9d]">PUBLIC MODERATION LOG</p>
         <h1 className="font-mono text-3xl font-bold">Tamper-evident operator feed</h1>
@@ -22,6 +22,6 @@ export default function ModLog() {
           ))}
         </div>
       </div>
-    </main>
+    </div>
   );
 }

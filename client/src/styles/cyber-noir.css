@@ -103,3 +103,54 @@ h1, h2, h3, .font-mono, code, kbd, samp {
 .combo-meter {
   background: linear-gradient(90deg, #00ff9d, #f59e0b);
 }
+
+.streak-flame-pulse {
+  animation: streak-flame 1.4s ease-in-out infinite;
+}
+
+@keyframes streak-flame {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(245, 158, 11, 0)); }
+  50% { transform: scale(1.08); filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.7)); }
+}
+
+.reward-float {
+  animation: reward-float 1.5s ease-out forwards;
+}
+
+@keyframes reward-float {
+  0% { transform: translateY(10px); opacity: 0; }
+  18% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(-18px); opacity: 0; }
+}
+
+.wager-result-burst {
+  animation: wager-burst 0.7s ease-out;
+}
+
+@keyframes wager-burst {
+  0% { transform: scale(0.96); box-shadow: 0 0 0 rgba(0, 255, 157, 0); }
+  40% { transform: scale(1.02); box-shadow: 0 0 28px rgba(0, 255, 157, 0.28); }
+  100% { transform: scale(1); box-shadow: 0 0 0 rgba(0, 255, 157, 0); }
+}
+
+.quiz-progress-fill {
+  transition: width 420ms ease;
+}
+
+.coin-flip-active {
+  animation: coin-flip 0.7s ease-in-out;
+}
+
+@keyframes coin-flip {
+  0% { transform: rotateY(0deg); }
+  100% { transform: rotateY(720deg); }
+}
+
+.wheel-spin-active {
+  animation: wheel-spin 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes wheel-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(540deg); }
+}

@@ -12,6 +12,7 @@ import { SKY444T_TOKEN } from "@shared/sky444t-treasury";
 import { WAGER_MAX_AMOUNT, WAGER_PRESET_CHIPS } from "@shared/engagement";
 import { verifyFairRoundClient } from "@/lib/fairness";
 import { burstConfetti, playArcadeTone } from "@/lib/arcadeFx";
+import { emitRewardBurst } from "@/lib/rewardFx";
 
 const WAGER_GAMES = [
   { id: "dice", title: "Charity Dice · Dice Roll", pick: "over" },
@@ -31,6 +32,7 @@ export default function GamingForCharity() {
   const [lastResult, setLastResult] = useState<any>(null);
   const [verifyNote, setVerifyNote] = useState("");
   const [soundOn, setSoundOn] = useState(false);
+  const [spinning, setSpinning] = useState(false);
   const [boardKind, setBoardKind] = useState<"xp" | "streak" | "charity">("xp");
   const [coinPick, setCoinPick] = useState("heads");
   const [highLowPick, setHighLowPick] = useState("high");
@@ -54,6 +56,8 @@ export default function GamingForCharity() {
     onSuccess: (result) => {
       if (!result.success) toast.error(result.message);
       else {
+        setSpinning(true);
+        window.setTimeout(() => setSpinning(false), 700);
         setLastResult(result);
         setCommittedHash("");
         impact.refetch();
@@ -62,6 +66,11 @@ export default function GamingForCharity() {
         hud.refetch();
         playArcadeTone(result.won ? "win" : "lose", soundOn);
         if (result.won) burstConfetti(stageRef.current);
+        emitRewardBurst({
+          xp: 10,
+          sky444t: result.won ? Math.max(0, result.payout ?? 0) : undefined,
+          label: result.won ? "Charity wager win" : "Round settled",
+        });
       }
     },
   });
@@ -83,7 +92,7 @@ export default function GamingForCharity() {
 
   return (
     <div className="cyber-shell min-h-screen overflow-x-hidden text-white">
-      <div className="container mx-auto space-y-6 px-4 py-8">
+      <div className="container mx-auto space-y-6 px-4 py-8 pb-28">
         <div>
           <p className="font-mono text-xs tracking-[0.25em] text-pink-300">PLAY TO IMPACT</p>
           <h1 className="mt-2 text-3xl font-black sm:text-4xl">Gaming for Charity</h1>
@@ -150,8 +159,9 @@ export default function GamingForCharity() {
             >
               MAX
             </button>
-            <button type="button" className={`rounded-full border px-3 py-1 font-mono text-xs ${coinPick === "heads" ? "border-cyan-300 text-cyan-200" : "border-white/10"}`} onClick={() => setCoinPick("heads")}>Heads</button>
-            <button type="button" className={`rounded-full border px-3 py-1 font-mono text-xs ${coinPick === "tails" ? "border-cyan-300 text-cyan-200" : "border-white/10"}`} onClick={() => setCoinPick("tails")}>Tails</button>
+            <button type="button" className={`coin-flip rounded-full border px-3 py-1 font-mono text-xs ${spinning ? "coin-flip-active" : ""} ${coinPick === "heads" ? "border-cyan-300 text-cyan-200" : "border-white/10"}`} onClick={() => setCoinPick("heads")}>Heads</button>
+            <button type="button" className={`coin-flip rounded-full border px-3 py-1 font-mono text-xs ${spinning ? "coin-flip-active" : ""} ${coinPick === "tails" ? "border-cyan-300 text-cyan-200" : "border-white/10"}`} onClick={() => setCoinPick("tails")}>Tails</button>
+            <span className={`wheel-spin inline-flex h-8 w-8 items-center justify-center rounded-full border border-amber-300/40 font-mono text-[10px] text-amber-200 ${spinning ? "wheel-spin-active" : ""}`} aria-hidden="true">◎</span>
             <button type="button" className={`rounded-full border px-3 py-1 font-mono text-xs ${highLowPick === "high" ? "border-cyan-300 text-cyan-200" : "border-white/10"}`} onClick={() => setHighLowPick("high")}>High</button>
             <button type="button" className={`rounded-full border px-3 py-1 font-mono text-xs ${highLowPick === "low" ? "border-cyan-300 text-cyan-200" : "border-white/10"}`} onClick={() => setHighLowPick("low")}>Low</button>
           </div>
@@ -186,7 +196,8 @@ export default function GamingForCharity() {
           </div>
           {!isAuthenticated && <p className="text-sm text-white/50"><Link href="/login" className="text-cyan-300 underline">Sign in with PGP</Link> to wager earned test tokens.</p>}
           {lastResult?.success && (
-            <div className="rounded-xl border border-emerald-400/20 bg-emerald-400/5 p-4 font-mono text-xs space-y-1">
+            <div className={`wager-result-burst rounded-xl border p-4 font-mono text-xs space-y-1 ${lastResult.won ? "border-emerald-400/40 bg-emerald-400/10" : "border-amber-400/30 bg-amber-400/5"}`}>
+              <p className="text-sm font-semibold text-white">{lastResult.won ? "Win burst · sandbox payout recorded" : "Round settled · charity take recorded"}</p>
               <p>Outcome {lastResult.outcome} · {lastResult.won ? "win" : "loss"} · payout {lastResult.payout}</p>
               <p>Charity take {lastResult.split.charityTake} · playable {lastResult.split.playableStake} · impact {lastResult.charityPoints}</p>
               <p>Server seed hash {lastResult.serverSeedHash}</p>
