@@ -27,6 +27,7 @@ export default function EconomicLayer() {
   const { user } = useAuth();
   const utils = trpc.useUtils();
 
+  const { data: economicMode } = trpc.economy.getMode.useQuery();
   const { data: balance } = trpc.economy.getBalance.useQuery(undefined, {
     enabled: !!user,
     refetchInterval: 15000,
@@ -77,7 +78,10 @@ export default function EconomicLayer() {
           </div>
           <div>
             <h1 className="text-2xl font-bold">Economic Layer</h1>
-            <p className="text-gray-400 text-sm">SKY444 token economy — fees, ledger, treasury</p>
+            <p className="text-gray-400 text-sm">In-app economic simulation — ledger, fees, and treasury</p>
+            <Badge className="mt-1 bg-cyan-900/60 text-cyan-200">
+              {economicMode?.simulationEnabled ? "Simulation enabled · no cash value" : "Simulation disabled"}
+            </Badge>
           </div>
         </div>
         {user && (
@@ -98,9 +102,9 @@ export default function EconomicLayer() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
           <Card className="bg-gradient-to-br from-yellow-900/40 to-orange-900/20 border-yellow-800/50 col-span-2">
             <CardContent className="p-4">
-              <p className="text-yellow-400 text-sm mb-1">Your Balance</p>
+              <p className="text-yellow-400 text-sm mb-1">Your Demo Balance</p>
               <p className="text-3xl font-bold text-white">{formatSKY(balance.balance)}</p>
-              <p className="text-yellow-300/70 text-xs mt-1">SKY444 tokens</p>
+              <p className="text-yellow-300/70 text-xs mt-1">Simulation units · no cash value</p>
             </CardContent>
           </Card>
           <Card className="bg-gray-900 border-gray-800">
@@ -202,7 +206,7 @@ export default function EconomicLayer() {
           <div className="space-y-4">
             <Card className="bg-gray-900 border-gray-800">
               <CardHeader>
-                <CardTitle className="text-white text-base">Flat Fees (SKY444)</CardTitle>
+                <CardTitle className="text-white text-base">Flat Fees (demo units)</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-2 gap-2">
@@ -252,7 +256,7 @@ export default function EconomicLayer() {
             {user && (
               <Card className="bg-gray-900 border-gray-800">
                 <CardHeader>
-                  <CardTitle className="text-white text-base">Test Action Fee</CardTitle>
+                  <CardTitle className="text-white text-base">Test Simulation Fee</CardTitle>
                 </CardHeader>
                 <CardContent className="flex flex-wrap gap-2">
                   {["post", "comment", "governance_vote", "nft_mint", "stream_start"].map((action) => (

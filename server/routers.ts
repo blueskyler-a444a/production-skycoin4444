@@ -169,11 +169,16 @@ export const appRouter = router({
   })),
   financialStatus: publicProcedure.query(() => ({
     enabled: process.env.ENABLE_FINANCIAL_FEATURES === "true",
+    economicSimulation: {
+      enabled: process.env.ENABLE_ECONOMIC_SIMULATION !== "false",
+      unitLabel: "demo units",
+      realMoneyEnabled: false,
+    },
     transfers: false,
     staking: false,
     trading: false,
     rewards: false,
-    message: "Real-money features (transfers, staking, trading, rewards) remain disabled until security, compliance, and operational requirements are met. Demonstrations must not claim funds were moved.",
+    message: "The in-app economic simulation is available separately. Real-money transfers, staking, trading, deposits, withdrawals, and custody remain disabled; demo units have no cash value.",
   })),
   system: systemRouter,
   social44: social44Router,

@@ -34,6 +34,12 @@ const PERCENTAGE_FEES: Record<string, number> = {
   marketplace_buy: 0.025, // 2.5%
 };
 
+// The in-app economy is a sandbox ledger by default. It has no cash value and
+// is deliberately separate from deposits, withdrawals, custody, and transfers.
+const isEconomicSimulationEnabled = () => process.env.ENABLE_ECONOMIC_SIMULATION !== "false";
+const isFinancialFeatureEnabled = () => process.env.ENABLE_FINANCIAL_FEATURES === "true";
+const isEconomicLedgerEnabled = () => isEconomicSimulationEnabled() || isFinancialFeatureEnabled();
+
 // ─── DB Helpers ───────────────────────────────────────────────────────────────
 async function ensureEconomicTables() {
   const db = await getDb();
@@ -97,7 +103,7 @@ async function ensureBalance(userId: number): Promise<void> {
   if (!db) throw new Error("DB unavailable");
   await db.execute(sql`
     INSERT INTO sky_balances (user_id, balance, total_earned, total_spent, total_fees_paid, updated_at)
-    VALUES (${userId}, 100, 0, 0, 0, ${Date.now()})
+    VALUES (${userId}, 0, 0, 0, 0, ${Date.now()})
     ON DUPLICATE KEY UPDATE user_id = user_id
   `);
 }
@@ -169,6 +175,17 @@ async function recordTransaction(opts: {
 
 // ─── Router ───────────────────────────────────────────────────────────────────
 export const economicRouter = router({
+  // Explicitly distinguish sandbox ledger availability from real financial rails.
+  getMode: publicProcedure.query(() => ({
+    simulationEnabled: isEconomicSimulationEnabled(),
+    unitLabel: isEconomicSimulationEnabled() ? "demo units" : "SKY444",
+    realMoneyEnabled: false,
+    depositsEnabled: false,
+    withdrawalsEnabled: false,
+    transfersEnabled: false,
+    message: "The in-app economic ledger is a simulation only. Units have no cash value and are not deposits, tokens held in custody, or transferable assets.",
+  })),
+
   // Get current user's wallet balance + stats
   getBalance: protectedProcedure.query(async ({ ctx }) => {
     await ensureEconomicTables();
@@ -243,7 +260,7 @@ export const economicRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, fee: 0, message: "Economic ledger actions are disabled in this preview." };
+      if (!isEconomicLedgerEnabled()) return { success: false, fee: 0, message: "Economic simulation is disabled in this environment." };
       await ensureEconomicTables();
       const flatFee = ACTION_FEES[input.actionType] ?? 0;
       const pctFee = PERCENTAGE_FEES[input.actionType] ?? 0;
@@ -297,7 +314,7 @@ export const economicRouter = router({
     return {
       flatFees: ACTION_FEES,
       percentageFees: PERCENTAGE_FEES,
-      description: "SKY444 fee schedule. Flat fees in SKY444 tokens. Percentage fees applied to transaction value.",
+      description: "In-app ledger fee schedule. In simulation mode, all amounts are demo units with no cash value.",
     };
   }),
 
@@ -372,8 +389,8 @@ export const economicRouter = router({
 
   // Airdrop initial balance to new user (called on first login)
   claimWelcomeBonus: protectedProcedure.mutation(async ({ ctx }) => {
-    if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
-      return { success: false, message: "Welcome token credits are disabled in this preview." };
+    if (!isEconomicLedgerEnabled()) {
+      return { success: false, message: "Economic simulation is disabled in this environment." };
     }
     await ensureEconomicTables();
     const db = await getDb();
@@ -399,7 +416,12 @@ export const economicRouter = router({
       description: "Welcome to SKYCOIN4444! Here are 100 SKY444 tokens to get started.",
     });
 
-    return { ...result, message: "Welcome bonus of 100 SKY444 claimed!" };
+    return {
+      ...result,
+      message: isEconomicSimulationEnabled() && !isFinancialFeatureEnabled()
+        ? "100 demo units added to your in-app simulation. They have no cash value."
+        : "Welcome bonus of 100 SKY444 claimed!",
+    };
   }),
 
   // Get richest wallets leaderboard
