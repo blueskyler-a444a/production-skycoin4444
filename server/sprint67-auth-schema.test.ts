@@ -68,7 +68,9 @@ describe("Sprint 67 PGP login, fail-closed registration, and schema 0015-0019", 
       "0027_sprint75_pwa_push_starter_quests",
       "0028_sprint76_habit_loops_leaderboards",
       "0029_sprint77_good_karma_mistake_jar",
-      "0030_sprint83_flash_drops_translate_studio",
+      "0030_sprint81_arcade_messaging2_skyschool_viral",
+      "0031_sprint79_hangouts_reels_jukebox_vip",
+      "0032_sprint83_flash_drops_translate_studio",
     ]);
   });
 

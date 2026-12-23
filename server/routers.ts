@@ -146,7 +146,9 @@ import { dropshipRouter } from "./dropship-router";
 import { datingHubRouter, privateInboxRouter, universalTipsRouter } from "./sprint71-router";
 import { activityRouter, charityBossProcedures, leaderboardsRouter, rewardsRouter } from "./habit-loops-router";
 import { guestSandboxRouter, sprint75NotificationsRouter, starterQuestsRouter } from "./sprint75-router";
+import { charityArcadeRouter, messaging2Router, skySchoolLteRouter, viralShareRouter } from "./sprint81-router";
 import { charityKarmaRouter } from "./sprint77-router";
+import { creatorsVipRouter, hangoutsRouter, jukeboxRouter, skyReelsRouter } from "./sprint79-router";
 import { sprint83Router } from "./sprint83-router";
 import { translationRouter } from "./translation-router";
 import { teachingRouter } from "./teaching-router";
@@ -191,6 +193,14 @@ export const appRouter = router({
   leaderboards: leaderboardsRouter,
   guest: guestSandboxRouter,
   quests: starterQuestsRouter,
+  hangouts: hangoutsRouter,
+  skyReels: skyReelsRouter,
+  jukebox: jukeboxRouter,
+  creators: creatorsVipRouter,
+  messaging2: messaging2Router,
+  charityArcade: charityArcadeRouter,
+  skySchoolLte: skySchoolLteRouter,
+  viralShare: viralShareRouter,
   sprint83: sprint83Router,
   translation: translationRouter,
   teaching: teachingRouter,

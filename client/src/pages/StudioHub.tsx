@@ -173,8 +173,9 @@ export default function StudioHub() {
 
         <div className="flex flex-wrap gap-3 text-sm">
           <Link href="/creator-studio" className="text-cyan-300 underline">Studio status</Link>
-          <Link href="/creator" className="text-cyan-300 underline">Creator dashboard</Link>
+          <Link href="/creator" className="text-cyan-300 underline">Creator dashboard / VIP club</Link>
           <Link href="/social" className="text-cyan-300 underline">Social feed</Link>
+          <Link href="/reels" className="text-cyan-300 underline">SkyReels</Link>
         </div>
       </div>
     </div>

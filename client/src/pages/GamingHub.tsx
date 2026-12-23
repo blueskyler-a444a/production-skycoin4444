@@ -11,6 +11,8 @@ import { SKY444T_TOKEN } from "@shared/sky444t-treasury";
 import { GuestSandboxPanel } from "@/components/GuestSandboxPanel";
 import { GuestBrowseCta } from "@/components/GuestBrowseCta";
 import { CharityWagerVoicePanel } from "@/components/CharityWagerVoicePanel";
+import { CharityArcade } from "@/components/CharityArcade";
+import { ViralShareCard } from "@/components/ViralShareCard";
 import { MistakeJarQuickButton } from "@/components/MistakeJarQuickButton";
 import { RoundUpToggle } from "@/components/RoundUpToggle";
 
@@ -37,6 +39,8 @@ export default function GamingHub() {
         <GuestSandboxPanel />
         <Sky444tTreasuryBanner compact />
         <CharityWagerVoicePanel />
+        <CharityArcade />
+        <ViralShareCard kind="charity" headline={`My games & tips have raised ${impact.data?.totalPoints ?? 0} SKY444T for charity`} charityTotal={impact.data?.totalPoints ?? 0} />
         <div className="flex flex-wrap items-center gap-3">
           <RoundUpToggle amount={5} />
           <MistakeJarQuickButton />

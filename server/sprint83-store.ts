@@ -6,6 +6,7 @@ import {
   charityDateRaffleEntries,
   charityDateRaffles,
   creatorStudioSettings,
+  creatorVipMemberships,
   datingSuperGifts,
   economyCreatorEarnings,
   flashDropOrders,
@@ -664,6 +665,20 @@ export async function getCreatorStudio(userId: number) {
       counterpartyName: await displayName(earning.payerId),
       note: earning.offerId,
       createdAt: new Date(earning.createdAt).toISOString(),
+    });
+  }
+
+  const vipPasses = await withDb(async (db) => db.select().from(creatorVipMemberships).where(eq(creatorVipMemberships.creatorId, userId)).orderBy(desc(creatorVipMemberships.createdAt)).limit(100), []);
+  for (const pass of vipPasses) {
+    rows.push({
+      id: `vip-pass-${pass.id}`,
+      source: "vip-clubs",
+      amount: pass.creatorAmount,
+      charityAmount: pass.charityAmount,
+      counterpartyId: pass.userId,
+      counterpartyName: await displayName(pass.userId),
+      note: "VIP club pass",
+      createdAt: new Date(pass.createdAt).toISOString(),
     });
   }
 

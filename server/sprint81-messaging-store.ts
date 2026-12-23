@@ -1,0 +1,449 @@
+import { and, desc, eq, gt } from "drizzle-orm";
+import { nanoid } from "nanoid";
+import { getDb, areUsersBlocked } from "./db";
+import { users } from "../drizzle/schema";
+import {
+  msg2GroupMembers,
+  msg2GroupMessages,
+  msg2GroupRooms,
+  msg2MessageReactions,
+  msg2PartyCalls,
+  msg2PartySignals,
+  msg2Typing,
+} from "../drizzle/schema-extended";
+import { isMsg2Reaction, MSG2_REACTIONS } from "@shared/sprint81-fair";
+import { sendInboxMessage } from "./private-inbox-store";
+
+type RoomRow = { id: number; name: string; inviteCode: string; createdBy: number; vanishSeconds: number; createdAt: Date };
+type MemberRow = { id: number; roomId: number; userId: number; role: string; joinedAt: Date };
+type GroupMessageRow = {
+  id: number;
+  roomId: number;
+  senderId: number;
+  kind: string;
+  content: string;
+  voicePayload: string | null;
+  durationMs: number | null;
+  vanishSeconds: number;
+  readAt: Date | null;
+  burnedAt: Date | null;
+  createdAt: Date;
+};
+type ReactionRow = { id: number; scope: string; messageId: number; userId: number; emoji: string; createdAt: Date };
+type TypingRow = { scope: string; scopeId: number; userId: number; expiresAt: Date };
+type PartyCallRow = { id: string; roomId: number; hostId: number; media: string; status: string; startedAt: Date; endedAt: Date | null };
+type PartySignalRow = { id: number; callId: string; senderId: number; targetId: number; kind: string; payload: string; createdAt: Date };
+
+const memory = {
+  nextRoomId: 1,
+  nextMemberId: 1,
+  nextMessageId: 1,
+  nextReactionId: 1,
+  nextSignalId: 1,
+  rooms: [] as RoomRow[],
+  members: [] as MemberRow[],
+  messages: [] as GroupMessageRow[],
+  reactions: [] as ReactionRow[],
+  typing: [] as TypingRow[],
+  calls: [] as PartyCallRow[],
+  signals: [] as PartySignalRow[],
+};
+
+function readInsertId(result: unknown) {
+  if (!result) return 0;
+  if (Array.isArray(result)) return Number((result[0] as { insertId?: number } | undefined)?.insertId ?? 0);
+  return Number((result as { insertId?: number }).insertId ?? 0);
+}
+
+async function withDb<T>(fn: (db: NonNullable<Awaited<ReturnType<typeof getDb>>>) => Promise<T>, fallback: T): Promise<T> {
+  try {
+    const db = await getDb();
+    if (!db) return fallback;
+    return await fn(db);
+  } catch {
+    return fallback;
+  }
+}
+
+async function displayName(userId: number) {
+  return withDb(async (db) => {
+    const [row] = await db.select({ username: users.username, name: users.name, displayName: users.displayName }).from(users).where(eq(users.id, userId)).limit(1);
+    return row?.displayName || row?.username || row?.name || `user-${userId}`;
+  }, `user-${userId}`);
+}
+
+export async function lookupUserByHandle(handle: string) {
+  const clean = handle.trim().replace(/^@/, "").slice(0, 50);
+  if (!clean) return null;
+  const asId = Number(clean);
+  return withDb(async (db) => {
+    if (Number.isInteger(asId) && asId > 0) {
+      const [byId] = await db.select({ id: users.id, username: users.username, displayName: users.displayName, name: users.name }).from(users).where(eq(users.id, asId)).limit(1);
+      if (byId) return byId;
+    }
+    const [byName] = await db.select({ id: users.id, username: users.username, displayName: users.displayName, name: users.name }).from(users).where(eq(users.username, clean)).limit(1);
+    return byName ?? null;
+  }, Number.isInteger(asId) && asId > 0 ? { id: asId, username: `user-${asId}`, displayName: `user-${asId}`, name: `user-${asId}` } : null);
+}
+
+async function memberOf(roomId: number, userId: number) {
+  const dbMember = await withDb(async (db) => {
+    const [row] = await db.select().from(msg2GroupMembers).where(and(eq(msg2GroupMembers.roomId, roomId), eq(msg2GroupMembers.userId, userId))).limit(1);
+    return row ?? null;
+  }, null as MemberRow | null);
+  return dbMember ?? memory.members.find((row) => row.roomId === roomId && row.userId === userId) ?? null;
+}
+
+async function getRoom(roomId: number) {
+  const dbRoom = await withDb(async (db) => {
+    const [row] = await db.select().from(msg2GroupRooms).where(eq(msg2GroupRooms.id, roomId)).limit(1);
+    return row ?? null;
+  }, null as RoomRow | null);
+  return dbRoom ?? memory.rooms.find((row) => row.id === roomId) ?? null;
+}
+
+export async function createGroupRoom(input: { userId: number; name: string; vanishSeconds?: number }) {
+  const name = input.name.trim().slice(0, 80);
+  if (name.length < 2) return { success: false as const, message: "Group name needs at least 2 characters." };
+  const inviteCode = nanoid(10);
+  const vanishSeconds = Math.max(0, Math.min(300, Math.floor(input.vanishSeconds ?? 0)));
+  const room: RoomRow = { id: memory.nextRoomId++, name, inviteCode, createdBy: input.userId, vanishSeconds, createdAt: new Date() };
+  memory.rooms.push(room);
+  memory.members.push({ id: memory.nextMemberId++, roomId: room.id, userId: input.userId, role: "host", joinedAt: new Date() });
+  const dbId = await withDb(async (db) => {
+    const inserted = await db.insert(msg2GroupRooms).values({ name, inviteCode, createdBy: input.userId, vanishSeconds });
+    const id = readInsertId(inserted) || room.id;
+    await db.insert(msg2GroupMembers).values({ roomId: id, userId: input.userId, role: "host" });
+    return id;
+  }, room.id);
+  room.id = dbId || room.id;
+  return { success: true as const, room, invitePath: `/messages?group=${encodeURIComponent(inviteCode)}` };
+}
+
+export async function joinGroupRoom(input: { userId: number; inviteCode?: string; roomId?: number; handle?: string }) {
+  let room: RoomRow | null = null;
+  if (input.inviteCode) {
+    const code = input.inviteCode.trim();
+    room = await withDb(async (db) => {
+      const [row] = await db.select().from(msg2GroupRooms).where(eq(msg2GroupRooms.inviteCode, code)).limit(1);
+      return row ?? null;
+    }, null as RoomRow | null) ?? memory.rooms.find((item) => item.inviteCode === code) ?? null;
+  } else if (input.roomId) {
+    room = await getRoom(input.roomId);
+  }
+  if (!room) return { success: false as const, message: "Group invite was not found." };
+  if (await memberOf(room.id, input.userId)) return { success: true as const, room, alreadyMember: true };
+  memory.members.push({ id: memory.nextMemberId++, roomId: room.id, userId: input.userId, role: "member", joinedAt: new Date() });
+  await withDb(async (db) => {
+    await db.insert(msg2GroupMembers).values({ roomId: room!.id, userId: input.userId, role: "member" });
+    return true;
+  }, true);
+  return { success: true as const, room, alreadyMember: false };
+}
+
+export async function inviteHandleToGroup(input: { userId: number; roomId: number; handle: string }) {
+  const room = await getRoom(input.roomId);
+  if (!room || !(await memberOf(room.id, input.userId))) return { success: false as const, message: "Join the group before inviting." };
+  const peer = await lookupUserByHandle(input.handle);
+  if (!peer) return { success: false as const, message: "No user matched that handle." };
+  if (await areUsersBlocked(input.userId, peer.id)) return { success: false as const, message: "Cannot invite this user due to a block." };
+  const joined = await joinGroupRoom({ userId: peer.id, roomId: room.id });
+  return { ...joined, invitedUserId: peer.id, invitePath: `/messages?group=${encodeURIComponent(room.inviteCode)}` };
+}
+
+export async function listGroupRooms(userId: number) {
+  const dbRooms = await withDb(async (db) => {
+    const memberships = await db.select().from(msg2GroupMembers).where(eq(msg2GroupMembers.userId, userId));
+    const rooms = [];
+    for (const membership of memberships) {
+      const [room] = await db.select().from(msg2GroupRooms).where(eq(msg2GroupRooms.id, membership.roomId)).limit(1);
+      if (room) rooms.push(room);
+    }
+    return rooms;
+  }, [] as RoomRow[]);
+  const rooms = dbRooms.length > 0
+    ? dbRooms
+    : memory.rooms.filter((room) => memory.members.some((member) => member.roomId === room.id && member.userId === userId));
+  const listed = [];
+  for (const room of rooms) {
+    const messages = await listGroupMessages(userId, room.id);
+    const last = messages[messages.length - 1];
+    listed.push({
+      ...room,
+      lastMessage: last?.kind === "voice" ? "Voice note" : last?.content ?? "Group created",
+      memberCount: (await listGroupMembers(room.id)).length,
+    });
+  }
+  return listed;
+}
+
+export async function listGroupMembers(roomId: number) {
+  const dbMembers = await withDb(async (db) => db.select().from(msg2GroupMembers).where(eq(msg2GroupMembers.roomId, roomId)), [] as MemberRow[]);
+  const members = dbMembers.length > 0 ? dbMembers : memory.members.filter((row) => row.roomId === roomId);
+  const named = [];
+  for (const member of members) {
+    named.push({ ...member, displayName: await displayName(member.userId) });
+  }
+  return named;
+}
+
+function burnExpired(messages: GroupMessageRow[]) {
+  const now = Date.now();
+  for (const message of messages) {
+    if (message.burnedAt || !message.vanishSeconds || !message.readAt) continue;
+    if (now - message.readAt.getTime() >= message.vanishSeconds * 1000) {
+      message.burnedAt = new Date();
+      message.content = "[vanished]";
+      message.voicePayload = null;
+    }
+  }
+}
+
+export async function listGroupMessages(userId: number, roomId: number) {
+  if (!(await memberOf(roomId, userId))) return [];
+  const dbRows = await withDb(async (db) => db.select().from(msg2GroupMessages).where(eq(msg2GroupMessages.roomId, roomId)).orderBy(msg2GroupMessages.createdAt), [] as GroupMessageRow[]);
+  const rows = dbRows.length > 0 ? dbRows : memory.messages.filter((row) => row.roomId === roomId);
+  burnExpired(rows);
+  const visible = rows.filter((row) => !row.burnedAt);
+  const withReactions = [];
+  for (const message of visible) {
+    withReactions.push({
+      ...message,
+      senderName: await displayName(message.senderId),
+      reactions: await listReactions("group", message.id),
+    });
+  }
+  return withReactions;
+}
+
+export async function sendGroupMessage(input: {
+  userId: number;
+  roomId: number;
+  content?: string;
+  kind?: "text" | "voice" | "game_invite";
+  voicePayload?: string;
+  durationMs?: number;
+}) {
+  const room = await getRoom(input.roomId);
+  if (!room || !(await memberOf(room.id, input.userId))) return { success: false as const, message: "Join the group to send messages." };
+  const kind = input.kind ?? "text";
+  const content = (input.content ?? "").trim();
+  if (kind === "text" && !content) return { success: false as const, message: "Message cannot be empty." };
+  if (kind === "voice" && !(input.voicePayload && input.voicePayload.length > 8)) {
+    return { success: false as const, message: "Voice note payload is missing." };
+  }
+  if ((input.voicePayload?.length ?? 0) > 400_000) return { success: false as const, message: "Voice note is too large." };
+  const row: GroupMessageRow = {
+    id: memory.nextMessageId++,
+    roomId: room.id,
+    senderId: input.userId,
+    kind,
+    content: kind === "voice" ? (content || "Voice note") : content.slice(0, 4000),
+    voicePayload: input.voicePayload ?? null,
+    durationMs: input.durationMs ?? null,
+    vanishSeconds: room.vanishSeconds,
+    readAt: null,
+    burnedAt: null,
+    createdAt: new Date(),
+  };
+  memory.messages.push(row);
+  const dbId = await withDb(async (db) => {
+    const inserted = await db.insert(msg2GroupMessages).values({
+      roomId: row.roomId,
+      senderId: row.senderId,
+      kind: row.kind,
+      content: row.content,
+      voicePayload: row.voicePayload,
+      durationMs: row.durationMs,
+      vanishSeconds: row.vanishSeconds,
+    });
+    return readInsertId(inserted) || row.id;
+  }, row.id);
+  row.id = dbId || row.id;
+  return { success: true as const, message: row };
+}
+
+export async function markGroupRead(userId: number, roomId: number) {
+  if (!(await memberOf(roomId, userId))) return { success: false as const, message: "Not a member." };
+  const now = new Date();
+  for (const message of memory.messages) {
+    if (message.roomId === roomId && message.senderId !== userId && !message.readAt) message.readAt = now;
+  }
+  await withDb(async (db) => {
+    const rows = await db.select().from(msg2GroupMessages).where(eq(msg2GroupMessages.roomId, roomId));
+    for (const row of rows) {
+      if (row.senderId === userId || row.readAt) continue;
+      await db.update(msg2GroupMessages).set({ readAt: now }).where(eq(msg2GroupMessages.id, row.id));
+    }
+    return true;
+  }, true);
+  return { success: true as const };
+}
+
+export async function setGroupVanish(userId: number, roomId: number, vanishSeconds: number) {
+  const room = await getRoom(roomId);
+  if (!room || !(await memberOf(roomId, userId))) return { success: false as const, message: "Not a member." };
+  const next = Math.max(0, Math.min(300, Math.floor(vanishSeconds)));
+  room.vanishSeconds = next;
+  const mem = memory.rooms.find((item) => item.id === roomId);
+  if (mem) mem.vanishSeconds = next;
+  await withDb(async (db) => {
+    await db.update(msg2GroupRooms).set({ vanishSeconds: next }).where(eq(msg2GroupRooms.id, roomId));
+    return true;
+  }, true);
+  return { success: true as const, vanishSeconds: next };
+}
+
+export async function listReactions(scope: "dm" | "group", messageId: number) {
+  const dbRows = await withDb(async (db) => {
+    return db.select().from(msg2MessageReactions).where(and(eq(msg2MessageReactions.scope, scope), eq(msg2MessageReactions.messageId, messageId)));
+  }, [] as ReactionRow[]);
+  const rows = dbRows.length > 0 ? dbRows : memory.reactions.filter((row) => row.scope === scope && row.messageId === messageId);
+  const counts: Record<string, number> = {};
+  for (const emoji of MSG2_REACTIONS) counts[emoji] = 0;
+  for (const row of rows) counts[row.emoji] = (counts[row.emoji] ?? 0) + 1;
+  return { counts, mine: rows.filter((row) => row.userId).map((row) => ({ userId: row.userId, emoji: row.emoji })) };
+}
+
+export async function reactToMessage(input: { userId: number; scope: "dm" | "group"; messageId: number; emoji: string }) {
+  if (!isMsg2Reaction(input.emoji)) return { success: false as const, message: "Unsupported reaction." };
+  const existing = memory.reactions.find((row) => row.scope === input.scope && row.messageId === input.messageId && row.userId === input.userId && row.emoji === input.emoji);
+  if (existing) {
+    memory.reactions = memory.reactions.filter((row) => row !== existing);
+    await withDb(async (db) => {
+      await db.delete(msg2MessageReactions).where(and(
+        eq(msg2MessageReactions.scope, input.scope),
+        eq(msg2MessageReactions.messageId, input.messageId),
+        eq(msg2MessageReactions.userId, input.userId),
+        eq(msg2MessageReactions.emoji, input.emoji),
+      ));
+      return true;
+    }, true);
+    return { success: true as const, toggled: "off" as const, reactions: await listReactions(input.scope, input.messageId) };
+  }
+  const row: ReactionRow = { id: memory.nextReactionId++, scope: input.scope, messageId: input.messageId, userId: input.userId, emoji: input.emoji, createdAt: new Date() };
+  memory.reactions.push(row);
+  await withDb(async (db) => {
+    await db.insert(msg2MessageReactions).values({ scope: row.scope, messageId: row.messageId, userId: row.userId, emoji: row.emoji });
+    return true;
+  }, true);
+  return { success: true as const, toggled: "on" as const, reactions: await listReactions(input.scope, input.messageId) };
+}
+
+export async function setTyping(input: { userId: number; scope: "dm" | "group"; scopeId: number }) {
+  const expiresAt = new Date(Date.now() + 4000);
+  memory.typing = memory.typing.filter((row) => !(row.scope === input.scope && row.scopeId === input.scopeId && row.userId === input.userId));
+  memory.typing.push({ scope: input.scope, scopeId: input.scopeId, userId: input.userId, expiresAt });
+  await withDb(async (db) => {
+    await db.insert(msg2Typing).values({ scope: input.scope, scopeId: input.scopeId, userId: input.userId, expiresAt }).onDuplicateKeyUpdate({ set: { expiresAt } });
+    return true;
+  }, true);
+  return { success: true as const };
+}
+
+export async function listTyping(scope: "dm" | "group", scopeId: number, viewerId: number) {
+  const now = new Date();
+  const dbRows = await withDb(async (db) => {
+    return db.select().from(msg2Typing).where(and(eq(msg2Typing.scope, scope), eq(msg2Typing.scopeId, scopeId), gt(msg2Typing.expiresAt, now)));
+  }, [] as Array<{ userId: number; expiresAt: Date }>);
+  const rows = (dbRows.length > 0 ? dbRows : memory.typing.filter((row) => row.scope === scope && row.scopeId === scopeId && row.expiresAt > now))
+    .filter((row) => row.userId !== viewerId);
+  const named = [];
+  for (const row of rows) named.push({ userId: row.userId, displayName: await displayName(row.userId) });
+  return named;
+}
+
+export async function startPartyCall(input: { userId: number; roomId: number; media: "audio" | "video" }) {
+  if (!(await memberOf(input.roomId, input.userId))) return { success: false as const, message: "Join the group to start a party call." };
+  const live = memory.calls.find((call) => call.roomId === input.roomId && call.status === "live")
+    ?? await withDb(async (db) => {
+      const [row] = await db.select().from(msg2PartyCalls).where(and(eq(msg2PartyCalls.roomId, input.roomId), eq(msg2PartyCalls.status, "live"))).limit(1);
+      return row ?? null;
+    }, null as PartyCallRow | null);
+  if (live) return { success: true as const, call: live, reused: true };
+  const call: PartyCallRow = { id: nanoid(16), roomId: input.roomId, hostId: input.userId, media: input.media, status: "live", startedAt: new Date(), endedAt: null };
+  memory.calls.push(call);
+  await withDb(async (db) => {
+    await db.insert(msg2PartyCalls).values({ id: call.id, roomId: call.roomId, hostId: call.hostId, media: call.media, status: "live" });
+    return true;
+  }, true);
+  return { success: true as const, call, reused: false };
+}
+
+export async function endPartyCall(userId: number, callId: string) {
+  const call = memory.calls.find((item) => item.id === callId)
+    ?? await withDb(async (db) => {
+      const [row] = await db.select().from(msg2PartyCalls).where(eq(msg2PartyCalls.id, callId)).limit(1);
+      return row ?? null;
+    }, null as PartyCallRow | null);
+  if (!call) return { success: false as const, message: "Call not found." };
+  if (!(await memberOf(call.roomId, userId))) return { success: false as const, message: "Not a participant." };
+  call.status = "ended";
+  call.endedAt = new Date();
+  await withDb(async (db) => {
+    await db.update(msg2PartyCalls).set({ status: "ended", endedAt: new Date() }).where(eq(msg2PartyCalls.id, callId));
+    return true;
+  }, true);
+  return { success: true as const };
+}
+
+export async function postPartySignal(input: { userId: number; callId: string; targetId: number; kind: string; payload: string }) {
+  const call = memory.calls.find((item) => item.id === input.callId)
+    ?? await withDb(async (db) => {
+      const [row] = await db.select().from(msg2PartyCalls).where(eq(msg2PartyCalls.id, input.callId)).limit(1);
+      return row ?? null;
+    }, null as PartyCallRow | null);
+  if (!call || call.status !== "live") return { success: false as const, message: "Party call is not live." };
+  if (!(await memberOf(call.roomId, input.userId)) || !(await memberOf(call.roomId, input.targetId))) {
+    return { success: false as const, message: "Signal target must be in the group." };
+  }
+  const row: PartySignalRow = { id: memory.nextSignalId++, callId: input.callId, senderId: input.userId, targetId: input.targetId, kind: input.kind, payload: input.payload.slice(0, 20_000), createdAt: new Date() };
+  memory.signals.push(row);
+  await withDb(async (db) => {
+    await db.insert(msg2PartySignals).values({ callId: row.callId, senderId: row.senderId, targetId: row.targetId, kind: row.kind, payload: row.payload });
+    return true;
+  }, true);
+  return { success: true as const };
+}
+
+export async function listPartySignals(userId: number, callId: string, afterId: number) {
+  const call = memory.calls.find((item) => item.id === callId)
+    ?? await withDb(async (db) => {
+      const [row] = await db.select().from(msg2PartyCalls).where(eq(msg2PartyCalls.id, callId)).limit(1);
+      return row ?? null;
+    }, null as PartyCallRow | null);
+  if (!call) return { success: false as const, message: "Call not found.", signals: [] as PartySignalRow[], call: null };
+  if (!(await memberOf(call.roomId, userId))) return { success: false as const, message: "Not a participant.", signals: [] as PartySignalRow[], call: null };
+  const dbSignals = await withDb(async (db) => db.select().from(msg2PartySignals).where(eq(msg2PartySignals.callId, callId)).orderBy(msg2PartySignals.id), [] as PartySignalRow[]);
+  const signals = (dbSignals.length > 0 ? dbSignals : memory.signals.filter((signal) => signal.callId === callId))
+    .filter((signal) => signal.id > afterId && signal.targetId === userId);
+  return { success: true as const, signals, call };
+}
+
+export async function sendDirectVoiceNote(input: { senderId: number; threadId: number; voicePayload: string; durationMs: number; burnAfterReading?: boolean }) {
+  if (input.voicePayload.length > 400_000) return { success: false as const, message: "Voice note is too large." };
+  return sendInboxMessage({
+    senderId: input.senderId,
+    threadId: input.threadId,
+    content: `Voice note · ${Math.max(1, Math.round(input.durationMs / 1000))}s`,
+    ciphertext: input.voicePayload,
+    encrypted: false,
+    burnAfterReading: input.burnAfterReading,
+    kind: "voice",
+  });
+}
+
+export function resetMessaging2MemoryForTests() {
+  memory.nextRoomId = 1;
+  memory.nextMemberId = 1;
+  memory.nextMessageId = 1;
+  memory.nextReactionId = 1;
+  memory.nextSignalId = 1;
+  memory.rooms = [];
+  memory.members = [];
+  memory.messages = [];
+  memory.reactions = [];
+  memory.typing = [];
+  memory.calls = [];
+  memory.signals = [];
+}

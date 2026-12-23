@@ -49,6 +49,9 @@ describe("voiceCommandParser", () => {
     expect(parseVoiceCommand("roll").kind).toBe("gaming-play");
     expect(parseVoiceCommand("spin").playKind).toBe("spin");
     expect(parseVoiceCommand("flip").playKind).toBe("flip");
+    expect(parseVoiceCommand("flip coin").playKind).toBe("flip");
+    expect(parseVoiceCommand("drop ball").playKind).toBe("drop");
+    expect(parseVoiceCommand("cash out").gamingAction).toBe("cash-out");
     expect(parseVoiceCommand("play").playKind).toBe("play");
     expect(parseVoiceCommand("hawking mode").kind).toBe("hawking");
     expect(parseVoiceCommand("switch mode").kind).toBe("hawking");
@@ -64,6 +67,8 @@ describe("voiceCommandParser", () => {
     expect(parseVoiceCommand("open explore").kind).toBe("explore");
     expect(parseVoiceCommand("go to hope ai").route).toBe("/ai");
     expect(parseVoiceCommand("go to litty").route).toBe("/boards/litty");
+    expect(parseVoiceCommand("go to hangouts").route).toBe("/hangouts");
+    expect(parseVoiceCommand("open reels").route).toBe("/reels");
     expect(parseVoiceCommand("smokers lounge").route).toBe("/boards/litty");
     expect(parseVoiceCommand("go to boards").route).toBe("/boards");
     expect(parseVoiceCommand("scroll down").scroll).toBe("down");

@@ -2,7 +2,7 @@
 
 Date: 2026-12-23
 
-Branched from GitHub `main` at `635734c` (Sprint 77/78). Founder portraits and bio copy on `/about` were not changed. Legacy OAuth remains HTTP 410. Financial features and PGP registration stay fail-closed.
+Branched from GitHub `main` at `635734c`, then merged Sprint 79 and Sprint 81 from `b87bcaa`. Founder portraits and bio copy on `/about` were not changed. Legacy OAuth remains HTTP 410. Financial features and PGP registration stay fail-closed.
 
 ## What landed
 - Super Shop **Flash Drops** with live countdown, limited-stock badges, and 1-tap SKY444T or Stripe test checkout routed to `/admin` fulfillment
@@ -10,7 +10,7 @@ Branched from GitHub `main` at `635734c` (Sprint 77/78). Founder portraits and b
 - HOPE AI **Wingman / Tutor / Shopper / Code Coach** modes on `/ai`, `/hope-ai`, and the quick-assistant drawer, metered slightly above Groq cost with 10% modeled charity
 - `translation.translateText` with locale validation, content-hash cache, and deterministic test fallback; 1-tap Translate on feed, boards, DMs, dating bios, and language rooms
 - `/studio` Creator Earnings & Charity Impact Studio with source breakdown, top supporters, ledger, tip goal / VIP / impact card actions, and CSV export
-- Migration `0030_sprint83_flash_drops_translate_studio`
+- Migration `0032_sprint83_flash_drops_translate_studio` after `0031_sprint79_hangouts_reels_jukebox_vip`
 
 ## Guardrails
 - SKY444T remains a $0.44 modeled utility credit / $0 Sepolia testnet sandbox token
