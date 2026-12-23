@@ -12,6 +12,10 @@ import { DATE_RAFFLE_DEFAULT_TICKET, DATING_CONSENT_DISCLOSURE, SUPER_GIFT_COST_
 import { getLoginUrl } from "@/const";
 import { GuestBrowseCta } from "@/components/GuestBrowseCta";
 import { voiceActionBus } from "@/lib/voiceActionBus";
+import { SpeedDatingRoulette } from "@/components/SpeedDatingRoulette";
+import { WishlistPanel } from "@/components/WishlistPanel";
+import { TipGoalBar } from "@/components/TipGoalBar";
+import { TipGoalCreator } from "@/components/TipGoalCreator";
 
 export default function DatingHome() {
   const { user, isAuthenticated } = useAuth();
@@ -44,6 +48,7 @@ export default function DatingHome() {
   const [pending, setPending] = useState<{ kind: "tip" | "spoil" | "raffle"; amount: number } | null>(null);
   const [tipOpen, setTipOpen] = useState(false);
   const [tipAmount, setTipAmount] = useState(500);
+  const [mode, setMode] = useState<"hub" | "roulette">("hub");
 
   const profiles = discover.data?.profiles ?? [];
   const myProfile = me.data;
@@ -126,6 +131,13 @@ export default function DatingHome() {
         <p className="max-w-3xl text-sm leading-6 text-zinc-400">{DATING_CONSENT_DISCLOSURE}</p>
         <GuestBrowseCta surface="dating" />
 
+        <div className="flex flex-wrap gap-2" data-testid="dating-mode-tabs">
+          <Button size="sm" variant={mode === "hub" ? "default" : "outline"} onClick={() => setMode("hub")}>Dating hub</Button>
+          <Button size="sm" variant={mode === "roulette" ? "default" : "outline"} data-testid="speed-dating-tab" onClick={() => setMode("roulette")}>Speed-Dating Roulette</Button>
+        </div>
+        {mode === "roulette" && <SpeedDatingRoulette />}
+        {isAuthenticated && user?.id ? <TipGoalCreator /> : null}
+
         <div id="spoil" className="flex flex-wrap gap-2" data-testid="dating-spoil-controls">
           <Button size="sm" data-hawking-target="try-spoil" onClick={() => { setPending({ kind: "spoil", amount: SUPER_GIFT_COST_SKY444T }); focusSection("spoil"); }}>Try Spoil / Super-Gift</Button>
           <Button size="sm" variant="outline" data-hawking-target="date-raffle" onClick={() => { setRaffleForm((form) => ({ ...form, ticketPrice: 500 })); focusSection("raffle"); }}>500 SKY444T Charity Date Raffle</Button>
@@ -192,6 +204,10 @@ export default function DatingHome() {
               <p className="mt-2 text-sm text-zinc-300">{profile.bio}</p>
               <p className="mt-2 font-mono text-[11px] text-[#00ff9d]">{profile.interests}</p>
               <p className="font-mono text-[11px] text-[#f59e0b]">{profile.vibeTags}</p>
+              <div className="mt-3 space-y-2">
+                <TipGoalBar creatorId={profile.userId} compact />
+                <WishlistPanel userId={profile.userId} compact />
+              </div>
               {isAuthenticated && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button size="sm" onClick={() => like.mutate({ userId: profile.userId })}><Heart className="mr-1 h-3.5 w-3.5" /> Like</Button>

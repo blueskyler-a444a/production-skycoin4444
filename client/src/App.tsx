@@ -24,6 +24,7 @@ import { VoiceControlBar } from "./components/VoiceControlBar";
 import { HawkingSwitchScanner } from "./components/HawkingSwitchScanner";
 import { DwellClickLayer } from "./components/DwellClickLayer";
 import { AreaShortcutBar } from "./components/AreaShortcutBar";
+import { EasterEggHost } from "./components/EasterEggHost";
 
 // Lazy-loaded pages — each becomes its own chunk, preventing OOM at build time
 // Core
@@ -857,6 +858,7 @@ function AppCompanions() {
       <RewardToastLayer />
       <StarterQuestWidget />
       <GuestBonusClaimer />
+      <EasterEggHost />
     </>
   );
 }

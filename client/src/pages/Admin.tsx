@@ -7,6 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { getLoginUrl } from "@/const";
 import { Lock } from "lucide-react";
 import { UnifiedProfitCard } from "@/components/UnifiedProfitCard";
+import { AdminEasterEggs, AdminWishlistQueue } from "@/components/AdminSprint80Panels";
 
 function AdminTipMargin() {
   const { user } = useAuth();
@@ -92,6 +93,8 @@ export default function Admin() {
 
         <UnifiedProfitCard />
         <AdminTipMargin />
+        <AdminWishlistQueue />
+        <AdminEasterEggs />
 
         <section className="cyber-card space-y-3 p-5">
           <h2 className="font-mono text-sm text-[#00ff9d]">Dropship fulfillment queue</h2>

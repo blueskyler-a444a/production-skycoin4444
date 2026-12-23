@@ -145,6 +145,7 @@ import { engagementRouter } from "./engagement-router";
 import { dropshipRouter } from "./dropship-router";
 import { datingHubRouter, privateInboxRouter, universalTipsRouter } from "./sprint71-router";
 import { guestSandboxRouter, sprint75NotificationsRouter, starterQuestsRouter } from "./sprint75-router";
+import { easterEggsRouter, speedDatingRouter, tipGoalsRouter, wishlistRouter } from "./sprint80-router";
 import { translationRouter } from "./translation-router";
 import { teachingRouter } from "./teaching-router";
 import { stripeRouter } from "./stripe-router";
@@ -185,6 +186,10 @@ export const appRouter = router({
   datingHub: datingHubRouter,
   guest: guestSandboxRouter,
   quests: starterQuestsRouter,
+  speedDating: speedDatingRouter,
+  wishlist: wishlistRouter,
+  tipGoals: tipGoalsRouter,
+  easterEggs: easterEggsRouter,
   translation: translationRouter,
   teaching: teachingRouter,
   stripe: stripeRouter,

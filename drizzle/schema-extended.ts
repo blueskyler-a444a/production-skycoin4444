@@ -1502,6 +1502,148 @@ export const starterQuestProgress = mysqlTable("starter_quest_progress", {
   userIdx: index("starter_quest_progress_user_idx").on(t.userId),
 }));
 
+export const speedDatingQueue = mysqlTable("speed_dating_queue", {
+  userId: int("user_id").primaryKey(),
+  status: varchar("status", { length: 24 }).default("waiting").notNull(),
+  joinedAt: timestamp("joined_at").defaultNow().notNull(),
+}, (t) => ({
+  statusIdx: index("speed_dating_queue_status_idx").on(t.status, t.joinedAt),
+}));
+
+export const speedDatingRounds = mysqlTable("speed_dating_rounds", {
+  id: int("id").autoincrement().primaryKey(),
+  userLowId: int("user_low_id").notNull(),
+  userHighId: int("user_high_id").notNull(),
+  icebreaker: varchar("icebreaker", { length: 240 }).notNull(),
+  status: varchar("status", { length: 24 }).default("active").notNull(),
+  extendCount: int("extend_count").default(0).notNull(),
+  threadId: int("thread_id"),
+  startedAt: timestamp("started_at").defaultNow().notNull(),
+  endsAt: timestamp("ends_at").notNull(),
+  endedAt: timestamp("ended_at"),
+}, (t) => ({
+  lowIdx: index("speed_dating_rounds_low_idx").on(t.userLowId, t.status),
+  highIdx: index("speed_dating_rounds_high_idx").on(t.userHighId, t.status),
+  endsIdx: index("speed_dating_rounds_ends_idx").on(t.endsAt, t.status),
+}));
+
+export const speedDatingMessages = mysqlTable("speed_dating_messages", {
+  id: int("id").autoincrement().primaryKey(),
+  roundId: int("round_id").notNull(),
+  senderId: int("sender_id").notNull(),
+  content: varchar("content", { length: 500 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  roundIdx: index("speed_dating_messages_round_idx").on(t.roundId, t.createdAt),
+}));
+
+export const speedDatingDecisions = mysqlTable("speed_dating_decisions", {
+  id: int("id").autoincrement().primaryKey(),
+  roundId: int("round_id").notNull(),
+  userId: int("user_id").notNull(),
+  decision: varchar("decision", { length: 16 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  roundUserUidx: uniqueIndex("speed_dating_decisions_round_user_uidx").on(t.roundId, t.userId),
+  roundIdx: index("speed_dating_decisions_round_idx").on(t.roundId),
+}));
+
+export const shopWishlistItems = mysqlTable("shop_wishlist_items", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  sku: varchar("sku", { length: 64 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userSkuUidx: uniqueIndex("shop_wishlist_items_user_sku_uidx").on(t.userId, t.sku),
+  userIdx: index("shop_wishlist_items_user_idx").on(t.userId, t.createdAt),
+}));
+
+export const wishlistShippingAddresses = mysqlTable("wishlist_shipping_addresses", {
+  userId: int("user_id").primaryKey(),
+  shippingName: varchar("shipping_name", { length: 120 }).notNull(),
+  shippingLine1: varchar("shipping_line1", { length: 200 }).notNull(),
+  shippingCity: varchar("shipping_city", { length: 80 }).notNull(),
+  shippingRegion: varchar("shipping_region", { length: 80 }).notNull(),
+  shippingPostal: varchar("shipping_postal", { length: 32 }).notNull(),
+  shippingCountry: varchar("shipping_country", { length: 80 }).notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const wishlistGiftOrders = mysqlTable("wishlist_gift_orders", {
+  id: int("id").autoincrement().primaryKey(),
+  buyerId: int("buyer_id").notNull(),
+  recipientId: int("recipient_id").notNull(),
+  sku: varchar("sku", { length: 64 }).notNull(),
+  title: varchar("title", { length: 200 }).notNull(),
+  amountSky444t: int("amount_sky444t").notNull(),
+  charityAmount: int("charity_amount").notNull(),
+  platformAmount: int("platform_amount").notNull(),
+  paymentMethod: varchar("payment_method", { length: 24 }).notNull(),
+  paymentStatus: varchar("payment_status", { length: 32 }).default("pending_payment").notNull(),
+  fulfillmentStatus: varchar("fulfillment_status", { length: 32 }).default("pending").notNull(),
+  stripeSessionId: varchar("stripe_session_id", { length: 128 }),
+  shippingName: varchar("shipping_name", { length: 120 }).notNull(),
+  shippingLine1: varchar("shipping_line1", { length: 200 }).notNull(),
+  shippingCity: varchar("shipping_city", { length: 80 }).notNull(),
+  shippingRegion: varchar("shipping_region", { length: 80 }).notNull(),
+  shippingPostal: varchar("shipping_postal", { length: 32 }).notNull(),
+  shippingCountry: varchar("shipping_country", { length: 80 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  buyerIdx: index("wishlist_gift_orders_buyer_idx").on(t.buyerId, t.createdAt),
+  recipientIdx: index("wishlist_gift_orders_recipient_idx").on(t.recipientId, t.createdAt),
+  fulfillmentIdx: index("wishlist_gift_orders_fulfillment_idx").on(t.fulfillmentStatus),
+}));
+
+export const liveTipGoals = mysqlTable("live_tip_goals", {
+  id: int("id").autoincrement().primaryKey(),
+  creatorId: int("creator_id").notNull(),
+  title: varchar("title", { length: 120 }).notNull(),
+  targetAmount: int("target_amount").notNull(),
+  currentAmount: int("current_amount").default(0).notNull(),
+  rewardDescription: varchar("reward_description", { length: 240 }).notNull(),
+  charityCause: varchar("charity_cause", { length: 120 }),
+  status: varchar("status", { length: 24 }).default("active").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  completedAt: timestamp("completed_at"),
+}, (t) => ({
+  creatorIdx: index("live_tip_goals_creator_idx").on(t.creatorId, t.status),
+  statusIdx: index("live_tip_goals_status_idx").on(t.status, t.createdAt),
+}));
+
+export const liveTipGoalContributions = mysqlTable("live_tip_goal_contributions", {
+  id: int("id").autoincrement().primaryKey(),
+  goalId: int("goal_id").notNull(),
+  senderId: int("sender_id").notNull(),
+  amount: int("amount").notNull(),
+  source: varchar("source", { length: 32 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  goalIdx: index("live_tip_goal_contributions_goal_idx").on(t.goalId, t.createdAt),
+}));
+
+export const easterEggConfig = mysqlTable("easter_egg_config", {
+  eggKey: varchar("egg_key", { length: 24 }).primaryKey(),
+  enabled: boolean("enabled").default(true).notNull(),
+  title: varchar("title", { length: 160 }).notNull(),
+  dedication: text("dedication").notNull(),
+  kidsNames: varchar("kids_names", { length: 240 }),
+  customNotes: text("custom_notes"),
+  badgeLabel: varchar("badge_label", { length: 80 }).notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const easterEggUnlocks = mysqlTable("easter_egg_unlocks", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id"),
+  eggKey: varchar("egg_key", { length: 24 }).notNull(),
+  badgeLabel: varchar("badge_label", { length: 80 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userIdx: index("easter_egg_unlocks_user_idx").on(t.userId, t.eggKey),
+}));
+
 // ─── COMMANDMENT ALIAS EXPORTS ───────────────────────────────────────────────
 // The test suite imports specific names; re-export with those exact names.
 

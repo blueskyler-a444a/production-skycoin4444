@@ -205,3 +205,14 @@ h1, h2, h3, .font-mono, code, kbd, samp {
   letter-spacing: 0.12em;
   color: #e9d5ff;
 }
+
+@keyframes sprint80-shoot {
+  0% { transform: translate3d(0, 0, 0) scale(0.8); opacity: 0.2; }
+  40% { opacity: 1; }
+  100% { transform: translate3d(18px, 22px, 0) scale(1.1); opacity: 0.15; }
+}
+
+@keyframes sprint80-confetti {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(220px) rotate(180deg); opacity: 0; }
+}

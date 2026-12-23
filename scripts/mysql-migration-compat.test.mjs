@@ -131,3 +131,17 @@ test('sprint 75 pwa push starter quests migration is journaled as 0027 and stays
   assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
   assert.match(sql, /--> statement-breakpoint/);
 });
+
+test('sprint 80 speed dating wishlists tip goals easter eggs migration is journaled as 0028 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0028_sprint80_speed_dating_wishlists_tip_goals_easter_eggs.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0027_sprint75_pwa_push_starter_quests'), true);
+  assert.equal(tags.includes('0028_sprint80_speed_dating_wishlists_tip_goals_easter_eggs'), true);
+  assert.ok(tags.indexOf('0027_sprint75_pwa_push_starter_quests') < tags.indexOf('0028_sprint80_speed_dating_wishlists_tip_goals_easter_eggs'));
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `speed_dating_queue`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `wishlist_gift_orders`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `live_tip_goals`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `easter_egg_unlocks`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});

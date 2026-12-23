@@ -16,6 +16,7 @@ export type VoiceCommandKind =
   | "scroll"
   | "history"
   | "help"
+  | "easter-egg"
   | "unknown";
 
 export type DatingPrepareKind = "tip" | "spoil" | "raffle";
@@ -38,6 +39,7 @@ export interface ParsedVoiceCommand {
   hawking?: HawkingToggle;
   trackEyes?: boolean;
   scroll?: ScrollTarget;
+  eggKey?: "kids" | "kaylee";
 }
 
 const FILLER_WORDS = new Set([
@@ -253,6 +255,13 @@ export function parseVoiceCommand(raw: string): ParsedVoiceCommand {
     return { ...base, kind: "unknown", label: "Unrecognized" };
   }
 
+  if (normalized === "for my kids" || normalized.includes("for my kids") || normalized === "4444 kids" || normalized === "4444kids") {
+    return { ...base, kind: "easter-egg", eggKey: "kids", label: "Open kids Easter egg" };
+  }
+  if (normalized === "for kaylee" || normalized.includes("for kaylee") || normalized === "kaylee" || normalized === "kaylee4444") {
+    return { ...base, kind: "easter-egg", eggKey: "kaylee", label: "Open Kaylee Easter egg" };
+  }
+
   if (
     includesFuzzy(normalized, "what can i say") ||
     includesFuzzy(normalized, "help") ||
@@ -425,4 +434,5 @@ export const VOICE_HELP_LINES = [
   "Hawking mode, switch mode, accessibility mode",
   "Track Eyes to enable dwell-to-click; say stop tracking eyes or eyes off to disable",
   "Scroll down, scroll up, top, bottom, go back, help",
+  "For my kids, for Kaylee",
 ] as const;

@@ -147,7 +147,10 @@ function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void 
           <input
             ref={inputRef}
             value={query}
-            onChange={e => setQuery(e.target.value)}
+            onChange={e => {
+              setQuery(e.target.value);
+              window.dispatchEvent(new CustomEvent("sky:easter-search", { detail: e.target.value }));
+            }}
             placeholder="Search pages, features, actions…"
             className="flex-1 bg-transparent text-sm text-white placeholder-slate-500 outline-none"
           />
@@ -284,7 +287,11 @@ export function Navigation() {
 
             {/* ── Logo ── */}
             <Link href="/" aria-label="SKYCOIN4444 home">
-              <div className="flex items-center gap-2.5 mr-4 group cursor-pointer shrink-0">
+              <div
+                className="flex items-center gap-2.5 mr-4 group cursor-pointer shrink-0"
+                data-testid="skycoin-header-logo"
+                onClick={() => window.dispatchEvent(new Event("sky:easter-logo"))}
+              >
                 <div className="relative w-8 h-8">
                   <div
                     className="absolute inset-0 rounded-lg opacity-90 group-hover:opacity-100 transition-opacity"

@@ -190,6 +190,13 @@
       "when": 1798095600000,
       "tag": "0027_sprint75_pwa_push_starter_quests",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "5",
+      "when": 1798099200000,
+      "tag": "0028_sprint80_speed_dating_wishlists_tip_goals_easter_eggs",
+      "breakpoints": true
     }
   ]
 }

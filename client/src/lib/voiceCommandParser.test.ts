@@ -82,4 +82,9 @@ describe("voiceCommandParser", () => {
       expect(parseVoiceCommand(phrase)).toMatchObject({ kind: "track-eyes", trackEyes: false });
     }
   });
+
+  it("opens personal Easter eggs from hands-free voice phrases", () => {
+    expect(parseVoiceCommand("for my kids")).toMatchObject({ kind: "easter-egg", eggKey: "kids" });
+    expect(parseVoiceCommand("for Kaylee")).toMatchObject({ kind: "easter-egg", eggKey: "kaylee" });
+  });
 });
