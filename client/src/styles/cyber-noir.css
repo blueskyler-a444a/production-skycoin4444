@@ -23,6 +23,12 @@ body {
   background-attachment: fixed;
 }
 
+.hawking-scan-active {
+  outline: 3px solid #f59e0b !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.35) !important;
+}
+
 .cyber-shell {
   background:
     radial-gradient(ellipse at top, rgba(0, 255, 157, 0.08), transparent 42%),

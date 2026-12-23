@@ -16,6 +16,11 @@ import { HopeCompanion } from "./components/HopeCompanion";
 import { AchievementToastContainer } from "./components/AchievementToast";
 import { EngagementHud } from "./components/EngagementHud";
 import { RewardToastLayer } from "./components/RewardToastLayer";
+import { VoiceAccessibilityProvider } from "./contexts/VoiceAccessibilityContext";
+import { VoiceControlBar } from "./components/VoiceControlBar";
+import { HawkingSwitchScanner } from "./components/HawkingSwitchScanner";
+import { DwellClickLayer } from "./components/DwellClickLayer";
+import { AreaShortcutBar } from "./components/AreaShortcutBar";
 
 // Lazy-loaded pages — each becomes its own chunk, preventing OOM at build time
 // Core
@@ -229,6 +234,7 @@ function LegacyRouter() {
         <>
           <Navigation />
           <EngagementHud />
+          <AreaShortcutBar />
           <MarketDataNotice />
           <MaintenanceBanner />
         </>
@@ -839,6 +845,9 @@ function AppCompanions() {
   return (
     <>
       <AlwaysOnVoice />
+      <VoiceControlBar />
+      <HawkingSwitchScanner />
+      <DwellClickLayer />
       <HopeCompanion />
       <AchievementToastContainer />
       <RewardToastLayer />
@@ -851,9 +860,11 @@ function App() {
     <ErrorBoundary>
       <ThemeProvider defaultTheme="dark" switchable>
         <TooltipProvider>
-          <Toaster />
-          <Router />
-          <AppCompanions />
+          <VoiceAccessibilityProvider>
+            <Toaster />
+            <Router />
+            <AppCompanions />
+          </VoiceAccessibilityProvider>
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>

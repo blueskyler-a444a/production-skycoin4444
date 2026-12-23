@@ -18,6 +18,7 @@ import {
 import { getLoginUrl } from "@/const";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { VoiceMuteButton } from "@/components/AlwaysOnVoice";
+import { HeaderAccessibilityButton } from "@/components/VoiceControlBar";
 import { QUICK_GROUPS } from "@/shells/os/QuickLaunchBar";
 
 // ─── Mega-menu data ───────────────────────────────────────────────────────────
@@ -32,8 +33,8 @@ const NAV_GROUPS = [
       { label: "Explore",     href: "/explore",        icon: Hash,         desc: "Discover trending content"      },
       { label: "Reels",       href: "/reels",          icon: Video,        desc: "Short-form video"               },
       { label: "Stories",     href: "/stories",        icon: Camera,       desc: "24-hour story updates"          },
-      { label: "Messages",    href: "/messages",       icon: MessageSquare,desc: "Direct messaging"               },
-      { label: "Dating",      href: "/dating",         icon: Heart,        desc: "18+ consensual matching"        },
+      { label: "Messages & Calls", href: "/messages",  icon: MessageSquare,desc: "Private messages and calls"     },
+      { label: "Dating & Spoil", href: "/dating",      icon: Heart,        desc: "18+ Super-Gift, Tip 500, Charity Date Raffle" },
       { label: "Communities", href: "/community",      icon: Users,        desc: "Topic communities"              },
       { label: "Creators",    href: "/creator-studio", icon: Star,         desc: "Creator tools & studio"         },
       { label: "Streaming",   href: "/streaming",      icon: Radio,        desc: "Live streams & VOD"             },
@@ -192,7 +193,7 @@ function MegaMenu({ group, onClose }: { group: typeof NAV_GROUPS[0]; onClose: ()
       <div className="p-2">
         <div className="grid grid-cols-2 gap-0.5">
           {group.items.map(item => (
-            <Link key={item.href} href={item.href} onClick={onClose}>
+            <Link key={`${item.href}-${item.label}`} href={item.href} onClick={onClose}>
               <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-800/80 transition-all duration-150 group cursor-pointer">
                 <div className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center shrink-0 group-hover:bg-slate-700 transition-colors">
                   <item.icon className={`w-4 h-4 ${group.color}`} />
@@ -370,6 +371,7 @@ export function Navigation() {
               <div className="mx-1 h-6 w-px bg-slate-700/60" />
 
               <VoiceMuteButton />
+              <HeaderAccessibilityButton />
               <ThemeSwitcher compact />
 
               {/* Search */}
@@ -425,6 +427,7 @@ export function Navigation() {
 
             <div className="ml-auto flex items-center gap-1.5 lg:hidden">
               <VoiceMuteButton />
+              <HeaderAccessibilityButton />
               {user ? (
                 <Button asChild size="sm" className="h-8 rounded-lg bg-cyan-500 px-3 text-xs font-semibold text-slate-950 hover:bg-cyan-400">
                   <Link href="/explore">Explore</Link>
@@ -487,7 +490,7 @@ export function Navigation() {
                 </p>
                 <div className="grid grid-cols-2 gap-1">
                   {group.items.map(item => (
-                    <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} className="block">
+                    <Link key={`${item.href}-${item.label}`} href={item.href} onClick={() => setMobileOpen(false)} className="block">
                       <div className="flex items-center gap-2.5 px-3 py-3 rounded-xl hover:bg-slate-800/70 active:bg-slate-700/80 active:scale-[0.98] transition-all duration-150 cursor-pointer border border-transparent hover:border-slate-700/50">
                         <item.icon className={`w-4 h-4 ${group.color} shrink-0`} />
                         <span className="text-sm text-slate-200 truncate font-medium">{item.label}</span>

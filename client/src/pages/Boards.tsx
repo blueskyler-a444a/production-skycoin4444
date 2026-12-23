@@ -205,7 +205,14 @@ export default function Boards() {
           </section>
         )}
 
-        {slug && !threadId && (
+        {slug && !threadId && !boardMeta && (
+          <section className="cyber-card p-4" data-testid="boards-missing-fallback">
+            <p className="text-sm text-zinc-300">That board is not published yet. Showing the lawful boards index instead.</p>
+            <Link href="/boards" className="mt-2 inline-block font-mono text-xs text-[#00ff9d]">Back to /boards</Link>
+          </section>
+        )}
+
+        {slug && !threadId && boardMeta && (
           <section className="space-y-4" data-testid="boards-catalog">
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
