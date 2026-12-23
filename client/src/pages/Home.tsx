@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { LOCAL_MEDIA } from "@/lib/localMedia";
 import { FirstTimePgpOnboarding } from "@/components/FirstTimePgpOnboarding";
 import { AntiPhishingPrompt } from "@/components/AntiPhishingPrompt";
+import { CharityBossGoalCard } from "@/components/CharityBossGoalCard";
 
 function useCountUp(target: number, duration = 1500) {
   const [count, setCount] = useState(0);
@@ -205,6 +206,10 @@ export default function Home() {
                 </div>
               </div>
             </form>
+          </div>
+
+          <div className="mx-auto mb-8 max-w-3xl text-left">
+            <CharityBossGoalCard />
           </div>
 
           <div className="mb-8 flex flex-wrap items-center justify-center gap-3">

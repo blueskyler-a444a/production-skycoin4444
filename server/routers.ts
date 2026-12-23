@@ -144,6 +144,7 @@ import { economyProfitabilityRouter } from "./economy-profitability-router";
 import { engagementRouter } from "./engagement-router";
 import { dropshipRouter } from "./dropship-router";
 import { datingHubRouter, privateInboxRouter, universalTipsRouter } from "./sprint71-router";
+import { activityRouter, charityBossProcedures, leaderboardsRouter, rewardsRouter } from "./habit-loops-router";
 import { guestSandboxRouter, sprint75NotificationsRouter, starterQuestsRouter } from "./sprint75-router";
 import { translationRouter } from "./translation-router";
 import { teachingRouter } from "./teaching-router";
@@ -183,6 +184,9 @@ export const appRouter = router({
   universalTips: universalTipsRouter,
   privateInbox: privateInboxRouter,
   datingHub: datingHubRouter,
+  activity: activityRouter,
+  rewards: rewardsRouter,
+  leaderboards: leaderboardsRouter,
   guest: guestSandboxRouter,
   quests: starterQuestsRouter,
   translation: translationRouter,
@@ -1725,6 +1729,9 @@ export const appRouter = router({
     vote: protectedProcedure
       .input(z.object({ campaignId: z.number(), vote: z.enum(["up", "down"]) }))
       .mutation(async () => ({ success: false, message: "Charity governance is not live in this preview." })),
+    getBossGoal: charityBossProcedures.getBossGoal,
+    contributeToBossGoal: charityBossProcedures.contributeToBossGoal,
+    adminSetBossGoal: charityBossProcedures.adminSetBossGoal,
     stats: publicProcedure.query(async () => {
       try {
         const campaigns = await db.getCharityCampaigns(100, 0);

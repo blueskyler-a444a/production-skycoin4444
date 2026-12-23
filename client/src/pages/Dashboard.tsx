@@ -8,6 +8,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DailyQuestsPanel } from "@/components/DailyQuestsPanel";
+import { DailyWheelCard } from "@/components/DailyWheelModal";
+import { StreakChestTrack } from "@/components/StreakChestTrack";
 import { AntiPhishingPrompt } from "@/components/AntiPhishingPrompt";
 import { trpc } from "@/lib/trpc";
 
@@ -110,6 +112,8 @@ export default function Dashboard() {
         </div>
 
         <DailyQuestsPanel />
+        <DailyWheelCard />
+        <StreakChestTrack />
 
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {[
