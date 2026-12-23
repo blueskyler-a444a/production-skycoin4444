@@ -650,6 +650,7 @@ export const appRouter = router({
     updatePreferences: protectedProcedure
       .input(z.object({
         notifyTips: z.boolean().optional(),
+        notifyActivity: z.boolean().optional(),
         notifyFollows: z.boolean().optional(),
         notifyMessages: z.boolean().optional(),
         notifySystem: z.boolean().optional(),
