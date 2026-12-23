@@ -7,7 +7,7 @@ This checklist is for anyone evaluating or preparing to run the platform.
 - [x] TypeScript check passes (`pnpm check`) — verified 2026-12-23
 - [x] Lint gate passes (`pnpm lint`) — verified 2026-12-23
 - [x] Production build succeeds (`pnpm build`) — verified 2026-12-23
-- [x] Full test suite passes on clean environment — Vitest 4372/4372, static suite 391/391 with a live server, release-gate tests 258/258 on 2026-12-23
+- [x] Full test suite passes on clean environment — Vitest 4452/4452, static suite 405/405 with a live server, release-gate tests 272/272 on 2026-12-23
 - [x] Critical and high dependency vulnerabilities remediated — `pnpm audit` reports 1 moderate finding and 0 critical/high/low on 2026-12-23
 - [x] Production Content Security Policy enabled and browser-checked on core routes plus rewritten leftover, secondary, dating, age-gated, AI/ops, language-exchange, video-chat, webhook, school, CRM, privacy, Ghost Mode, retention, governance-wizard, creator-drop, charity, creator-hub, 2FA, AI market-agent, custody, tournament-bracket, settings, free-will, global-ops, power-tools, referrals, compliance, arcade, citizen-passport, leaderboard, trust-safety, guilds, streaming, explore, and OS-shell routes at desktop and 390px with zero CSP console violations
 - [x] Home, About, and other founder slots use bundled `/media/` founder JPEGs; known legacy `/manus-storage/` founder keys return those local photos with HTTP 200 when object storage is unconfigured — verified 2026-12-23
@@ -41,7 +41,7 @@ This checklist is for anyone evaluating or preparing to run the platform.
 - [ ] All secrets in environment variables only (never committed) — `.env.example` exists; live secrets are still operator-supplied
 - [x] Production `ENABLE_FINANCIAL_FEATURES=false` and `pgpRegistrationEnabled=false` — verified on `https://skycoin4444.com/api/health` 2026-12-23
 - [ ] Staging currently reports `financialFeaturesEnabled=true` and `pgpRegistrationEnabled=true` on `/api/health`, and `POST /api/auth/pgp/register` asks for a challenge instead of returning 503. Production stays fail-closed. Staging flags need an operator review before treating staging as fail-closed.
-- [x] This repository keeps PGP registration unconditionally disabled and health `pgpRegistrationEnabled` hardcoded false
+- [x] This repository keeps PGP registration env-gated and fail-closed by default; health `pgpRegistrationEnabled` stays hardcoded false
 - [ ] Health endpoint (`/api/health`) monitored — endpoint reports honest database and object-storage status; no external monitor is connected
 - [ ] Logging, error tracking, and alerting in place — structured logger, optional env-gated Sentry wiring, `/api/live`, `/api/ready`, and Prometheus alert templates exist. Staging has Sentry DSN variable names configured. Production has no Sentry DSN variables. The currently deployed `main` build does not expose this branch's `/api/runtime-config` or runtime Sentry meta tag, and this sprint did not confirm Sentry event ingest.
 - [ ] Independent security review completed
@@ -54,8 +54,9 @@ This checklist is for anyone evaluating or preparing to run the platform.
 - [x] Sprint 65 executed PGP signed-challenge, HTTP 410 legacy login, rate-limit, RBAC, Sky School, charity impact, HOPE AI fallback, wallet fail-closed, error-handling, and Sentry PII tests — verified 2026-12-23
 - [x] Sprint 66 executed API/tRPC contract, sanitization, CSP/CSRF, schema/migration, HOPE AI, Sky School, charity, gaming/social/messaging authorization, and Sentry PII tests — verified 2026-12-23
 - [x] Sprint 67 merged `main` `86c8091`, applied migrations `0015`–`0019`, and executed economy, boards, PGP, Super Shop, Sky School, and charity-wager tests — verified 2026-12-23
+- [x] Sprint 68 polished merged and core routes, labeled catalog figures as modeled or stored, fail-closed sandbox cart and school checkout, and rehearsed Caddy/runbook/PGP-only staging checks — verified 2026-12-23
 
-## Current strengths (from Sprints 22–67)
+## Current strengths (from Sprints 22–68)
 - Block-aware messaging and discovery
 - Hardened session cookies and 7-day session TTL
 - Fail-closed financial and charity paths, including Stripe webhooks while financial features are off
@@ -98,7 +99,7 @@ This checklist is for anyone evaluating or preparing to run the platform.
 - Production health currently reports financial features and PGP registration disabled
 
 ## Honest status
-Early-access evaluation candidate. Not production-ready, not audited. Quality gates, local MySQL verification, CSP, lint, journaled migrations through `0019`, E2E security coverage, critical/high dependency remediation, Sprint 50–67 UI/a11y polish, deployment configs, S3/R2-ready storage, smoke verification, optional Sentry wiring, live Cloudflare DNS, and the encrypted backup drill now pass in this environment. Railway staging (`staging.skycoin4444.com`) and production (`skycoin4444.com`) currently run `blueskyler-a444a/production-skycoin4444@main` commit `f33e359`. Production health reports `financialFeaturesEnabled=false` and `pgpRegistrationEnabled=false`. Staging health currently reports both flags true. Independent review, promotion of this hardening branch to `main`, connected monitoring, Sentry ingest confirmation, one remaining moderate `cron-parser` advisory, and operator-configured production object storage remain open.
+Early-access evaluation candidate. Not production-ready, not audited. Quality gates, local MySQL verification, CSP, lint, journaled migrations through `0019`, E2E security coverage, critical/high dependency remediation, Sprint 50–68 UI/a11y polish, deployment configs, S3/R2-ready storage, smoke verification, optional Sentry wiring, live Cloudflare DNS, and the encrypted backup drill now pass in this environment. Railway staging (`staging.skycoin4444.com`) and production (`skycoin4444.com`) currently run `blueskyler-a444a/production-skycoin4444@main` commit `f33e359`. Production health reports `financialFeaturesEnabled=false` and `pgpRegistrationEnabled=false`. Staging health currently reports both flags true. Independent review, promotion of this hardening branch to `main`, connected monitoring, Sentry ingest confirmation, one remaining moderate `cron-parser` advisory, and operator-configured production object storage remain open.
 
 ## Quick static check
 Run `node scripts/readiness-gate.mjs` for a lightweight posture verification.
