@@ -948,7 +948,7 @@ export const appRouter = router({
             title: input.title,
             category: input.category,
           }, timestamp: new Date(), priority: "normal"});
-          liveActivityFeed.publishActivity("stream_started", `${ctx.user.name} started streaming: ${input.title}`, ctx.user.id);
+          liveActivityFeed.publishActivity("stream_started", `${ctx.user.name} created a stored stream record: ${input.title}`, ctx.user.id);
           await (queueManager.enqueueAnalytics as any)({ type: "track_event", userId: ctx.user.id, event: "stream_created", properties: { streamId: result.id, title: input.title } });
           structuredLogger.info("stream.created", { userId: ctx.user.id, streamId: result.id });
         }

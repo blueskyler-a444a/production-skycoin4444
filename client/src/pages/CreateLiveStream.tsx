@@ -70,36 +70,36 @@ export default function CreateLiveStream() {
   };
 
   return (
-    <div className="min-h-screen bg-[#07050f] flex flex-col">
+    <div className="min-h-screen overflow-x-hidden bg-[#07050f] flex flex-col">
       {/* Header */}
-      <div className="sticky top-0 z-40 border-b border-white/5 bg-[#07050f]/95 backdrop-blur px-4 py-2.5 flex items-center gap-3">
+      <div className="sticky top-0 z-40 border-b border-white/5 bg-[#07050f]/95 backdrop-blur px-4 py-2.5 flex flex-wrap items-center gap-2">
         <Link href="/streaming">
           <Button variant="ghost" size="sm" className="gap-1 text-slate-400 hover:text-white">
             <ChevronLeft className="h-4 w-4" /> Back
           </Button>
         </Link>
-        <Badge className={`text-xs font-mono ${isLive ? "bg-red-500/20 text-red-400 border-red-500/30 animate-pulse" : "bg-white/5 text-slate-400 border-white/10"}`}>
-          {isLive ? "🔴 LIVE" : "Create Stream"}
+        <Badge className={`text-xs font-mono ${isLive ? "bg-slate-500/20 text-slate-300 border-slate-500/30" : "bg-white/5 text-slate-400 border-white/10"}`}>
+          {isLive ? "Stored record" : "Create Stream"}
         </Badge>
         {isLive && (
           <span className="flex items-center gap-1 text-xs text-slate-400">
-            <Eye className="h-3.5 w-3.5" /> 0 watching
+            <Eye className="h-3.5 w-3.5" /> Viewer counts unpublished
           </span>
         )}
-        <div className="flex-1" />
+        <div className="hidden sm:block flex-1" />
         <Button
           size="sm"
           onClick={isLive ? handleEndStream : handleGoLive}
           disabled={createStream.isPending || (!isLive && !title.trim())}
           className={isLive
-            ? "bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/30"
-            : "bg-red-500 hover:bg-red-600 text-white font-bold gap-1.5"
+            ? "ml-auto bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/30"
+            : "ml-auto bg-red-500 hover:bg-red-600 text-white font-bold gap-1.5 whitespace-nowrap"
           }
         >
           {isLive ? (
             "End Stream"
           ) : (
-            <><Radio className="h-4 w-4" /> Go Live</>
+            <><Radio className="h-4 w-4 shrink-0" /> Create stored record</>
           )}
         </Button>
       </div>
@@ -197,9 +197,9 @@ export default function CreateLiveStream() {
             {isLive && (
               <div className="grid grid-cols-3 gap-3">
                 {[
-                  { label: "Viewers", value: "0", icon: Eye, color: "text-blue-400" },
-                  { label: "Peak", value: "0", icon: Flame, color: "text-orange-400" },
-                  { label: "Duration", value: "00:00", icon: Radio, color: "text-red-400" },
+                  { label: "Viewers", value: "Unpublished", icon: Eye, color: "text-blue-400" },
+                  { label: "Peak", value: "Unpublished", icon: Flame, color: "text-orange-400" },
+                  { label: "Live ingest", value: "Unpublished", icon: Radio, color: "text-red-400" },
                 ].map(stat => (
                   <div key={stat.label} className="bg-[#0e0a1a]/80 border border-white/5 rounded-xl p-3 text-center">
                     <stat.icon className={`w-5 h-5 mx-auto mb-1 ${stat.color}`} />
@@ -216,10 +216,10 @@ export default function CreateLiveStream() {
         <div className="hidden lg:flex w-72 border-l border-white/5 flex-col bg-[#0a0614]">
           <div className="p-3 border-b border-white/5 flex items-center justify-between">
             <span className="text-sm font-bold text-white flex items-center gap-2">
-              <MessageSquare className="w-4 h-4 text-purple-400" /> Live Chat
+              <MessageSquare className="w-4 h-4 text-purple-400" /> Local chat preview
             </span>
             {isLive && (
-              <Badge className="bg-green-500/10 text-green-400 border-green-500/20 text-xs">Live</Badge>
+              <Badge className="bg-slate-500/10 text-slate-300 border-slate-500/20 text-xs">Stored</Badge>
             )}
           </div>
 
@@ -227,7 +227,7 @@ export default function CreateLiveStream() {
             {localChat.length === 0 ? (
               <div className="text-center py-8">
                 <MessageSquare className="w-8 h-8 mx-auto mb-2 text-slate-700" />
-                <p className="text-xs text-slate-600">Chat will appear here when you go live</p>
+                <p className="text-xs text-slate-600">Local chat stays on this device. Live ingest is unpublished.</p>
               </div>
             ) : (
               localChat.map(msg => (
@@ -250,7 +250,7 @@ export default function CreateLiveStream() {
                 value={chatMsg}
                 onChange={e => setChatMsg(e.target.value)}
                 onKeyDown={e => e.key === "Enter" && handleSendChat()}
-                placeholder={isLive ? "Say something..." : "Go live to chat"}
+                placeholder={isLive ? "Say something..." : "Create a stored record to preview chat"}
                 disabled={!isLive}
                 className="bg-white/5 border-white/10 text-white placeholder:text-slate-600 text-xs h-9"
               />

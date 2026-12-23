@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
-const base = process.env.SMOKE_BASE_URL || process.env.SPRINT63_BASE_URL || process.env.SPRINT62_BASE_URL || process.env.SPRINT61_BASE_URL || process.env.SPRINT60_BASE_URL || process.env.SPRINT59_BASE_URL || process.env.SPRINT58_BASE_URL || process.env.SPRINT57_BASE_URL || process.env.SPRINT56_BASE_URL || 'http://127.0.0.1:3000';
+const base = process.env.SMOKE_BASE_URL || process.env.SPRINT64_BASE_URL || process.env.SPRINT63_BASE_URL || process.env.SPRINT62_BASE_URL || process.env.SPRINT61_BASE_URL || process.env.SPRINT60_BASE_URL || process.env.SPRINT59_BASE_URL || process.env.SPRINT58_BASE_URL || process.env.SPRINT57_BASE_URL || process.env.SPRINT56_BASE_URL || 'http://127.0.0.1:3000';
 const failures = [];
 
 function fail(message) {
@@ -61,6 +61,21 @@ if (health.response.status !== 200 || healthJson.financialFeaturesEnabled !== fa
   pass('/api/health flags stay disabled');
 }
 assertNoSecrets('/api/health', health.text);
+if ((health.response.headers.get('cache-control') || '') !== 'no-store') fail('/api/health missing Cache-Control: no-store');
+
+const runtime = await get('/api/runtime-config');
+const runtimeJson = JSON.parse(runtime.text);
+if (runtime.response.status !== 200 || typeof runtimeJson.sentryEnabled !== 'boolean') {
+  fail(`/api/runtime-config contract ${runtime.response.status} ${runtime.text}`);
+} else {
+  pass('/api/runtime-config');
+}
+assertNoSecrets('/api/runtime-config', runtime.text);
+if ((runtime.response.headers.get('cache-control') || '') !== 'no-store') fail('/api/runtime-config missing Cache-Control: no-store');
+if (runtimeJson.sentryEnabled === false && runtimeJson.sentryIngestOrigin !== null) {
+  fail('/api/runtime-config reported a Sentry origin while disabled');
+}
+if (/sentry\.io\/[0-9]+|SENTRY_DSN=/.test(runtime.text)) fail('/api/runtime-config leaked a DSN');
 
 const home = await get('/');
 const csp = home.response.headers.get('content-security-policy') || '';
@@ -70,7 +85,7 @@ if (home.response.status !== 200 || !/default-src 'self'/.test(csp) || !/frame-a
   pass('CSP headers');
 }
 
-for (const path of ['/dating', '/nsfw-feed', '/age-gate', '/sentiment', '/devops', '/situation-room', '/ai-brain', '/language-partners', '/practice-sessions', '/video-chat', '/webhooks', '/messaging', '/game/dice', '/chat', '/mining', '/signup', '/system-status', '/vesting', '/admin-orders', '/profitability', '/profile-wallet', '/school', '/crm', '/audit-log', '/agents', '/learning', '/economics', '/book', '/token', '/ai-trading', '/cross-chain', '/privacy', '/ghost-mode', '/retention', '/governance-wizard', '/create/drop', '/creator', '/charity-leaderboard', '/ai-persona-feed', '/2fa', '/ai-market-agents', '/blockchain-custody', '/tournament-bracket', '/settings', '/platform-map', '/free-will', '/global-ops', '/power-tools', '/referrals', '/compliance-center', '/ai-tools', '/arcade', '/citizen-passport', '/leaderboard', '/dashboard', '/earn', '/join', '/charity-analytics', '/analytics', '/trust-system', '/behavioral-intelligence', '/product-brain', '/home', '/login', '/whitepaper', '/videos', '/escrow', '/platform-status', '/decentralized-identity', '/trust-safety', '/ecosystem', '/hope-ai', '/admin-advanced', '/explore', '/life-command', '/guilds', '/charity', '/notification-intelligence']) {
+for (const path of ['/dating', '/nsfw-feed', '/age-gate', '/sentiment', '/devops', '/situation-room', '/ai-brain', '/language-partners', '/practice-sessions', '/video-chat', '/webhooks', '/messaging', '/game/dice', '/chat', '/mining', '/signup', '/system-status', '/vesting', '/admin-orders', '/profitability', '/profile-wallet', '/school', '/crm', '/audit-log', '/agents', '/learning', '/economics', '/book', '/token', '/ai-trading', '/cross-chain', '/privacy', '/ghost-mode', '/retention', '/governance-wizard', '/create/drop', '/creator', '/charity-leaderboard', '/ai-persona-feed', '/2fa', '/ai-market-agents', '/blockchain-custody', '/tournament-bracket', '/settings', '/platform-map', '/free-will', '/global-ops', '/power-tools', '/referrals', '/compliance-center', '/ai-tools', '/arcade', '/citizen-passport', '/leaderboard', '/dashboard', '/earn', '/join', '/charity-analytics', '/analytics', '/trust-system', '/behavioral-intelligence', '/product-brain', '/home', '/login', '/whitepaper', '/videos', '/escrow', '/platform-status', '/decentralized-identity', '/trust-safety', '/ecosystem', '/hope-ai', '/admin-advanced', '/explore', '/life-command', '/guilds', '/charity', '/notification-intelligence', '/stories', '/vod-archive', '/create/live', '/streaming', '/about']) {
   const page = await get(path);
   const pageCsp = page.response.headers.get('content-security-policy') || '';
   if (page.response.status !== 200 || !/default-src 'self'/.test(pageCsp)) {

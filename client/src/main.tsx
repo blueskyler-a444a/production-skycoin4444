@@ -4,7 +4,10 @@ import { httpBatchLink } from "@trpc/client";
 import { createRoot } from "react-dom/client";
 import superjson from "superjson";
 import App from "./App";
+import { initClientSentry } from "./lib/sentry";
 import "./index.css";
+
+void initClientSentry();
 
 const queryClient = new QueryClient();
 

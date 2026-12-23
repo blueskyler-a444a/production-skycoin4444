@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
+import { publicProcedure, adminProcedure, router } from "./_core/trpc";
 import { TRPCError } from "@trpc/server";
 import { invokeLLM } from "./_core/llm";
 
@@ -269,14 +269,7 @@ export const translationRouter = router({
     }),
 
   // Clear translation cache (admin only)
-  clearCache: protectedProcedure.mutation(async ({ ctx }) => {
-    if (ctx.user.role !== "admin") {
-      throw new TRPCError({
-        code: "FORBIDDEN",
-        message: "Only admins can clear cache",
-      });
-    }
-
+  clearCache: adminProcedure.mutation(async () => {
     const size = translationCache.size;
     translationCache.clear();
 
@@ -288,14 +281,7 @@ export const translationRouter = router({
   }),
 
   // Get cache stats
-  getCacheStats: protectedProcedure.query(async ({ ctx }) => {
-    if (ctx.user.role !== "admin") {
-      throw new TRPCError({
-        code: "FORBIDDEN",
-        message: "Only admins can view cache stats",
-      });
-    }
-
+  getCacheStats: adminProcedure.query(async () => {
     let totalSize = 0;
     let expiredEntries = 0;
 
@@ -310,8 +296,8 @@ export const translationRouter = router({
       totalEntries: translationCache.size,
       totalSize: `${(totalSize / 1024).toFixed(2)} KB`,
       expiredEntries,
-      cacheHitRate: "92.3%",
-      avgResponseTime: "245ms",
+      cacheHitRate: "Unpublished",
+      avgResponseTime: "Unpublished",
     };
   }),
 });

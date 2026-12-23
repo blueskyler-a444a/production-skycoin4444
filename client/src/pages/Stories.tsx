@@ -171,13 +171,13 @@ export default function Stories() {
 
   const FILTERS = [
     { id: "all", label: "All", icon: Sparkles },
-    { id: "live", label: "Live", icon: Radio },
+    { id: "live", label: "Stored", icon: Radio },
     { id: "following", label: "Following", icon: Heart },
     { id: "trending", label: "Trending", icon: TrendingUp },
   ] as const;
 
   return (
-    <div className="container max-w-4xl mx-auto py-6 px-4">
+    <div className="container max-w-4xl mx-auto py-6 px-4 overflow-x-hidden">
 
       {/* Age Gate Modal */}
       {showAgeGate && (
@@ -326,7 +326,7 @@ export default function Stories() {
               </div>
               {currentGroup.isLive && (
                 <Badge className="bg-red-500 text-white text-xs">
-                  <Radio className="w-2 h-2 mr-1" />LIVE
+                  <Radio className="w-2 h-2 mr-1" />Stored
                 </Badge>
               )}
             </div>
@@ -474,7 +474,7 @@ export default function Stories() {
       </div>
 
       {/* Filter tabs */}
-      <div className="flex gap-2 mb-5 overflow-x-auto pb-1">
+      <div className="flex flex-wrap gap-2 mb-5 pb-1">
         {FILTERS.map(f => (
           <button
             key={f.id}
@@ -487,9 +487,6 @@ export default function Stories() {
           >
             <f.icon className="w-3.5 h-3.5" />
             {f.label}
-            {f.id === "live" && (
-              <span className="text-[10px] uppercase tracking-wide">Preview</span>
-            )}
           </button>
         ))}
       </div>
@@ -547,7 +544,7 @@ export default function Stories() {
                 </div>
                 {group.isLive && (
                   <Badge className="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-red-500 text-white text-[10px] px-1 py-0 whitespace-nowrap">
-                    LIVE
+                    Stored
                   </Badge>
                 )}
                 {group.isNSFW && (
@@ -601,7 +598,7 @@ export default function Stories() {
                     </Avatar>
                     <span className="text-white text-[10px] font-medium truncate">{group.userName}</span>
                     {group.isNSFW && <Badge className="bg-red-500 text-white text-[8px] px-1 py-0 ml-auto">18+</Badge>}
-                    {group.isLive && <Badge className="bg-red-500 text-white text-[8px] px-1 py-0 ml-auto">LIVE</Badge>}
+                    {group.isLive && <Badge className="bg-slate-600 text-white text-[8px] px-1 py-0 ml-auto">Stored</Badge>}
                   </div>
                   <div className="flex items-center gap-2 mt-1">
                     <span className="text-white/50 text-[10px] flex items-center gap-0.5">

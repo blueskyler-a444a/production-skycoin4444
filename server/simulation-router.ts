@@ -3,7 +3,7 @@
  * Synthetic posts are not generated or blended into the real feed.
  */
 import { z } from "zod";
-import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
+import { adminProcedure, publicProcedure, router } from "./_core/trpc";
 import { getDb } from "./db";
 import { sql } from "drizzle-orm";
 import { invokeLLM } from "./_core/llm";
@@ -266,7 +266,7 @@ export const simulationRouter = router({
   }),
 
   /** Trigger a simulation cycle (admin/system action) */
-  runCycle: protectedProcedure
+  runCycle: adminProcedure
     .input(z.object({
       count: z.number().min(1).max(10).default(3),
       topic: z.string().optional(),
@@ -287,7 +287,7 @@ export const simulationRouter = router({
   }),
 
   /** Seed initial simulation posts if none exist */
-  seedIfEmpty: protectedProcedure.mutation(async () => {
+  seedIfEmpty: adminProcedure.mutation(async () => {
     return { success: false, message: "AI persona seeding is disabled.", generated: 0 };
   }),
 });

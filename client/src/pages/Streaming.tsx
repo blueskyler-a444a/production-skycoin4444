@@ -63,7 +63,7 @@ function StreamCard({ stream, onClick }: { stream: any; onClick: () => void }) {
             </AvatarFallback>
           </Avatar>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-white truncate">{stream.title || "Live Stream"}</p>
+            <p className="text-sm font-semibold text-white truncate">{stream.title || "Stored stream"}</p>
             <p className="text-xs text-slate-500 truncate">{stream.streamer?.displayName || stream.streamer?.name || "Streamer"}</p>
             {stream.category && (
               <Badge className="mt-1 bg-purple-500/10 text-purple-400 border-purple-500/20 text-xs">{stream.category}</Badge>
@@ -125,8 +125,8 @@ function LiveStreamViewer({ stream, onClose }: { stream: any; onClose: () => voi
             videoUrl={stream.archiveUrl || null}
             title={stream.title}
             streamerName={stream.streamer?.displayName || stream.streamer?.name || "Streamer"}
-            viewerCount={stream.viewerCount || 0}
-            isLive={stream.status === "live"}
+            viewerCount={0}
+            isLive={false}
             thumbnailUrl={stream.thumbnailUrl || null}
           />
           <button onClick={onClose} className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-black/60 flex items-center justify-center text-white hover:bg-black/80 transition-colors">
@@ -163,9 +163,9 @@ function LiveStreamViewer({ stream, onClose }: { stream: any; onClose: () => voi
       <div className="w-full lg:w-80 bg-[#0a0614] border-l border-white/5 flex flex-col">
         <div className="px-4 py-3 border-b border-white/5 flex items-center justify-between">
           <span className="text-sm font-bold text-white flex items-center gap-2">
-            <MessageCircle className="w-4 h-4 text-purple-400" /> Live Chat
+            <MessageCircle className="w-4 h-4 text-purple-400" /> Stored chat
           </span>
-          <Badge className="bg-green-500/20 text-green-400 border-green-500/30 text-xs">{stream.viewerCount || 0} online</Badge>
+          <Badge className="bg-slate-500/20 text-slate-300 border-slate-500/30 text-xs">Viewer counts unpublished</Badge>
         </div>
         <div ref={chatRef} className="flex-1 overflow-y-auto p-3 space-y-2 min-h-0">
           {allMessages.length === 0 ? (
@@ -210,7 +210,7 @@ export default function Streaming() {
   const { data: vods } = trpc.stream.vods.useQuery(undefined, { enabled: tab === "vod" });
 
   const createStream = trpc.stream.create.useMutation({
-    onSuccess: (data) => { toast.success("Stream created! Share your stream key."); },
+    onSuccess: () => { toast.success("Stored stream record created. Live ingest is unpublished."); },
     onError: () => toast.error("Failed to create stream"),
   });
 
@@ -225,7 +225,7 @@ export default function Streaming() {
   const handleGoLive = () => {
     if (!isAuthenticated) { window.location.href = getLoginUrl(); return; }
     createStream.mutate(
-      { title: `${user?.name || "Creator"}'s Live Stream`, category: "General", description: "Live now!" },
+      { title: `${user?.name || "Creator"}'s stored stream`, category: "General", description: "Stored stream record. Live ingest is unpublished." },
       {
         onSuccess: (data: any) => {
           if (!data?.streamKey || !data?.rtmpUrl) {
@@ -305,7 +305,7 @@ export default function Streaming() {
               </div>
               <div>
                   <div className="flex items-center gap-2 mb-1">
-                  <h1 className="text-3xl font-black text-rainbow">Live Streaming</h1>
+                  <h1 className="text-3xl font-black text-rainbow">Stored streams</h1>
                   {(streams ?? []).some((stream: any) => stream.status === "live") && (
                   <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-500/20 border border-slate-500/40">
                     <span className="text-[10px] text-slate-300 font-bold">STORED</span>
@@ -350,7 +350,7 @@ export default function Streaming() {
           {(["live", "vod", "clips", "schedule"] as const).map(t => (
             <button key={t} onClick={() => setTab(t)}
               className={`px-4 py-2 rounded-lg text-sm font-medium capitalize transition-all ${tab === t ? "bg-purple-500/20 text-purple-300 border border-purple-500/30" : "text-slate-500 hover:text-slate-300"}`}>
-              {t === "vod" ? "VOD" : t.charAt(0).toUpperCase() + t.slice(1)}
+              {t === "vod" ? "VOD" : t === "live" ? "Stored" : t.charAt(0).toUpperCase() + t.slice(1)}
             </button>
           ))}
         </div>
@@ -380,11 +380,11 @@ export default function Streaming() {
                 <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-red-500/20 to-orange-500/20 flex items-center justify-center mx-auto mb-4">
                   <Radio className="w-8 h-8 text-red-400" />
                 </div>
-                <h3 className="text-lg font-bold text-white mb-2">No live streams right now</h3>
-                <p className="text-slate-500 text-sm mb-6">No live streams are published. Viewer rewards stay disabled.</p>
+                <h3 className="text-lg font-bold text-white mb-2">No stored stream records yet</h3>
+                <p className="text-slate-500 text-sm mb-6">No stored stream records are published. Live ingest and viewer rewards stay unpublished.</p>
                 <Button onClick={handleGoLive}
                   className="bg-gradient-to-r from-red-500 to-orange-500 text-white font-bold">
-                  <Radio className="w-4 h-4 mr-2" /> Start Streaming
+                  <Radio className="w-4 h-4 mr-2" /> Create stored record
                 </Button>
               </div>
             )}

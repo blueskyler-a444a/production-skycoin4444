@@ -19,7 +19,7 @@ Use these hosts after the operator confirms the current deploy:
 ## Wire an external uptime monitor
 
 1. Create HTTPS checks for `/api/live` and `/api/ready`.
-2. Expect HTTP 200. `/api/live` returns `{status:"live", timestamp}` with `Cache-Control: no-store`. `/api/ready` returns `{status:"ready", database:"healthy", timestamp}` or HTTP 503.
+2. Expect HTTP 200. `/api/live` returns `{status:"live", timestamp}` with `Cache-Control: no-store`. `/api/ready` returns `{status:"ready", database:"healthy", timestamp}` or HTTP 503. `/api/health` also sends `Cache-Control: no-store`.
 3. Treat 503 on `/api/ready` as a database incident.
 4. Alert if liveness fails for 2 minutes or readiness fails for 5 minutes.
 5. After production cutover, point the same checks at `https://skycoin4444.com/api/live` and `https://skycoin4444.com/api/ready`.

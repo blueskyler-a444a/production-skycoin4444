@@ -334,8 +334,9 @@ OpenSSL 3 `enc` does not support AES-GCM on this toolchain, so the drill uses No
 Probe these endpoints from staging before any production DNS change:
 
 - `GET /api/live` — process liveness, no database dependency. HTTP 200 JSON `{ "status": "live", "timestamp": "<ISO-8601>" }` with `Cache-Control: no-store`
-- `GET /api/ready` — readiness. HTTP 200 JSON `{ "status": "ready", "database": "healthy", "timestamp": "<ISO-8601>" }`, or HTTP 503 when MariaDB is unavailable
-- `GET /api/health` — honest process and database status. Confirm `financialFeaturesEnabled: false` and `pgpRegistrationEnabled: false`
+- `GET /api/ready` — readiness. HTTP 200 JSON `{ "status": "ready", "database": "healthy", "timestamp": "<ISO-8601>" }`, or HTTP 503 when MariaDB is unavailable. Also sends `Cache-Control: no-store`
+- `GET /api/health` — honest process and database status. Confirm `financialFeaturesEnabled: false` and `pgpRegistrationEnabled: false`. Sends `Cache-Control: no-store`
+- `GET /api/runtime-config` — public runtime flags only. `{ "sentryEnabled": false, "sentryIngestOrigin": null }` when no DSN is configured. Never returns secrets.
 
 These payloads must not include secrets, connection strings, or environment dumps.
 
@@ -356,6 +357,7 @@ This repository does not connect a monitor. After a host is reachable, create tw
 4. Expect HTTP 200. Treat `/api/ready` 503 as a database incident, not an app restart by itself
 5. Add a TLS expiry warning at 14 days
 6. Keep financial features and PGP registration disabled while monitoring
+7. Optional error tracking: set `SENTRY_DSN` (and optionally `VITE_SENTRY_DSN`) only in the host environment. Leave both blank to keep Sentry fully disabled.
 
 Local rehearsal: `SMOKE_BASE_URL=http://127.0.0.1:3000 node scripts/smoke-verify.mjs`
 

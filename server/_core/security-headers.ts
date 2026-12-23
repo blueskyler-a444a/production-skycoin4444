@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import helmet from "helmet";
+import { productionCspConnectSrc } from "./runtime-config";
 
 /**
  * Production CSP for the Vite-built SPA.
@@ -43,7 +44,7 @@ export function securityHeaders() {
             styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
             fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
             imgSrc: ["'self'", "data:", "blob:", "https:"],
-            connectSrc: ["'self'", "https:", "wss:", "ws:"],
+            connectSrc: productionCspConnectSrc(),
             mediaSrc: ["'self'", "blob:", "data:", "https:"],
             workerSrc: ["'self'", "blob:"],
             childSrc: ["'self'", "blob:"],

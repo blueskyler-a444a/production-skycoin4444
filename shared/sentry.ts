@@ -1,0 +1,145 @@
+/**
+ * Shared Sentry helpers. These functions never contact Sentry and never
+ * require a DSN. Callers must no-op when parseSentryDsn() returns null.
+ */
+
+export const SENTRY_REDACTED = "[Filtered]";
+
+const SENSITIVE_KEY =
+  /^(authorization|cookie|cookies|set-cookie|password|passwd|secret|token|access[_-]?token|refresh[_-]?token|id[_-]?token|jwt|api[_-]?key|apikey|private[_-]?key|pgp|mnemonic|seed|session|csrf|stripe|webhook|email|phone|ssn|credit[_-]?card|card[_-]?number)$/i;
+
+const SENSITIVE_KEY_FRAGMENT =
+  /(authorization|cookie|password|secret|token|jwt|api[_-]?key|private[_-]?key|pgp|mnemonic|session|csrf|email)/i;
+
+const JWT_LIKE = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9._-]+\.[A-Za-z0-9._-]+\b/;
+const PGP_BLOCK = /-----BEGIN [A-Z0-9 ]*(?:PGP|PRIVATE KEY)[A-Z0-9 ]*-----/i;
+const BEARER = /\bBearer\s+[A-Za-z0-9._\-+=/]+\b/i;
+const EMAIL = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i;
+
+export interface ParsedSentryDsn {
+  dsn: string;
+  protocol: "https" | "http";
+  publicKey: string;
+  host: string;
+  port: string;
+  projectId: string;
+  ingestOrigin: string;
+}
+
+function isLocalHost(host: string): boolean {
+  return host === "localhost" || host === "127.0.0.1" || host === "[::1]";
+}
+
+export function parseSentryDsn(value: unknown): ParsedSentryDsn | null {
+  if (typeof value !== "string") return null;
+  const dsn = value.trim();
+  if (!dsn || dsn.length > 512) return null;
+  if (/[\s<>'"]/.test(dsn)) return null;
+
+  let url: URL;
+  try {
+    url = new URL(dsn);
+  } catch {
+    return null;
+  }
+
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  if (url.protocol === "http:" && !isLocalHost(url.hostname)) return null;
+  if (!url.username || url.username.length < 8) return null;
+  if (url.password) return null;
+  if (!url.hostname) return null;
+  if (url.search || url.hash) return null;
+
+  const parts = url.pathname.split("/").filter(Boolean);
+  const projectId = parts.at(-1) ?? "";
+  if (!/^\d+$/.test(projectId)) return null;
+
+  const protocol = url.protocol === "https:" ? "https" : "http";
+  const ingestOrigin = url.port
+    ? `${protocol}://${url.hostname}:${url.port}`
+    : `${protocol}://${url.hostname}`;
+
+  return {
+    dsn,
+    protocol,
+    publicKey: url.username,
+    host: url.hostname,
+    port: url.port,
+    projectId,
+    ingestOrigin,
+  };
+}
+
+export function sentryIngestOrigin(value: unknown): string | null {
+  return parseSentryDsn(value)?.ingestOrigin ?? null;
+}
+
+export function resolveConfiguredSentryDsn(
+  ...candidates: Array<string | undefined | null>
+): ParsedSentryDsn | null {
+  for (const candidate of candidates) {
+    const parsed = parseSentryDsn(candidate);
+    if (parsed) return parsed;
+  }
+  return null;
+}
+
+export function escapeHtmlAttribute(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+export function injectRuntimeSentryMeta(html: string, dsn: string | null): string {
+  const content = dsn ? escapeHtmlAttribute(dsn) : "";
+  const tag = `<meta name="skycoin-runtime-sentry-dsn" content="${content}" />`;
+  if (/<meta\s+name=["']skycoin-runtime-sentry-dsn["'][^>]*>/i.test(html)) {
+    return html.replace(/<meta\s+name=["']skycoin-runtime-sentry-dsn["'][^>]*>/i, tag);
+  }
+  if (html.includes("</head>")) {
+    return html.replace("</head>", `    ${tag}\n  </head>`);
+  }
+  return `${tag}\n${html}`;
+}
+
+function shouldRedactKey(key: string): boolean {
+  return SENSITIVE_KEY.test(key) || SENSITIVE_KEY_FRAGMENT.test(key);
+}
+
+function scrubString(value: string): string {
+  if (PGP_BLOCK.test(value) || JWT_LIKE.test(value) || BEARER.test(value)) {
+    return SENTRY_REDACTED;
+  }
+  if (EMAIL.test(value) && value.length <= 320) {
+    return value.replace(EMAIL, SENTRY_REDACTED);
+  }
+  return value;
+}
+
+export function scrubSentryValue(value: unknown, key = "", depth = 0): unknown {
+  if (depth > 8) return SENTRY_REDACTED;
+  if (key && shouldRedactKey(key)) return SENTRY_REDACTED;
+  if (typeof value === "string") return scrubString(value);
+  if (Array.isArray(value)) {
+    return value.map((item) => scrubSentryValue(item, "", depth + 1));
+  }
+  if (value && typeof value === "object") {
+    const output: Record<string, unknown> = {};
+    for (const [childKey, childValue] of Object.entries(value as Record<string, unknown>)) {
+      output[childKey] = scrubSentryValue(childValue, childKey, depth + 1);
+    }
+    return output;
+  }
+  return value;
+}
+
+export function scrubSentryEvent<T>(event: T): T {
+  return scrubSentryValue(event) as T;
+}
+
+export function sentryCspConnectSrc(dsn: unknown): string[] {
+  const origin = sentryIngestOrigin(dsn);
+  return origin ? [origin] : [];
+}

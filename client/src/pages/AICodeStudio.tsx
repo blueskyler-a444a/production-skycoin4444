@@ -350,7 +350,7 @@ function AutonomousPanel() {
               <Terminal className="w-4 h-4 text-primary" />
               <span className="text-sm font-semibold">Live Engine Log</span>
             </div>
-            <Badge variant="outline" className="text-[10px] border-purple-500/30 text-purple-400 animate-pulse">LIVE</Badge>
+            <Badge variant="outline" className="text-[10px] border-purple-500/30 text-purple-400">Session log</Badge>
           </div>
           <div ref={logRef} className="h-48 overflow-y-auto bg-black/50 rounded-xl border border-border/40 p-3 font-mono text-xs space-y-1">
             {(log || []).length === 0 && (

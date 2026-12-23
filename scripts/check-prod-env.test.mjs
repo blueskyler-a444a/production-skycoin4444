@@ -92,6 +92,20 @@ test('accepts complete S3-compatible storage without requiring it', () => {
   assert.match(configured.warnings.join('\n'), /S3-compatible object storage is configured/);
 });
 
+test('accepts a blank Sentry DSN and rejects an invalid one', () => {
+  const unset = validateProdEnv(valid);
+  assert.equal(unset.ok, true, unset.failures.join('; '));
+  assert.match(unset.warnings.join('\n'), /SENTRY_DSN is unset/);
+  const invalid = validateProdEnv({ ...valid, SENTRY_DSN: 'https://not-a-dsn' });
+  assert.equal(invalid.ok, false);
+  assert.match(invalid.failures.join('\n'), /SENTRY_DSN must be a valid Sentry DSN/);
+  const configured = validateProdEnv({
+    ...valid,
+    SENTRY_DSN: 'https://publickey99@o123.ingest.sentry.io/456',
+  });
+  assert.equal(configured.ok, true, configured.failures.join('; '));
+});
+
 test('rejects short secrets, default passwords, and enabled financial features', () => {
   const result = validateProdEnv({
     ...valid,

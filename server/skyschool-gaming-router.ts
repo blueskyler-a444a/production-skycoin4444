@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { router, publicProcedure, protectedProcedure } from "./_core/trpc";
+import { router, publicProcedure, protectedProcedure, adminProcedure } from "./_core/trpc";
+import { TRPCError } from "@trpc/server";
 import { getDb } from "./db";
 import { invokeLLM } from "./_core/llm";
 import { createTransaction } from "./db";
@@ -261,7 +262,7 @@ export const skySchoolRouter = router({
   // Platform stats
   stats: publicProcedure.query(async () => {
     const db = await getDb();
-    if (!db) return { totalCourses: 0, totalEnrollments: 0, totalCertificates: 0, totalRewardsIssued: 0 };
+    if (!db) return { totalCourses: 0, totalEnrollments: 0, totalCertificates: 0, totalRewardsIssued: 0, rewardsUnpublished: true };
     try {
       const [[courseCount]] = await (db as any).execute(`SELECT COUNT(*) as count FROM sky_school_courses WHERE status = 'published'`);
       const [[enrollCount]] = await (db as any).execute(`SELECT COUNT(*) as count FROM sky_school_enrollments`);
@@ -270,16 +271,16 @@ export const skySchoolRouter = router({
         totalCourses: Number(courseCount?.count || 0),
         totalEnrollments: Number(enrollCount?.count || 0),
         totalCertificates: Number(certCount?.count || 0),
-        totalRewardsIssued: Number(certCount?.count || 0) * 10,
+        totalRewardsIssued: 0,
+        rewardsUnpublished: true,
       };
-    } catch { return { totalCourses: 0, totalEnrollments: 0, totalCertificates: 0, totalRewardsIssued: 0 }; }
+    } catch { return { totalCourses: 0, totalEnrollments: 0, totalCertificates: 0, totalRewardsIssued: 0, rewardsUnpublished: true }; }
   }),
 
   // Seed starter courses (admin only, idempotent)
-  seedCourses: protectedProcedure.mutation(async ({ ctx }) => {
-    if (ctx.user.role !== "admin") throw new Error("Admin only");
+  seedCourses: adminProcedure.mutation(async () => {
     const db = await getDb();
-    if (!db) throw new Error("DB unavailable");
+    if (!db) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "DB unavailable" });
     const courses = [
       { title: "Web3 & Blockchain Fundamentals", category: "crypto", level: "beginner", total_lessons: 8, duration_minutes: 120, reward_sky: 50, tags: "blockchain,web3,crypto" },
       { title: "SKY444 Tokenomics Deep Dive", category: "crypto", level: "intermediate", total_lessons: 6, duration_minutes: 90, reward_sky: 75, tags: "sky444,tokenomics,defi" },

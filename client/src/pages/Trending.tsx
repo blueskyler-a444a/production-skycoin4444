@@ -54,7 +54,7 @@ export default function Trending() {
           <div className="text-2xl font-bold">{totalUsers >= 1000 ? `${(totalUsers / 1000).toFixed(1)}K` : totalUsers || "—"}</div>
         </div>
         <div className="card p-4 flex flex-col gap-1">
-          <div className="flex items-center gap-2 text-cyan-400"><Video className="w-4 h-4" /><span className="text-xs text-muted-foreground">Live Streams</span></div>
+          <div className="flex items-center gap-2 text-cyan-400"><Video className="w-4 h-4" /><span className="text-xs text-muted-foreground">Stored streams</span></div>
           <div className="text-2xl font-bold">{(statsRaw as any)?.totalStreams ?? "—"}</div>
         </div>
       </div>
