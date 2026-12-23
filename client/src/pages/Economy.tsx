@@ -7,7 +7,9 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { Sky444tTreasuryBanner } from "@/components/Sky444tTreasuryBanner";
 import { DEFAULT_SIMULATOR_INPUT, projectUnitEconomics, type UnitEconomicsInput } from "@shared/economy-model";
-import { SKY444T_TOKEN } from "@shared/sky444t-treasury";
+import { SKY444T_SUPPLY_SPLIT, SKY444T_TOKEN } from "@shared/sky444t-treasury";
+import { UTILITY_SPEND_TABLE } from "@shared/token-store";
+import { UnifiedProfitCard } from "@/components/UnifiedProfitCard";
 import { BarChart3, Heart, Store, GraduationCap, Radio, Recycle } from "lucide-react";
 
 function SliderField({
@@ -80,10 +82,26 @@ export default function Economy() {
             Simulator figures are modeled projections, not live cash or production revenue. {SKY444T_TOKEN.disclaimer}
           </p>
           <Sky444tTreasuryBanner />
+          <p className="text-xs text-cyan-200/80">Supply split: {SKY444T_SUPPLY_SPLIT.communityRewardsPool.toLocaleString()} community rewards · {SKY444T_SUPPLY_SPLIT.tokenStorePool.toLocaleString()} token-store credits at $0.44 each.</p>
         </div>
       </div>
 
       <div className="container mx-auto space-y-8 px-4 py-8">
+        <UnifiedProfitCard />
+
+        <div className="cyber-card p-5">
+          <h2 className="text-lg font-semibold">What 1 SKY444T Buys Inside Skycoin4444</h2>
+          <p className="mt-1 text-xs text-zinc-500">In-app utility credit value is $0.44. This is not an investment contract, IPO, or public ICO.</p>
+          <div className="mt-3 space-y-2">
+            {UTILITY_SPEND_TABLE.map((row) => (
+              <div key={row.sink} className="border border-white/10 p-3 text-sm">
+                <Link href={row.route} className="text-[#00ff9d] underline">{row.sink}</Link>
+                <p className="text-xs text-zinc-400">{row.example}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
         {dashboard.isLoading && (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-busy="true" aria-live="polite">
             {[0, 1, 2, 3].map((i) => <div key={i} className="cyber-card h-28 animate-pulse" />)}
@@ -215,6 +233,7 @@ export default function Economy() {
         <div className="flex flex-wrap gap-3 text-sm">
           <Link href="/ecosystem" className="text-[#00ff9d] underline">Back to ecosystem</Link>
           <Link href="/marketplace" className="text-[#00ff9d] underline">Super Shop</Link>
+          <Link href="/token-store" className="text-[#00ff9d] underline">Token store</Link>
           <Link href="/sky-school" className="text-[#00ff9d] underline">Sky School</Link>
           <Link href="/video" className="text-[#00ff9d] underline">Video and live</Link>
           <Link href="/gaming-for-charity" className="text-[#00ff9d] underline">Charity wager split</Link>

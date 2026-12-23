@@ -62,6 +62,7 @@ const NAV_GROUPS = [
     items: [
       { label: "Mining preview", href: "/mining",      icon: Cpu,          desc: "Mining rewards are disabled"    },
       { label: "Super Shop", href: "/marketplace",    icon: ShoppingBag,  desc: "Cyber-noir catalog"           },
+      { label: "Token store", href: "/token-store",    icon: Coins,         desc: "SKY444T utility credits at $0.44" },
       { label: "Economy",     href: "/economy",        icon: BarChart3,    desc: "Unit economics and take-rates" },
       { label: "Tournaments", href: "/tournaments",    icon: Trophy,       desc: "Prize payouts are disabled"     },
       { label: "Gaming",      href: "/gaming",         icon: Gamepad2,     desc: "Play-to-impact games"           },

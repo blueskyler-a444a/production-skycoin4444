@@ -67,7 +67,7 @@ export default function SkySchool() {
             </div>
           ))}
         </div>
-        <p className="text-xs text-white/45">Pro and Certification checkout is Stripe-ready in sandbox when ENABLE_FINANCIAL_FEATURES=true, and stays fail-closed when the flag is false. SKY444T has $0 cash value and no fiat cash-out.</p>
+        <p className="text-xs text-white/45">Pro and Certification checkout is Stripe-ready in sandbox when ENABLE_FINANCIAL_FEATURES=true, and stays fail-closed when the flag is false. SKY444T unlocks use the $0.44 in-app utility credit value, with $0 cash-out.</p>
 
         {!isAuthenticated && (
           <p className="rounded-2xl border border-cyan-400/20 bg-cyan-400/5 p-4 text-sm text-white/70">

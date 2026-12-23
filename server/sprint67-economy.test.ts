@@ -98,7 +98,7 @@ describe("Sprint 67 economy fee splits", () => {
   });
 
   it.each(shopCents)("prices Super Shop cents %s as whole SKY444T units", (cents) => {
-    expect(sky444tShopPrice(cents)).toBe(Math.max(1, Math.round(cents / 10)));
+    expect(sky444tShopPrice(cents)).toBe(Math.max(1, Math.round(cents / 44)));
   });
 
   it.each([

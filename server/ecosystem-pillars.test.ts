@@ -78,6 +78,7 @@ describe("SKY444T treasury and charity wager math", () => {
   });
 
   it("prices shop items in whole SKY444T units", () => {
-    expect(sky444tShopPrice(4900)).toBe(490);
+    expect(sky444tShopPrice(4900)).toBe(111);
+    expect(sky444tShopPrice(4400)).toBe(100);
   });
 });

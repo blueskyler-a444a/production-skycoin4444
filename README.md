@@ -77,13 +77,13 @@ See [RELEASE_CANDIDATE_PLAN.md](./RELEASE_CANDIDATE_PLAN.md) for the ordered rel
 
 ## Sprint 69 verification evidence
 
-Local gates on `cursor/sprint-47-production-hardening-1c90` after merging GitHub `main` `35ca880`, `80b58c3`, and `291efcd`:
+Local gates on `cursor/sprint-47-production-hardening-1c90` after merging GitHub `main` `35ca880`, `80b58c3`, `291efcd`, and `2650fea`:
 
 - `pnpm check`, `pnpm lint`, and `pnpm build` passed.
-- `pnpm test` executed 4479/4479 Vitest tests.
-- `pnpm test:static` executed 427/427 tests against the live local server.
-- `pnpm release:gate:test` executed 294/294 tests.
-- Combined executed count is 5200.
+- `pnpm test` executed 4491/4491 Vitest tests.
+- `pnpm test:static` executed 428/428 tests against the live local server.
+- `pnpm release:gate:test` executed 295/295 tests.
+- Combined executed count is 5214.
 - Local `/api/health` reported `financialFeaturesEnabled=false` and `pgpRegistrationEnabled=false`.
 - Local `/api/oauth/login` and `/api/auth/login` returned HTTP 410.
 - Playwright desktop and 390px smoke passed 108/108 checks on `/`, `/social`, `/login`, `/signup`, `/boards`, and `/about`. Founder portraits and founder bio copy on `/about` were unchanged.

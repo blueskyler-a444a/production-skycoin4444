@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { getLoginUrl } from "@/const";
 import { Lock } from "lucide-react";
+import { UnifiedProfitCard } from "@/components/UnifiedProfitCard";
 
 export default function Admin() {
   const { user, isAuthenticated, loading } = useAuth();
@@ -27,6 +28,12 @@ export default function Admin() {
   const [query, setQuery] = useState("");
   const [threadId, setThreadId] = useState("");
   const search = trpc.operator.directory.useQuery({ query }, { enabled: isAdmin });
+  const dropshipQueue = trpc.dropship.adminQueue.useQuery(undefined, { enabled: isAdmin });
+  const tokenPurchases = trpc.dropship.adminTokenPurchases.useQuery(undefined, { enabled: isAdmin });
+  const updateFulfillment = trpc.dropship.updateFulfillment.useMutation({ onSuccess: () => dropshipQueue.refetch() });
+  const verifyCrypto = trpc.dropship.verifyCrypto.useMutation({ onSuccess: () => dropshipQueue.refetch() });
+  const approveToken = trpc.dropship.approveTokenPurchase.useMutation({ onSuccess: () => tokenPurchases.refetch() });
+  const setAiMargin = trpc.dropship.setAiMargin.useMutation();
 
   if (!isAuthenticated && !loading) {
     return (
@@ -63,7 +70,54 @@ export default function Admin() {
         <div className="flex flex-wrap gap-3 text-sm">
           <a href="/admin/charity-review" className="text-[#00ff9d] underline">Charity application review</a>
           <a href="/economy" className="text-[#00ff9d] underline">Economy dashboard</a>
+          <a href="/token-store" className="text-[#00ff9d] underline">Token store</a>
         </div>
+
+        <UnifiedProfitCard />
+
+        <section className="cyber-card space-y-3 p-5">
+          <h2 className="font-mono text-sm text-[#00ff9d]">Dropship fulfillment queue</h2>
+          <p className="text-xs text-zinc-400">Paid or queued orders show buyer shipping, payment method, retail vs supplier cost vs margin, and the original DHgate link.</p>
+          {(dropshipQueue.data?.orders ?? []).length === 0 && <p className="text-sm text-zinc-400">No dropship orders yet.</p>}
+          {(dropshipQueue.data?.orders ?? []).map((order: any) => (
+            <div key={order.id} className="rounded-xl border border-white/10 p-3 text-sm">
+              <div className="flex flex-wrap justify-between gap-2">
+                <span>#{order.id} · {order.buyerHandle} · {order.paymentMethod} · {order.paymentStatus}</span>
+                <span className="font-mono">{order.fulfillmentStatus}</span>
+              </div>
+              <p className="mt-1 text-xs text-zinc-400">{order.shipping?.name}, {order.shipping?.line1}, {order.shipping?.city}</p>
+              <p className="mt-1 font-mono text-xs">retail ${(order.retailTotalCents / 100).toFixed(2)} · supplier ${(order.supplierCostCents / 100).toFixed(2)} · margin ${(order.profitMarginCents / 100).toFixed(2)}</p>
+              {(order.items ?? []).map((item: any) => (
+                <a key={item.sku} href={item.supplierUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block text-cyan-400 underline">Open Original DHgate Link</a>
+              ))}
+              <div className="mt-2 flex flex-wrap gap-2">
+                {(["pending", "ordered_from_supplier", "shipped", "delivered"] as const).map((status) => (
+                  <Button key={status} size="sm" variant="outline" onClick={() => updateFulfillment.mutate({ orderId: order.id, status })}>{status}</Button>
+                ))}
+                {order.paymentStatus === "awaiting_tx_verification" && (
+                  <>
+                    <Button size="sm" onClick={() => verifyCrypto.mutate({ orderId: order.id, approved: true })}>Verify tx</Button>
+                    <Button size="sm" variant="outline" onClick={() => verifyCrypto.mutate({ orderId: order.id, approved: false })}>Reject tx</Button>
+                  </>
+                )}
+              </div>
+            </div>
+          ))}
+        </section>
+
+        <section className="cyber-card space-y-3 p-5">
+          <h2 className="font-mono text-sm text-[#00ff9d]">Token-store purchase queue</h2>
+          {(tokenPurchases.data ?? []).map((purchase: any) => (
+            <div key={purchase.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 py-2 text-sm">
+              <span>#{purchase.id} · {purchase.sky444tAmount ?? purchase.sky444t_amount} SKY444T · {purchase.paymentStatus ?? purchase.payment_status}</span>
+              <div className="flex gap-2">
+                <Button size="sm" onClick={() => approveToken.mutate({ purchaseId: purchase.id, approved: true })}>Approve</Button>
+                <Button size="sm" variant="outline" onClick={() => approveToken.mutate({ purchaseId: purchase.id, approved: false })}>Reject</Button>
+              </div>
+            </div>
+          ))}
+          <Button size="sm" variant="outline" onClick={() => setAiMargin.mutate({ marginMultiplier: 1.25 })}>Set AI margin 1.25x</Button>
+        </section>
 
         <section className="cyber-card space-y-4 p-5">
           <h2 className="font-mono text-sm text-[#00ff9d]">System controls</h2>

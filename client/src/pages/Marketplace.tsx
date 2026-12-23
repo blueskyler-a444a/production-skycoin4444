@@ -10,6 +10,7 @@ import { Sky444tTreasuryBanner } from "@/components/Sky444tTreasuryBanner";
 import { SUPER_SHOP_CATEGORIES, formatUsd, type SuperShopProduct, type SuperShopSort } from "@shared/super-shop-catalog";
 import { sky444tShopPrice } from "@shared/sky444t-treasury";
 import { Search, Shield, ShoppingCart, Lock, Star } from "lucide-react";
+import { DropshipCatalog } from "@/components/DropshipCatalog";
 
 export default function Marketplace() {
   const { isAuthenticated } = useAuth();
@@ -79,7 +80,9 @@ export default function Marketplace() {
           </p>
           <p className="mt-2 max-w-2xl text-xs leading-5 text-cyan-200/80">
             Transparent take-rate: 5% platform fee + 2% charity allocation + 93% vendor payout. Featured slots and verified PGP vendor badge tiers are listed below. USD figures are catalog preview prices, not a live checkout quote. Trust and escrow scores are catalog preview labels. SKY444T remains a $0-value Sepolia test token with no fiat cash-out.
+            In-app utility credit value is $0.44 per SKY444T. Dropship listings add a +44% markup and route paid orders to admin fulfillment.
           </p>
+          <p className="mt-2 text-xs"><Link href="/token-store" className="text-cyan-300 underline">Buy SKY444T utility credits</Link></p>
           <div className="mt-6"><Sky444tTreasuryBanner /></div>
           {flashDrop && (
             <button
@@ -191,6 +194,8 @@ export default function Marketplace() {
             </div>
           </div>
         </div>
+
+        <DropshipCatalog />
 
         <div className="rounded-2xl border border-white/10 bg-[#0b1016] p-5">
           <div className="mb-3 flex items-center justify-between">

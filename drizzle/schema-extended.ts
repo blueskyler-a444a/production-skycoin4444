@@ -1069,6 +1069,121 @@ export const imageboardReactions = mysqlTable("imageboard_reactions", {
   postIdx: index("imageboard_reactions_post_idx").on(t.postId),
 }));
 
+export const dropshipProducts = mysqlTable("dropship_products", {
+  id: int("id").autoincrement().primaryKey(),
+  sku: varchar("sku", { length: 64 }).notNull(),
+  title: varchar("title", { length: 200 }).notNull(),
+  description: text("description").notNull(),
+  category: varchar("category", { length: 32 }).notNull(),
+  supplierCostCents: int("supplier_cost_cents").notNull(),
+  retailPriceCents: int("retail_price_cents").notNull(),
+  supplierUrl: varchar("supplier_url", { length: 500 }).notNull(),
+  supplierNotes: text("supplier_notes").notNull(),
+  glyph: varchar("glyph", { length: 16 }).notNull(),
+  accent: varchar("accent", { length: 16 }).notNull(),
+  stock: int("stock").notNull().default(0),
+  unbranded: boolean("unbranded").notNull().default(true),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  skuIdx: uniqueIndex("dropship_products_sku_uidx").on(t.sku),
+  categoryIdx: index("dropship_products_category_idx").on(t.category),
+}));
+
+export const dropshipOrders = mysqlTable("dropship_orders", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  buyerHandle: varchar("buyer_handle", { length: 80 }).notNull(),
+  shippingName: varchar("shipping_name", { length: 120 }).notNull(),
+  shippingLine1: varchar("shipping_line1", { length: 200 }).notNull(),
+  shippingCity: varchar("shipping_city", { length: 80 }).notNull(),
+  shippingRegion: varchar("shipping_region", { length: 80 }).notNull(),
+  shippingPostal: varchar("shipping_postal", { length: 32 }).notNull(),
+  shippingCountry: varchar("shipping_country", { length: 80 }).notNull(),
+  itemsJson: json("items_json").notNull(),
+  paymentMethod: varchar("payment_method", { length: 24 }).notNull(),
+  paymentStatus: varchar("payment_status", { length: 32 }).notNull().default("pending_payment"),
+  fulfillmentStatus: varchar("fulfillment_status", { length: 32 }).notNull().default("pending"),
+  retailTotalCents: int("retail_total_cents").notNull(),
+  supplierCostCents: int("supplier_cost_cents").notNull(),
+  profitMarginCents: int("profit_margin_cents").notNull(),
+  sky444tAmount: int("sky444t_amount").notNull().default(0),
+  cryptoToken: varchar("crypto_token", { length: 16 }),
+  cryptoAmount: varchar("crypto_amount", { length: 48 }),
+  cryptoTxHash: varchar("crypto_tx_hash", { length: 80 }),
+  stripeSessionId: varchar("stripe_session_id", { length: 128 }),
+  receivingWallet: varchar("receiving_wallet", { length: 64 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  userIdx: index("dropship_orders_user_idx").on(t.userId),
+  fulfillmentIdx: index("dropship_orders_fulfillment_idx").on(t.fulfillmentStatus),
+  paymentIdx: index("dropship_orders_payment_idx").on(t.paymentStatus),
+}));
+
+export const tokenStorePurchases = mysqlTable("token_store_purchases", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  bundleId: varchar("bundle_id", { length: 32 }).notNull(),
+  sky444tAmount: int("sky444t_amount").notNull(),
+  priceCents: int("price_cents").notNull(),
+  paymentMethod: varchar("payment_method", { length: 24 }).notNull(),
+  paymentStatus: varchar("payment_status", { length: 32 }).notNull().default("pending_payment"),
+  cryptoToken: varchar("crypto_token", { length: 16 }),
+  cryptoAmount: varchar("crypto_amount", { length: 48 }),
+  cryptoTxHash: varchar("crypto_tx_hash", { length: 80 }),
+  stripeSessionId: varchar("stripe_session_id", { length: 128 }),
+  credited: boolean("credited").notNull().default(false),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  userIdx: index("token_store_purchases_user_idx").on(t.userId),
+  statusIdx: index("token_store_purchases_status_idx").on(t.paymentStatus),
+}));
+
+export const hopeAiCreditBalances = mysqlTable("hope_ai_credit_balances", {
+  userId: int("user_id").primaryKey(),
+  balanceMicroUsd: int("balance_micro_usd").notNull().default(0),
+  starterGranted: boolean("starter_granted").notNull().default(false),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const hopeAiUsageEvents = mysqlTable("hope_ai_usage_events", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id"),
+  inputTokens: int("input_tokens").notNull(),
+  outputTokens: int("output_tokens").notNull(),
+  usageSource: varchar("usage_source", { length: 16 }).notNull(),
+  providerCostUsd: decimal("provider_cost_usd", { precision: 18, scale: 10 }).notNull(),
+  billedMicroUsd: int("billed_micro_usd").notNull(),
+  marginMultiplier: decimal("margin_multiplier", { precision: 6, scale: 3 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userIdx: index("hope_ai_usage_events_user_idx").on(t.userId),
+  createdIdx: index("hope_ai_usage_events_created_idx").on(t.createdAt),
+}));
+
+export const hopeAiMeteringConfig = mysqlTable("hope_ai_metering_config", {
+  id: int("id").autoincrement().primaryKey(),
+  configKey: varchar("config_key", { length: 64 }).notNull(),
+  marginMultiplier: decimal("margin_multiplier", { precision: 6, scale: 3 }).notNull().default("1.250"),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  keyIdx: uniqueIndex("hope_ai_metering_config_key_uidx").on(t.configKey),
+}));
+
+export const utilitySinkSpends = mysqlTable("utility_sink_spends", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  sinkId: varchar("sink_id", { length: 48 }).notNull(),
+  targetRef: varchar("target_ref", { length: 80 }),
+  amountSky444t: int("amount_sky444t").notNull(),
+  utilityCents: int("utility_cents").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userIdx: index("utility_sink_spends_user_idx").on(t.userId),
+  sinkIdx: index("utility_sink_spends_sink_idx").on(t.sinkId),
+}));
+
 // ─── EXPORT ALL ──────────────────────────────────────────────────────────────
 
 export const extendedSchema = {
@@ -1155,6 +1270,13 @@ export const extendedSchema = {
   engagementQuestProgress,
   engagementActivityEvents,
   imageboardReactions,
+  dropshipProducts,
+  dropshipOrders,
+  tokenStorePurchases,
+  hopeAiCreditBalances,
+  hopeAiUsageEvents,
+  hopeAiMeteringConfig,
+  utilitySinkSpends,
 };
 
 // ─── COMMANDMENT ALIAS EXPORTS ───────────────────────────────────────────────
