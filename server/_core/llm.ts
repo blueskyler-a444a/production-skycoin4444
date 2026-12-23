@@ -212,15 +212,34 @@ const normalizeToolChoice = (
   return toolChoice;
 };
 
-const resolveApiUrl = () =>
-  ENV.forgeApiUrl && ENV.forgeApiUrl.trim().length > 0
-    ? `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/chat/completions`
-    : "https://forge.manus.im/v1/chat/completions";
+export function resolveOpenAiCompatibleUrl(baseUrl: string, path: "chat/completions" | "models") {
+  const trimmed = baseUrl.trim().replace(/\/+$/, "");
+  if (!trimmed) {
+    return path === "models"
+      ? "https://forge.manus.im/v1/models"
+      : "https://forge.manus.im/v1/chat/completions";
+  }
+  if (trimmed.endsWith(`/${path}`)) return trimmed;
+  if (trimmed.endsWith("/v1")) return `${trimmed}/${path}`;
+  return `${trimmed}/v1/${path}`;
+}
+
+const forgeBaseUrl = () => (process.env.BUILT_IN_FORGE_API_URL ?? ENV.forgeApiUrl ?? "").trim();
+const forgeApiKey = () => (process.env.BUILT_IN_FORGE_API_KEY || process.env.OPENAI_API_KEY || ENV.forgeApiKey || "").trim();
+
+const resolveApiUrl = () => resolveOpenAiCompatibleUrl(forgeBaseUrl(), "chat/completions");
 
 const assertApiKey = () => {
-  if (!ENV.forgeApiKey) {
+  if (!forgeApiKey()) {
     throw new Error("OPENAI_API_KEY is not configured");
   }
+};
+
+const resolveDefaultModel = (explicit?: string) => {
+  if (explicit) return explicit;
+  if (process.env.LLM_MODEL?.trim()) return process.env.LLM_MODEL.trim();
+  if (/groq\.com/i.test(forgeBaseUrl())) return "llama-3.1-8b-instant";
+  return undefined;
 };
 
 const normalizeResponseFormat = ({
@@ -362,7 +381,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     messages: messages.map(normalizeMessage),
   };
 
-  const resolvedModel = model || process.env.LLM_MODEL;
+  const resolvedModel = resolveDefaultModel(model);
   if (resolvedModel) {
     payload.model = resolvedModel;
   }
@@ -406,7 +425,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      authorization: `Bearer ${ENV.forgeApiKey}`,
+      authorization: `Bearer ${forgeApiKey()}`,
     },
     body: JSON.stringify(payload),
   });
@@ -418,7 +437,16 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     );
   }
 
-  return (await response.json()) as InvokeResult;
+  const result = (await response.json()) as InvokeResult;
+  if (result.usage) {
+    console.info("[LLM] provider usage", {
+      model: result.model || resolvedModel || "unknown",
+      promptTokens: result.usage.prompt_tokens,
+      completionTokens: result.usage.completion_tokens,
+      totalTokens: result.usage.total_tokens,
+    });
+  }
+  return result;
 }
 
 export type ModelInfo = {
@@ -436,12 +464,10 @@ export type ModelsResponse = {
 export async function listLLMModels(): Promise<ModelsResponse> {
   assertApiKey();
 
-  const url = ENV.forgeApiUrl && ENV.forgeApiUrl.trim().length > 0
-    ? `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/models`
-    : "https://forge.manus.im/v1/models";
+  const url = resolveOpenAiCompatibleUrl(forgeBaseUrl(), "models");
 
   const response = await fetchWithBackoff(url, {
-    headers: { authorization: `Bearer ${ENV.forgeApiKey}` },
+    headers: { authorization: `Bearer ${forgeApiKey()}` },
   });
 
   if (!response.ok) {

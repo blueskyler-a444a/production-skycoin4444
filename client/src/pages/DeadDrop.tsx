@@ -26,10 +26,10 @@ export default function DeadDrop() {
 
   if (!isAuthenticated) {
     return (
-      <main className="cyber-shell min-h-screen px-4 py-16 text-center">
+      <div className="cyber-shell min-h-screen overflow-x-hidden px-4 py-16 text-center">
         <p className="mb-4 text-zinc-300">Sign in with PGP to use the encrypted dead-drop inbox.</p>
         <a href={getLoginUrl()}><Button>PGP login</Button></a>
-      </main>
+      </div>
     );
   }
 
@@ -74,7 +74,7 @@ export default function DeadDrop() {
   };
 
   return (
-    <main className="cyber-shell min-h-screen px-4 py-10 text-[var(--noir-fg,#e8fff4)]">
+    <div className="cyber-shell min-h-screen overflow-x-hidden px-4 py-10 text-[var(--noir-fg,#e8fff4)]">
       <div className="mx-auto max-w-3xl space-y-6">
         <p className="font-mono text-xs tracking-[0.2em] text-[#00ff9d]">ENCRYPTED DEAD-DROP</p>
         <h1 className="font-mono text-3xl font-bold">PGP inbox</h1>
@@ -106,6 +106,6 @@ export default function DeadDrop() {
         </section>
         <Link href="/modlog" className="text-sm text-[#00ff9d] underline">Public moderation log</Link>
       </div>
-    </main>
+    </div>
   );
 }
