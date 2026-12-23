@@ -54,9 +54,9 @@ const rolls = Array.from({ length: 100 }, (_, index) => index);
 const tinyPng = "data:image/png;base64,iVBORw0KGgo=";
 
 describe("Sprint 67 imageboards, Sky School, Super Shop, and fairness", () => {
-  it("seeds six lawful topic boards", () => {
-    expect(IMAGEBOARD_SEED).toHaveLength(6);
-    expect(IMAGEBOARD_SEED.map((board) => board.slug)).toEqual(["dev", "ai", "crypto", "gaming", "charity", "general"]);
+  it("seeds lawful topic boards including the 21+ litty lounge", () => {
+    expect(IMAGEBOARD_SEED).toHaveLength(7);
+    expect(IMAGEBOARD_SEED.map((board) => board.slug)).toEqual(["dev", "ai", "crypto", "gaming", "charity", "general", "litty"]);
     expect(IMAGEBOARD_SEED.every((board) => board.path === `/${board.slug}/`)).toBe(true);
   });
 

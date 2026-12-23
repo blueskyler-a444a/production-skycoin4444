@@ -27,6 +27,9 @@ test("Sprint 74 wires voice accessibility, expanded nav, and Track Eyes default 
   assert.match(gaming, /CharityWagerVoicePanel/);
   assert.match(parser, /track eyes/);
   assert.match(parser, /stop tracking eyes/);
+  assert.match(parser, /\/boards\/litty/);
+  assert.match(parser, /smokers lounge/);
+  assert.match(read("client/src/components/AreaShortcutBar.tsx"), /\/boards\/litty/);
   assert.match(ducker, /linearRampToValueAtTime/);
   assert.match(hud, /Track Eyes/);
   assert.match(read("client/src/lib/voiceA11ySettings.ts"), /trackEyes: false/);

@@ -3,9 +3,6 @@ import {
   Heart, MessageSquare, Hash, Gamepad2, ShoppingBag, Coins, Globe,
   Radio, Sparkles, GraduationCap, BarChart3, Gift, LayoutDashboard,
 } from "lucide-react";
-import { IMAGEBOARD_SEED } from "@shared/imageboards";
-
-const LITTY_HREF = IMAGEBOARD_SEED.some((board) => (board.slug as string) === "litty") ? "/boards/litty" : "/boards";
 
 export const AREA_SHORTCUTS = [
   { label: "Dating & Spoil", href: "/dating", icon: Heart },
@@ -14,7 +11,7 @@ export const AREA_SHORTCUTS = [
   { label: "Tip 500", href: "/dating#tip", icon: Gift },
   { label: "Messages & Calls", href: "/messages", icon: MessageSquare },
   { label: "Boards", href: "/boards", icon: Hash },
-  { label: "Litty", href: LITTY_HREF, icon: Hash },
+  { label: "Litty Lounge", href: "/boards/litty", icon: Hash },
   { label: "Gaming", href: "/gaming", icon: Gamepad2 },
   { label: "Super Shop", href: "/shop", icon: ShoppingBag },
   { label: "Token Store", href: "/token-store", icon: Coins },

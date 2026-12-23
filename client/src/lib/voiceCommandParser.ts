@@ -90,7 +90,8 @@ const PHONETIC_ALIASES: Record<string, string> = {
 const NAV_ROUTES: Array<{ phrases: string[]; route: string; label: string }> = [
   { phrases: ["dating", "open dating", "go to dating", "spoil", "try spoil", "buy date", "date raffle", "charity date"], route: "/dating", label: "Dating & Spoil" },
   { phrases: ["messages", "calls", "messages and calls", "open messages", "go to messages"], route: "/messages", label: "Messages & Calls" },
-  { phrases: ["boards", "open boards", "go to boards", "litty", "boards litty"], route: "/boards", label: "Boards" },
+  { phrases: ["litty", "go to litty", "open litty", "boards litty", "smokers lounge", "smoker lounge", "litty lounge"], route: "/boards/litty", label: "Litty Lounge" },
+  { phrases: ["boards", "open boards", "go to boards"], route: "/boards", label: "Boards" },
   { phrases: ["gaming", "go to gaming", "open gaming", "gamble for charity", "charity gaming"], route: "/gaming", label: "Gaming for Charity" },
   { phrases: ["shop", "super shop", "go to shop", "open shop", "marketplace"], route: "/shop", label: "Super Shop" },
   { phrases: ["token store", "go to token store", "open token store"], route: "/token-store", label: "Token Store" },

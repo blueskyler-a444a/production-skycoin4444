@@ -256,11 +256,7 @@ export function VoiceAccessibilityProvider({ children }: { children: ReactNode }
       return;
     }
     if (parsed.kind === "navigate" && parsed.route) {
-      let route = parsed.route;
-      if (route === "/boards" && /litty/i.test(parsed.normalized)) {
-        route = "/boards";
-      }
-      navigate(route);
+      navigate(parsed.route);
       speak(`Opening ${parsed.label}`);
       return;
     }
