@@ -1268,6 +1268,12 @@ export const dhgateProducts = mysqlTable("dhgateProducts", {
   isActive: boolean("isActive").default(true),
   adminFeePercent: decimal("adminFeePercent", { precision: 5, scale: 2 }).default("44.00"),
   dhgateSearchQuery: varchar("dhgateSearchQuery", { length: 255 }),
+  supplierId: int("supplier_id"),
+  sku: varchar("sku", { length: 100 }),
+  reviewStatus: mysqlEnum("review_status", ["draft", "submitted", "approved", "rejected", "archived"]).default("approved").notNull(),
+  reviewedBy: int("reviewed_by"),
+  reviewedAt: timestamp("reviewed_at"),
+  reviewReason: text("review_reason"),
   createdAt: bigint("createdAt", { mode: "number" }).notNull().default(0),
 });
 
