@@ -134,7 +134,7 @@ export const social44Router = router({
     }),
 
   getEvents: publicProcedure
-    .input(z.object({ limit: z.number().default(20), offset: z.number().default(0) }))
+    .input(z.object({ limit: z.number().int().min(1).max(100).default(20), offset: z.number().int().min(0).default(0) }))
     .query(async ({ input }) => {
       const db = await getDb();
       if (!db) return [];
@@ -368,11 +368,11 @@ export const social44Router = router({
   // DIRECT MESSAGES
   sendDM: protectedProcedure
     .input(z.object({
-      recipientId: z.number(),
-      content: z.string().min(1).max(4000),
+      recipientId: z.number().int().positive(),
+      content: z.string().trim().min(1).max(4000),
       mediaUrl: z.string().optional(),
       isDisappearing: z.boolean().default(false),
-      disappearsInMinutes: z.number().optional(),
+      disappearsInMinutes: z.number().int().min(1).max(10080).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       if (await areUsersBlocked(ctx.user.id, input.recipientId)) {
@@ -397,7 +397,7 @@ export const social44Router = router({
     }),
 
   getDMs: protectedProcedure
-    .input(z.object({ withUserId: z.number(), limit: z.number().default(50) }))
+    .input(z.object({ withUserId: z.number().int().positive(), limit: z.number().int().min(1).max(100).default(50) }))
     .query(async ({ ctx, input }) => {
       if (await areUsersBlocked(ctx.user.id, input.withUserId)) {
         return [];
