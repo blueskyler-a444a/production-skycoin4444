@@ -186,6 +186,9 @@ export async function getFeed(options: { limit?: number; offset?: number; userId
   
   return result.map(post => ({
     ...post,
+    isPulseHost: Boolean((post as { isPulseHost?: boolean }).isPulseHost),
+    authorBadge: (post as { authorBadge?: string | null }).authorBadge
+      || ((post as { isPulseHost?: boolean }).isPulseHost ? "AI Host" : null),
     author: authorMap.get(post.authorId) || null,
     originalPost: (post.isRepost || post.isQuote) && post.parentId ? originalMap.get(post.parentId) : null,
   }));

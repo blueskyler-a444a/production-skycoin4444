@@ -46,7 +46,9 @@ test("0023 migration and SKY444T disclosures stay honest", () => {
   const tags = journal.entries.map((entry) => entry.tag);
   assert.equal(tags.includes("0023_referrals_notifications_zaps"), true);
   assert.equal(tags.includes("0024_universal_tips_dating_calling"), true);
+  assert.equal(tags.includes("0025_skypulse_autopost_engine"), true);
   assert.ok(tags.indexOf("0023_referrals_notifications_zaps") < tags.indexOf("0024_universal_tips_dating_calling"));
+  assert.ok(tags.indexOf("0024_universal_tips_dating_calling") < tags.indexOf("0025_skypulse_autopost_engine"));
   assert.match(sql, /250000/);
   assert.match(growth, /\$0\.44/);
   assert.match(growth, /not an investment or security/);

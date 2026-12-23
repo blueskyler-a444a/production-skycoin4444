@@ -89,4 +89,45 @@ export const operatorRouter = router({
     if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
     return { ok: true as const, role: ctx.user.role };
   }),
+  skyPulseStatus: adminProcedure.query(async () => {
+    const { getSkyPulseRuntime, listSkyPulseAudit } = await import("./services/skyPulseStore");
+    const { SKY_PULSE_PERSONAS } = await import("./services/skyPulseEngine");
+    const { SKY_PULSE_CADENCE, skyPulseSchedulerState } = await import("./services/skyPulseScheduler");
+    const runtime = await getSkyPulseRuntime();
+    return {
+      runtime,
+      personas: SKY_PULSE_PERSONAS.map(persona => ({
+        ...persona,
+        enabled: runtime.personasEnabled[persona.id] !== false,
+      })),
+      history: await listSkyPulseAudit(20),
+      cadenceWindows: SKY_PULSE_CADENCE,
+      scheduler: skyPulseSchedulerState(),
+      envDefault: process.env.ENABLE_SKYPULSE_AUTOPOST === "true",
+    };
+  }),
+  skyPulseUpdate: adminProcedure
+    .input(z.object({
+      enabled: z.boolean().optional(),
+      cadence: z.enum(["chill", "normal", "lively"]).optional(),
+      boardsThreads: z.boolean().optional(),
+      boardsReplies: z.boolean().optional(),
+      socialPosts: z.boolean().optional(),
+      personasEnabled: z.record(z.string(), z.boolean()).optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const { updateSkyPulseRuntime } = await import("./services/skyPulseStore");
+      return updateSkyPulseRuntime(input, ctx.user.id);
+    }),
+  skyPulseGenerateNow: adminProcedure
+    .input(z.object({
+      surface: z.enum(["mix", "boards-thread", "boards-reply", "social"]).default("mix"),
+    }).optional())
+    .mutation(async ({ ctx, input }) => {
+      const { generateAndPublishPulse } = await import("./services/skyPulseStore");
+      return generateAndPublishPulse({
+        surface: input?.surface ?? "mix",
+        actorUserId: ctx.user.id,
+      });
+    }),
 });

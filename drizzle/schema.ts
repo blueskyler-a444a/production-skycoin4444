@@ -119,6 +119,8 @@ export const posts = mysqlTable("posts", {
   shareCount: int("shareCount").default(0).notNull(),
   aiScore: decimal("aiScore", { precision: 5, scale: 2 }).default("0"),
   expiresAt: timestamp("expiresAt"), // for stories
+  isPulseHost: boolean("is_pulse_host").default(false).notNull(),
+  authorBadge: varchar("author_badge", { length: 32 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
@@ -2075,6 +2077,8 @@ export const imageboardPosts = mysqlTable("imageboard_posts", {
   sage: boolean("sage").default(false).notNull(),
   hidden: boolean("hidden").default(false).notNull(),
   reportCount: int("report_count").default(0).notNull(),
+  isPulseHost: boolean("is_pulse_host").default(false).notNull(),
+  authorBadge: varchar("author_badge", { length: 32 }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (t) => ({
   threadIdx: index("imageboard_posts_thread_idx").on(t.threadId),
@@ -2203,4 +2207,39 @@ export const sandboxDisputes = mysqlTable("sandbox_disputes", {
   resolvedAt: timestamp("resolved_at"),
 }, (t) => ({
   statusIdx: index("sandbox_disputes_status_idx").on(t.status),
+}));
+
+export const skyPulseSettings = mysqlTable("skypulse_settings", {
+  settingKey: varchar("setting_key", { length: 64 }).primaryKey(),
+  settingValue: text("setting_value").notNull(),
+  updatedBy: int("updated_by"),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const skyPulseAuditLog = mysqlTable("skypulse_audit_log", {
+  id: int("id").autoincrement().primaryKey(),
+  personaId: varchar("persona_id", { length: 48 }).notNull(),
+  surface: varchar("surface", { length: 24 }).notNull(),
+  topicKey: varchar("topic_key", { length: 160 }).notNull(),
+  subject: varchar("subject", { length: 160 }),
+  content: text("content").notNull(),
+  source: varchar("source", { length: 16 }).notNull(),
+  boardSlug: varchar("board_slug", { length: 32 }),
+  threadId: int("thread_id"),
+  postId: int("post_id"),
+  socialPostId: int("social_post_id"),
+  actorUserId: int("actor_user_id"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  createdIdx: index("skypulse_audit_created_idx").on(t.createdAt),
+  topicIdx: index("skypulse_audit_topic_idx").on(t.topicKey),
+}));
+
+export const skyPulseTopicLog = mysqlTable("skypulse_topic_log", {
+  id: int("id").autoincrement().primaryKey(),
+  topicKey: varchar("topic_key", { length: 160 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  createdIdx: index("skypulse_topic_created_idx").on(t.createdAt),
+  topicIdx: index("skypulse_topic_key_idx").on(t.topicKey),
 }));

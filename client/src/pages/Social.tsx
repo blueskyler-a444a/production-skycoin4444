@@ -159,6 +159,9 @@ function PostCard({ post, onLike, onComment, onBookmark, showNSFW }: {
                   {(post.author?.pgpVerified || post.author?.verified) && (
                     <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-1.5 py-0.5 text-[10px] font-mono text-emerald-300">PGP</span>
                   )}
+                  {(post.isPulseHost || post.authorBadge) && (
+                    <span className="rounded-full border border-white/15 px-1.5 py-0.5 text-[10px] font-mono text-zinc-400" data-testid="ai-host-badge">{post.authorBadge || "AI Host"}</span>
+                  )}
                 </div>
                 <div className="flex items-center gap-1.5 text-xs text-white/40">
                   <span>@{post.author?.username || `user${post.authorId}`}</span>

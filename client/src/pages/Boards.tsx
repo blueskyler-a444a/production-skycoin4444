@@ -258,6 +258,9 @@ export default function Boards() {
                     <div className="truncate font-mono text-sm text-[#00ff9d]">{item.subject}{item.proMember ? " · PRO" : ""}</div>
                     <p className="line-clamp-3 text-xs text-zinc-400">{item.excerpt}</p>
                     <p className="font-mono text-[11px] text-[#f59e0b]">{item.replyCount} replies · {item.imageCount} images</p>
+                    {item.isPulseHost && (
+                      <span className="inline-block border border-white/15 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400" data-testid="ai-host-badge">AI Host</span>
+                    )}
                   </div>
                 </Link>
               ))}
@@ -287,6 +290,9 @@ export default function Boards() {
                   <span className="text-[#00ff9d]">{post.displayName}</span>
                   {post.proMember && <span className="rounded border border-[#f59e0b]/50 px-1 text-[#f59e0b]">{post.handleFlair || "PRO"}</span>}
                   {post.tripcode && <span className="text-[#f59e0b]">{post.tripcode}</span>}
+                  {(post.isPulseHost || post.authorBadge) && (
+                    <span className="border border-white/15 px-1.5 py-0.5 text-[10px] text-zinc-400" data-testid="ai-host-badge">{post.authorBadge || "AI Host"}</span>
+                  )}
                   <button type="button" className="text-zinc-400" onClick={() => insertQuote(post.id)}>No.{post.id}</button>
                   <span className="text-zinc-500">{new Date(post.createdAt).toLocaleString()}</span>
                 </header>

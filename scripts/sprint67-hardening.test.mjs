@@ -56,6 +56,7 @@ test('journaled migrations 0015 through 0024 stay sequential and MySQL-compatibl
     '0022_dropship_token_store_ai_metering',
     '0023_referrals_notifications_zaps',
     '0024_universal_tips_dating_calling',
+    '0025_skypulse_autopost_engine',
   ]);
   for (const tag of journal.entries.slice(15).map((entry) => entry.tag)) {
     const sql = read(`drizzle/${tag}.sql`);
