@@ -97,12 +97,19 @@ export async function markNotificationReadInDB(notificationId: number, userId: n
   try {
     const db = await getDb();
     if (!db) return false;
-    const updated = await db
+    // MySQL's Drizzle update builder does not support RETURNING. Confirm
+    // ownership with a scoped read, then perform the same owner-scoped update.
+    const [ownedNotification] = await db
+      .select({ id: notifications.id })
+      .from(notifications)
+      .where(and(eq(notifications.id, notificationId), eq(notifications.userId, userId)))
+      .limit(1);
+    if (!ownedNotification) return false;
+    await db
       .update(notifications)
       .set({ isRead: true })
-      .where(and(eq(notifications.id, notificationId), eq(notifications.userId, userId)))
-      .returning({ id: notifications.id });
-    return updated.length > 0;
+      .where(and(eq(notifications.id, notificationId), eq(notifications.userId, userId)));
+    return true;
   } catch (err) {
     console.error("[Notifications] Failed to mark as read:", err);
     return false;
