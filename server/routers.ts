@@ -151,6 +151,7 @@ import { easterEggsRouter, speedDatingRouter, tipGoalsRouter, wishlistRouter } f
 import { charityArcadeRouter, messaging2Router, skySchoolLteRouter, viralShareRouter } from "./sprint81-router";
 import { charityKarmaRouter } from "./sprint77-router";
 import { creatorsVipRouter, hangoutsRouter, jukeboxRouter, skyReelsRouter } from "./sprint79-router";
+import { sprint83Router } from "./sprint83-router";
 import { translationRouter } from "./translation-router";
 import { teachingRouter } from "./teaching-router";
 import { stripeRouter } from "./stripe-router";
@@ -210,6 +211,7 @@ export const appRouter = router({
   charityArcade: charityArcadeRouter,
   skySchoolLte: skySchoolLteRouter,
   viralShare: viralShareRouter,
+  sprint83: sprint83Router,
   translation: translationRouter,
   teaching: teachingRouter,
   stripe: stripeRouter,

@@ -232,6 +232,13 @@
       "when": 1798117200000,
       "tag": "0033_sprint82_squads_chests_bounties_impact_map",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "5",
+      "when": 1798124400000,
+      "tag": "0035_sprint83_flash_drops_hope_modes_studio",
+      "breakpoints": true
     }
   ]
 }

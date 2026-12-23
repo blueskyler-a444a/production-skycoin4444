@@ -16,6 +16,7 @@ import { useModalLock } from "@/lib/modalLock";
 import { GuestBrowseCta } from "@/components/GuestBrowseCta";
 import { WishlistPanel } from "@/components/WishlistPanel";
 import { RoundUpToggle } from "@/components/RoundUpToggle";
+import { FlashDropsGroupBuyPanel } from "@/components/FlashDropsGroupBuyPanel";
 
 export default function Marketplace() {
   const { isAuthenticated, user } = useAuth();
@@ -220,6 +221,8 @@ export default function Marketplace() {
             </div>
           </div>
         </div>
+
+        <FlashDropsGroupBuyPanel />
 
         {isAuthenticated && user?.id ? (
           <div className="space-y-3">

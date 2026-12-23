@@ -25,7 +25,7 @@ test("Sprint 82 registers squads, chests, bounties, and the impact map", () => {
   assert.match(read("server/routers.ts"), /impactMap: impactMapRouter/);
   assert.match(read("client/src/lib/navRegistry.ts"), /impact map/);
   assert.match(read("client/src/lib/navRegistry.ts"), /path: "\/squads"/);
-  assert.equal(journal.entries.at(-1).tag, "0033_sprint82_squads_chests_bounties_impact_map");
+  assert.equal(journal.entries.some((entry) => entry.tag === "0033_sprint82_squads_chests_bounties_impact_map"), true);
   assert.equal(existsSync(new URL("../drizzle/0033_sprint82_squads_chests_bounties_impact_map.sql", import.meta.url)), true);
 });
 

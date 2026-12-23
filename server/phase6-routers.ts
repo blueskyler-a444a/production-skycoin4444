@@ -197,6 +197,7 @@ export const hopeAIRouter = router({
       messageText: z.string().trim().min(1).max(8000),
       conversationHistory: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(8000) }).strict()).max(10).optional(),
       overrideTone: z.enum(["empathetic", "hype", "mentor", "savage", "poetic", "clinical", "playful", "spiritual", "strategic", "raw", "visionary", "unhinged"]).optional(),
+      assistantMode: z.enum(["companion", "dating-wingman", "sky-school-tutor", "shop-stylist", "code-coach"]).optional(),
       signals: z.object({
         lastEmotionalState: z.enum(["calm", "focused", "anxious", "excited", "frustrated", "sad", "confident", "lost", "inspired", "tired", "neutral"]).optional(),
         typingWpm: z.number().min(0).max(400).optional(),
@@ -236,7 +237,8 @@ export const hopeAIRouter = router({
       const hopeResponse = await generateHopeResponse(
         userSignals,
         analysis,
-        input.overrideTone as any
+        input.overrideTone as any,
+        input.assistantMode,
       );
       const { settleHopeAiMetering } = await import("./dropship-store");
       const metering = await settleHopeAiMetering({
@@ -254,8 +256,16 @@ export const hopeAIRouter = router({
           innerThought: "Metering blocked this turn until credits are topped up.",
           signalsRead: inputSignals,
           metering,
+          assistantMode: input.assistantMode ?? "companion",
         };
       }
+      const { recordHopeModeTurn } = await import("./sprint83-store");
+      const modeTurn = await recordHopeModeTurn({
+        userId: ctx.user?.id ?? null,
+        assistantMode: input.assistantMode ?? "companion",
+        billedUsd: metering.meter.billedUsd,
+        fallback: !hopeResponse.usage,
+      });
       return {
         message: hopeResponse.message,
         tone: hopeResponse.tone,
@@ -265,6 +275,8 @@ export const hopeAIRouter = router({
         signalsRead: inputSignals,
         metering: metering.meter,
         aiCredits: metering.remaining,
+        assistantMode: modeTurn.mode,
+        charitySplit: modeTurn.split,
       };
     }),
   // ─── Chat History Persistence ─────────────────────────────────────────────

@@ -11,6 +11,8 @@ import { useModalOpen } from "@/lib/modalLock";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { HopeModeSelector } from "@/components/HopeModeSelector";
+import type { HopeAssistantMode } from "@shared/hope-ai-modes";
 
 interface HopeMessage {
   id: string;
@@ -50,6 +52,7 @@ export function HopeCompanion() {
   const [isTyping, setIsTyping] = useState(false);
   const [currentEmotion, setCurrentEmotion] = useState("neutral");
   const [pulseCount, setPulseCount] = useState(0);
+  const [assistantMode, setAssistantMode] = useState<HopeAssistantMode>("companion");
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const chatMutation = trpc.hopeAI.chat.useMutation();
@@ -106,6 +109,7 @@ export function HopeCompanion() {
       const result = await chatMutation.mutateAsync({
         messageText: input,
         conversationHistory: history,
+        assistantMode,
       });
 
       setCurrentEmotion(result.emotionalState || "neutral");
@@ -259,6 +263,10 @@ export function HopeCompanion() {
                   </div>
                 )}
                 <div ref={messagesEndRef} />
+              </div>
+
+              <div className="px-3 pt-2">
+                <HopeModeSelector compact value={assistantMode} onChange={setAssistantMode} />
               </div>
 
               {/* Quick Actions */}

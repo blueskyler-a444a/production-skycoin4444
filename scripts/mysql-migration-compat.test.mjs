@@ -212,3 +212,18 @@ test('sprint 82 squads chests bounties impact map migration is journaled as 0033
   assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
   assert.match(sql, /--> statement-breakpoint/);
 });
+
+test('sprint 83 flash drops translation studio migration is journaled as 0035 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0035_sprint83_flash_drops_hope_modes_studio.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0035_sprint83_flash_drops_hope_modes_studio'), true);
+  assert.ok(tags.indexOf('0033_sprint82_squads_chests_bounties_impact_map') < tags.indexOf('0035_sprint83_flash_drops_hope_modes_studio'));
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `flash_drops`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `group_buys`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `group_buy_members`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `translation_cache`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `creator_studio_settings`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `hope_ai_mode_events`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});

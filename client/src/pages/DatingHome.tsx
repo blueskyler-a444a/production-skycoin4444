@@ -17,6 +17,7 @@ import { WishlistPanel } from "@/components/WishlistPanel";
 import { TipGoalBar } from "@/components/TipGoalBar";
 import { TipGoalCreator } from "@/components/TipGoalCreator";
 import { RoundUpToggle } from "@/components/RoundUpToggle";
+import { InlineTranslateButton } from "@/components/InlineTranslateButton";
 
 export default function DatingHome() {
   const { user, isAuthenticated } = useAuth();
@@ -204,6 +205,7 @@ export default function DatingHome() {
                 <TipButton recipientId={profile.userId} recipientName={profile.handle} surface="dating-profile" targetId={String(profile.userId)} />
               </div>
               <p className="mt-2 text-sm text-zinc-300">{profile.bio}</p>
+              {profile.bio && <InlineTranslateButton text={profile.bio} surface="dating-bio" contentId={profile.userId} />}
               <p className="mt-2 font-mono text-[11px] text-[#00ff9d]">{profile.interests}</p>
               <p className="font-mono text-[11px] text-[#f59e0b]">{profile.vibeTags}</p>
               <div className="mt-3 space-y-2">
