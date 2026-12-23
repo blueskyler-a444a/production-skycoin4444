@@ -23,7 +23,7 @@ test("Sprint 73 registers the Litty Lounge board, gate, and lounge hooks", () =>
   assert.match(lounge, /LITTY_PROMPT_CHIPS/);
   assert.match(boards, /\/modlog/);
   assert.match(sql, /litty_lounge_presence/);
-  assert.equal(journal.entries.at(-1).tag, "0026_litty_smokers_lounge_board");
+  assert.equal(journal.entries.some((entry) => entry.tag === "0026_litty_smokers_lounge_board"), true);
   assert.equal(journal.entries.some((entry) => entry.tag === "0024_universal_tips_dating_calling"), true);
   assert.equal(journal.entries.some((entry) => entry.tag === "0025_skypulse_autopost_engine"), true);
   assert.equal(existsSync(new URL("../drizzle/0026_litty_smokers_lounge_board.sql", import.meta.url)), true);

@@ -65,6 +65,7 @@ describe("Sprint 67 PGP login, fail-closed registration, and schema 0015-0019", 
       "0024_universal_tips_dating_calling",
       "0025_skypulse_autopost_engine",
       "0026_litty_smokers_lounge_board",
+      "0027_sprint76_habit_loops_leaderboards",
     ]);
   });
 

@@ -3,6 +3,9 @@ import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { Sky444tTreasuryBanner } from "@/components/Sky444tTreasuryBanner";
 import { DailyQuestsPanel } from "@/components/DailyQuestsPanel";
+import { DailyWheelCard } from "@/components/DailyWheelModal";
+import { StreakChestTrack } from "@/components/StreakChestTrack";
+import { CharityBossGoalCard } from "@/components/CharityBossGoalCard";
 import { IMPACT_GAMES } from "@shared/ecosystem-impact";
 import { SKY444T_TOKEN } from "@shared/sky444t-treasury";
 
@@ -27,6 +30,11 @@ export default function GamingHub() {
         </div>
         <Sky444tTreasuryBanner compact />
         <DailyQuestsPanel />
+        <div className="grid gap-4 lg:grid-cols-2">
+          <DailyWheelCard />
+          <CharityBossGoalCard />
+        </div>
+        <StreakChestTrack />
         <div className="rounded-2xl border border-white/10 p-4">
           <div className="flex justify-between text-xs text-white/50">
             <span>Community Charity Impact Bar</span>
