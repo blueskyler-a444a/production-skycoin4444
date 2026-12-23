@@ -4,7 +4,7 @@ import { Home, Globe, Coins, PlusCircle, User, Zap } from "lucide-react";
 const TABS = [
   { icon: Home,       label: "Home",    href: "/" },
   { icon: Globe,      label: "Social",  href: "/social" },
-  { icon: Zap,        label: "Earn",    href: "/staking" },
+  { icon: Zap,        label: "Earn",    href: "/earn" },
   { icon: PlusCircle, label: "Create",  href: "/creator-studio" },
   { icon: User,       label: "Profile", href: "/profile" },
 ];

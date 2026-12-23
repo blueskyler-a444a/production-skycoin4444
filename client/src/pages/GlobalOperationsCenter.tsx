@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 import {
   Globe, Users, Shield, BarChart3, Zap, Coins,
   CheckCircle, XCircle, Crown, Heart, Vote, Star, Palette
@@ -38,8 +39,8 @@ function TokenRegistryTab() {
       <div className="flex items-center gap-2 mb-4">
         <Coins className="w-5 h-5 text-amber-400" />
         <h2 className="text-lg font-semibold text-white">Ecosystem Token Registry</h2>
-        <Badge className="bg-green-500/20 text-green-300 border-green-500/30 text-xs">
-          Genesis Vote #001 PASSED
+        <Badge className="bg-zinc-800 text-zinc-300 border-zinc-700 text-xs">
+          Capabilities unpublished
         </Badge>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -60,21 +61,10 @@ function TokenRegistryTab() {
               </div>
               <p className="text-xs text-zinc-400 mb-3">{token.description}</p>
               <div className="flex flex-wrap gap-1">
-                {token.stakeable && <Badge className="bg-zinc-800 text-zinc-300 text-xs">Stakeable</Badge>}
-                {token.burnable && <Badge className="bg-zinc-800 text-zinc-300 text-xs">Burnable</Badge>}
-                {token.tippable && <Badge className="bg-zinc-800 text-zinc-300 text-xs">Tippable</Badge>}
-                {token.earnable && <Badge className="bg-zinc-800 text-zinc-300 text-xs">Earnable</Badge>}
-                {token.swappable && <Badge className="bg-zinc-800 text-zinc-300 text-xs">Swappable</Badge>}
-                {token.govWeight > 0 && (
-                  <Badge className="bg-amber-500/20 text-amber-300 text-xs">
-                    Gov {token.govWeight > 1 ? `${token.govWeight}x` : "1x"}
-                  </Badge>
-                )}
-                {token.newUserAirdrop > 0 && (
-                  <Badge className="bg-blue-500/20 text-blue-300 text-xs">
-                    Airdrop {token.newUserAirdrop}
-                  </Badge>
-                )}
+                <Badge className="bg-zinc-800 text-zinc-300 text-xs">Staking disabled</Badge>
+                <Badge className="bg-zinc-800 text-zinc-300 text-xs">Swaps disabled</Badge>
+                <Badge className="bg-zinc-800 text-zinc-300 text-xs">Earnings disabled</Badge>
+                <Badge className="bg-zinc-800 text-zinc-300 text-xs">Airdrops unpublished</Badge>
               </div>
             </CardContent>
           </Card>
@@ -110,6 +100,7 @@ function RegionsTab() {
         <Shield className="w-5 h-5 text-amber-400" />
         <h2 className="text-lg font-semibold text-white">Global Compliance Matrix</h2>
       </div>
+      <p className="text-xs text-zinc-500">Stored region flags only. Financial features stay disabled in this preview even if a stored flag is on.</p>
       <div className="overflow-x-auto">
         <table className="w-full text-xs">
           <thead>
@@ -224,7 +215,7 @@ function HeatmapTab() {
 
   if (isLoading) return <div className="flex justify-center py-12"><Spinner /></div>;
 
-      const maxUsers = Math.max(...((heatmap ?? []) as any[]).map((r: any) => Number(r.activeUsers ?? 0)), 1);
+  const maxUsers = Math.max(...((heatmap ?? []) as any[]).map((r: any) => Number(r.activeUsers ?? 0)), 1);
 
   return (
     <div className="space-y-4">
@@ -232,6 +223,9 @@ function HeatmapTab() {
         <Globe className="w-5 h-5 text-amber-400" />
         <h2 className="text-lg font-semibold text-white">Global Activity Heatmap</h2>
       </div>
+      {((heatmap ?? []) as any[]).length === 0 ? (
+        <p className="text-sm text-zinc-500">Regional activity stays unpublished. This preview does not invent user counts or token balances.</p>
+      ) : (
       <div className="space-y-2">
         {((heatmap ?? []) as any[]).map((r: any) => {
           const users = Number(r.activeUsers ?? 0);
@@ -255,6 +249,7 @@ function HeatmapTab() {
           );
         })}
       </div>
+      )}
     </div>
   );
 }
@@ -334,7 +329,10 @@ export default function GlobalOperationsCenter() {
   const [tab, setTab] = useState("tokens");
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-white">
+    <div className="min-h-screen overflow-x-hidden bg-zinc-950 text-white">
+      <div className="px-4 pt-4">
+        <SimulatedPreviewBanner feature="Global operations" />
+      </div>
       {/* Header */}
       <div className="border-b border-zinc-800 bg-zinc-900/80 backdrop-blur-sm sticky top-0 z-10">
         <div className="max-w-6xl mx-auto px-4 py-4 flex items-center gap-3">

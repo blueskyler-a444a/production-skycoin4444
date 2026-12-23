@@ -222,6 +222,7 @@ function LegacyRouter() {
         <Route path="/dm" component={Messages} />
         <Route path="/onboarding" component={Onboarding} />
         <Route path="/signup" component={SignUp} />
+        <Route path="/join">{() => <Redirect to={`/signup${typeof window !== "undefined" ? window.location.search : ""}`} />}</Route>
 
         {/* Social */}
         <Route path="/social" component={Social} />
@@ -297,6 +298,7 @@ function LegacyRouter() {
         {/* Governance & Community */}
         <Route path="/governance" component={Governance} />
         <Route path="/charity" component={Charity} />
+        <Route path="/charity-analytics">{() => <Redirect to="/charity" />}</Route>
         <Route path="/leaderboards">{() => <Redirect to="/leaderboard" />}</Route>
           <Route path="/leaderboard" component={Leaderboard} />
           <Route path="/referrals" component={Referrals} />

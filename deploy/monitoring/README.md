@@ -2,7 +2,7 @@
 
 These files are templates. This repository does not connect an external monitor and does not deploy Railway.
 
-Railway staging and production web services are already connected to `blueskyler-a444a/production-skycoin4444@main` and currently run commit `44b2db3`. Staging is reachable at `https://staging.skycoin4444.com` and `https://skycoin4444-web-staging.up.railway.app`. Production is reachable at `https://skycoin4444-web-production.up.railway.app`. Connecting an external monitor remains an operator step.
+Railway staging and production web services are already connected to `blueskyler-a444a/production-skycoin4444@main` and currently run commit `67e1548`. Staging is reachable at `https://staging.skycoin4444.com` and `https://skycoin4444-web-staging.up.railway.app`. Production is reachable at `https://skycoin4444-web-production.up.railway.app`. Connecting an external monitor remains an operator step.
 
 ## Probe targets
 

@@ -37,7 +37,7 @@ test('env templates and runbook document exact object-storage and Railway source
   assert.match(runbook, /blueskyler-a444a\/production-skycoin4444@main/);
   assert.match(runbook, /staging\.skycoin4444\.com/);
   assert.match(runbook, /skycoin4444-web-production\.up\.railway\.app/);
-  assert.match(runbook, /44b2db3/);
+  assert.match(runbook, /67e1548/);
   assert.match(runbook, /IONOS/);
   assert.match(runbook, /Cloudflare nameserver/);
   assert.match(runbook, /\/api\/live/);

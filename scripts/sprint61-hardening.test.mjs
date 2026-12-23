@@ -94,7 +94,7 @@ test('runbook, monitoring, and smoke assets record the connected Railway hosts',
   assert.equal(existsSync(new URL('../scripts/smoke-verify.mjs', import.meta.url)), true);
   const runbook = read('GO_LIVE_RUNBOOK.md');
   assert.match(runbook, /blueskyler-a444a\/production-skycoin4444@main/);
-  assert.match(runbook, /44b2db3/);
+  assert.match(runbook, /67e1548/);
   assert.match(runbook, /\/retention/);
   assert.match(runbook, /\/governance-wizard/);
   assert.match(runbook, /\/create\/drop/);

@@ -73,7 +73,7 @@ const PLATFORM_GROUPS: FeatureGroup[] = [
       { label: "Charity Hub",        href: "/charity",           icon: Heart,      desc: "Donations are disabled",                             value: 9,  rarity: "epic",      live: false },
       { label: "Charity Leaderboard",href: "/charity-leaderboard",icon: Crown,     desc: "Donor rankings are unpublished",                     value: 8,  rarity: "rare",      live: false },
       { label: "Proof Vault",        href: "/proof-vault",       icon: Shield,     desc: "On-chain donation receipts are not issued",          value: 8,  rarity: "rare",      live: false },
-      { label: "Impact Analytics",   href: "/charity-analytics", icon: BarChart3,  desc: "Donation impact metrics are unpublished",            value: 7,  rarity: "rare",      live: false },
+      { label: "Impact Analytics",   href: "/charity",           icon: BarChart3,  desc: "Donation impact metrics are unpublished",            value: 7,  rarity: "rare",      live: false },
     ],
   },
   {

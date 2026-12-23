@@ -35,7 +35,7 @@ export default function CitizenPassport() {
   const archetype = myProfile?.archetype ?? "Explorer";
   const joinDate = (user as Record<string, unknown>)?.createdAt
     ? new Date((user as Record<string, unknown>).createdAt as string).toLocaleDateString()
-    : "Genesis Citizen";
+    : "Join date unpublished";
 
   const getCitizenshipTier = (score: number) => {
     if (score >= 900) return { tier: "LEGENDARY CITIZEN", color: "text-yellow-400", badge: "🏆" };
@@ -48,7 +48,7 @@ export default function CitizenPassport() {
   const { tier, color: tierColor, badge: tierBadge } = getCitizenshipTier(overall);
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen overflow-x-hidden bg-black text-white">
       {/* Passport Cover */}
       <div className="bg-gradient-to-br from-yellow-950/40 via-black to-purple-950/20 border-b border-yellow-500/20">
         <div className="max-w-4xl mx-auto px-6 py-10">
@@ -125,7 +125,7 @@ export default function CitizenPassport() {
                 { right: "Create Governance Proposals", unlocked: overall >= 300, icon: "📜" },
                 { right: "Access Premium AI Features", unlocked: overall >= 200, icon: "🧠" },
                 { right: "Join Elite Councils", unlocked: overall >= 500, icon: "👑" },
-                { right: "Earn Passive Staking Rewards", unlocked: overall >= 150, icon: "💰" },
+                { right: "Staking rewards disabled", unlocked: false, icon: "💰" },
                 { right: "Mentor New Citizens", unlocked: overall >= 400, icon: "🎓" },
                 { right: "Launch Startup in Venture Studio", unlocked: overall >= 250, icon: "🚀" },
                 { right: "Access Legendary Status", unlocked: overall >= 900, icon: "⭐" },

@@ -61,7 +61,7 @@ const TOOLS = [
   {
     id: "market-scanner",
     name: "Market Scanner",
-    desc: "AI-powered crypto market analysis. Trend detection, sentiment scoring, entry signals.",
+    desc: "Market analysis preview. Live prices, sentiment scores, and entry signals stay unpublished.",
     icon: TrendingUp,
     color: "from-green-500 to-emerald-500",
     badge: "BETA",
@@ -171,7 +171,7 @@ export default function AIToolsHub() {
   });
 
   return (
-    <div className="min-h-screen bg-[#07050f]">
+    <div className="min-h-screen overflow-x-hidden bg-[#07050f]">
       {/* Hero */}
       <div className="relative overflow-hidden py-16 px-4">
         <div className="absolute inset-0 pointer-events-none">
@@ -195,6 +195,7 @@ export default function AIToolsHub() {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
             <input value={query} onChange={e => setQuery(e.target.value)}
               placeholder="Search tools…"
+              aria-label="Search AI tools"
               className="w-full bg-white/5 border border-white/10 rounded-2xl pl-10 pr-4 py-3 text-sm text-white placeholder-white/30 outline-none focus:border-purple-500/40 transition-colors" />
           </div>
         </div>

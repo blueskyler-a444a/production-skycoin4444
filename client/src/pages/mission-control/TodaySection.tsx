@@ -42,7 +42,7 @@ export function TodaySection() {
         <Stat icon={<GraduationCap className="h-3.5 w-3.5" />} label="Learning" value={data.learning.length} />
         <Stat icon={<Mail className="h-3.5 w-3.5" />} label="Unread DMs" value={data.unreadMessages} />
         <Stat icon={<Users className="h-3.5 w-3.5" />} label="Communities" value={data.communities} />
-        <Stat icon={<Coins className="h-3.5 w-3.5" />} label="Revenue" value={data.revenue.toLocaleString()} />
+        <Stat icon={<Coins className="h-3.5 w-3.5" />} label="Revenue" value="Unpublished" />
       </div>
 
       {/* AI next-best-actions (opt-in LLM call) */}

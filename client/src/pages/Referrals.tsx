@@ -23,11 +23,9 @@ export default function Referrals() {
   const { data: tree } = trpc.creatorGrowth.getReferralTree.useQuery(undefined, { enabled: isAuthenticated });
 
   const referralCode = user ? `SKY-${String(user.id).padStart(6, "0")}` : "LOGIN-FIRST";
-  const referralLink = `${window.location.origin}/join?ref=${referralCode}`;
+  const referralLink = `${window.location.origin}/signup?ref=${referralCode}`;
 
   const referralCount = (stats as any)?.totalReferrals ?? 0;
-  const totalEarned = (stats as any)?.totalEarned ?? 0;
-  const pendingEarned = (stats as any)?.pendingEarned ?? 0;
   const currentTier = TIERS.find(t => referralCount >= t.min && referralCount < t.max) || TIERS[0];
   const nextTier = TIERS[TIERS.indexOf(currentTier) + 1];
 
@@ -60,7 +58,7 @@ export default function Referrals() {
   }
 
   return (
-    <div className="min-h-screen" style={{ background: 'oklch(0.07 0.025 270)' }}>
+    <div className="min-h-screen overflow-x-hidden" style={{ background: 'oklch(0.07 0.025 270)' }}>
       <div className="px-4 pt-4"><SimulatedPreviewBanner feature="Referral rewards" /></div>
       {/* Hero */}
       <div className="relative overflow-hidden py-10 px-4" style={{
@@ -83,7 +81,7 @@ export default function Referrals() {
             <p className="text-xs mb-2 font-medium" style={{ color: 'oklch(0.55 0.025 275)' }}>YOUR REFERRAL LINK</p>
             <div className="flex items-center gap-2">
               <code className="flex-1 text-sm truncate text-white font-mono">{referralLink}</code>
-              <Button size="sm" onClick={copyLink} style={{ background: copied ? 'oklch(0.72 0.28 160 / 0.20)' : 'oklch(0.72 0.28 305 / 0.15)', color: copied ? 'oklch(0.72 0.28 160)' : 'oklch(0.85 0.25 305)', border: 'none' }}>
+              <Button size="sm" onClick={copyLink} aria-label="Copy referral link" style={{ background: copied ? 'oklch(0.72 0.28 160 / 0.20)' : 'oklch(0.72 0.28 305 / 0.15)', color: copied ? 'oklch(0.72 0.28 160)' : 'oklch(0.85 0.25 305)', border: 'none' }}>
                 {copied ? <CheckCircle className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
               </Button>
               <Button size="sm" onClick={shareLink} style={{ background: 'oklch(0.72 0.28 305 / 0.15)', color: 'oklch(0.85 0.25 305)', border: 'none' }}>
@@ -101,7 +99,7 @@ export default function Referrals() {
             {[
               { label: "Total Referrals", value: referralCount, icon: Users, color: 'oklch(0.72 0.28 305)' },
               { label: "Rewards", value: "Disabled", icon: Coins, color: 'oklch(0.80 0.18 70)' },
-              { label: "Pending", value: `${pendingEarned}`, icon: TrendingUp, color: 'oklch(0.72 0.28 160)' },
+              { label: "Pending", value: "Unpublished", icon: TrendingUp, color: 'oklch(0.72 0.28 160)' },
             ].map(stat => {
               const Icon = stat.icon;
               return (
@@ -218,7 +216,7 @@ export default function Referrals() {
           <div className="grid sm:grid-cols-3 gap-4">
             {[
               { step: "1", title: "Share Your Link", desc: "Copy your unique referral link and share it with friends, on social media, or in communities.", icon: Share2 },
-              { step: "2", title: "Friend Joins", desc: "When someone signs up using your link, they become your referral and you both get a bonus.", icon: Users },
+              { step: "2", title: "Friend Joins", desc: "When someone signs up using your link, they can be counted as a referral. No bonus is issued.", icon: Users },
               { step: "3", title: "Rewards disabled", desc: "Referral counts may appear after sign-in. Token payouts and revenue share are not issued.", icon: Coins },
             ].map(item => {
               const Icon = item.icon;

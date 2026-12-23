@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
+import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 
 const KYC_STATUS_CONFIG: Record<string, { label: string; color: string; icon: typeof Shield }> = {
   not_started: { label: "Not Started", color: "text-gray-400", icon: AlertTriangle },
@@ -83,7 +84,8 @@ export default function ComplianceCenter() {
   const scoreColor = (summary?.score ?? 0) >= 80 ? "text-green-400" : (summary?.score ?? 0) >= 50 ? "text-yellow-400" : "text-red-400";
 
   return (
-    <div className="min-h-screen bg-[#07050f] text-white p-4 md:p-6 max-w-4xl mx-auto">
+    <div className="min-h-screen overflow-x-hidden bg-[#07050f] text-white p-4 md:p-6 max-w-4xl mx-auto">
+      <SimulatedPreviewBanner feature="Compliance Center" />
       {/* Header */}
       <div className="flex items-center gap-3 mb-6">
         <div className="p-2 bg-blue-900/30 rounded-xl">
@@ -91,7 +93,7 @@ export default function ComplianceCenter() {
         </div>
         <div>
           <h1 className="text-2xl font-bold">Compliance Center</h1>
-          <p className="text-gray-400 text-sm">KYC, GDPR, consent management & data rights</p>
+          <p className="text-gray-400 text-sm">Stored consents and data-rights requests. This is not regulated KYC.</p>
         </div>
       </div>
 
@@ -155,8 +157,8 @@ export default function ComplianceCenter() {
               {kycStatus === "approved" ? (
                 <div className="text-center py-6">
                   <CheckCircle2 className="w-12 h-12 text-green-400 mx-auto mb-3" />
-                  <p className="text-green-400 font-semibold">Identity Verified</p>
-                  <p className="text-gray-400 text-sm mt-1">Level: {kycData?.level} · Risk Score: {kycData?.riskScore}</p>
+                  <p className="text-green-400 font-semibold">Stored review marked approved</p>
+                  <p className="text-gray-400 text-sm mt-1">This is not a regulated identity verification. Level: {kycData?.level ?? "unpublished"}</p>
                 </div>
               ) : (
                 <div className="space-y-4">

@@ -103,7 +103,7 @@ A GitHub mirror and an initial `RAILWAY_TOKEN` are no longer blockers for the fi
 - Staging domains `https://staging.skycoin4444.com` and `https://skycoin4444-web-staging.up.railway.app`
 - Production project `skycoin4444-production`, service `skycoin4444-web`, connected to the same GitHub `main`
 - Production domains `https://skycoin4444-web-production.up.railway.app` and the attached custom host `skycoin4444.com`
-- Both web services last deployed commit `44b2db3` (`Merge initial GitHub README into Skycoin4444 Sprint 56`)
+- Both web services last deployed commit `67e1548` (`Add supplier product workflow tests to release gate`)
 
 Newer hardening sprints on this branch are not on `main` until the operator promotes them. This sprint does not push, deploy, or change DNS.
 
@@ -118,7 +118,7 @@ Historical fallback only, if a future Railway service has no GitHub source: atta
 
 ## Railway staging first boot
 
-This repository does not deploy Railway. Staging and production web services are already connected to GitHub `main` and currently run commit `44b2db3`. Use this sequence after the operator promotes a newer approved commit.
+This repository does not deploy Railway. Staging and production web services are already connected to GitHub `main` and currently run commit `67e1548`. Use this sequence after the operator promotes a newer approved commit.
 
 MySQL 9 notes:
 
@@ -161,12 +161,13 @@ Run these against the already connected staging host after the operator promotes
 - [ ] `GET /api/health` returns `status: ok`, `financialFeaturesEnabled: false`, and `pgpRegistrationEnabled: false`
 - [ ] Response headers include the production CSP, `X-Content-Type-Options: nosniff`, and HSTS on HTTPS
 - [ ] Sign-in cookies are `HttpOnly`, `SameSite=Lax`, and `Secure` on `https://staging.skycoin4444.com`
-- [ ] Anonymous `/explore`, `/social`, `/wallet`, `/about`, `/system-status`, `/mining`, `/school`, `/language-partners`, `/webhooks`, `/retention`, `/governance-wizard`, `/create/drop`, and `/creator` return 200
+- [ ] Anonymous `/explore`, `/social`, `/wallet`, `/about`, `/system-status`, `/mining`, `/school`, `/language-partners`, `/webhooks`, `/retention`, `/governance-wizard`, `/create/drop`, `/creator`, `/free-will`, `/global-ops`, `/power-tools`, `/referrals`, `/compliance-center`, `/arcade`, and `/leaderboard` return 200
 - [ ] `/mining` shows **Rewards disabled** and does not publish earned SKY444 figures
 - [ ] `/school` shows curriculum outlines and does not publish student counts, certificates, or SKY444 lesson rewards
 - [ ] `/privacy` and `/ghost-mode` stay unpublished and do not claim invisibility, fingerprint masking, or invented privacy scores
 - [ ] `/retention`, `/governance-wizard`, and `/create/drop` stay unpublished and do not invent SKY444 stakes, streak payouts, or launched drops
 - [ ] `/2fa`, `/ai-market-agents`, `/blockchain-custody`, and `/tournament-bracket` stay unpublished and do not invent authenticator secrets, market signals, custody broadcasts, or SKY444 prize pools
+- [ ] `/free-will`, `/global-ops`, `/power-tools`, `/referrals`, `/compliance-center`, `/arcade`, and `/citizen-passport` stay unpublished or disabled and do not invent governance scores, token capabilities, feature-flag toggles, referral bonuses, regulated KYC, prize payouts, or staking rewards
 - [ ] `/wallet` shows the market-data notice; non-market pages do not
 - [ ] PGP registration and Stripe webhook remain 503
 - [ ] `node scripts/check-prod-env.mjs --from-env --railway-staging` passes against the Railway variables

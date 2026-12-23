@@ -125,9 +125,9 @@ const NAV_GROUPS = [
         title: "Trade & Earn",
         items: [
           { label: "Mine SKY444", href: "/mining",         icon: Pickaxe,       desc: "Mining rewards are disabled" },
-          { label: "Token Swap",  href: "/token-swap",     icon: ArrowLeftRight,desc: "Swap tokens instantly" },
-          { label: "Staking",     href: "/staking",        icon: Zap,           desc: "Earn staking rewards" },
-          { label: "Yield Farm",  href: "/yield-farming",  icon: Target,        desc: "Farming pools" },
+          { label: "Token Swap",  href: "/token-swap",     icon: ArrowLeftRight,desc: "Swaps are disabled" },
+          { label: "Staking",     href: "/staking",        icon: Zap,           desc: "Staking rewards are disabled" },
+          { label: "Yield Farm",  href: "/yield-farming",  icon: Target,        desc: "Farming rewards are disabled" },
         ],
       },
       {
@@ -156,9 +156,9 @@ const NAV_GROUPS = [
         title: "Mine & Play",
         items: [
           { label: "Mine SKY444", href: "/mining",         icon: Pickaxe,       desc: "Mining rewards are disabled" },
-          { label: "Gaming",      href: "/gaming",         icon: Gamepad2,      desc: "Play-to-earn games" },
-          { label: "Tournaments", href: "/tournaments",    icon: Swords,        desc: "Compete & win prizes" },
-          { label: "Quest Board", href: "/quests",         icon: Target,        desc: "Daily quests + rewards" },
+          { label: "Gaming",      href: "/gaming",         icon: Gamepad2,      desc: "Play-to-earn rewards are disabled" },
+          { label: "Tournaments", href: "/tournaments",    icon: Swords,        desc: "Prize payouts are disabled" },
+          { label: "Quest Board", href: "/quests",         icon: Target,        desc: "Quest rewards stay unpublished" },
         ],
       },
       {
@@ -167,9 +167,9 @@ const NAV_GROUPS = [
           { label: "Marketplace", href: "/marketplace",    icon: ShoppingBag,   desc: "Buy & sell goods" },
           { label: "Digital Art",  href: "/art-store",      icon: Sparkles,      desc: "Signed prints & tools" },
           { label: "Subscriptions",href: "/subscriptions", icon: Star,          desc: "Creator subscriptions" },
-          { label: "Payout Hub",   href: "/payout",         icon: Coins,         desc: "Creator earnings" },
-          { label: "Affiliate",   href: "/affiliate",      icon: Gift,          desc: "Earn commissions" },
-          { label: "Referrals",   href: "/referrals",      icon: Users,         desc: "Invite & earn" },
+          { label: "Payout Hub",   href: "/payout",         icon: Coins,         desc: "Creator payouts are disabled" },
+          { label: "Affiliate",   href: "/affiliate",      icon: Gift,          desc: "Affiliate commissions are disabled" },
+          { label: "Referrals",   href: "/referrals",      icon: Users,         desc: "Referral rewards are disabled" },
         ],
       },
       {
