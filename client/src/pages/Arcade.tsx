@@ -15,11 +15,11 @@ export default function Arcade() {
     { name: "PvP Arena", icon: Swords, color: "oklch(0.7_0.2_0)", desc: "1v1 and team battles" },
     { name: "Tournaments", icon: Trophy, color: "oklch(0.8_0.15_90)", desc: "Prize payouts disabled" },
     { name: "Quests", icon: Target, color: "oklch(0.72 0.28 305)", desc: "Daily & weekly missions" },
-    { name: "Ranked", icon: Crown, color: "oklch(0.7_0.15_280)", desc: "Climb the ladder" },
+    { name: "Ranked", icon: Crown, color: "oklch(0.7_0.15_280)", desc: "Stored score ladder" },
   ];
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-background">
+    <div className="cyber-shell min-h-screen overflow-x-hidden">
       <div className="container max-w-6xl mx-auto px-4 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">

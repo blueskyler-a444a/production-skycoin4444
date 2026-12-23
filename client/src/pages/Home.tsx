@@ -129,7 +129,7 @@ export default function Home() {
               A digital playground where curiosity turns into progress
             </p>
             <p className="text-sm leading-relaxed text-muted-foreground md:text-base">
-              Explore learning, games, creator communities, live experiences, and HOPE AI.
+              Explore learning, games, creator communities, stored video rooms, and HOPE AI.
               Payments, token functions, and AI actions stay disabled until they are tested and clearly explained.
             </p>
           </div>
@@ -535,7 +535,7 @@ export default function Home() {
               { icon: Gamepad2, title: "Arcade", desc: "Quick brain teasers, casual games, friendly challenges, and skill-based leaderboards.", href: "/arcade", tag: "Play" },
               { icon: MessageCircle, title: "Social Communities", desc: "Share ideas, follow topics, meet people, and take part in welcoming groups.", href: "/community", tag: "Connect" },
               { icon: Globe, title: "Language Exchange", desc: "Practice real conversations, learn useful phrases, and connect across languages.", href: "/language-partners", tag: "Languages" },
-              { icon: Radio, title: "Live & Events", desc: "A developing space for creator broadcasts, community conversations, and scheduled events.", href: "/live", tag: "Live" },
+              { icon: Radio, title: "Stored rooms", desc: "A developing space for stored stream records, community conversations, and scheduled events. Live ingest stays unpublished.", href: "/live", tag: "Stored" },
             ].map((item) => (
               <Link key={item.title} href={item.href}>
                 <div className="group stat-card h-full flex flex-col cursor-pointer hover:border-[oklch(0.72_0.28_305)]/50 transition-all duration-200">

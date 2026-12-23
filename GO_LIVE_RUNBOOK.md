@@ -36,7 +36,7 @@ Replace every placeholder before use:
 ```bash
 cp .env.production.example .env.production
 cp .env.staging.example .env.staging
-# edit both files: JWT_SECRET, DB_PASSWORD, DB_ROOT_PASSWORD, OAuth values, CADDY_ACME_EMAIL
+# edit both files: JWT_SECRET, DB_PASSWORD, DB_ROOT_PASSWORD, CADDY_ACME_EMAIL. Login is PGP signed-challenge only.
 ```
 
 4. Build and start **staging first**:
@@ -265,13 +265,13 @@ Zero-downtime order:
 2. Update `DATABASE_URL`, `DB_PASSWORD`, and `DB_ROOT_PASSWORD` in the untracked env file.
 3. Restart the app, then confirm `/api/ready` and `/api/health`.
 4. Rotate `JWT_SECRET` last. This signs everyone out, so do it after the database restart is healthy.
-5. Rotate OAuth credentials and update the provider callback URLs for the host being rotated.
+5. Confirm legacy OAuth and password routes still return HTTP 410. Login stays PGP signed-challenge only.
 6. Run `node scripts/check-prod-env.mjs --file .env.staging` or `--file .env.production`.
 
 - [ ] `JWT_SECRET` — at least 48 characters; rotating it signs everyone out
 - [ ] `DB_PASSWORD` and `DB_ROOT_PASSWORD`
 - [ ] `DATABASE_URL` updated to match the new database password
-- [ ] OAuth app secret / portal credentials
+- [ ] Legacy OAuth variables stay unused; do not restore OAuth login
 - [ ] `CADDY_ACME_EMAIL` is an operator mailbox, not a committed personal secret
 - [ ] Optional provider keys (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, Stripe keys) remain unused while financial features are off
 - [ ] Old `.env` files removed from laptops and password managers that stored archive defaults

@@ -318,7 +318,7 @@ export default function Ecosystem() {
             </div>
             <div className="stat-card text-center py-3">
               <div className="text-2xl font-bold text-[oklch(0.7_0.15_30)]">{stats?.totalStreams?.toLocaleString() ?? "—"}</div>
-              <div className="text-xs text-muted-foreground mt-1">Live Streams</div>
+              <div className="text-xs text-muted-foreground mt-1">Stored streams</div>
             </div>
           </div>
         )}

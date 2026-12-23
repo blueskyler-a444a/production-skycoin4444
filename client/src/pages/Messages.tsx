@@ -137,7 +137,7 @@ export default function Messages() {
   }
 
   return (
-    <div className="flex min-h-[calc(100dvh-7rem)]">
+    <div className="flex min-h-[calc(100dvh-7rem)] overflow-x-hidden">
       {/* New Chat Dialog */}
       <Dialog open={showNewChat} onOpenChange={setShowNewChat}>
         <DialogContent className="bg-[#0e0a1a] border-white/10 text-white max-w-sm">

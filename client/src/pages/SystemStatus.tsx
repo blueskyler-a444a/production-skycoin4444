@@ -132,7 +132,7 @@ export default function SystemStatus() {
   const memPercent = rssUsed > 0 ? Math.min(100, Math.round((heapUsed / rssUsed) * 100)) : 0;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-6 sm:py-8 space-y-5 sm:space-y-6">
+    <div className="mx-auto max-w-6xl overflow-x-hidden px-4 py-6 sm:py-8 space-y-5 sm:space-y-6">
         {/* Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>

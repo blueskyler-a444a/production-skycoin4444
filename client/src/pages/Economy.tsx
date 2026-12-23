@@ -70,26 +70,37 @@ export default function Economy() {
   const sandbox = dashboard.data?.financialSandboxEnabled ?? false;
 
   return (
-    <div className="cyber-shell min-h-screen text-zinc-100">
+    <div className="cyber-shell min-h-screen overflow-x-hidden text-zinc-100">
       <div className="border-b border-[#00ff9d]/15">
-        <div className="container mx-auto space-y-4 px-4 py-10">
-          <p className="font-mono text-[11px] tracking-[0.3em] text-[#00ff9d]">LIVE ECONOMY</p>
-          <h1 className="text-4xl font-black tracking-tight md:text-5xl">Profitability and unit-economics dashboard</h1>
-          <p className="max-w-3xl text-sm text-zinc-400">
-            Transparent take-rates, charity splits, creator payouts, and SKY444T sink velocity. Ledger totals come from recorded sandbox events.
-            Simulator figures are modeled projections. {SKY444T_TOKEN.disclaimer}
+        <div className="container mx-auto space-y-4 px-4 py-8 sm:py-10">
+          <p className="font-mono text-[11px] tracking-[0.3em] text-[#00ff9d]">SANDBOX ECONOMY</p>
+          <h1 className="text-3xl font-black tracking-tight sm:text-4xl md:text-5xl">Profitability and unit-economics dashboard</h1>
+          <p className="max-w-3xl text-sm leading-6 text-zinc-400">
+            Transparent take-rates, charity splits, modeled creator allocations, and SKY444T sink velocity. Ledger totals come from recorded sandbox events.
+            Simulator figures are modeled projections, not live cash or production revenue. {SKY444T_TOKEN.disclaimer}
           </p>
           <Sky444tTreasuryBanner />
         </div>
       </div>
 
       <div className="container mx-auto space-y-8 px-4 py-8">
+        {dashboard.isLoading && (
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-busy="true" aria-live="polite">
+            {[0, 1, 2, 3].map((i) => <div key={i} className="cyber-card h-28 animate-pulse" />)}
+          </div>
+        )}
+        {dashboard.isError && (
+          <div className="cyber-card p-5 text-sm text-[#f59e0b]">
+            Economy ledger could not load. Public modeled figures stay unpublished until the query succeeds.
+            <button type="button" className="ml-3 underline" onClick={() => dashboard.refetch()}>Retry</button>
+          </div>
+        )}
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[
             { label: "Gross Merchandise Value", value: ledger?.grossMerchandiseValue ?? 0, icon: Store },
             { label: "Net Platform Revenue", value: ledger?.netPlatformRevenue ?? 0, icon: BarChart3 },
             { label: "Charity Impact Generated", value: ledger?.charityImpactGenerated ?? 0, icon: Heart },
-            { label: "Creator / vendor payouts", value: ledger?.creatorOrVendorPayouts ?? 0, icon: Radio },
+            { label: "Creator / vendor allocations", value: ledger?.creatorOrVendorPayouts ?? 0, icon: Radio },
           ].map((card) => (
             <div key={card.label} className="cyber-card p-4">
               <card.icon className="mb-2 h-4 w-4 text-[#00ff9d]" />
@@ -121,8 +132,8 @@ export default function Economy() {
               <div className="flex justify-between"><dt>Modeled GMV</dt><dd>{modeled.gmv.toLocaleString()}</dd></div>
               <div className="flex justify-between"><dt>Net platform revenue</dt><dd>{modeled.netPlatformRevenue.toLocaleString()}</dd></div>
               <div className="flex justify-between"><dt>Charity impact</dt><dd>{modeled.charityImpact.toLocaleString()}</dd></div>
-              <div className="flex justify-between"><dt>Creator payouts</dt><dd>{modeled.creatorPayouts.toLocaleString()}</dd></div>
-              <div className="flex justify-between"><dt>Vendor payouts</dt><dd>{modeled.vendorPayouts.toLocaleString()}</dd></div>
+              <div className="flex justify-between"><dt>Modeled creator allocations</dt><dd>{modeled.creatorPayouts.toLocaleString()}</dd></div>
+              <div className="flex justify-between"><dt>Modeled vendor allocations</dt><dd>{modeled.vendorPayouts.toLocaleString()}</dd></div>
               <div className="flex justify-between"><dt>Monthly margin</dt><dd className={modeled.profitable ? "text-[#00ff9d]" : "text-[#f59e0b]"}>{modeled.monthlyMargin.toLocaleString()}</dd></div>
               <div className="flex justify-between"><dt>Break-even GMV</dt><dd>{modeled.breakEvenGmv?.toLocaleString() ?? "n/a"}</dd></div>
             </dl>
@@ -169,7 +180,7 @@ export default function Economy() {
                   </div>
                   <p className="mt-1 text-xs text-zinc-500">{tier.summary}</p>
                   {tier.id !== "core" && (
-                    <Button className="mt-2" size="sm" disabled={!isAuthenticated || checkoutSchool.isPending} onClick={() => checkoutSchool.mutate({ tierId: tier.id as "pro" | "certification" })}>
+                    <Button className="mt-2" size="sm" disabled={!sandbox || !isAuthenticated || checkoutSchool.isPending} onClick={() => checkoutSchool.mutate({ tierId: tier.id as "pro" | "certification" })}>
                       {sandbox ? "Sandbox checkout" : "Checkout fail-closed"}
                     </Button>
                   )}

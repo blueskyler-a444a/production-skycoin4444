@@ -630,7 +630,7 @@ export default function Social() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#07050f]">
+    <div className="cyber-shell min-h-screen overflow-x-hidden">
       {/* Story Creation Modal */}
       <Dialog open={showStoryModal} onOpenChange={setShowStoryModal}>
         <DialogContent className="bg-[#0e0a1a] border-white/10 text-white max-w-md">

@@ -137,7 +137,7 @@ export default function Boards() {
   };
 
   return (
-    <div className="cyber-shell min-h-screen px-3 py-6 text-zinc-100 sm:px-4" data-testid="boards-page">
+    <div className="cyber-shell min-h-screen overflow-x-hidden px-3 py-6 text-zinc-100 sm:px-4" data-testid="boards-page">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
         <header className="cyber-card p-4">
           <p className="font-mono text-[11px] tracking-[0.28em] text-[#00ff9d]">SKYCOIN4444 IMAGEBOARDS</p>
@@ -157,6 +157,13 @@ export default function Boards() {
 
         {!slug && (
           <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="boards-index">
+            {boards.isLoading && <p className="font-mono text-sm text-zinc-400">Loading boards…</p>}
+            {boards.isError && (
+              <p className="text-sm text-amber-200">
+                Board list could not load. Seeded lawful boards stay visible.
+                <button type="button" className="ml-3 underline" onClick={() => boards.refetch()}>Retry</button>
+              </p>
+            )}
             {(boards.data ?? IMAGEBOARD_SEED).map((board: any) => (
               <Link key={board.slug} href={`/boards/${board.slug}`} className="cyber-card block p-4 hover:border-[#00ff9d]/40">
                 <div className="font-mono text-[#f59e0b]">{board.path}</div>
@@ -186,6 +193,12 @@ export default function Boards() {
               }}
             />
             {catalog.isLoading && <p className="font-mono text-sm text-zinc-400">Loading catalog…</p>}
+            {catalog.isError && (
+              <p className="text-sm text-amber-200">
+                Catalog could not load.
+                <button type="button" className="ml-3 underline" onClick={() => catalog.refetch()}>Retry</button>
+              </p>
+            )}
             {catalog.data?.threads.length === 0 && <p className="text-sm text-zinc-400">No threads yet. Start the first lawful topic.</p>}
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
               {catalog.data?.threads.map(item => (
@@ -216,6 +229,13 @@ export default function Boards() {
                 <h2 className="text-xl font-bold">{thread.data?.thread.subject || "Thread"}</h2>
               </div>
             </div>
+            {thread.isLoading && <p className="font-mono text-sm text-zinc-400">Loading thread…</p>}
+            {thread.isError && (
+              <p className="text-sm text-amber-200">
+                Thread could not load.
+                <button type="button" className="ml-3 underline" onClick={() => thread.refetch()}>Retry</button>
+              </p>
+            )}
             {thread.data?.posts.map(post => (
               <article key={post.id} id={`post-${post.id}`} className="cyber-card space-y-2 p-4">
                 <header className="flex flex-wrap items-center gap-2 font-mono text-xs">

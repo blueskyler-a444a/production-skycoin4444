@@ -14,7 +14,7 @@ import { useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
 
 const CATEGORIES = [
-  { icon: TrendingUp, label: "Trending",    desc: "What's hot right now",           href: "/social",      color: "text-primary",    bg: "bg-primary/10" },
+  { icon: TrendingUp, label: "Trending",    desc: "Stored trending posts",           href: "/social",      color: "text-primary",    bg: "bg-primary/10" },
   { icon: Radio,      label: "Live",        desc: "Stored stream records only",      href: "/streaming",   color: "text-red-400",    bg: "bg-red-500/10" },
   { icon: Video,      label: "Reels",       desc: "Short-form video",                href: "/reels",       color: "text-pink-400",   bg: "bg-pink-500/10" },
   { icon: Gamepad2,   label: "Gaming",      desc: "Tournaments and arcade games",    href: "/arcade",      color: "text-purple-400", bg: "bg-purple-500/10" },
@@ -40,7 +40,7 @@ export default function Explore() {
   );
 
   return (
-    <div className="container py-8 max-w-6xl animate-page-in space-y-8">
+    <div className="container overflow-x-hidden py-8 max-w-6xl animate-page-in space-y-8">
       <PageHeader backHref="/social" icon={Compass} title="Explore" subtitle="Discover everything the SKYCOIN4444 ecosystem has to offer" />
 
       {/* Search */}

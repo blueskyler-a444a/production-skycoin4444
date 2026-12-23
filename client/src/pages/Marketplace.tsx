@@ -55,16 +55,16 @@ export default function Marketplace() {
   const cartCount = useMemo(() => cart.data?.items.length ?? 0, [cart.data]);
 
   return (
-    <div className="min-h-screen bg-[#05070a] text-zinc-100">
+    <div className="cyber-shell min-h-screen overflow-x-hidden text-zinc-100">
       <div className="border-b border-cyan-500/10 bg-[radial-gradient(ellipse_at_top,rgba(34,211,238,0.12),transparent_55%)]">
-        <div className="container mx-auto px-4 py-10">
+        <div className="container mx-auto px-4 py-8 sm:py-10">
           <p className="font-mono text-[11px] tracking-[0.3em] text-cyan-400">ECOSYSTEM SUPER SHOP</p>
-          <h1 className="mt-2 text-4xl font-black tracking-tight">Cyber-noir catalog</h1>
-          <p className="mt-3 max-w-2xl text-sm text-zinc-400">
+          <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Cyber-noir catalog</h1>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">
             Lawful privacy hardware, creator editions, and charity supporter bundles. Visual language is terminal-noir; every listing is an ethical product. Fiat checkout remains Unpublished.
           </p>
-          <p className="mt-2 max-w-2xl text-xs text-cyan-200/80">
-            Transparent take-rate: 5% platform fee + 2% charity allocation + 93% vendor payout. Featured slots and verified PGP vendor badge tiers are listed below. SKY444T remains a $0-value Sepolia test token with no fiat cash-out.
+          <p className="mt-2 max-w-2xl text-xs leading-5 text-cyan-200/80">
+            Transparent take-rate: 5% platform fee + 2% charity allocation + 93% vendor payout. Featured slots and verified PGP vendor badge tiers are listed below. USD figures are catalog preview prices, not a live checkout quote. Trust and escrow scores are catalog preview labels. SKY444T remains a $0-value Sepolia test token with no fiat cash-out.
           </p>
           <div className="mt-6"><Sky444tTreasuryBanner /></div>
         </div>
@@ -114,12 +114,12 @@ export default function Marketplace() {
                 <h2 className="text-lg font-semibold">{product.title}</h2>
                 <p className="mt-2 line-clamp-2 text-sm text-zinc-400">{product.description}</p>
                 <div className="mt-4 flex items-center justify-between">
-                  <span className="font-mono text-cyan-300">{formatUsd(product.priceCents)} · {sky444tShopPrice(product.priceCents)} SKY444T</span>
-                  <span className="flex items-center gap-1 text-xs text-amber-300"><Star className="h-3 w-3" />{product.trustScore}</span>
+                  <span className="font-mono text-cyan-300">{formatUsd(product.priceCents)} modeled · {sky444tShopPrice(product.priceCents)} SKY444T</span>
+                  <span className="flex items-center gap-1 text-xs text-amber-300"><Star className="h-3 w-3" />catalog {product.trustScore}</span>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {product.pgpVerified && <Badge className="border-emerald-500/30 bg-emerald-500/10 text-emerald-300">PGP verified</Badge>}
-                  <Badge variant="outline" className="border-white/10 text-zinc-400">Escrow {product.escrowRating}</Badge>
+                  <Badge variant="outline" className="border-white/10 text-zinc-400">Escrow preview {product.escrowRating}</Badge>
                   {product.charityCauseId && <Badge className="border-amber-500/30 bg-amber-500/10 text-amber-200">{product.charityAllocationBps / 100}% impact</Badge>}
                 </div>
               </button>
@@ -192,13 +192,13 @@ export default function Marketplace() {
             <h3 className="text-2xl font-bold">{selected.title}</h3>
             <p className="mt-2 text-sm text-zinc-400">{selected.description}</p>
             <p className="mt-3 font-mono text-[11px] text-emerald-300">PGP {selected.vendorFingerprint}</p>
-            <p className="mt-2 font-mono text-cyan-300">{formatUsd(selected.priceCents)} · {sky444tShopPrice(selected.priceCents)} SKY444T · trust {selected.trustScore}</p>
+            <p className="mt-2 font-mono text-cyan-300">{formatUsd(selected.priceCents)} modeled · {sky444tShopPrice(selected.priceCents)} SKY444T · catalog trust {selected.trustScore}</p>
             {selected.charityCauseId && <p className="mt-2 text-xs text-amber-200">Charity impact allocation: {selected.charityAllocationBps / 100}% to {selected.charityCauseId} (sandbox points, not a live disbursement).</p>}
             <div className="mt-5 flex gap-2">
-              <Button onClick={() => {
+              <Button disabled={!sandbox || addToCart.isPending} onClick={() => {
                 if (!isAuthenticated) { window.location.href = "/login"; return; }
                 addToCart.mutate({ sku: selected.sku, quantity: 1 });
-              }}>Add to cart</Button>
+              }}>{sandbox ? "Add to cart" : "Cart fail-closed"}</Button>
               <Button variant="outline" onClick={() => setSelected(null)}>Close</Button>
             </div>
           </div>

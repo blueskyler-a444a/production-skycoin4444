@@ -207,7 +207,7 @@ export function PgpAuthFlow({ initialMode }: { initialMode: "login" | "register"
   };
 
   return (
-    <main className="cyber-shell min-h-screen px-4 py-10 text-[var(--noir-fg,#e8fff4)]">
+    <main className="cyber-shell min-h-screen overflow-x-hidden px-4 py-8 text-[var(--noir-fg,#e8fff4)] sm:py-10">
       <div className="mx-auto w-full max-w-2xl space-y-6">
         <div className="space-y-3">
           <div className="inline-flex items-center gap-2 border border-[#00ff9d]/30 bg-[#00ff9d]/10 px-3 py-1 font-mono text-xs tracking-[0.2em] text-[#00ff9d]">

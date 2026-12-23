@@ -5,7 +5,7 @@ import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
 
 export default function Mining() {
   return (
-    <div className="min-h-screen bg-[#0a0e1a] text-white">
+    <div className="cyber-shell min-h-screen overflow-x-hidden text-white">
       <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
         <SimulatedPreviewBanner feature="Mining rewards" />
         <div className="rounded-2xl border border-white/10 bg-[#111827] p-5 sm:p-8">
