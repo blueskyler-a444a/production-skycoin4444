@@ -102,6 +102,44 @@ export async function updateUserProfile(userId: number, data: { displayName?: st
   }
 }
 
+
+export type UserPreferencesInput = {
+  notifyTips?: boolean;
+  notifyFollows?: boolean;
+  notifyMessages?: boolean;
+  notifySystem?: boolean;
+  privacyMode?: boolean;
+  showOnlineStatus?: boolean;
+  allowDMs?: boolean;
+};
+
+const DEFAULT_USER_PREFERENCES = {
+  notifyTips: true,
+  notifyFollows: true,
+  notifyMessages: true,
+  notifySystem: true,
+  privacyMode: false,
+  showOnlineStatus: true,
+  allowDMs: true,
+};
+
+export async function getUserPreferences(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const [stored] = await db.select().from(userPreferences).where(eq(userPreferences.userId, userId)).limit(1);
+  return stored ?? { userId, ...DEFAULT_USER_PREFERENCES, updatedAt: new Date() };
+}
+
+export async function updateUserPreferences(userId: number, data: UserPreferencesInput) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const update = Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined));
+  if (Object.keys(update).length === 0) return getUserPreferences(userId);
+  await db.insert(userPreferences).values({ userId, ...DEFAULT_USER_PREFERENCES, ...update })
+    .onDuplicateKeyUpdate({ set: update });
+  return getUserPreferences(userId);
+}
+
 // ═══════════════════════════════════════════════════════════════
 // SOCIAL FEED QUERIES
 // ═══════════════════════════════════════════════════════════════
