@@ -79,10 +79,10 @@ export default function Arcade() {
                       <h3 className="font-semibold text-sm">{t.name}</h3>
                       <Badge variant="secondary" className="text-[10px]">{t.status}</Badge>
                     </div>
-                    <p className="text-xs text-muted-foreground mb-2">{t.description || "Compete for token rewards!"}</p>
+                    <p className="text-xs text-muted-foreground mb-2">{t.description || "Stored tournament record. Token prizes are disabled."}</p>
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-muted-foreground">{t.currentPlayers}/{t.maxPlayers} players</span>
-                      <span className="font-mono text-primary">Prize: {t.prizePool} SKY444</span>
+                      <span className="font-mono text-primary">Prizes disabled</span>
                     </div>
                   </Card>
                 ))}
@@ -109,7 +109,7 @@ export default function Arcade() {
                     <p className="text-xs text-muted-foreground mb-2">{q.description}</p>
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-muted-foreground">{q.type} quest</span>
-                      <span className="font-mono text-primary">+{q.tokenReward} SKY444</span>
+                      <span className="font-mono text-primary">Token rewards disabled</span>
                     </div>
                   </Card>
                 ))}

@@ -7,9 +7,9 @@ This checklist is for anyone evaluating or preparing to run the platform.
 - [x] TypeScript check passes (`pnpm check`) — verified 2026-12-23
 - [x] Lint gate passes (`pnpm lint`) — verified 2026-12-23
 - [x] Production build succeeds (`pnpm build`) — verified 2026-12-23
-- [x] Full test suite passes on clean environment — Vitest 2139/2139, static suite 226/226 with a live server, release-gate tests 126/126 on 2026-12-23
+- [x] Full test suite passes on clean environment — Vitest 2139/2139, static suite 230/230 with a live server, release-gate tests 126/126 on 2026-12-23
 - [x] Critical and high dependency vulnerabilities remediated — `pnpm audit` reports 1 moderate finding and 0 critical/high/low on 2026-12-23
-- [x] Production Content Security Policy enabled and browser-checked on core routes plus rewritten leftover, secondary, dating, age-gated, and AI/ops catalog modules at desktop and 390px with zero CSP console violations
+- [x] Production Content Security Policy enabled and browser-checked on core routes plus rewritten leftover, secondary, dating, age-gated, AI/ops, language-exchange, video-chat, and webhook catalog modules at desktop and 390px with zero CSP console violations
 - [x] Home, About, and other founder slots use bundled `/media/` founder JPEGs; known legacy `/manus-storage/` founder keys return those local photos with HTTP 200 when object storage is unconfigured — verified 2026-12-23
 - [x] S3-compatible / Cloudflare R2 storage path exists, fails closed when unset, and documents exact variable names without requiring a live bucket — verified 2026-12-23
 - [x] Local MySQL/MariaDB provisioned in this environment, Drizzle migrations applied from scratch, `/api/health` reports database healthy, and a backup/restore drill passed — verified 2026-12-23
@@ -24,6 +24,7 @@ This checklist is for anyone evaluating or preparing to run the platform.
 - [x] High-visibility leftover simulated modules now present honest disabled or unpublished states — verified 2026-12-23
 - [x] Secondary catalog, commerce, community, explorer, media, and utility routes audited in Sprint 56 now present honest unpublished, empty, or disabled states — verified 2026-12-23
 - [x] Dating, age-gated, and leftover AI/ops simulator routes audited in Sprint 57 now present honest unpublished, stored-data, or disabled states — verified 2026-12-23
+- [x] Language-exchange, video-chat, webhook, and adjacent leftover mock routes audited in Sprint 58 now present honest unpublished, stored-data, or disabled states — verified 2026-12-23
 - [ ] Production/staging MySQL hosted by the operator, with encrypted off-host backups and retention
 - [ ] All secrets in environment variables only (never committed) — `.env.example` exists; live secrets are still operator-supplied
 - [x] `ENABLE_FINANCIAL_FEATURES=false` (keep disabled until independent review)
@@ -36,9 +37,9 @@ This checklist is for anyone evaluating or preparing to run the platform.
 - [ ] Domain, Caddy HTTPS, and DNS go-live for `skycoin4444.com` completed
 - [ ] Remaining moderate dependency findings remediated — 1 upstream finding remains in `cron-parser@4.9.0` via `bullmq@5.79.0`. Latest BullMQ 5.81.6 still pins cron-parser 4.9.0. The patched line is `>=5.10.1`, and BullMQ 6 was not approved. Exposure is limited while scheduled BullMQ jobs are unused and financial features stay off.
 - [ ] Object storage bucket configured by the operator — code supports S3-compatible / R2 and Forge fallback; this environment still has storage unset
-- [ ] Remaining deeper catalog modules rewritten or bannered — Sprint 57 covered dating, age-gated feeds, and leftover AI/ops simulators; language-exchange, video-chat, and webhook leftovers still need the same treatment
+- [x] Remaining deeper catalog modules rewritten or bannered — Sprint 58 covered language-exchange, video-chat, webhook, and adjacent leftover mocks with stored-data or unpublished states
 
-## Current strengths (from Sprints 22–57)
+## Current strengths (from Sprints 22–58)
 - Block-aware messaging and discovery
 - Hardened session cookies and 7-day session TTL
 - Fail-closed financial and charity paths, including Stripe webhooks while financial features are off
@@ -66,9 +67,10 @@ This checklist is for anyone evaluating or preparing to run the platform.
 - Secondary catalog routes no longer invent live streams, tips, payouts, NFT listings, play-to-earn prizes, or creator analytics
 - `/api/live` and `/api/ready` return no-store JSON contracts, and `scripts/smoke-verify.mjs` rehearses probes, CSP, founder media, rewritten catalog shells, and Caddy redirects locally
 - Dating, age-gated feeds, and leftover AI/ops simulators no longer invent profiles, adult catalogs, treasury figures, or live telemetry
+- Language-exchange pages now read stored partner, session, progress, teacher, bounty, and community records, and video-chat, webhook delivery, arcade wagering, and leftover action-chat mocks no longer invent users, streams, delivery logs, or balances
 
 ## Honest status
-Early-access evaluation candidate. Not production-ready, not audited. Quality gates, local MySQL verification, CSP, lint, schema-extended migrations, E2E security coverage, critical/high dependency remediation, Sprint 50–57 UI/a11y polish, deployment configs, S3/R2-ready storage, smoke verification, and the encrypted backup drill now pass in this environment. Railway staging is provisioned but not deployed. Independent review, a real staging exercise on `staging.skycoin4444.com`, connected monitoring, one remaining moderate `cron-parser` advisory, operator-configured object storage, leftover language-exchange and video-chat mocks, and live domain/HTTPS go-live remain open.
+Early-access evaluation candidate. Not production-ready, not audited. Quality gates, local MySQL verification, CSP, lint, schema-extended migrations, E2E security coverage, critical/high dependency remediation, Sprint 50–58 UI/a11y polish, deployment configs, S3/R2-ready storage, smoke verification, and the encrypted backup drill now pass in this environment. Railway staging is provisioned but not deployed. Independent review, a real staging exercise on `staging.skycoin4444.com`, connected monitoring, one remaining moderate `cron-parser` advisory, operator-configured object storage, leftover `/mining` reward-preview copy, and live domain/HTTPS go-live remain open.
 
 ## Quick static check
 Run `node scripts/readiness-gate.mjs` for a lightweight posture verification.

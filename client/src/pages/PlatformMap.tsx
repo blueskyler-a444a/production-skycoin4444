@@ -227,7 +227,7 @@ const PLATFORM_GROUPS: FeatureGroup[] = [
       { label: "Analytics",          href: "/analytics",         icon: BarChart3,  desc: "Platform-wide analytics",                            value: 8,  rarity: "rare",      live: true },
       { label: "Server Health",      href: "/server-health",     icon: Activity,   desc: "Live system status",                                 value: 7,  rarity: "uncommon",  live: true },
       { label: "API Docs",           href: "/api-docs",          icon: BookOpen,   desc: "tRPC endpoint catalog",                              value: 7,  rarity: "uncommon",  live: false },
-      { label: "Webhooks",           href: "/webhooks",          icon: Webhook,    desc: "Webhook manager",                                    value: 6,  rarity: "uncommon",  live: true },
+      { label: "Webhooks",           href: "/webhooks",          icon: Webhook,    desc: "Stored webhook endpoints; live delivery unpublished", value: 6,  rarity: "uncommon",  live: false },
       { label: "DevOps Hub",         href: "/devops",            icon: Database,   desc: "DevOps telemetry is unpublished",                    value: 7,  rarity: "uncommon",  live: false },
       { label: "AI Engineer",        href: "/ai-engineer",       icon: GitBranch,  desc: "AI dev tools",                                       value: 8,  rarity: "rare",      live: true },
       { label: "Enterprise",         href: "/enterprise",        icon: Package,    desc: "Enterprise features",                                value: 7,  rarity: "uncommon",  live: false },

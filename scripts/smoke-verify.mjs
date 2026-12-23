@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
-const base = process.env.SMOKE_BASE_URL || process.env.SPRINT57_BASE_URL || process.env.SPRINT56_BASE_URL || 'http://127.0.0.1:3000';
+const base = process.env.SMOKE_BASE_URL || process.env.SPRINT58_BASE_URL || process.env.SPRINT57_BASE_URL || process.env.SPRINT56_BASE_URL || 'http://127.0.0.1:3000';
 const failures = [];
 
 function fail(message) {
@@ -70,7 +70,7 @@ if (home.response.status !== 200 || !/default-src 'self'/.test(csp) || !/frame-a
   pass('CSP headers');
 }
 
-for (const path of ['/dating', '/nsfw-feed', '/age-gate', '/sentiment', '/devops', '/situation-room', '/ai-brain']) {
+for (const path of ['/dating', '/nsfw-feed', '/age-gate', '/sentiment', '/devops', '/situation-room', '/ai-brain', '/language-partners', '/practice-sessions', '/video-chat', '/webhooks', '/messaging', '/game/dice', '/chat']) {
   const page = await get(path);
   const pageCsp = page.response.headers.get('content-security-policy') || '';
   if (page.response.status !== 200 || !/default-src 'self'/.test(pageCsp)) {

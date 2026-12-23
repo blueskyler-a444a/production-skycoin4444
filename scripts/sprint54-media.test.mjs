@@ -85,7 +85,7 @@ test('core routes keep honest disabled or empty states', () => {
   assert.match(explore, /Live streams could not load/);
   assert.match(cryptoMine, /PREVIEW/);
   assert.doesNotMatch(cryptoMine, />LIVE</);
-  assert.match(trump, /SimulatedPreviewBanner/);
+  assert.match(trump, /SimulatedPreviewBanner|HonestPreviewPage/);
   assert.match(trump, /No verified TRUMP price/);
   assert.match(watchEarn, /Watch preview/);
   assert.doesNotMatch(watchEarn, /images\.unsplash\.com|skyPerMinute|Earn SKY444/);

@@ -3807,10 +3807,29 @@ export const appRouter = router({
         return (seoEngine as any).getData(input.entityType, input.entityId);
       }),
     registerWebhook: protectedProcedure
-      .input(z.object({ userId: z.number(), url: z.string(), events: z.array(z.string()), secret: z.string() }))
-      .mutation(async ({ input }) => {
+      .input(z.object({ userId: z.number().optional(), url: z.string().url(), events: z.array(z.string()).min(1), secret: z.string().optional() }))
+      .mutation(async ({ ctx, input }) => {
+        let parsed: URL;
+        try {
+          parsed = new URL(input.url);
+        } catch {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Webhook URL is invalid" });
+        }
+        if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Webhook URL must use http or https" });
+        }
         const { webhookSystem } = await import("./distribution-engine");
-        return (webhookSystem as any).register(input.userId, input.url, input.events, input.secret);
+        return webhookSystem.register(ctx.user.id, input.url, input.events, input.secret);
+      }),
+    listWebhooks: protectedProcedure.query(async ({ ctx }) => {
+      const { webhookSystem } = await import("./distribution-engine");
+      return webhookSystem.list(ctx.user.id);
+    }),
+    deleteWebhook: protectedProcedure
+      .input(z.object({ webhookId: z.string() }))
+      .mutation(async ({ ctx, input }) => {
+        const { webhookSystem } = await import("./distribution-engine");
+        return webhookSystem.delete(input.webhookId, ctx.user.id);
       }),
   }),
 
