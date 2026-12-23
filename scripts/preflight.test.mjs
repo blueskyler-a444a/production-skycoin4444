@@ -40,11 +40,20 @@ test('blocks PGP enrollment and financial features when enabled', () => {
   assert.match(result.stderr, /ENABLE_FINANCIAL_FEATURES must be false/);
 });
 
-test('blocks insecure OAuth endpoints and short secrets', () => {
+test('blocks short secrets and insecure leftover OAuth URLs when they are set', () => {
   const result = runPreflight(validEnv.replace(`JWT_SECRET=${'s'.repeat(64)}`, 'JWT_SECRET=short').replace('https://auth.example.test', 'http://auth.example.test'));
   assert.equal(result.status, 1);
   assert.match(result.stderr, /JWT_SECRET must contain at least 48 characters/);
   assert.match(result.stderr, /VITE_OAUTH_PORTAL_URL must be a valid absolute HTTPS URL/);
+});
+
+test('accepts configuration without legacy OAuth variables', () => {
+  const withoutOauth = validEnv
+    .split('\n')
+    .filter(line => !line.startsWith('VITE_OAUTH_PORTAL_URL=') && !line.startsWith('OAUTH_SERVER_URL=') && !line.startsWith('VITE_APP_ID='))
+    .join('\n');
+  const result = runPreflight(withoutOauth);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
 });
 
 test('blocks when the environment file is absent', () => {

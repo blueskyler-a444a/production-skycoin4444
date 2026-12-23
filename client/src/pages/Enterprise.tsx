@@ -189,7 +189,7 @@ export default function Enterprise() {
           </p>
           <div className="flex flex-wrap gap-4 justify-center">
             <Button size="lg" className="bg-primary text-primary-foreground hover:bg-primary/90 px-8 h-12 text-base font-semibold" asChild>
-              <Link href="/signup">Create an account <ArrowRight className="ml-2 h-4 w-4" /></Link>
+              <Link href="/login">Create an account <ArrowRight className="ml-2 h-4 w-4" /></Link>
             </Button>
             <Button size="lg" variant="outline" className="border-border/50 px-8 h-12 text-base" asChild>
               <Link href="/investor">View project briefing</Link>

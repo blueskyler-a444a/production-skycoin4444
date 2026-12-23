@@ -34,7 +34,7 @@ export function useVoiceNav() {
     { pattern: /leaderboard|ranking|top|rank|compete/i, action: () => navigate('/leaderboards'), description: 'Leaderboards', category: 'Navigation' },
     { pattern: /profile|account|me|settings|user/i, action: () => navigate('/profile'), description: 'Profile', category: 'Navigation' },
     { pattern: /back|return|previous|go back/i, action: () => window.history.back(), description: 'Go Back', category: 'Navigation' },
-    { pattern: /logout|exit|quit|sign out/i, action: () => { window.location.href = '/api/oauth/logout'; }, description: 'Logout', category: 'Navigation' },
+    { pattern: /logout|exit|quit|sign out/i, action: () => { void fetch('/api/auth/pgp/logout', { method: 'POST', credentials: 'include' }).finally(() => { window.location.href = '/'; }); }, description: 'Logout', category: 'Navigation' },
     { pattern: /refresh|reload|restart/i, action: () => window.location.reload(), description: 'Refresh', category: 'Navigation' },
 
     // DIGITAL ASSET PREVIEW — read-only navigation; no mining, staking, burning, swaps, or trades.

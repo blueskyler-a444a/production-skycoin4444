@@ -10,7 +10,7 @@ if (!existsSync(envPath)) {
 const env = parseEnvText(readFileSync(envPath, 'utf8'));
 const failures = [];
 const warnings = [];
-const required = ['DATABASE_URL', 'JWT_SECRET', 'VITE_APP_ID', 'VITE_OAUTH_PORTAL_URL', 'OAUTH_SERVER_URL'];
+const required = ['DATABASE_URL', 'JWT_SECRET'];
 for (const key of required) {
   if (!env[key]?.trim() || isPlaceholder(env[key])) failures.push(`${key} is missing or a placeholder`);
 }
@@ -31,7 +31,7 @@ for (const key of ['PUBLIC_URL', 'CANONICAL_ORIGIN', 'VITE_PUBLIC_URL', 'STAGING
   if (!isValidHttpsUrl(env[key])) failures.push(`${key} must be a valid absolute HTTPS URL`);
 }
 if (env.NODE_ENV === 'production' && !env.PUBLIC_URL && !env.CANONICAL_ORIGIN) {
-  warnings.push('PUBLIC_URL or CANONICAL_ORIGIN is unset; cookies, CORS, and OAuth callbacks will use the request host.');
+  warnings.push('PUBLIC_URL or CANONICAL_ORIGIN is unset; cookies and CORS will use the request host.');
 }
 
 if (failures.length) {
@@ -41,5 +41,5 @@ if (failures.length) {
   process.exit(1);
 }
 console.log('Configuration preflight passed.');
-console.log('This does not verify live service connectivity, migrations, OAuth callbacks, application behavior, security, compliance, or production readiness.');
+console.log('This does not verify live service connectivity, migrations, PGP login, application behavior, security, compliance, or production readiness.');
 for (const item of warnings) console.warn(`WARNING: ${item}`);

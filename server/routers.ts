@@ -148,7 +148,7 @@ import { strategicEnginesRouters } from "./strategic-engines-routers";
 export const appRouter = router({
   integrationStatus: publicProcedure.query(() => ({
     stripe: { configured: Boolean(process.env.STRIPE_SECRET_KEY), webhooksEnabled: false, note: "Credentials must be stored in environment variables only. No keys are logged or returned." },
-    oauth: { configured: Boolean(process.env.OAUTH_SERVER_URL), note: "OAuth server URL is optional." },
+    oauth: { configured: false, note: "OAuth login is disabled. Skycoin4444 uses PGP key signed-challenge authentication only." },
     llm: { configured: Boolean(process.env.OPENAI_API_KEY || process.env.ANTHROPIC_API_KEY), note: "Provider keys stay in env. Failures return clear errors, not partial results." },
     failureHandling: "External calls fail closed. Missing credentials or errors do not invent success.",
   })),

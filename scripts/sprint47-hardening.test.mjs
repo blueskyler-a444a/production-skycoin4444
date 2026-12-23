@@ -23,9 +23,12 @@ test('social44 router is mounted and poll creation is structurally complete', ()
   assert.match(social44, /markDMRead: protectedProcedure/);
 });
 
-test('oauth sessions use the seven-day TTL', () => {
-  assert.match(oauth, /SESSION_TTL_MS/);
+test('legacy OAuth login fails closed and PGP sessions stay short-lived', () => {
+  const pgp = readFileSync(new URL('../server/_core/pgp-auth.ts', import.meta.url), 'utf8');
+  assert.match(oauth, /status\(410\)/);
+  assert.match(oauth, /PGP key signed-challenge authentication only/);
   assert.doesNotMatch(oauth, /ONE_YEAR_MS/);
+  assert.match(pgp, /8 \* 60 \* 60 \* 1000/);
 });
 
 test('operational endpoints avoid leaking internals and fail closed on payments', () => {

@@ -207,7 +207,7 @@ export default function School() {
                 <Lock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                 <h3 className="text-lg font-semibold mb-2">Sign in to track your progress</h3>
                 <p className="text-muted-foreground text-sm mb-6">Create an account to enroll in courses, track progress, and earn certificates.</p>
-                <Link href="/signup"><Button className="bg-primary text-primary-foreground">Get Started Free</Button></Link>
+                <Link href="/login"><Button className="bg-primary text-primary-foreground">Get Started Free</Button></Link>
               </>
             )}
           </div>

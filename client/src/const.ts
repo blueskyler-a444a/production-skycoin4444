@@ -1,26 +1,6 @@
 export { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 
-// Generate login URL at runtime so redirect URI reflects the current origin.
-export const getLoginUrl = (provider?: "google" | "github" | "email") => {
-  const oauthPortalUrl = import.meta.env.VITE_OAUTH_PORTAL_URL;
-  const appId = import.meta.env.VITE_APP_ID;
-  if (!oauthPortalUrl || !appId) {
-    return "/signup";
-  }
-  const configuredOrigin = import.meta.env.VITE_PUBLIC_URL?.replace(/\/$/, "");
-  const redirectOrigin = configuredOrigin || window.location.origin;
-  const redirectUri = `${redirectOrigin}/api/oauth/callback`;
-  const state = btoa(redirectUri);
+/** Sole application login route: PGP signed-challenge authentication. */
+export const LOGIN_PATH = "/login";
 
-  const url = new URL(`${oauthPortalUrl}/app-auth`);
-  url.searchParams.set("appId", appId);
-  url.searchParams.set("redirectUri", redirectUri);
-  url.searchParams.set("state", state);
-  url.searchParams.set("type", "signIn");
-  if (provider) url.searchParams.set("provider", provider);
-
-  return url.toString();
-};
-
-// Google-specific SSO shortcut
-export const getGoogleLoginUrl = () => getLoginUrl("google");
+export const getLoginUrl = () => LOGIN_PATH;
