@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { EmptyState } from "@/components/EmptyState";
 
 
 function timeAgo(date: Date | string) {
@@ -800,33 +801,25 @@ export default function Social() {
                   />
                 ))}
               </div>
+            ) : activeFeed.isError ? (
+              <EmptyState
+                icon={Sparkles}
+                title="The feed could not load"
+                description="Check your connection and try again. Public pages remain available."
+                actionLabel="Retry"
+                onAction={handleRefresh}
+              />
             ) : (
-              <div className="bg-[#0e0a1a]/90 border border-white/5 rounded-2xl p-12 text-center">
-                <div className="w-16 h-16 rounded-2xl bg-purple-500/10 flex items-center justify-center mx-auto mb-4">
-                  <Sparkles className="w-8 h-8 text-purple-400" />
-                </div>
-                <h3 className="text-lg font-bold text-white mb-2">
-                  {tab === "following" ? "Follow people to see their posts" : "Be the first to post"}
-                </h3>
-                <p className="text-sm text-white/40 mb-6 max-w-xs mx-auto">
-                  {tab === "following"
-                    ? "Discover creators and follow them to build your personalized feed."
-                    : "Share your thoughts, ideas, and discoveries with the community."}
-                </p>
-                {tab === "following" ? (
-                  <Button size="sm" onClick={() => setTab("foryou")} className="bg-gradient-to-r from-purple-600 to-pink-600 text-white border-0">
-                    Discover People
-                  </Button>
-                ) : isAuthenticated ? (
-                  <Button size="sm" onClick={() => document.querySelector("textarea")?.focus()} className="bg-gradient-to-r from-purple-600 to-pink-600 text-white border-0">
-                    <Plus className="w-4 h-4 mr-1" /> Create Post
-                  </Button>
-                ) : (
-                  <a href={getLoginUrl()}>
-                    <Button size="sm" className="bg-gradient-to-r from-purple-600 to-pink-600 text-white border-0">Sign In to Post</Button>
-                  </a>
-                )}
-              </div>
+              <EmptyState
+                icon={Sparkles}
+                title={tab === "following" ? "Follow people to see their posts" : "The feed is quiet right now"}
+                description={tab === "following"
+                  ? "Discover creators and follow them to build your personalized feed."
+                  : "Share a first post, or browse Explore while the community grows."}
+                actionLabel={tab === "following" ? "Discover people" : isAuthenticated ? "Create post" : "Explore"}
+                actionHref={tab === "following" || isAuthenticated ? undefined : "/explore"}
+                onAction={tab === "following" ? () => setTab("foryou") : isAuthenticated ? () => document.querySelector("textarea")?.focus() : undefined}
+              />
             )}
           </div>
 

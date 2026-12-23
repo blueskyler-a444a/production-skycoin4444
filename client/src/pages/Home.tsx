@@ -184,51 +184,36 @@ export default function Home() {
       {/* ═══════════════════════════════════════════════════════════════
           HERO: LEARN. CREATE. CONNECT. PLAY.
           ═══════════════════════════════════════════════════════════════ */}
-      <section className="relative py-24 md:py-32 overflow-hidden">
-        <div className="absolute inset-0 cyber-grid opacity-20" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[900px] rounded-full bg-[oklch(0.72_0.28_305)] opacity-[0.04] blur-[180px]" />
-        <div className="absolute top-1/4 right-1/4 w-[500px] h-[500px] rounded-full bg-[oklch(0.72_0.28_340)] opacity-[0.03] blur-[120px]" />
+      <section className="relative overflow-hidden py-8 md:py-12">
+        <div className="absolute inset-0 cyber-grid opacity-10" />
+        <div className="absolute top-1/2 left-1/2 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan-400 opacity-[0.04] blur-[140px]" />
 
         <div className="container relative z-10 text-center">
-          {/* Independent product status — no implied third-party endorsement. */}
-          <div className="mb-6 flex justify-center">
-            <div className="inline-flex items-center gap-3 px-5 py-2.5 rounded-full border border-cyan-500/30 bg-cyan-500/10">
-              <span className="w-2 h-2 rounded-full bg-cyan-400" />
-              <span className="text-cyan-200 text-xs font-bold tracking-widest uppercase">Independent build · Early access</span>
-              <span className="w-px h-4 bg-cyan-500/30" />
-              <span className="text-xs text-white/60">Learn · Create · Connect · Play</span>
+          <div className="mb-5 flex justify-center">
+            <div className="status-chip">
+              <span className="h-1.5 w-1.5 rounded-full bg-cyan-300" />
+              Independent build · Early access
             </div>
           </div>
 
-          {/* Status Badge */}
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[oklch(0.72_0.28_305)]/30 bg-[oklch(0.72_0.28_305)]/10 text-[oklch(0.72_0.28_305)] text-sm font-mono mb-8 animate-pulse">
-            <span className="w-2 h-2 rounded-full bg-[oklch(0.72_0.28_305)]" />
-            BUILT IN PUBLIC &middot; COMMUNITY FIRST &middot; EARLY ACCESS
-          </div>
-
-          {/* Main Title */}
-          <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold tracking-tight mb-4">
-            <span className="text-rainbow">SKYCOIN4444</span>
+          <h1 className="mb-3 text-4xl font-semibold tracking-tight text-white md:text-6xl">
+            SKYCOIN4444
           </h1>
 
-          {/* Tagline */}
-          <p className="text-xl md:text-2xl font-medium mb-2 desc-metallic">
+          <p className="mb-2 text-lg font-medium text-slate-200 md:text-xl">
             Learn More. Make More. Find Your People.
           </p>
-          <p className="text-sm text-muted-foreground font-mono mb-6">
+          <p className="mb-5 text-sm text-muted-foreground">
             By Skyler Spillers
           </p>
 
-          {/* YC-Ready Positioning */}
-          <div className="max-w-3xl mx-auto mb-4">
-            <p className="text-2xl md:text-3xl font-bold text-white/90 leading-tight mb-3">
-              A digital playground where{" "}
-              <span className="text-gradient">curiosity turns into progress</span>
+          <div className="mx-auto mb-6 max-w-2xl">
+            <p className="mb-3 text-xl font-semibold leading-snug text-white md:text-2xl">
+              A digital playground where curiosity turns into progress
             </p>
-            <p className="text-base md:text-lg text-muted-foreground leading-relaxed">
-              Explore bite-sized learning, friendly games, creator communities, language practice, live experiences, and HOPE AI.
-              SKYCOIN4444 is an independent project bringing useful digital experiences together in one welcoming place.
-              Features are released in stages; payments, token functions, and AI actions stay disabled until they are tested and clearly explained.
+            <p className="text-sm leading-relaxed text-muted-foreground md:text-base">
+              Explore learning, games, creator communities, live experiences, and HOPE AI.
+              Payments, token functions, and AI actions stay disabled until they are tested and clearly explained.
             </p>
           </div>
           {/* ═══ LIVE COMMAND SUBMISSION BAR ═══ */}
@@ -252,7 +237,7 @@ export default function Home() {
                   <span className="text-[oklch(0.72_0.28_305)] font-mono text-xl select-none mt-1">&gt;</span>
                   <textarea
                     ref={heroInputRef}
-                    rows={3}
+                    rows={2}
                     value={heroCommand}
                     onChange={e => { setHeroCommand(e.target.value); setIsTyping(true); }}
                     onBlur={() => setIsTyping(false)}
@@ -301,76 +286,58 @@ export default function Home() {
             </form>
           </div>
 
-          {/* CTAs */}
-          <div className="flex flex-wrap justify-center gap-3 mb-6">
-            <div className="flex flex-col items-center gap-1">
-              <a href={getLoginUrl()}>
-                <Button size="lg" className="bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-black font-bold gap-2 h-14 px-8 shadow-xl text-base rounded-2xl" style={{ boxShadow: '0 0 30px oklch(0.8 0.2 80 / 0.4)' }}>
-                  <Zap className="w-5 h-5" />
-                  Join the Early Community
-                </Button>
-              </a>
-              <p className="text-xs text-white/50 font-mono">No purchase required · No promised token rewards</p>
-            </div>
-            <Link href="/hope-ai">
-              <Button size="lg" className="gradient-psychedelic text-white font-bold gap-2 h-12 px-7 shadow-lg" style={{ boxShadow: 'var(--shadow-glow-purple)' }}>
-                <Brain className="w-5 h-5" />
-                Talk to Hope AI
+          <div className="mb-8 flex flex-wrap items-center justify-center gap-3">
+            <Link href="/explore">
+              <Button size="lg" className="h-11 rounded-xl bg-cyan-500 px-6 text-sm font-semibold text-slate-950 hover:bg-cyan-400">
+                Explore
+                <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </Link>
-            <Link href="/ecosystem">
-              <Button size="lg" className="bg-[oklch(0.72_0.28_305)] hover:bg-[oklch(0.65_0.28_305)] text-black font-semibold gap-2 h-12 px-6">
-                <Rocket className="w-5 h-5" />
-                Explore Ecosystem
+            <Link href="/social">
+              <Button size="lg" variant="outline" className="h-11 rounded-xl border-white/15 px-5 text-sm font-semibold text-white hover:bg-white/5">
+                Social
               </Button>
             </Link>
-            <Link href="/school">
-              <Button size="lg" variant="outline" className="border-[oklch(0.72_0.28_305)]/50 text-[oklch(0.72_0.28_305)] hover:bg-[oklch(0.72_0.28_305)]/10 gap-2 h-12 px-6">
-                <GraduationCap className="w-5 h-5" />
-                Start Learning
+            <Link href="/system-status">
+              <Button size="lg" variant="outline" className="h-11 rounded-xl border-white/15 px-5 text-sm font-semibold text-white hover:bg-white/5">
+                System Status
               </Button>
             </Link>
-            <Link href="/investor">
-              <Button size="lg" variant="outline" className="border-[oklch(0.72_0.28_340)]/50 text-[oklch(0.72_0.28_340)] hover:bg-[oklch(0.72_0.28_340)]/10 gap-2 h-12 px-6">
-                <TrendingUp className="w-5 h-5" />
-                Project briefing
-              </Button>
-            </Link>
-            <Link href="/proof-vault">
-              <Button size="lg" variant="ghost" className="text-muted-foreground hover:text-foreground gap-2 h-12 px-6">
-                <Shield className="w-5 h-5" />
-                View Proof
+            <Link href="/about">
+              <Button size="lg" variant="ghost" className="h-11 rounded-xl px-5 text-sm font-semibold text-slate-300 hover:text-white">
+                About
               </Button>
             </Link>
           </div>
+          <p className="mb-8 text-xs text-slate-500">No purchase required · No promised token rewards</p>
 
           {/* Live Platform Stats */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto">
             <div className="stat-card">
               <Users className="w-5 h-5 text-[oklch(0.72_0.28_305)] mx-auto mb-2" />
               <div className="text-2xl md:text-3xl font-mono font-bold">
-                {isLoading ? <span className="animate-pulse">...</span> : membersCount.toLocaleString()}
+                {isLoading ? <span className="skeleton mx-auto block h-8 w-16" /> : membersCount.toLocaleString()}
               </div>
               <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Members</div>
             </div>
             <div className="stat-card">
               <MessageSquare className="w-5 h-5 text-[oklch(0.72_0.28_340)] mx-auto mb-2" />
               <div className="text-2xl md:text-3xl font-mono font-bold">
-                {isLoading ? <span className="animate-pulse">...</span> : postsCount.toLocaleString()}
+                {isLoading ? <span className="skeleton mx-auto block h-8 w-16" /> : postsCount.toLocaleString()}
               </div>
               <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Posts</div>
             </div>
             <div className="stat-card">
               <Globe className="w-5 h-5 text-[oklch(0.7_0.2_200)] mx-auto mb-2" />
               <div className="text-2xl md:text-3xl font-mono font-bold">
-                {isLoading ? <span className="animate-pulse">...</span> : communitiesCount.toLocaleString()}
+                {isLoading ? <span className="skeleton mx-auto block h-8 w-16" /> : communitiesCount.toLocaleString()}
               </div>
               <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Communities</div>
             </div>
             <div className="stat-card">
               <Activity className="w-5 h-5 text-[oklch(0.8_0.15_90)] mx-auto mb-2" />
               <div className="text-2xl md:text-3xl font-mono font-bold flex items-center justify-center gap-1.5">
-                {isLoading ? <span className="animate-pulse">...</span> : onlineCount.toLocaleString()}
+                {isLoading ? <span className="skeleton mx-auto block h-8 w-16" /> : onlineCount.toLocaleString()}
                 {!isLoading && <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse inline-block" />}
               </div>
               <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Online Now</div>

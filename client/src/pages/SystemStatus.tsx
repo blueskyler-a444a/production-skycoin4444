@@ -9,6 +9,8 @@ import {
   CheckCircle, AlertTriangle, XCircle, Wifi, Shield, Zap, Globe
 } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { EmptyState } from "@/components/EmptyState";
+import { PageSkeleton } from "@/components/PageSkeleton";
 
 interface HealthData {
   status: "ok" | "degraded" | "down";
@@ -58,14 +60,17 @@ export default function SystemStatus() {
   const [health, setHealth] = useState<HealthData | null>(null);
   const [history, setHistory] = useState<HistoryPoint[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [autoRefresh, setAutoRefresh] = useState(true);
 
   const fetchStatus = useCallback(async () => {
     try {
       const healthRes = await fetch("/api/health");
+      if (!healthRes.ok) throw new Error("Health endpoint returned an error");
       const healthData: HealthData = await healthRes.json();
       setHealth(healthData);
+      setError(null);
       setLastUpdated(new Date());
       // Add to history (keep last 20 points)
       setHistory(prev => {
@@ -79,6 +84,7 @@ export default function SystemStatus() {
       });
     } catch {
       setHealth(prev => prev ? { ...prev, status: "down" } : null);
+      setError("System status could not be loaded. Retry to check the process again.");
     } finally {
       setLoading(false);
     }
@@ -112,7 +118,7 @@ export default function SystemStatus() {
         {/* Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-3xl font-bold bg-gradient-to-r from-purple-400 via-pink-400 to-cyan-400 bg-clip-text text-transparent">
+            <h1 className="text-3xl font-semibold tracking-tight text-white">
               System Status
             </h1>
             <p className="text-muted-foreground mt-1">
@@ -141,7 +147,21 @@ export default function SystemStatus() {
           </div>
         </div>
 
+        {loading && !health && <PageSkeleton rows={4} />}
+
+        {error && !health && (
+          <EmptyState
+            icon={AlertTriangle}
+            title="Status unavailable"
+            description={error ?? "System status could not be loaded."}
+            actionLabel="Retry"
+            onAction={() => { void fetchStatus(); }}
+          />
+        )}
+
         {/* Overall Status Banner */}
+        {health && (
+        <>
         <Card className={`border-2 ${health?.status === "ok" ? "border-green-500/30 bg-green-500/5" : health?.status === "degraded" ? "border-yellow-500/30 bg-yellow-500/5" : "border-red-500/30 bg-red-500/5"}`}>
           <CardContent className="py-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
@@ -330,6 +350,8 @@ export default function SystemStatus() {
             </div>
           </CardContent>
         </Card>
+        </>
+        )}
     </div>
   );
 }

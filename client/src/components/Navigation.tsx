@@ -1,7 +1,6 @@
 /**
- * Navigation — ShadowChat / SKYCOIN4444
- * Bold landing-page nav with prominent CTA buttons guiding visitors into the app.
- * Clear labels: "Enter App", "AI Profile", "Crypto Hub", "Go Social", "Mining preview"
+ * Navigation — SKYCOIN4444
+ * Compact production header with one primary destination and a single sign-in action.
  */
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useLocation } from "wouter";
@@ -14,10 +13,11 @@ import {
   Sparkles, BarChart3, Target, Building2, Cpu, ShoppingBag,
   Gamepad2, Gift, Crown, Heart, Code2, BookOpen, Activity,
   Flame, GraduationCap, Bot, ChevronRight, PieChart, UserCircle2,
-  Pickaxe, ArrowLeftRight, LogIn, Sun, Moon
+  Pickaxe, ArrowLeftRight, LogIn, Sun, Moon, Compass
 } from "lucide-react";
 import { getLoginUrl, getGoogleLoginUrl } from "@/const";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
+import { VoiceMuteButton } from "@/components/AlwaysOnVoice";
 
 // ─── Mega-menu data ───────────────────────────────────────────────────────────
 const NAV_GROUPS = [
@@ -96,39 +96,11 @@ const ALL_ROUTES = NAV_GROUPS.flatMap(g => g.items).concat([
   { label: "Crypto Hub",   href: "/crypto-hub",   icon: Coins,        desc: "Financial features disabled"   },
 ]);
 
-// ─── Bold CTA Buttons shown in the nav bar ────────────────────────────────────
-// Trimmed to 3 primary CTAs to prevent the desktop nav bar from overflowing and
-// overlapping the mega-menu group buttons. The full set remains reachable via the
-// mega-menus and the ⌘K command palette.
-const CTA_BUTTONS = [
-  {
-    label: "Go Social",
-    href: "/social",
-    icon: Globe,
-    gradient: "from-cyan-500 to-blue-600",
-    shadow: "shadow-cyan-500/30",
-    glow: "hover:shadow-cyan-500/50",
-    tooltip: "Click here → Social Feed",
-  },
-  {
-    label: "Hope AI",
-    href: "/hope-ai",
-    icon: Sparkles,
-    gradient: "from-violet-500 via-fuchsia-500 to-pink-500",
-    shadow: "shadow-violet-500/30",
-    glow: "hover:shadow-fuchsia-500/50",
-    tooltip: "Click here → Talk to Hope AI",
-  },
-  {
-    label: "Mission Control",
-    href: "/mission-control",
-    icon: Target,
-    gradient: "from-amber-400 via-yellow-500 to-amber-600",
-    shadow: "shadow-amber-500/30",
-    glow: "hover:shadow-amber-500/50",
-    tooltip: "Click here → HOPE AI Mission Control",
-  },
-];
+const PRIMARY_CTA = {
+  label: "Explore",
+  href: "/explore",
+  icon: Compass,
+};
 
 // ─── Command Palette ──────────────────────────────────────────────────────────
 function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -295,7 +267,7 @@ export function Navigation() {
         />
 
         <div className="max-w-screen-xl mx-auto px-4 lg:px-6">
-          <div className="flex items-center h-16 gap-2">
+          <div className="flex h-14 items-center gap-2">
 
             {/* ── Logo ── */}
             <Link href="/">
@@ -310,10 +282,7 @@ export function Navigation() {
                   </div>
                   <div className="absolute inset-0 rounded-lg ring-1 ring-cyan-400/30 group-hover:ring-cyan-400/60 transition-all" />
                 </div>
-                <span
-                  className="hidden sm:block text-base font-bold tracking-tight"
-                  style={{ background: "linear-gradient(90deg, oklch(0.85 0.25 305), oklch(0.80 0.25 340), oklch(0.80 0.20 200), oklch(0.72 0.24 40))", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}
-                >
+                <span className="hidden sm:block text-sm font-semibold tracking-tight text-white">
                   SKYCOIN4444
                 </span>
               </div>
@@ -325,7 +294,7 @@ export function Navigation() {
                 <div key={group.label} className="relative">
                   <button
                     onClick={() => toggleMenu(group.label)}
-                    className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150 ${
+                    className={`flex items-center gap-1.5 whitespace-nowrap px-2.5 py-2 rounded-lg text-sm font-medium transition-all duration-150 ${
                       activeMenu === group.label ? "text-white" : "text-gray-400 hover:text-white"
                     }`}
                     style={activeMenu === group.label ? { background: "oklch(0.72 0.28 305 / 0.15)" } : {}}
@@ -341,31 +310,20 @@ export function Navigation() {
               ))}
             </div>
 
-            {/* ── BOLD CTA BUTTONS — the main guide for visitors ── */}
             <div className="hidden lg:flex items-center gap-2 ml-auto">
+              <Link href={PRIMARY_CTA.href}>
+                <Button
+                  size="sm"
+                  className="h-8 whitespace-nowrap rounded-lg border-0 bg-cyan-500 px-3.5 text-xs font-semibold text-slate-950 shadow-none hover:bg-cyan-400"
+                >
+                  <PRIMARY_CTA.icon className="mr-1.5 h-3.5 w-3.5 shrink-0" />
+                  {PRIMARY_CTA.label}
+                </Button>
+              </Link>
 
-              {/* Hint label */}
-              <span className="text-[11px] text-slate-500 mr-1 hidden xl:block whitespace-nowrap">
-                ↓ Click to explore
-              </span>
+              <div className="mx-1 h-6 w-px bg-slate-700/60" />
 
-              {CTA_BUTTONS.map(btn => (
-                <Link key={btn.href} href={btn.href}>
-                  <Button
-                    size="sm"
-                    title={btn.tooltip}
-                    className={`bg-gradient-to-r ${btn.gradient} text-white border-0 font-bold text-xs h-9 px-4 shadow-lg ${btn.shadow} hover:scale-105 ${btn.glow} hover:shadow-xl transition-all duration-200 whitespace-nowrap`}
-                  >
-                    <btn.icon className="w-3.5 h-3.5 mr-1.5 shrink-0" />
-                    {btn.label}
-                  </Button>
-                </Link>
-              ))}
-
-              {/* Divider */}
-              <div className="w-px h-6 bg-slate-700/60 mx-1" />
-
-              {/* Theme Toggle */}
+              <VoiceMuteButton />
               <ThemeSwitcher compact />
 
               {/* Search */}
@@ -386,7 +344,7 @@ export function Navigation() {
                 <Link href="/social">
                   <Button
                     size="sm"
-                    className="bg-gradient-to-r from-white to-slate-200 text-slate-900 border-0 font-extrabold text-xs h-9 px-5 shadow-lg shadow-white/20 hover:scale-105 hover:shadow-white/40 transition-all duration-200"
+                    className="h-8 rounded-lg border border-white/15 bg-white/5 px-3.5 text-xs font-semibold text-white shadow-none hover:bg-white/10"
                   >
                     <Rocket className="w-3.5 h-3.5 mr-1.5" />Enter App
                   </Button>
@@ -409,7 +367,7 @@ export function Navigation() {
                   <Link href={getLoginUrl()}>
                     <Button
                       size="sm"
-                      className="bg-gradient-to-r from-white to-slate-200 text-slate-900 border-0 font-extrabold text-xs h-9 px-5 shadow-lg shadow-white/20 hover:scale-105 hover:shadow-white/40 transition-all duration-200"
+                      className="h-8 rounded-lg border border-white/15 bg-white/5 px-3.5 text-xs font-semibold text-white shadow-none hover:bg-white/10"
                     >
                       <LogIn className="w-3.5 h-3.5 mr-1.5" />Sign In
                     </Button>
@@ -418,18 +376,18 @@ export function Navigation() {
               )}
             </div>
 
-            {/* ── Mobile: just Enter App + hamburger ── */}
-            <div className="flex lg:hidden items-center gap-2 ml-auto">
+            <div className="ml-auto flex items-center gap-1.5 lg:hidden">
+              <VoiceMuteButton />
               {user ? (
-                <Link href="/social">
-                  <Button size="sm" className="bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold text-xs h-8 px-3">
-                    <Rocket className="w-3.5 h-3.5 mr-1" />Enter App
+                <Link href="/explore">
+                  <Button size="sm" className="h-8 rounded-lg bg-cyan-500 px-3 text-xs font-semibold text-slate-950 hover:bg-cyan-400">
+                    Explore
                   </Button>
                 </Link>
               ) : (
                 <Link href={getLoginUrl()}>
-                  <Button size="sm" className="bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold text-xs h-8 px-3">
-                    <LogIn className="w-3.5 h-3.5 mr-1" />Sign In
+                  <Button size="sm" className="h-8 rounded-lg bg-cyan-500 px-3 text-xs font-semibold text-slate-950 hover:bg-cyan-400">
+                    Sign In
                   </Button>
                 </Link>
               )}
@@ -446,7 +404,7 @@ export function Navigation() {
 
         {/* ── Mobile menu ── */}
         {mobileOpen && (
-          <div className="lg:hidden border-t border-slate-800/60 bg-slate-950/98 backdrop-blur-xl max-h-[80vh] overflow-y-auto">
+          <div className="absolute left-0 right-0 top-full z-[110] max-h-[calc(100dvh-7.5rem)] overflow-y-auto border-t border-slate-800/60 bg-[#080b12] lg:hidden">
             {/* Search row */}
             <div className="px-4 pt-3 pb-2">
               <button
@@ -455,23 +413,21 @@ export function Navigation() {
               >
                 <Search className="w-4 h-4 text-purple-400 shrink-0" />
                 <span className="flex-1 text-left">Search anything…</span>
-                <kbd className="text-[10px] text-slate-600 border border-slate-700 rounded px-1.5 py-0.5 font-mono">⌘K</kbd>
+                <kbd className="hidden text-[10px] text-slate-600 border border-slate-700 rounded px-1.5 py-0.5 font-mono sm:inline">⌘K</kbd>
               </button>
             </div>
 
-            {/* Quick CTA buttons on mobile */}
-            <div className="px-4 pb-3 grid grid-cols-2 gap-2">
-              {CTA_BUTTONS.map(btn => (
-                <Link key={btn.href} href={btn.href} onClick={() => setMobileOpen(false)}>
-                  <Button
-                    size="sm"
-                    className={`w-full bg-gradient-to-r ${btn.gradient} text-white font-bold text-xs h-9 border-0`}
-                  >
-                    <btn.icon className="w-3.5 h-3.5 mr-1.5 shrink-0" />
-                    {btn.label}
-                  </Button>
-                </Link>
-              ))}
+            <div className="grid grid-cols-2 gap-2 px-4 pb-3">
+              <Link href="/explore" onClick={() => setMobileOpen(false)}>
+                <Button size="sm" className="h-9 w-full rounded-lg bg-cyan-500 text-xs font-semibold text-slate-950 hover:bg-cyan-400">
+                  Explore
+                </Button>
+              </Link>
+              <Link href="/social" onClick={() => setMobileOpen(false)}>
+                <Button size="sm" variant="outline" className="h-9 w-full rounded-lg border-white/15 text-xs font-semibold text-white">
+                  Social
+                </Button>
+              </Link>
             </div>
 
             {/* Nav groups */}
@@ -513,8 +469,7 @@ export function Navigation() {
         )}
       </nav>
 
-      {/* Spacer to push content below fixed nav */}
-      <div className="h-16" />
+      <div className="h-14" />
 
       <style>{`
         @keyframes megaMenuIn {

@@ -16,6 +16,7 @@ import {
   Grid3X3, Play, Sparkles, Shield, DollarSign
 } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar } from "recharts";
+import { EmptyState } from "@/components/EmptyState";
 
 // Creator analytics mock data (30 days)
 const CREATOR_ANALYTICS = (() => {
@@ -168,19 +169,45 @@ export default function Profile() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#07050f] flex items-center justify-center">
-        <div className="text-white/40 text-sm">Loading profile…</div>
+      <div className="min-h-[50vh] px-4 py-10">
+        <div className="mx-auto max-w-3xl space-y-4">
+          <div className="skeleton h-40 w-full rounded-2xl" />
+          <div className="flex items-center gap-3">
+            <div className="skeleton h-16 w-16 rounded-full" />
+            <div className="space-y-2">
+              <div className="skeleton h-4 w-40" />
+              <div className="skeleton h-3 w-24" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated && !username) {
+    return (
+      <div className="mx-auto flex min-h-[50vh] max-w-lg items-center px-4">
+        <EmptyState
+          icon={UserPlus}
+          title="Sign in to view your profile"
+          description="Your profile, posts, and wallet preview stay private until you sign in."
+          actionLabel="Sign in"
+          onAction={() => { window.location.href = getLoginUrl(); }}
+        />
       </div>
     );
   }
 
   if (!profile) {
     return (
-      <div className="min-h-screen bg-[#07050f] flex items-center justify-center">
-        <div className="text-center">
-          <p className="text-white/40 mb-4">Profile not found</p>
-          <Link href="/social"><Button size="sm" variant="outline" className="border-white/10 text-white/60">Back to Feed</Button></Link>
-        </div>
+      <div className="mx-auto flex min-h-[50vh] max-w-lg items-center px-4">
+        <EmptyState
+          icon={Users}
+          title="Profile not found"
+          description="This profile is unavailable. Return to the feed or explore creators."
+          actionLabel="Back to Social"
+          actionHref="/social"
+        />
       </div>
     );
   }

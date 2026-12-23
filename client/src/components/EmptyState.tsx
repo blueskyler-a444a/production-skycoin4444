@@ -1,37 +1,61 @@
-import { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
+import { isValidElement, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { Link } from "wouter";
 
 interface EmptyStateProps {
-  icon?: string | ReactNode;
+  icon?: string | ReactNode | LucideIcon;
   title: string;
   description?: string;
   action?: { label: string; onClick: () => void };
+  actionLabel?: string;
+  actionHref?: string;
+  onAction?: () => void;
   className?: string;
 }
 
-export function EmptyState({ icon, title, description, action, className = "" }: EmptyStateProps) {
+function renderIcon(icon: EmptyStateProps["icon"]) {
+  if (!icon) return null;
+  if (typeof icon === "string" || isValidElement(icon)) return icon;
+  const Icon = icon as LucideIcon;
+  return <Icon className="h-6 w-6 text-cyan-300" />;
+}
+
+export function EmptyState({
+  icon,
+  title,
+  description,
+  action,
+  actionLabel,
+  actionHref,
+  onAction,
+  className = "",
+}: EmptyStateProps) {
+  const label = action?.label ?? actionLabel;
+  const handleClick = action?.onClick ?? onAction;
+
   return (
-    <div className={`flex flex-col items-center justify-center py-16 px-4 text-center ${className}`}>
+    <div className={`empty-state ${className}`}>
       {icon && (
-        <div className="text-5xl mb-4 opacity-60">
-          {typeof icon === "string" ? icon : icon}
+        <div className="empty-state-icon text-2xl">
+          {renderIcon(icon)}
         </div>
       )}
-      <h3 className="text-lg font-semibold text-white mb-2">{title}</h3>
+      <h3 className="text-base font-semibold text-white">{title}</h3>
       {description && (
-        <p className="text-sm max-w-xs mb-4" style={{ color: 'oklch(0.55 0.025 275)' }}>
-          {description}
-        </p>
+        <p className="max-w-sm text-sm leading-relaxed text-slate-400">{description}</p>
       )}
-      {action && (
-        <Button
-          onClick={action.onClick}
-          className="text-white font-semibold"
-          style={{ background: 'linear-gradient(135deg, oklch(0.72 0.28 305), oklch(0.72 0.28 340))', border: 'none' }}
-        >
-          {action.label}
+      {label && actionHref ? (
+        <Link href={actionHref}>
+          <Button size="sm" className="bg-cyan-500 text-slate-950 hover:bg-cyan-400">
+            {label}
+          </Button>
+        </Link>
+      ) : label && handleClick ? (
+        <Button size="sm" className="bg-cyan-500 text-slate-950 hover:bg-cyan-400" onClick={handleClick}>
+          {label}
         </Button>
-      )}
+      ) : null}
     </div>
   );
 }

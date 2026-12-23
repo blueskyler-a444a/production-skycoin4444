@@ -18,6 +18,7 @@ import {
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator
 } from "@/components/ui/dropdown-menu";
+import { EmptyState } from "@/components/EmptyState";
 
 function timeAgo(ts: string | Date) {
   const diff = (Date.now() - new Date(ts).getTime()) / 1000;
@@ -123,24 +124,20 @@ export default function Messages() {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-4">
-        <div className="text-center space-y-4">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center mx-auto">
-            <Lock className="w-8 h-8 text-white" />
-          </div>
-          <h2 className="text-2xl font-black text-white">Private Messages</h2>
-          <p className="text-slate-400">Sign in to access your encrypted messages</p>
-          <Button onClick={() => window.location.href = getLoginUrl()}
-            style={{ background: "linear-gradient(135deg, oklch(0.72 0.28 305), oklch(0.72 0.28 340))" }}>
-            Sign In
-          </Button>
-        </div>
+      <div className="mx-auto flex min-h-[50vh] max-w-lg items-center px-4">
+        <EmptyState
+          icon={Lock}
+          title="Sign in to open messages"
+          description="Private conversations stay closed until you sign in."
+          actionLabel="Sign in"
+          onAction={() => { window.location.href = getLoginUrl(); }}
+        />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex" style={{ height: "calc(100vh - 64px)" }}>
+    <div className="flex min-h-[calc(100vh-8.5rem)]">
       {/* New Chat Dialog */}
       <Dialog open={showNewChat} onOpenChange={setShowNewChat}>
         <DialogContent className="bg-[#0e0a1a] border-white/10 text-white max-w-sm">
@@ -233,12 +230,14 @@ export default function Messages() {
               ))}
             </div>
           ) : filteredConvos.length === 0 ? (
-            <div className="p-8 text-center">
-              <MessageCircle className="w-12 h-12 text-slate-700 mx-auto mb-3" />
-              <p className="text-slate-500 text-sm">No conversations yet</p>
-              <Button size="sm" className="mt-3 bg-purple-600/20 text-purple-400 hover:bg-purple-600/30 border-0" onClick={() => setShowNewChat(true)}>
-                <UserPlus className="w-3.5 h-3.5 mr-1.5" /> Start a conversation
-              </Button>
+            <div className="p-4">
+              <EmptyState
+                icon={MessageCircle}
+                title={searchQuery ? "No matching conversations" : "No conversations yet"}
+                description={searchQuery ? "Try another name, or start a new message." : "Start a conversation to message someone on the platform."}
+                actionLabel="Start a conversation"
+                onAction={() => setShowNewChat(true)}
+              />
             </div>
           ) : (
             <div className="p-2 space-y-1">
@@ -397,17 +396,20 @@ export default function Messages() {
                 </div>
               )}
               {msgLoading ? (
-                <div className="flex items-center justify-center h-full">
-                  <div className="w-8 h-8 border-2 border-purple-500/30 border-t-purple-500 rounded-full animate-spin" />
+                <div className="space-y-3">
+                  {[0, 1, 2].map((index) => (
+                    <div key={index} className="surface-card p-3">
+                      <div className="skeleton mb-2 h-3 w-24" />
+                      <div className="skeleton h-3 w-2/3" />
+                    </div>
+                  ))}
                 </div>
               ) : !messages || (messages as any[]).length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-full text-center">
-                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-purple-500/20 to-pink-500/20 border border-purple-500/20 flex items-center justify-center mb-4">
-                    <Lock className="w-8 h-8 text-purple-400" />
-                  </div>
-                  <p className="text-slate-400 font-semibold">Encrypted conversation started</p>
-                  <p className="text-slate-600 text-sm mt-1">Send the first message</p>
-                </div>
+                <EmptyState
+                  icon={Lock}
+                  title="Encrypted conversation started"
+                  description="Send the first message. Messages stay private to this conversation."
+                />
               ) : (
                 <div className="space-y-2">
                   {(messages as any[]).map((msg: any) => {

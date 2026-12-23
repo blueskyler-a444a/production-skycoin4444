@@ -10,6 +10,7 @@ import {
   Zap, TrendingUp, Users, Award, Hash, MessageCircle,
   Heart, Share2, Eye, UserPlus, Cpu, Flame, Crown, Star
 } from "lucide-react";
+import { EmptyState } from "@/components/EmptyState";
 
 const MINING_ACTIONS = [
   { action: "login", icon: Zap, label: "Daily Login", reward: 25, desc: "Claim your daily login bonus", color: "from-yellow-500 to-orange-500", limit: 1 },
@@ -77,18 +78,25 @@ export default function Mining() {
 
       {/* Hero */}
       <section className="relative py-16 text-center px-4">
-        <Badge className="mb-4 border-yellow-500/40 text-yellow-300 bg-yellow-500/10 text-sm px-4 py-1">
-          <Cpu className="w-3 h-3 mr-2" /> Proof-of-Engagement Mining
-        </Badge>
-        <h1 className="text-5xl md:text-7xl font-black mb-4" style={{
-          background: "linear-gradient(135deg, oklch(0.85 0.25 60), oklch(0.85 0.25 305), oklch(0.85 0.25 340))",
-          WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text",
-        }}>
+        <div className="status-chip mb-4">
+          <Cpu className="h-3 w-3" /> Rewards disabled
+        </div>
+        <h1 className="mb-3 text-4xl font-semibold tracking-tight text-white md:text-5xl">
           Mining preview
         </h1>
-        <p className="text-slate-400 text-xl max-w-2xl mx-auto">
+        <p className="mx-auto max-w-2xl text-base text-slate-400">
           Token mining and engagement rewards are disabled. This page is a non-financial preview only.
         </p>
+        {isAuthenticated && isLoading && (
+          <div className="mx-auto mt-8 grid max-w-3xl grid-cols-2 gap-3 md:grid-cols-4">
+            {[0, 1, 2, 3].map((index) => (
+              <div key={index} className="surface-card p-4">
+                <div className="skeleton mb-2 h-3 w-16" />
+                <div className="skeleton h-6 w-20" />
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Live stats */}
         {isAuthenticated && stats && (
@@ -171,10 +179,9 @@ export default function Mining() {
             <Button
               onClick={() => window.location.href = getLoginUrl()}
               size="lg"
-              className="px-8 py-4 text-lg font-black"
-              style={{ background: "linear-gradient(135deg, oklch(0.72 0.28 305), oklch(0.72 0.28 340))" }}
+              className="h-11 rounded-xl bg-cyan-500 px-6 text-sm font-semibold text-slate-950 hover:bg-cyan-400"
             >
-              <Zap className="w-5 h-5 mr-2" /> Sign In to view preview
+              Sign in to view preview
             </Button>
           </div>
         )}
@@ -225,10 +232,13 @@ export default function Mining() {
             <h3 className="font-bold text-white">Progress preview</h3>
           </div>
           {!leaderboard || leaderboard.length === 0 ? (
-            <div className="text-center py-8">
-              <Star className="w-10 h-10 text-slate-700 mx-auto mb-3" />
-              <p className="text-slate-500">Mining leaderboards are disabled in this preview.</p>
-            </div>
+            <EmptyState
+              icon={Star}
+              title="Leaderboard preview is empty"
+              description="Mining rewards stay disabled, so no live rankings are published here."
+              actionLabel="Open Social"
+              actionHref="/social"
+            />
           ) : (
             <div className="space-y-3">
               {(leaderboard as any[]).map((miner: any, i: number) => (

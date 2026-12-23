@@ -11,6 +11,7 @@ import {
   Code2, Globe, Zap, Star, Radio, Search, Hash, Flame, Eye
 } from "lucide-react";
 import { useState } from "react";
+import { EmptyState } from "@/components/EmptyState";
 
 const CATEGORIES = [
   { icon: TrendingUp, label: "Trending",    desc: "What's hot right now",           href: "/social",      color: "text-primary",    bg: "bg-primary/10" },
@@ -30,8 +31,8 @@ const CATEGORIES = [
 export default function Explore() {
   const [search, setSearch] = useState("");
   const { user } = useAuth();
-  const { data: trending } = trpc.feed.trending.useQuery();
-  const { data: liveStreams } = trpc.stream.live.useQuery();
+  const { data: trending, isLoading: trendingLoading, isError: trendingError, refetch: refetchTrending } = trpc.feed.trending.useQuery();
+  const { data: liveStreams, isLoading: streamsLoading } = trpc.stream.live.useQuery();
   const { data: suggestions } = trpc.user.suggestedFollows.useQuery(undefined, { enabled: !!user, retry: false });
 
   const filteredCategories = CATEGORIES.filter(c =>
@@ -58,20 +59,44 @@ export default function Explore() {
         <h2 className="text-lg font-bold mb-4 flex items-center gap-2">
           <Compass className="w-5 h-5 text-primary" /> Browse Categories
         </h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-          {filteredCategories.map(c => (
-            <Link key={c.label} href={c.href}>
-              <div className="card p-4 text-center hover:border-primary/40 hover:shadow-glow-sm transition-all duration-200 cursor-pointer group">
-                <div className={`w-10 h-10 rounded-xl ${c.bg} flex items-center justify-center mx-auto mb-2 group-hover:scale-110 transition-transform`}>
-                  <c.icon className={`w-5 h-5 ${c.color}`} />
+        {filteredCategories.length === 0 ? (
+          <EmptyState
+            icon={Search}
+            title="No matching categories"
+            description="Try a broader search, or browse the social feed and live pages."
+            actionLabel="Open Social"
+            actionHref="/social"
+          />
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+            {filteredCategories.map(c => (
+              <Link key={c.label} href={c.href}>
+                <div className="surface-card p-4 text-center cursor-pointer group">
+                  <div className={`w-10 h-10 rounded-xl ${c.bg} flex items-center justify-center mx-auto mb-2 group-hover:scale-105 transition-transform`}>
+                    <c.icon className={`w-5 h-5 ${c.color}`} />
+                  </div>
+                  <div className="font-semibold text-xs mb-1">{c.label}</div>
+                  <div className="text-xs text-muted-foreground leading-tight">{c.desc}</div>
                 </div>
-                <div className="font-semibold text-xs mb-1">{c.label}</div>
-                <div className="text-xs text-muted-foreground leading-tight">{c.desc}</div>
-              </div>
-            </Link>
-          ))}
-        </div>
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
+
+      {streamsLoading && (
+        <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {[0, 1, 2].map((index) => (
+            <div key={index} className="surface-card overflow-hidden">
+              <div className="skeleton aspect-video rounded-none" />
+              <div className="space-y-2 p-3">
+                <div className="skeleton h-3 w-2/3" />
+                <div className="skeleton h-3 w-1/3" />
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
 
       {/* Live Streams */}
       {liveStreams && (liveStreams as any[]).length > 0 && (
@@ -108,6 +133,38 @@ export default function Explore() {
             ))}
           </div>
         </section>
+      )}
+
+      {trendingLoading && (
+        <section className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {[0, 1, 2, 3].map((index) => (
+            <div key={index} className="surface-card space-y-2 p-4">
+              <div className="skeleton h-3 w-1/3" />
+              <div className="skeleton h-3 w-full" />
+              <div className="skeleton h-3 w-2/3" />
+            </div>
+          ))}
+        </section>
+      )}
+
+      {trendingError && (
+        <EmptyState
+          icon={Flame}
+          title="Trending posts could not load"
+          description="The feed is temporarily unavailable. You can retry or open Social."
+          actionLabel="Retry"
+          onAction={() => { void refetchTrending(); }}
+        />
+      )}
+
+      {!trendingLoading && !trendingError && trending && (trending as any[]).length === 0 && (
+        <EmptyState
+          icon={Flame}
+          title="No trending posts yet"
+          description="When people start posting, the most active conversations will appear here."
+          actionLabel="Open Social"
+          actionHref="/social"
+        />
       )}
 
       {/* Trending Posts */}

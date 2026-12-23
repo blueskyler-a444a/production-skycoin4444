@@ -1,17 +1,56 @@
 /**
- * AlwaysOnVoice — Top-left voice command indicator with mute/unmute control
+ * AlwaysOnVoice — compact voice status that stays inside the header chrome.
  *
- * - Starts MUTED — user clicks the right-side button to unmute
- * - When unmuted: always-on, auto-restarts, collects commands
- * - Mute button is on the RIGHT side of the pill
- * - Shows live transcript and matched command label when active
+ * - Starts MUTED; the header control unmutes voice commands
+ * - The muted state does not float over the navigation border
+ * - Live transcript appears only while listening
  */
 import { useEffect, useRef, useState, useCallback } from "react";
-import { Mic, MicOff, Loader2, Radio, VolumeX, Volume2 } from "lucide-react";
+import { Mic, Loader2, Radio, VolumeX, Volume2 } from "lucide-react";
 import { useGlobalVoiceEngine } from "@/hooks/useGlobalVoiceEngine";
 
 // Module-level mute state so it persists across re-renders
 let _muted = true; // starts muted
+
+function dispatchMute(next: boolean) {
+  const engineModule = (window as any).__voiceEngine;
+  if (engineModule) {
+    if (next) engineModule.pause();
+    else engineModule.resume();
+  }
+  window.dispatchEvent(new CustomEvent("voice-mute-toggle", { detail: { muted: next } }));
+}
+
+export function VoiceMuteButton({ className = "" }: { className?: string }) {
+  const [voiceState] = useGlobalVoiceEngine();
+  const [muted, setMuted] = useState(_muted);
+
+  useEffect(() => {
+    setMuted(voiceState.muted ?? _muted);
+  }, [voiceState.muted]);
+
+  const toggleMute = useCallback(() => {
+    const next = !muted;
+    _muted = next;
+    setMuted(next);
+    dispatchMute(next);
+  }, [muted]);
+
+  if (!voiceState.supported || voiceState.status === "denied") return null;
+
+  return (
+    <button
+      type="button"
+      onClick={toggleMute}
+      className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-300 transition-colors hover:border-cyan-400/40 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60 ${className}`}
+      title={muted ? "Unmute voice commands" : "Mute voice commands"}
+      aria-label={muted ? "Unmute voice commands" : "Mute voice commands"}
+      aria-pressed={!muted}
+    >
+      {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5 text-cyan-300" />}
+    </button>
+  );
+}
 
 export function AlwaysOnVoice() {
   const [voiceState] = useGlobalVoiceEngine();
@@ -19,6 +58,10 @@ export function AlwaysOnVoice() {
   const [showCommand, setShowCommand] = useState(false);
   const commandTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const prevLabel = useRef<string | null>(null);
+
+  useEffect(() => {
+    setMuted(voiceState.muted ?? _muted);
+  }, [voiceState.muted]);
 
   // Flash command label briefly when a command fires
   useEffect(() => {
@@ -33,96 +76,34 @@ export function AlwaysOnVoice() {
     }
   }, [voiceState.lastCommandLabel]);
 
-  const toggleMute = useCallback(() => {
-    const next = !muted;
-    _muted = next;
-    setMuted(next);
-    // Control the engine via the module-level flag
-    const engineModule = (window as any).__voiceEngine;
-    if (engineModule) {
-      if (next) engineModule.pause();
-      else engineModule.resume();
-    }
-    // Also dispatch a custom event the engine hook listens to
-    window.dispatchEvent(new CustomEvent("voice-mute-toggle", { detail: { muted: next } }));
-  }, [muted]);
-
   if (!voiceState.supported) return null;
   if (voiceState.status === "denied") return null;
+  if (muted) return null;
 
-  const isListening  = !muted && voiceState.status === "listening";
-  const isProcessing = !muted && voiceState.status === "processing";
-  const isConnecting = !muted && (voiceState.status === "restarting" || voiceState.status === "starting");
+  const isListening  = voiceState.status === "listening";
+  const isProcessing = voiceState.status === "processing";
+  const isConnecting = voiceState.status === "restarting" || voiceState.status === "starting";
 
   return (
     <div
-      className="fixed top-[52px] left-3 z-[300] flex flex-col items-start gap-1 pointer-events-none"
-      style={{ maxWidth: 240 }}
+      className="fixed top-[4.75rem] right-3 z-[90] flex max-w-[220px] flex-col items-end gap-1 pointer-events-none"
     >
-      {/* Main status pill */}
       <div
-        className="flex items-center gap-1.5 rounded-full overflow-hidden"
-        style={{
-          background: isListening
-            ? "oklch(0.14 0.06 200 / 0.88)"
-            : "oklch(0.10 0.02 275 / 0.75)",
-          border: isListening
-            ? "1px solid oklch(0.72 0.28 200 / 0.35)"
-            : "1px solid oklch(0.25 0.04 275 / 0.35)",
-          backdropFilter: "blur(12px)",
-        }}
+        className="flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-[#0b1220]/90 px-2.5 py-1 text-[11px] font-medium text-cyan-200 backdrop-blur-md"
       >
-        {/* Left: status icon + label */}
-        <div
-          className="flex items-center gap-1.5 pl-2.5 pr-1 py-1 text-[11px] font-medium"
-          style={{ color: isListening ? "oklch(0.80 0.20 200)" : "oklch(0.45 0.04 275)" }}
-        >
-          {isProcessing ? (
-            <Loader2 className="w-2.5 h-2.5 animate-spin shrink-0" />
-          ) : isConnecting ? (
-            <Radio className="w-2.5 h-2.5 shrink-0 opacity-60" />
-          ) : muted ? (
-            <MicOff className="w-2.5 h-2.5 shrink-0" />
-          ) : (
-            <span className="relative flex shrink-0">
-              <Mic className="w-2.5 h-2.5 shrink-0" />
-              {isListening && (
-                <span
-                  className="absolute inset-0 rounded-full animate-ping"
-                  style={{ background: "oklch(0.72 0.28 200 / 0.4)", animationDuration: "2s" }}
-                />
-              )}
-            </span>
-          )}
-          <span>
-            {muted        ? "Muted"        :
-             isProcessing ? "Heard you…"   :
-             isConnecting ? "Connecting…"  :
-             isListening  ? "Listening"    :
-             "Voice"}
-          </span>
-          {isListening && (
-            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" />
-          )}
-        </div>
-
-        {/* Right: mute/unmute button — pointer-events-auto */}
-        <button
-          onClick={toggleMute}
-          className="pointer-events-auto flex items-center justify-center w-6 h-6 mr-1 rounded-full transition-all duration-150 hover:scale-110 active:scale-95"
-          style={{
-            background: muted
-              ? "oklch(0.20 0.04 275 / 0.6)"
-              : "oklch(0.72 0.28 200 / 0.20)",
-            color: muted ? "oklch(0.55 0.05 275)" : "oklch(0.72 0.28 200)",
-          }}
-          title={muted ? "Unmute voice commands" : "Mute voice commands"}
-        >
-          {muted
-            ? <VolumeX className="w-3 h-3" />
-            : <Volume2 className="w-3 h-3" />
-          }
-        </button>
+        {isProcessing ? (
+          <Loader2 className="h-2.5 w-2.5 shrink-0 animate-spin" />
+        ) : isConnecting ? (
+          <Radio className="h-2.5 w-2.5 shrink-0 opacity-60" />
+        ) : (
+          <Mic className="h-2.5 w-2.5 shrink-0" />
+        )}
+        <span>
+          {isProcessing ? "Heard you…" :
+           isConnecting ? "Connecting…" :
+           isListening  ? "Listening" :
+           "Voice"}
+        </span>
       </div>
 
       {/* Live transcript */}

@@ -173,10 +173,19 @@ const AdvancedAdminPanel = lazy(() => import("./pages/AdvancedAdminPanel"));
 // Page loading fallback
 function PageLoader() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background">
-      <div className="flex flex-col items-center gap-3">
-        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-        <p className="text-sm text-muted-foreground">Loading...</p>
+    <div className="min-h-[50vh] bg-background" aria-busy="true" aria-live="polite">
+      <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-10">
+        <div className="skeleton h-8 w-48" />
+        <div className="skeleton h-4 w-72 max-w-full" />
+        <div className="grid gap-3 sm:grid-cols-2">
+          {[0, 1, 2, 3].map((index) => (
+            <div key={index} className="rounded-2xl border border-white/5 bg-white/[0.03] p-4">
+              <div className="skeleton mb-3 h-4 w-1/3" />
+              <div className="skeleton mb-2 h-3 w-full" />
+              <div className="skeleton h-3 w-2/3" />
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

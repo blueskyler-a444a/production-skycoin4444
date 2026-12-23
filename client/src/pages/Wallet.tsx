@@ -8,9 +8,10 @@ export default function WalletPage() {
   return (
     <div className="container max-w-4xl py-10">
       <PageHeader backHref="/" icon={WalletIcon} title="Wallet" subtitle="Wallet interface preview · no custody, deposits, or transfers are enabled" />
-      <Card className="p-6 md:p-8 mt-6 border-amber-500/30 bg-amber-500/5">
+      <Card className="surface-card mt-6 p-6 md:p-8">
+        <div className="status-chip mb-4">Financial features disabled</div>
         <div className="flex items-start gap-3">
-          <ShieldAlert className="w-6 h-6 text-amber-400 shrink-0 mt-1" />
+          <ShieldAlert className="w-6 h-6 text-cyan-300 shrink-0 mt-1" />
           <div>
             <h2 className="font-semibold mb-2">No real-money wallet is connected</h2>
             <p className="text-sm text-muted-foreground">This preview does not custody assets, generate deposit addresses, send transfers, or establish a cash value for in-app ledger units. Historical platform-set prices and sample balances are not real asset quotes or holdings.</p>
