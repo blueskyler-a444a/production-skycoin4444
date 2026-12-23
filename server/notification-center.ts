@@ -535,16 +535,17 @@ export class NotificationCenter {
     const db = await getDb();
     const notifications: Array<{ type: string; title: string; message: string }> = [];
 
-    if (db) {
-      const cutoff = new Date(Date.now() - hoursBack * 60 * 60 * 1000);
+    if (db && safeUserId > 0) {
+      const cutoff = new Date(Date.now() - safeHoursBack * 60 * 60 * 1000);
       const results = await db
         .select()
         .from(schema.notifications)
         .where(and(
-          eq(schema.notifications.userId, userId),
+          eq(schema.notifications.userId, safeUserId),
           sql`${schema.notifications.createdAt} > ${cutoff}`
         ))
-        .orderBy(desc(schema.notifications.createdAt));
+        .orderBy(desc(schema.notifications.createdAt))
+        .limit(500);
 
     for (const r of results) {
       notifications.push({ type: r.type, title: r.title, message: r.message || "" });
