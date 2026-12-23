@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { LOCAL_MEDIA } from "@/lib/localMedia";
+import { DailyQuestsPanel } from "@/components/DailyQuestsPanel";
 
 const SKYLER_PHOTOS = {
   portrait: LOCAL_MEDIA.founderPortrait,
@@ -140,6 +141,8 @@ export default function Dashboard() {
             </div>
           </div>
         )}
+
+        <DailyQuestsPanel />
 
         {/* Platform Stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">

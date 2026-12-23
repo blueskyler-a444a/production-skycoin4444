@@ -132,10 +132,10 @@ describe("Sprint 64 admin procedure guards", () => {
   });
 });
 
-describe("journaled migrations 0000-0019", () => {
-  it("records exactly twenty sequential journal entries", () => {
-    expect(journal.entries).toHaveLength(20);
-    expect(journal.entries.map((entry) => entry.idx)).toEqual([...Array(20).keys()]);
+describe("journaled migrations 0000-0020", () => {
+  it("records exactly twenty-one sequential journal entries", () => {
+    expect(journal.entries).toHaveLength(21);
+    expect(journal.entries.map((entry) => entry.idx)).toEqual([...Array(21).keys()]);
   });
 
   it.each(journal.entries)("journals $tag with a matching SQL file", (entry) => {
@@ -150,7 +150,8 @@ describe("journaled migrations 0000-0019", () => {
   it("keeps supplier workflow migrations 0013 and 0014 journaled before later ecosystem migrations", () => {
     expect(journal.entries[13]?.tag).toBe("0013_marketplace_supplier_workflow");
     expect(journal.entries[14]?.tag).toBe("0014_supplier_product_submissions");
-    expect(journal.entries.at(-1)?.tag).toBe("0019_economy_profitability_model");
+    expect(journal.entries[19]?.tag).toBe("0019_economy_profitability_model");
+    expect(journal.entries.at(-1)?.tag).toBe("0020_engagement_fun_sprint");
     const latest = readFileSync(resolve(import.meta.dirname, "../drizzle/0014_supplier_product_submissions.sql"), "utf8");
     expect(latest).toContain("--> statement-breakpoint");
   });

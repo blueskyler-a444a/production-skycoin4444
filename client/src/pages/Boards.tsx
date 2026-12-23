@@ -3,6 +3,7 @@ import { Link, useRoute } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { IMAGEBOARD_SEED } from "@shared/imageboards";
+import { BOARD_REACTIONS } from "@shared/engagement";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -49,13 +50,15 @@ async function fileToDataUrl(file: File): Promise<string> {
 
 function Composer({
   submitLabel,
+  quoteSeed,
   onSubmit,
 }: {
   submitLabel: string;
+  quoteSeed?: string;
   onSubmit: (input: { subject: string; content: string; mediaUrl: string | null; sage: boolean }) => Promise<void>;
 }) {
   const [subject, setSubject] = useState("");
-  const [content, setContent] = useState("");
+  const [content, setContent] = useState(quoteSeed ?? "");
   const [mediaUrl, setMediaUrl] = useState<string | null>(null);
   const [sage, setSage] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -119,13 +122,17 @@ export default function Boards() {
   const threadId = threadParams?.threadId ? Number(threadParams.threadId) : null;
   const { user } = useAuth();
   const isMod = user?.role === "admin" || user?.role === "moderator";
+  const [sort, setSort] = useState<"hot" | "new" | "top">("hot");
+  const [quoteSeed, setQuoteSeed] = useState("");
   const boards = trpc.boards.list.useQuery();
-  const catalog = trpc.boards.catalog.useQuery({ slug }, { enabled: Boolean(slug) && !threadId });
+  const catalog = trpc.boards.catalog.useQuery({ slug, sort }, { enabled: Boolean(slug) && !threadId });
   const thread = trpc.boards.thread.useQuery({ threadId: threadId || 0 }, { enabled: Boolean(threadId) });
   const createThread = trpc.boards.createThread.useMutation();
   const reply = trpc.boards.reply.useMutation();
   const report = trpc.boards.report.useMutation();
   const hide = trpc.boards.hide.useMutation();
+  const react = trpc.boards.react.useMutation();
+  const utils = trpc.useUtils();
 
   const boardMeta = useMemo(
     () => IMAGEBOARD_SEED.find(board => board.slug === slug) ?? catalog.data?.board,
@@ -134,6 +141,12 @@ export default function Boards() {
 
   const jumpTo = (id: number) => {
     document.getElementById(`post-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
+  const insertQuote = (id: number) => {
+    setQuoteSeed(`>>${id}\n`);
+    jumpTo(id);
+    toast.success(`Quoted >>${id} into the reply box`);
   };
 
   return (
@@ -181,15 +194,28 @@ export default function Boards() {
                 <p className="font-mono text-[#f59e0b]">{boardMeta?.path}</p>
                 <h2 className="text-xl font-bold">{boardMeta?.title}</h2>
               </div>
-              <Link href="/boards" className="font-mono text-xs text-[#00ff9d]">All boards</Link>
+              <div className="flex flex-wrap gap-2">
+                {(["hot", "new", "top"] as const).map(option => (
+                  <button
+                    key={option}
+                    type="button"
+                    onClick={() => setSort(option)}
+                    className={`border px-2 py-1 font-mono text-xs uppercase ${sort === option ? "border-[#00ff9d] text-[#00ff9d]" : "border-white/10 text-zinc-400"}`}
+                  >
+                    {option}
+                  </button>
+                ))}
+                <Link href="/boards" className="font-mono text-xs text-[#00ff9d]">All boards</Link>
+              </div>
             </div>
             <Composer
               submitLabel="New thread"
               onSubmit={async input => {
                 const result = await createThread.mutateAsync({ slug, subject: input.subject, content: input.content, mediaUrl: input.mediaUrl });
                 if (!result.success) throw new Error(result.error);
-                toast.success("Thread posted");
+                toast.success("Thread posted · XP if signed in");
                 catalog.refetch();
+                utils.engagement.hud.invalidate();
               }}
             />
             {catalog.isLoading && <p className="font-mono text-sm text-zinc-400">Loading catalog…</p>}
@@ -227,6 +253,7 @@ export default function Boards() {
               <div>
                 <Link href={`/boards/${slug}`} className="font-mono text-xs text-[#00ff9d]">← Catalog</Link>
                 <h2 className="text-xl font-bold">{thread.data?.thread.subject || "Thread"}</h2>
+                <p className="font-mono text-[11px] text-zinc-500">Replies bump this thread unless sage is checked.</p>
               </div>
             </div>
             {thread.isLoading && <p className="font-mono text-sm text-zinc-400">Loading thread…</p>}
@@ -241,11 +268,11 @@ export default function Boards() {
                 <header className="flex flex-wrap items-center gap-2 font-mono text-xs">
                   <span className="text-[#00ff9d]">{post.displayName}</span>
                   {post.tripcode && <span className="text-[#f59e0b]">{post.tripcode}</span>}
-                  <button type="button" className="text-zinc-400" onClick={() => jumpTo(post.id)}>No.{post.id}</button>
+                  <button type="button" className="text-zinc-400" onClick={() => insertQuote(post.id)}>No.{post.id}</button>
                   <span className="text-zinc-500">{new Date(post.createdAt).toLocaleString()}</span>
                 </header>
                 {post.mediaUrl && <img src={post.mediaUrl} alt="" className="max-h-72 border border-white/10" />}
-                <div className="space-y-1 text-sm leading-6">{renderPostBody(post.content, jumpTo)}</div>
+                <div className="space-y-1 text-sm leading-6">{renderPostBody(post.content, insertQuote)}</div>
                 {post.backlinks.length > 0 && (
                   <p className="font-mono text-[11px] text-zinc-500">
                     Replies: {post.backlinks.map(id => (
@@ -254,6 +281,25 @@ export default function Boards() {
                   </p>
                 )}
                 <div className="flex flex-wrap gap-2">
+                  {BOARD_REACTIONS.map(reaction => (
+                    <button
+                      key={reaction}
+                      type="button"
+                      className="rounded-full border border-white/10 px-2 py-0.5 font-mono text-[11px] text-zinc-300 hover:border-[#00ff9d]/50"
+                      onClick={async () => {
+                        try {
+                          const result = await react.mutateAsync({ postId: post.id, reaction });
+                          if (!result.success) toast.error(result.error);
+                          else toast.success(result.alreadyReacted ? "Already reacted" : `${reaction} recorded`);
+                          thread.refetch();
+                        } catch (error) {
+                          toast.error(error instanceof Error ? error.message : "Could not record that reaction.");
+                        }
+                      }}
+                    >
+                      {reaction} {post.reactions?.[reaction] ?? 0}
+                    </button>
+                  ))}
                   <Button
                     type="button"
                     size="sm"
@@ -284,6 +330,8 @@ export default function Boards() {
               </article>
             ))}
             <Composer
+              key={quoteSeed}
+              quoteSeed={quoteSeed}
               submitLabel="Reply"
               onSubmit={async input => {
                 const result = await reply.mutateAsync({
@@ -293,8 +341,10 @@ export default function Boards() {
                   sage: input.sage,
                 });
                 if (!result.success) throw new Error(result.error);
-                toast.success("Reply posted");
+                toast.success(input.sage ? "Reply posted" : "Reply posted · thread bumped");
+                setQuoteSeed("");
                 thread.refetch();
+                utils.engagement.hud.invalidate();
               }}
             />
           </section>

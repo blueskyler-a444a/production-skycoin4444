@@ -252,6 +252,14 @@ export async function completeAcademyLesson(userId: number, lessonId: string) {
   if (first.awarded) rewards.push({ milestoneId: "first-lesson", amount: first.awarded });
   const trackState = await maybeCompleteTrack(userId, lesson.trackId);
   rewards.push(...trackState.rewards);
+  if (!already) {
+    try {
+      const engagement = await import("./engagement-store");
+      await engagement.safeRecordEngagement(userId, "schoolLesson");
+    } catch {
+      // Keep lesson completion available if engagement tables are not migrated yet.
+    }
+  }
   return {
     success: true as const,
     alreadyCompleted: already,
@@ -259,6 +267,8 @@ export async function completeAcademyLesson(userId: number, lessonId: string) {
     rewards,
     token: SKY444T_TOKEN.symbol,
     disclaimer: SKY444T_TOKEN.disclaimer,
+    xpAwarded: already ? 0 : 20,
+    nextLessonId: (await getAcademyLesson(lessonId, userId))?.nextLessonId ?? null,
   };
 }
 
@@ -343,6 +353,13 @@ export async function submitAcademyQuiz(userId: number, quizId: string, answers:
     rewards.push(...trackState.rewards);
   }
 
+  try {
+    const engagement = await import("./engagement-store");
+    await engagement.safeRecordEngagement(userId, "schoolQuiz", { quizPassed: scored.passed });
+  } catch {
+    // Keep quiz grading available if engagement tables are not migrated yet.
+  }
+
   return {
     success: true as const,
     ...scored,
@@ -351,6 +368,7 @@ export async function submitAcademyQuiz(userId: number, quizId: string, answers:
     rewards,
     token: SKY444T_TOKEN.symbol,
     disclaimer: SKY444T_TOKEN.disclaimer,
+    xpAwarded: 30,
   };
 }
 

@@ -141,6 +141,13 @@
       "when": 1798070400000,
       "tag": "0019_economy_profitability_model",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "5",
+      "when": 1798074000000,
+      "tag": "0020_engagement_fun_sprint",
+      "breakpoints": true
     }
   ]
 }

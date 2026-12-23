@@ -123,7 +123,7 @@ describe("Sprint 67 imageboards, Sky School, Super Shop, and fairness", () => {
       content: "reply with quote >>" + created.postId,
     });
     expect(bumped.success).toBe(true);
-    const afterBump = await getCatalog("dev");
+    const afterBump = await getCatalog("dev", null, "new");
     expect(afterBump?.threads[0]?.id).toBe(created.threadId);
 
     const sage = await replyToThread({

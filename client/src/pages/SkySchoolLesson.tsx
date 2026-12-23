@@ -15,7 +15,7 @@ export default function SkySchoolLesson() {
     onSuccess: (result) => {
       if (!result.success) toast.error(result.message);
       else {
-        toast.success(result.alreadyCompleted ? "Lesson already completed." : "Lesson marked complete.");
+        toast.success(result.alreadyCompleted ? "Lesson already completed." : `Lesson complete · +${result.xpAwarded ?? 20} XP`);
         lesson.refetch();
       }
     },
@@ -66,7 +66,11 @@ export default function SkySchoolLesson() {
           </div>
           <div className="flex flex-wrap gap-3">
             {data.previousLessonId && <Link href={`/sky-school/lesson/${data.previousLessonId}`} className="rounded-full border border-white/10 px-4 py-2 text-sm">Previous</Link>}
-            {data.nextLessonId && <Link href={`/sky-school/lesson/${data.nextLessonId}`} className="rounded-full border border-white/10 px-4 py-2 text-sm">Next lesson</Link>}
+            {data.nextLessonId && (
+              <Link href={`/sky-school/lesson/${data.nextLessonId}`} className="rounded-full bg-cyan-400/20 px-4 py-2 text-sm text-cyan-100">
+                Next Lesson →
+              </Link>
+            )}
             {data.quizId && <Link href={`/sky-school/quiz/${data.quizId}`} className="rounded-full border border-white/10 px-4 py-2 text-sm">Track quiz</Link>}
             {isAuthenticated ? (
               <Button onClick={() => complete.mutate({ lessonId: data.id })} disabled={complete.isPending || data.completed}>

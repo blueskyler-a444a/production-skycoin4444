@@ -66,3 +66,40 @@ h1, h2, h3, .font-mono, code, kbd, samp {
     padding-right: 0.75rem;
   }
 }
+
+.engagement-ticker {
+  display: inline-block;
+  animation: ticker-scroll 28s linear infinite;
+}
+
+@keyframes ticker-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.arcade-burst {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.arcade-burst span {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 8px;
+  height: 8px;
+  animation: arcade-pop 0.8s ease-out forwards;
+}
+
+@keyframes arcade-pop {
+  to {
+    transform: translate(var(--dx), var(--dy));
+    opacity: 0;
+  }
+}
+
+.combo-meter {
+  background: linear-gradient(90deg, #00ff9d, #f59e0b);
+}

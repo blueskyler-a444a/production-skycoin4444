@@ -38,6 +38,9 @@ export default function SkySchool() {
 
       <div className="container mx-auto space-y-8 px-4 py-8">
         <Sky444tTreasuryBanner compact />
+        <p className="rounded-2xl border border-cyan-400/20 bg-cyan-400/5 p-4 text-sm text-white/70">
+          Stay in flow: finish a lesson, take the mastery quiz, then jump straight to Next Lesson. Completions award XP, streak progress, and badge popups.
+        </p>
 
         <div>
           <h2 className="text-lg font-semibold">Core tracks stay free. Sky School Pro and Certification tiers are optional.</h2>

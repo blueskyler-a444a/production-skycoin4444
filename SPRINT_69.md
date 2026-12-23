@@ -2,7 +2,7 @@
 
 Date: 2026-12-23
 
-This sprint continued on `cursor/sprint-47-production-hardening-1c90` after Sprint 68 commit `30fca57`. GitHub `main` `35ca880` (PR #9) was merged with a standard merge commit. Financial features stayed disabled. PGP registration stayed fail-closed on this local production build. Founder portraits and founder bio copy on `/about` were not changed. No Railway deploy, Cloudflare change, DNS change, secret edit, push to `main`, or pull-request merge was made.
+This sprint continued on `cursor/sprint-47-production-hardening-1c90` after Sprint 68 commit `30fca57`. GitHub `main` `35ca880` (PR #9) was merged with a standard merge commit. After `main` advanced to `80b58c3` (PR #11), that commit was also merged with a standard merge so PR #10 stays mergeable. Financial features stayed disabled. PGP registration stayed fail-closed on this local production build. Founder portraits and founder bio copy on `/about` were not changed. No Railway deploy, Cloudflare change, DNS change, secret edit, push to `main`, or pull-request merge was made.
 
 ## Goal
 Bring the interactive PGPony walkthrough onto the hardening branch, replace remaining Home and Social purple chrome with the cyber-noir terminal palette, and keep `/login` and `/signup` focused on PGP access.
@@ -12,6 +12,10 @@ Bring the interactive PGPony walkthrough onto the hardening branch, replace rema
 - Merged that commit into the hardening branch without a force-push.
 - Resolved the `PgpAuthFlow` conflict by keeping the PR #9 two-column walkthrough and the Sprint 68 overflow, skeleton, and fail-closed PGP behavior.
 - `/login` and `/signup` still render the interactive walkthrough. PGPony remains the default recommended tab.
+- Fetched GitHub `main` again at `80b58c3` after PR #11 landed.
+- Merged `80b58c3` without a force-push. Conflicts in `App.tsx`, `GamingForCharity.tsx`, `GamingHub.tsx`, and `package.json` kept the Sprint 69 focused auth layout, Sprint 68 stored-leaderboard honesty copy, and the PR #11 engagement HUD, quests, and arcade upgrades.
+- `/login` and `/signup` still hide the engagement HUD with the rest of the full site chrome.
+- Migration `0020_engagement_fun_sprint` was applied on the local MariaDB used by the production build.
 
 ## Visual unification
 - Home (`/`) now uses the cyber-noir shell, `#00ff9d` emerald accents, `#f59e0b` amber highlights, and monospace labels. Legacy purple `oklch` chrome, `gradient-psychedelic`, and rainbow headers were removed from that page.
@@ -27,20 +31,20 @@ Bring the interactive PGPony walkthrough onto the hardening branch, replace rema
 - Production defaults stayed fail-closed: `ENABLE_FINANCIAL_FEATURES=false` and PGP registration disabled.
 
 ## Tests
-Vitest executed 4455 tests. Static tests executed 422. Release-gate tests executed 289. Combined executed count is 5166.
+Vitest executed 4468 tests. Static tests executed 426. Release-gate tests executed 293. Combined executed count is 5187.
 
 Live HTTP tests skip when no local server is reachable, so GitHub CI `verify` can run `pnpm test:static` without a production process. With the local server up, those HTTP tests executed and none were skipped.
 
-GitHub CI `verify` on `5b5fca7` failed because application tests need `JWT_SECRET` and a migrated MariaDB. CI now starts MariaDB 10.11, generates a CI-only session secret, and applies Drizzle migrations before `pnpm test`. A local rehearsal against a freshly migrated empty MariaDB executed 4455/4455 Vitest tests.
+GitHub CI `verify` on `5b5fca7` failed because application tests need `JWT_SECRET` and a migrated MariaDB. CI now starts MariaDB 10.11, generates a CI-only session secret, and applies Drizzle migrations before `pnpm test`. Engagement store tests now use unique user IDs so a second local run against the same MariaDB still passes.
 
 ## Verification
 | Gate | Result |
 | --- | --- |
 | `pnpm check` | pass |
 | `pnpm lint` | pass |
-| `pnpm test` | 4455/4455 |
-| `pnpm test:static` | 422/422 with the live server |
-| `pnpm release:gate:test` | 289/289 |
+| `pnpm test` | 4468/4468 |
+| `pnpm test:static` | 426/426 with the live server |
+| `pnpm release:gate:test` | 293/293 |
 | `pnpm build` | pass |
 | `node scripts/smoke-verify.mjs` | pass |
 | Local `/api/health` | `financialFeaturesEnabled=false`, `pgpRegistrationEnabled=false`, database healthy |
@@ -49,10 +53,10 @@ GitHub CI `verify` on `5b5fca7` failed because application tests need `JWT_SECRE
 | `/about` founder portraits | six founder images loaded on desktop and 390px; About source blob unchanged |
 | Home Live Resources | leftover archive cards and checkpoint footer absent; System Status opens `/status` |
 
-Playwright confirmed Home and Social cyber-shell chrome, hidden full navigation on login and signup, the focused top-bar, PGPony as the default walkthrough tab, zero horizontal overflow, and zero CSP console errors. Desktop and 390px Home checks also confirmed the leftover archive cards and checkpoint footer were gone, and that System Status links to `/status`.
+Playwright confirmed Home and Social cyber-shell chrome, hidden full navigation on login and signup, the focused top-bar, PGPony as the default walkthrough tab, zero horizontal overflow, and zero CSP console errors. Desktop and 390px Home checks also confirmed the leftover archive cards and checkpoint footer were gone, and that System Status links to `/status`. Clicking that card opened `/status`, which still reports unverified platform status and unpublished uptime history.
 
 ## Locally rehearsed vs unverified
-- Rehearsed locally: main merge, walkthrough, Home/Social chrome, focused auth layout, leftover archive-card removal, typecheck, lint, Vitest, static, release-gate, build, smoke-verify, live health flags, HTTP 410 login, desktop/mobile smoke, and a fresh MariaDB migrate plus Vitest rehearsal.
+- Rehearsed locally: both main merges, walkthrough, Home/Social chrome, focused auth layout, leftover archive-card removal, typecheck, lint, Vitest, static, release-gate, build, smoke-verify, live health flags, HTTP 410 login, desktop/mobile smoke, and migration `0020` on the local production MariaDB.
 - Unverified from this sprint until GitHub reports it: CI `verify` on the follow-up commit, promoting this branch to `main`, Sentry event ingest, connected external monitor, and staging fail-closed flags.
 
 ## Limitations
@@ -60,7 +64,7 @@ Playwright confirmed Home and Social cyber-shell chrome, hidden full navigation 
 - The platform is still an early-access evaluation candidate, not production-ready.
 
 ## Next
-1. Keep PR #10 mergeable against `main` `35ca880` and confirm GitHub CI `verify` after the MariaDB and session-secret workflow change.
+1. Keep PR #10 mergeable against `main` `80b58c3` and confirm GitHub CI `verify` after the MariaDB and session-secret workflow change.
 2. Operator review of staging `ENABLE_FINANCIAL_FEATURES` and `ENABLE_PGP_REGISTRATION` / `PGP_REGISTRATION_ENABLED`. Production must stay false.
 3. After promoting an approved sprint to `main`, exercise staging with the Railway Staging Verification Checklist.
 4. Keep `ENABLE_FINANCIAL_FEATURES=false` and PGP registration disabled in production until independent review.

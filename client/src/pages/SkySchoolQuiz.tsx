@@ -11,7 +11,14 @@ export default function SkySchoolQuiz() {
   const quizId = params?.id ?? "";
   const quiz = trpc.skySchoolAcademy.quiz.useQuery({ quizId }, { enabled: Boolean(quizId) });
   const [answers, setAnswers] = useState<Record<string, number>>({});
+  const hud = trpc.engagement.hud.useQuery(undefined, { enabled: isAuthenticated });
   const submit = trpc.skySchoolAcademy.submitQuiz.useMutation({
+    onSuccess: (result) => {
+      if (result.success) {
+        toast.success(result.passed ? `Mastery unlocked · +${result.xpAwarded ?? 30} XP` : "Keep studying · quiz XP recorded");
+        hud.refetch();
+      }
+    },
     onError: (error) => toast.error(error.message || "Quiz could not be graded"),
   });
 
@@ -39,6 +46,7 @@ export default function SkySchoolQuiz() {
           <p className="font-mono text-xs tracking-[0.25em] text-violet-300">MASTERY QUIZ</p>
           <h1 className="mt-2 text-4xl font-black">{quiz.data.title}</h1>
           <p className="mt-2 text-sm text-white/55">Pass mark {quiz.data.passPercent}%. Instant feedback appears after the server grades your answers.</p>
+          <p className="mt-2 font-mono text-xs text-amber-200">Quiz streak {hud.data?.quizStreak ?? 0}</p>
         </div>
         {questions.map((question, index) => {
           const graded = result?.results.find((item) => item.id === question.id);
@@ -77,7 +85,8 @@ export default function SkySchoolQuiz() {
           <div className="rounded-3xl border border-white/10 p-5">
             <p className="text-2xl font-black">{result.percent}% · {result.passed ? "Mastery unlocked" : "Keep studying"}</p>
             <p className="mt-2 text-sm text-white/55">{result.correctCount} of {result.total} correct.</p>
-            {result.badge && result.passed && <p className="mt-2 text-sm text-emerald-300">Badge: {result.badge.title}</p>}
+            {result.badge && result.passed && <p className="mt-2 animate-pulse text-sm text-emerald-300">Badge popup: {result.badge.title}</p>}
+            <p className="mt-2 text-sm text-cyan-200">XP popup: +{result.xpAwarded ?? 30} toward your cyber-noir rank.</p>
             {result.rewards.length > 0 && (
               <p className="mt-2 text-sm text-amber-200">
                 Study rewards: {result.rewards.map((reward) => `${reward.amount} SKY444T`).join(", ")}. {result.disclaimer}
