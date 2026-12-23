@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { TipButton } from "@/components/TipButton";
 import { GuestBrowseCta } from "@/components/GuestBrowseCta";
+import { MistakeJarQuickButton } from "@/components/MistakeJarQuickButton";
 import {
   LittyAgeGate,
   LittyFlairPicker,
@@ -243,6 +244,7 @@ export default function Boards() {
         {slug && !threadId && boardMeta && (!litty || ageGate.verified) && (
           <section className="space-y-4" data-testid="boards-catalog">
             {litty && <LittyLoungeHeader flair={flair} onFlair={setFlair} />}
+            {litty && <div className="flex justify-end"><MistakeJarQuickButton /></div>}
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
                 <p className="font-mono text-[#f59e0b]">{boardMeta?.path}</p>
@@ -309,6 +311,7 @@ export default function Boards() {
         {threadId && (!litty || ageGate.verified) && (
           <section className="space-y-4 pt-2" data-testid="boards-thread">
             {litty && <LittyLoungeHeader flair={flair} onFlair={setFlair} />}
+            {litty && <div className="flex justify-end"><MistakeJarQuickButton compact /></div>}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <Link href={`/boards/${slug}`} className="font-mono text-xs text-[#00ff9d]">← Catalog</Link>

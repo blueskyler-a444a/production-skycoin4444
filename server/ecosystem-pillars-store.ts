@@ -473,6 +473,12 @@ export async function checkoutSandboxCart(userId: number) {
   } catch {
     // Boss-goal tables may lag a migration.
   }
+  try {
+    const karma = await import("./good-karma-store");
+    await karma.noteEligibleCharityAction(userId, "shop-checkout", cart.totalSky444t, "sandbox");
+  } catch {
+    // Karma tables may be unavailable before the Sprint 77 migration.
+  }
   return {
     success: true as const,
     totalSky444t: cart.totalSky444t,
@@ -755,6 +761,12 @@ export async function playCharityWager(input: {
     }
   } catch {
     // Boss-goal tables may lag a migration.
+  }
+  try {
+    const karma = await import("./good-karma-store");
+    await karma.noteEligibleCharityAction(input.userId, "charity-wager", split.wager, input.game);
+  } catch {
+    // Karma tables may be unavailable before the Sprint 77 migration.
   }
   return {
     success: true as const,

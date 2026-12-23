@@ -11,6 +11,8 @@ import { SKY444T_TOKEN } from "@shared/sky444t-treasury";
 import { GuestSandboxPanel } from "@/components/GuestSandboxPanel";
 import { GuestBrowseCta } from "@/components/GuestBrowseCta";
 import { CharityWagerVoicePanel } from "@/components/CharityWagerVoicePanel";
+import { MistakeJarQuickButton } from "@/components/MistakeJarQuickButton";
+import { RoundUpToggle } from "@/components/RoundUpToggle";
 
 export default function GamingHub() {
   const [gameId, setGameId] = useState<string | undefined>(undefined);
@@ -35,6 +37,10 @@ export default function GamingHub() {
         <GuestSandboxPanel />
         <Sky444tTreasuryBanner compact />
         <CharityWagerVoicePanel />
+        <div className="flex flex-wrap items-center gap-3">
+          <RoundUpToggle amount={5} />
+          <MistakeJarQuickButton />
+        </div>
         <DailyQuestsPanel />
         <div className="grid gap-4 lg:grid-cols-2">
           <DailyWheelCard />
