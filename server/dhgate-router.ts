@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { randomUUID } from "node:crypto";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "./_core/trpc";
 import { getDb } from "./db";
 import { dhgateProducts, dhgateReviews, dhgateOrders, marketplaceSuppliers, marketplaceSupplierAuditEvents } from "../drizzle/schema";
@@ -46,7 +47,7 @@ export const dhgateRouter = router({
     .query(async ({ input }) => {
       const db = await getDb();
       if (!db) return [];
-      const conditions: ReturnType<typeof eq>[] = [eq(dhgateProducts.isActive, true)];
+      const conditions: ReturnType<typeof eq>[] = [eq(dhgateProducts.isActive, true), eq(dhgateProducts.reviewStatus, "approved")];
       if (input.category && input.category !== "all") {
         conditions.push(eq(dhgateProducts.category, input.category));
       }
@@ -172,6 +173,85 @@ export const dhgateRouter = router({
 
 
 
+
+  submitSupplierProduct: protectedProcedure
+    .input(z.object({
+      sku: z.string().trim().min(1).max(100),
+      title: z.string().trim().min(1).max(180),
+      description: z.string().trim().min(1).max(5000),
+      categoryId: z.enum(["shoes", "clothing", "bags", "belts", "eyewear", "accessories", "technology"]),
+      subcategory: z.string().trim().min(1).max(100),
+      unitPriceCents: z.number().int().positive().max(100000000),
+      stockQuantity: z.number().int().nonnegative().max(10000000),
+      imageUrls: z.array(z.string().url()).min(1).max(12),
+      shipsFromCountry: z.string().trim().min(1).max(80),
+      estimatedHandlingDays: z.number().int().min(0).max(90),
+      estimatedTransitDaysMin: z.number().int().min(1).max(180),
+      estimatedTransitDaysMax: z.number().int().min(1).max(180),
+      returnPolicy: z.string().trim().min(1).max(2000),
+    }).strict().refine(v => v.estimatedTransitDaysMax >= v.estimatedTransitDaysMin, {
+      message: "Maximum transit days must be at least minimum transit days",
+      path: ["estimatedTransitDaysMax"],
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new Error("Database unavailable; product submission was not saved.");
+      const [supplier] = await db.select().from(marketplaceSuppliers)
+        .where(eq(marketplaceSuppliers.userId, ctx.user.id)).limit(1);
+      if (!supplier || supplier.status !== "verified") {
+        throw new Error("Only verified suppliers can submit product listings.");
+      }
+      const [existing] = await db.select({ id: dhgateProducts.id }).from(dhgateProducts)
+        .where(and(eq(dhgateProducts.supplierId, supplier.id), eq(dhgateProducts.sku, input.sku))).limit(1);
+      if (existing) throw new Error("This SKU is already used by your supplier account.");
+      const productId = randomUUID();
+      await db.insert(dhgateProducts).values({
+        id: productId,
+        title: input.title,
+        description: input.description,
+        price: (input.unitPriceCents / 100).toFixed(2),
+        currency: "USD",
+        category: input.categoryId,
+        subCategory: input.subcategory,
+        imageUrl: input.imageUrls[0],
+        images: input.imageUrls,
+        stock: input.stockQuantity,
+        supplier: supplier.businessName,
+        shippingFrom: input.shipsFromCountry,
+        shippingDays: input.estimatedHandlingDays + input.estimatedTransitDaysMax,
+        tags: [input.shipsFromCountry, input.subcategory],
+        isActive: false,
+        supplierId: supplier.id,
+        sku: input.sku,
+        reviewStatus: "submitted",
+        adminFeePercent: "44.00",
+        createdAt: Date.now(),
+      });
+      await db.insert(marketplaceSupplierAuditEvents).values({
+        supplierId: supplier.id,
+        actorUserId: ctx.user.id,
+        action: "product_submitted",
+        nextStatus: "submitted",
+        metadata: { productId, sku: input.sku, returnPolicy: input.returnPolicy,
+          estimatedHandlingDays: input.estimatedHandlingDays,
+          estimatedTransitDaysMin: input.estimatedTransitDaysMin,
+          estimatedTransitDaysMax: input.estimatedTransitDaysMax },
+      });
+      return { status: "submitted_for_review" as const, productId };
+    }),
+
+  getMySupplierProducts: protectedProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable; supplier products cannot be loaded.");
+    const [supplier] = await db.select().from(marketplaceSuppliers)
+      .where(eq(marketplaceSuppliers.userId, ctx.user.id)).limit(1);
+    if (!supplier) return [];
+    const products = await db.select().from(dhgateProducts)
+      .where(eq(dhgateProducts.supplierId, supplier.id))
+      .orderBy(desc(dhgateProducts.createdAt)).limit(200);
+    return products.map(parseProduct);
+  }),
+
   applyAsSupplier: protectedProcedure
     .input(supplierApplicationSchema)
     .mutation(async ({ ctx, input }) => {
@@ -250,6 +330,7 @@ export const dhgateRouter = router({
       const products = await db
         .select()
         .from(dhgateProducts)
+        .where(eq(dhgateProducts.reviewStatus, "submitted"))
         .orderBy(desc(dhgateProducts.createdAt))
         .limit(input.limit);
       return products.map(parseProduct);
@@ -264,10 +345,23 @@ export const dhgateRouter = router({
     .mutation(async ({ input }) => {
       const db = await getDb();
       if (!db) throw new Error("Database unavailable; publication state was not changed.");
-      const result = await db
-        .update(dhgateProducts)
+      const [product] = await db.select().from(dhgateProducts)
+        .where(eq(dhgateProducts.id, input.productId)).limit(1);
+      if (!product) throw new Error("Product not found.");
+      if (input.isActive && product.reviewStatus !== "approved") {
+        throw new Error("Only approved products can be published.");
+      }
+      await db.update(dhgateProducts)
         .set({ isActive: input.isActive })
         .where(eq(dhgateProducts.id, input.productId));
+      if (product.supplierId) {
+        await db.insert(marketplaceSupplierAuditEvents).values({
+          supplierId: product.supplierId, actorUserId: 0,
+          action: input.isActive ? "product_published" : "product_unpublished",
+          previousStatus: product.reviewStatus, nextStatus: product.reviewStatus,
+          metadata: { productId: input.productId },
+        });
+      }
       return { status: "updated" as const, productId: input.productId, isActive: input.isActive };
     }),
 
