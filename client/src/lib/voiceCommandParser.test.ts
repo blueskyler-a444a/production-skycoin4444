@@ -60,6 +60,8 @@ describe("voiceCommandParser", () => {
     expect(parseVoiceCommand("go to messages").route).toBe("/messages");
     expect(parseVoiceCommand("go to shop").route).toBe("/shop");
     expect(parseVoiceCommand("go to litty").route).toBe("/boards/litty");
+    expect(parseVoiceCommand("go to hangouts").route).toBe("/hangouts");
+    expect(parseVoiceCommand("open reels").route).toBe("/reels");
     expect(parseVoiceCommand("smokers lounge").route).toBe("/boards/litty");
     expect(parseVoiceCommand("go to boards").route).toBe("/boards");
     expect(parseVoiceCommand("scroll down").scroll).toBe("down");

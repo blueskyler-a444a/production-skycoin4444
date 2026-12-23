@@ -97,6 +97,8 @@ const NAV_ROUTES: Array<{ phrases: string[]; route: string; label: string }> = [
   { phrases: ["token store", "go to token store", "open token store"], route: "/token-store", label: "Token Store" },
   { phrases: ["social", "go to social", "open social", "feed"], route: "/social", label: "Social" },
   { phrases: ["live", "go to live", "open live"], route: "/live", label: "Live" },
+  { phrases: ["hangouts", "hangout", "go to hangouts", "open hangouts", "voice rooms"], route: "/hangouts", label: "Hangouts" },
+  { phrases: ["reels", "skyreels", "sky reels", "go to reels", "open reels"], route: "/reels", label: "SkyReels" },
   { phrases: ["hope ai", "hope", "go to hope ai", "open hope"], route: "/hope-ai", label: "HOPE AI" },
   { phrases: ["school", "sky school", "go to school", "open school"], route: "/school", label: "Sky School" },
   { phrases: ["economy", "go to economy", "open economy"], route: "/economy", label: "Economy" },

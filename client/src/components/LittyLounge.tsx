@@ -198,6 +198,8 @@ export function LittyLoungeHeader({
       <p className="font-mono text-[11px] text-zinc-500">
         Ambient pad is synthesized in the browser and starts muted. Thread and reply reports go to{" "}
         <Link href="/modlog" className="text-[#00ff9d] underline">/modlog</Link>.
+        {" "}Watch-together jukebox rooms live at{" "}
+        <Link href="/hangouts" className="text-[#00ff9d] underline" data-testid="litty-jukebox-link">/hangouts</Link>.
       </p>
       <div className="flex flex-wrap gap-2" data-testid="litty-flair-filters">
         {(["All", ...LITTY_FLAIRS] as const).map(option => (

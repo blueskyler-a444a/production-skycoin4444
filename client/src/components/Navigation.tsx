@@ -32,6 +32,7 @@ const NAV_GROUPS = [
       { label: "Boards",      href: "/boards",         icon: Hash,         desc: "Lawful topic imageboards"       },
       { label: "Explore",     href: "/explore",        icon: Hash,         desc: "Discover trending content"      },
       { label: "Reels",       href: "/reels",          icon: Video,        desc: "Short-form video"               },
+      { label: "Hangouts",    href: "/hangouts",       icon: Radio,        desc: "Drop-in voice and video rooms"  },
       { label: "Stories",     href: "/stories",        icon: Camera,       desc: "24-hour story updates"          },
       { label: "Messages & Calls", href: "/messages",  icon: MessageSquare,desc: "Private messages and calls"     },
       { label: "Dating & Spoil", href: "/dating",      icon: Heart,        desc: "18+ Super-Gift, Tip 500, Charity Date Raffle" },

@@ -125,6 +125,7 @@ const Analytics = lazy(() => import("./pages/Analytics"));
 const DMInbox = lazy(() => import("@/pages/DMInbox"));
 const NFTGallery = lazy(() => import("@/pages/NFTGallery"));
 const Reels = lazy(() => import("@/pages/Reels"));
+const Hangouts = lazy(() => import("@/pages/Hangouts"));
 const YieldFarming = lazy(() => import("@/pages/YieldFarming"));
 const WhaleMonitor = lazy(() => import("@/pages/WhaleMonitor"));
 const InvestorRoom = lazy(() => import("./pages/InvestorRoom"));
@@ -558,6 +559,8 @@ function LegacyRouter() {
           <Route path="/dm" component={DMInbox} />
           <Route path="/nft-gallery" component={NFTGallery} />
           <Route path="/reels" component={Reels} />
+          <Route path="/hangouts/:roomId" component={Hangouts} />
+          <Route path="/hangouts" component={Hangouts} />
           <Route path="/yield-farming" component={YieldFarming} />
           <Route path="/whale-monitor" component={WhaleMonitor} />
           <Route path="/trust-system" component={TrustSystem} />
