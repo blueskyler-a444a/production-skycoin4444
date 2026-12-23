@@ -83,6 +83,7 @@ const NAV_GROUPS = [
         title: "Create",
         items: [
           { label: "Reels",       href: "/reels",          icon: Video,         desc: "Short-form video" },
+          { label: "Hangouts",    href: "/hangouts",       icon: Radio,         desc: "Drop-in voice and video rooms" },
           { label: "Stories",     href: "/stories",        icon: Camera,        desc: "24-hour stories" },
           { label: "Streaming",   href: "/streaming",      icon: Radio,         desc: "Stored streams; live ingest unpublished" },
           { label: "Creator Hub",     href: "/creator-studio",    icon: Star,          desc: "Creator tools" },

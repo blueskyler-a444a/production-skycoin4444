@@ -1,138 +1,169 @@
-import { useState, useCallback } from "react";
-import { PageHeader } from "@/components/PageHeader";
-import {
-  Play, Heart, MessageCircle, Share2, Bookmark, Volume2, VolumeX,
-  Plus, Music2, TrendingUp, Loader2, RefreshCw
-} from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
+import { MessageCircle, Plus, Volume2, VolumeX } from "lucide-react";
+import { toast } from "sonner";
+import { REEL_TIP_EXPLOSIONS } from "@shared/hangouts";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { VipClubCard } from "@/components/VipClubCard";
 
-const GRADIENTS = [
-  "from-purple-600 to-pink-600","from-blue-600 to-cyan-600","from-green-600 to-teal-600",
-  "from-orange-600 to-red-600","from-indigo-600 to-purple-600","from-pink-600 to-rose-600",
-  "from-cyan-600 to-blue-600","from-yellow-600 to-orange-600",
-];
+function requestId() {
+  return `reel-tip-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
 
 export default function Reels() {
   const { isAuthenticated } = useAuth();
+  const feed = trpc.skyReels.feed.useQuery(undefined, { retry: false });
+  const [index, setIndex] = useState(0);
   const [muted, setMuted] = useState(true);
-  const [liked, setLiked] = useState<Set<string>>(new Set());
-  const [saved, setSaved] = useState<Set<string>>(new Set());
+  const [burst, setBurst] = useState(false);
+  const [comment, setComment] = useState("");
+  const touchY = useRef<number | null>(null);
+  const reels = feed.data?.reels ?? [];
+  const reel = reels[index];
+  const comments = trpc.skyReels.comments.useQuery({ reelId: reel?.id ?? "" }, { enabled: Boolean(reel?.id), retry: false });
+  const utils = trpc.useUtils();
+  const tip = trpc.skyReels.tipExplosion.useMutation({
+    onSuccess: (result) => {
+      if (!result.success) toast.error(result.message);
+      else {
+        setBurst(true);
+        window.setTimeout(() => setBurst(false), 900);
+        toast.success(`Tip Explosion ${result.split.amount} · 85/10/5`);
+      }
+      void utils.skyReels.feed.invalidate();
+    },
+  });
+  const addComment = trpc.skyReels.addComment.useMutation({
+    onSuccess: () => {
+      setComment("");
+      if (reel) void utils.skyReels.comments.invalidate({ reelId: reel.id });
+    },
+  });
 
-  const { data: reels, isLoading, refetch, isFetching } = trpc.socialCore.reelsFeed.useQuery(
-    { limit: 16 }, { retry: false }
-  );
-
-  const recordEngagement = trpc.socialCore.recordEngagement.useMutation();
-
-  const fmt = (n: number) => n >= 1e6 ? `${(n/1e6).toFixed(1)}M` : n >= 1000 ? `${(n/1000).toFixed(1)}K` : String(n);
-
-  const handleLike = useCallback((id: string) => {
-    if (!isAuthenticated) { toast.error("Sign in to like reels"); return; }
-    setLiked(prev => {
-      const n = new Set(prev);
-      if (n.has(id)) { n.delete(id); } else { n.add(id); recordEngagement.mutate({ contentId: id, contentType: "reel", action: "like" }); }
-      return n;
+  const go = useCallback((delta: number) => {
+    setIndex((current) => {
+      if (!reels.length) return 0;
+      return Math.min(reels.length - 1, Math.max(0, current + delta));
     });
-  }, [isAuthenticated, recordEngagement]);
+  }, [reels.length]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "ArrowDown") go(1);
+      if (event.key === "ArrowUp") go(-1);
+    };
+    const onWheel = (event: WheelEvent) => {
+      if (Math.abs(event.deltaY) < 24) return;
+      go(event.deltaY > 0 ? 1 : -1);
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("wheel", onWheel, { passive: true });
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("wheel", onWheel);
+    };
+  }, [go]);
+
+  if (feed.isLoading) {
+    return <div className="flex min-h-[70vh] items-center justify-center text-sm text-zinc-400">Loading SkyReels…</div>;
+  }
+
+  if (!reel) {
+    return (
+      <div className="p-8 text-center" data-testid="reels-empty">
+        <p>No SkyReels published yet.</p>
+        <Link href="/create-reel" className="text-[#00ff9d]">Create a reel</Link>
+      </div>
+    );
+  }
 
   return (
-    <div className="container py-8 max-w-5xl animate-page-in">
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <PageHeader backHref="/social" icon={Play} title="Reels" subtitle="Stored short-form videos. Empty lists mean nothing is published yet." />
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching} className="gap-2">
-            <RefreshCw className={`w-3 h-3 ${isFetching ? "animate-spin" : ""}`} />Refresh
-          </Button>
-          {isAuthenticated && (
-            <Link href="/create-reel">
-              <Button size="sm" className="gap-2 bg-gradient-to-r from-purple-600 to-pink-600 text-white border-0">
-                <Plus className="w-3 h-3" />Create
+    <div
+      className="relative mx-auto flex min-h-[calc(100dvh-8rem)] max-w-lg flex-col overflow-hidden bg-black pb-44 md:pb-8"
+      data-testid="skyreels-stage"
+      onTouchStart={(event) => { touchY.current = event.touches[0]?.clientY ?? null; }}
+      onTouchEnd={(event) => {
+        if (touchY.current == null) return;
+        const delta = (event.changedTouches[0]?.clientY ?? touchY.current) - touchY.current;
+        if (delta < -40) go(1);
+        if (delta > 40) go(-1);
+        touchY.current = null;
+      }}
+    >
+      <h1 className="sr-only">SkyReels</h1>
+      <div className="relative min-h-[70dvh] flex-1" style={{ background: reel.poster }}>
+        <video
+          key={reel.id}
+          className="absolute inset-0 h-full w-full object-cover"
+          src={reel.videoUrl}
+          muted={muted}
+          loop
+          playsInline
+          autoPlay
+          onError={(event) => { (event.currentTarget as HTMLVideoElement).style.display = "none"; }}
+        />
+        {burst && (
+          <div className="pointer-events-none absolute inset-0 z-20" data-testid="tip-explosion" aria-hidden="true">
+            {Array.from({ length: 18 }).map((_, particle) => (
+              <span
+                key={particle}
+                className="absolute left-1/2 top-1/2 h-2 w-2 rounded-full bg-[#00ff9d] shadow-[0_0_12px_#00ff9d]"
+                style={{
+                  transform: `translate(${Math.cos(particle) * 90}px, ${Math.sin(particle * 1.7) * 120}px)`,
+                  opacity: 0.9,
+                }}
+              />
+            ))}
+          </div>
+        )}
+        <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black via-black/70 to-transparent p-4 pb-24 md:pb-6">
+          <p className="font-mono text-[11px] text-[#00ff9d]">@{reel.creatorName}</p>
+          <p className="mt-1 text-sm text-white">{reel.caption}</p>
+          <p className="mt-1 font-mono text-[11px] text-amber-200" data-testid="reel-tip-counter">Live tips {reel.tipTotal} SKY444T</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {REEL_TIP_EXPLOSIONS.map((amount) => (
+              <Button
+                key={amount}
+                size="sm"
+                disabled={!isAuthenticated}
+                data-testid={`tip-explosion-${amount}`}
+                onClick={() => tip.mutate({ reelId: reel.id, amount, clientRequestId: requestId() })}
+              >
+                Tip {amount}
               </Button>
-            </Link>
-          )}
+            ))}
+            <Button size="sm" variant="outline" onClick={() => setMuted((value) => !value)} aria-label={muted ? "Unmute reel" : "Mute reel"}>
+              {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+            </Button>
+          </div>
+          <p className="mt-2 text-[11px] text-zinc-400">85% creator · 10% platform · 5% charity. SKY444T is a $0 Sepolia credit modeled at $0.44.</p>
+        </div>
+        <div className="absolute right-3 top-3 z-10 flex flex-col gap-2">
+          <Link href="/create-reel"><Button size="sm" variant="outline"><Plus className="h-4 w-4" /></Button></Link>
+          <span className="rounded-full bg-black/50 px-2 py-1 text-center font-mono text-[10px]">{index + 1}/{reels.length}</span>
         </div>
       </div>
-
-      {isLoading ? (
-        <div className="flex items-center justify-center py-24">
-          <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-        </div>
-      ) : !reels || reels.length === 0 ? (
-        <div className="text-center py-24">
-          <Play className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-semibold mb-2">No Reels Yet</h3>
-          <p className="text-muted-foreground text-sm mb-4">No reels are published yet.</p>
-          {isAuthenticated && (
-            <Link href="/create-reel">
-              <Button className="bg-gradient-to-r from-purple-600 to-pink-600 text-white border-0">
-                <Plus className="w-4 h-4 mr-2" />Create First Reel
-              </Button>
-            </Link>
-          )}
-        </div>
-      ) : (
-        <>
-          <div className="flex items-center gap-2 mb-4 text-sm text-muted-foreground">
-            <TrendingUp className="w-4 h-4 text-orange-400" />
-            <span>{reels.length} reels trending now</span>
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {reels.map((reel: any, i: number) => {
-              const id = String(reel.id || i);
-              const isLiked = liked.has(id);
-              const isSaved = saved.has(id);
-              const gradient = GRADIENTS[i % GRADIENTS.length];
-              const creator = reel.creator?.username || reel.creatorId || "creator";
-              const title = reel.caption || reel.title || "Untitled Reel";
-              return (
-                <div key={id} className="card overflow-hidden group cursor-pointer hover:border-primary/30 transition-all hover:-translate-y-1">
-                  <div className={`relative h-64 ${reel.thumbnailUrl ? "" : `bg-gradient-to-b ${gradient}`} flex items-center justify-center`}>
-                    {reel.thumbnailUrl && <img src={reel.thumbnailUrl} alt={title} className="absolute inset-0 w-full h-full object-cover" />}
-                    {!reel.thumbnailUrl && <div className={`absolute inset-0 bg-gradient-to-b ${gradient}`} />}
-                    <div className="relative z-10 w-16 h-16 rounded-full bg-black/30 flex items-center justify-center group-hover:scale-110 transition-transform">
-                      <Play className="w-8 h-8 text-white fill-white ml-1" />
-                    </div>
-                    <div className="absolute top-2 right-2 z-10">
-                      <button onClick={e => { e.stopPropagation(); setMuted(!muted); }} className="p-1.5 bg-black/30 rounded-full hover:bg-black/50 transition-colors">
-                        {muted ? <VolumeX className="w-3 h-3 text-white" /> : <Volume2 className="w-3 h-3 text-white" />}
-                      </button>
-                    </div>
-                    <div className="absolute bottom-2 left-2 z-10 text-xs text-white/90 bg-black/40 px-2 py-0.5 rounded-full">{fmt(reel.viewCount || 0)} views</div>
-                    {reel.duration > 0 && <div className="absolute bottom-2 right-2 z-10 text-xs text-white/90 bg-black/40 px-2 py-0.5 rounded-full">{reel.duration}s</div>}
-                  </div>
-                  <div className="p-3">
-                    <div className="text-sm font-medium mb-1 line-clamp-2">{title}</div>
-                    <Link href={`/creator/${creator}`} className="text-xs text-primary hover:underline">@{creator}</Link>
-                    {reel.audioTrack?.name && (
-                      <div className="flex items-center gap-1 mt-1 text-xs text-muted-foreground">
-                        <Music2 className="w-3 h-3" /><span className="truncate">{reel.audioTrack.name}</span>
-                      </div>
-                    )}
-                    <div className="flex items-center gap-3 mt-2">
-                      <button onClick={() => handleLike(id)} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive transition-colors">
-                        <Heart className={`w-3 h-3 ${isLiked ? "fill-destructive text-destructive" : ""}`} />{fmt((reel.likeCount || 0) + (isLiked ? 1 : 0))}
-                      </button>
-                      <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                        <MessageCircle className="w-3 h-3" />{fmt(reel.commentCount || 0)}
-                      </span>
-                      <button onClick={() => { navigator.clipboard?.writeText(`${window.location.origin}/reels/${id}`); toast.success("Link copied!"); }} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors">
-                        <Share2 className="w-3 h-3" />
-                      </button>
-                      <button onClick={() => setSaved(prev => { const n=new Set(prev); n.has(id)?n.delete(id):n.add(id); return n; })} className="ml-auto">
-                        <Bookmark className={`w-3 h-3 ${isSaved ? "fill-primary text-primary" : "text-muted-foreground"}`} />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </>
-      )}
+      <section className="space-y-2 border-t border-white/10 bg-[#07090d] p-3" aria-labelledby="reel-comments-heading">
+        <h2 id="reel-comments-heading" className="flex items-center gap-2 font-mono text-xs text-[#00ff9d]"><MessageCircle className="h-3 w-3" /> COMMENTS</h2>
+        <ul className="max-h-24 space-y-1 overflow-y-auto text-xs text-zinc-300">
+          {(comments.data ?? []).map((row) => <li key={row.id}><span className="text-[#00ff9d]">{row.displayName}</span> {row.body}</li>)}
+        </ul>
+        <form
+          className="flex gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!reel) return;
+            addComment.mutate({ reelId: reel.id, body: comment });
+          }}
+        >
+          <Input aria-label="Reel comment" value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Add a comment" />
+          <Button type="submit" disabled={!isAuthenticated}>Post</Button>
+        </form>
+        <VipClubCard creatorId={reel.creatorId} />
+      </section>
     </div>
   );
 }

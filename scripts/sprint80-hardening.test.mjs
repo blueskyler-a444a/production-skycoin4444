@@ -20,12 +20,12 @@ test("Sprint 80 wires speed dating, wishlists, tip goals, and Easter eggs", () =
   assert.match(read("client/src/pages/About.tsx"), /Founder of SKYCOIN4444 and Innovative Information Technology Resolutions LLC\./);
 });
 
-test("Sprint 80 migration 0031 follows 0030 and stays MySQL-compatible", () => {
-  const sql = read("drizzle/0031_sprint80_speed_dating_wishlists_tip_goals_easter_eggs.sql");
+test("Sprint 80 migration 0032 follows 0031 and stays MySQL-compatible", () => {
+  const sql = read("drizzle/0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs.sql");
   const journal = JSON.parse(read("drizzle/meta/_journal.json"));
   const tags = journal.entries.map((entry) => entry.tag);
-  assert.equal(tags.includes("0031_sprint80_speed_dating_wishlists_tip_goals_easter_eggs"), true);
-  assert.ok(tags.indexOf("0030_sprint81_arcade_messaging2_skyschool_viral") < tags.indexOf("0031_sprint80_speed_dating_wishlists_tip_goals_easter_eggs"));
+  assert.equal(tags.includes("0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs"), true);
+  assert.ok(tags.indexOf("0031_sprint79_hangouts_reels_jukebox_vip") < tags.indexOf("0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs"));
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `speed_dating_rounds`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `shop_wishlist_items`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `live_tip_goals`/);
