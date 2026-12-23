@@ -39,69 +39,81 @@ describe("growth economy helpers", () => {
 });
 
 describe("referral, zap, notification, and charity growth store", () => {
+  const stamp = Date.now();
+  const referrerId = 910000 + (stamp % 10000);
+  const refereeId = referrerId + 1;
+  const affiliateReferrerId = referrerId + 10;
+  const affiliateRefereeId = referrerId + 11;
+  const zapperId = referrerId + 20;
+  const creatorId = referrerId + 21;
+  const referrerFp = `A${String(stamp).padStart(15, "0")}AAAAAAAAAAAAAAAAAAAAAAAA`.slice(0, 40);
+  const refereeFp = `B${String(stamp).padStart(15, "0")}BBBBBBBBBBBBBBBBBBBBBBBB`.slice(0, 40);
+  const affiliateReferrerFp = `C${String(stamp).padStart(15, "0")}CCCCCCCCCCCCCCCCCCCCCCCC`.slice(0, 40);
+  const affiliateRefereeFp = `D${String(stamp).padStart(15, "0")}DDDDDDDDDDDDDDDDDDDDDDDD`.slice(0, 40);
+
   it("pays an idempotent referral bonus after a qualifying action and blocks self-referral", async () => {
-    rememberGrowthIdentity(91001, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "alpha");
-    rememberGrowthIdentity(91002, "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB", "bravo");
-    await ensureReferralProfile(91001, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "alpha");
+    rememberGrowthIdentity(referrerId, referrerFp, "alpha");
+    rememberGrowthIdentity(refereeId, refereeFp, "bravo");
+    await ensureReferralProfile(referrerId, referrerFp, "alpha");
     const self = await attachReferralOnRegister({
-      userId: 91001,
-      fingerprint: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      userId: referrerId,
+      fingerprint: referrerFp,
       handle: "alpha",
-      ref: "AAAAAAAA",
+      ref: referrerFp.slice(0, 8),
     });
     expect(self.attached).toBe(false);
 
     const attached = await attachReferralOnRegister({
-      userId: 91002,
-      fingerprint: "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+      userId: refereeId,
+      fingerprint: refereeFp,
       handle: "bravo",
-      ref: "AAAAAAAA",
+      ref: referrerFp.slice(0, 8),
     });
     expect(attached.attached).toBe(true);
 
-    const unpaid = await maybeQualifyReferral(91002, "dailyQuest");
+    const unpaid = await maybeQualifyReferral(refereeId, "dailyQuest");
     expect(unpaid.paid).toBe(true);
-    const again = await maybeQualifyReferral(91002, "charityWager");
+    const again = await maybeQualifyReferral(refereeId, "charityWager");
     expect(again.paid).toBe(false);
 
-    const dash = await getReferralDashboard(91001);
-    expect(dash.referralPath).toBe("/signup?ref=AAAAAAAA");
+    const dash = await getReferralDashboard(referrerId);
+    expect(dash.referralPath).toBe(`/signup?ref=${referrerFp.slice(0, 8)}`);
     expect(dash.qualifiedCount).toBeGreaterThanOrEqual(1);
     expect(dash.earnedSky444t).toBeGreaterThanOrEqual(20);
   });
 
   it("pays a 5% affiliate commission and records inbox notices", async () => {
-    rememberGrowthIdentity(91011, "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC", "caster");
-    rememberGrowthIdentity(91012, "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD", "draft");
-    await ensureReferralProfile(91011, "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC", "caster");
+    rememberGrowthIdentity(affiliateReferrerId, affiliateReferrerFp, "caster");
+    rememberGrowthIdentity(affiliateRefereeId, affiliateRefereeFp, "draft");
+    await ensureReferralProfile(affiliateReferrerId, affiliateReferrerFp, "caster");
     await attachReferralOnRegister({
-      userId: 91012,
-      fingerprint: "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+      userId: affiliateRefereeId,
+      fingerprint: affiliateRefereeFp,
       handle: "draft",
-      ref: "CCCCCCCC",
+      ref: affiliateReferrerFp.slice(0, 8),
     });
     const paid = await payAffiliateCommission({
-      spenderUserId: 91012,
+      spenderUserId: affiliateRefereeId,
       spendSky444t: 100,
       kind: "superShop",
-      ref: "order-1",
+      ref: `order-${stamp}`,
       platformTake: 20,
     });
     expect(paid.paid).toBe(true);
     expect(paid.amount).toBe(5);
-    const notices = await listNotifications(91011);
+    const notices = await listNotifications(affiliateReferrerId);
     expect(notices.items.some((item) => item.kind === "affiliatePayout" || item.kind === "referralSignup")).toBe(true);
-    await markAllNotificationsRead(91011);
-    const after = await listNotifications(91011);
+    await markAllNotificationsRead(affiliateReferrerId);
+    const after = await listNotifications(affiliateReferrerId);
     expect(after.unread).toBe(0);
   });
 
   it("splits zaps 90/5/5, unlocks Pro, and advances charity champions", async () => {
-    await creditSandboxAmount(91021, 80, "testGrant", "zap-seed");
-    await creditSandboxAmount(91022, 10, "testGrant", "creator-seed");
+    await creditSandboxAmount(zapperId, 80, "testGrant", `zap-seed-${stamp}`);
+    await creditSandboxAmount(creatorId, 10, "testGrant", `creator-seed-${stamp}`);
     const zap = await sendZap({
-      fromUserId: 91021,
-      toUserId: 91022,
+      fromUserId: zapperId,
+      toUserId: creatorId,
       targetType: "board",
       targetId: "44",
       amount: 20,
@@ -109,10 +121,10 @@ describe("referral, zap, notification, and charity growth store", () => {
     expect(zap.success).toBe(true);
     if (zap.success) expect(zap.split).toEqual({ creator: 18, charity: 1, platform: 1 });
 
-    const pro = await unlockProWithSky444t(91021, "NEON");
+    const pro = await unlockProWithSky444t(zapperId, "NEON");
     expect(pro.success).toBe(true);
 
-    const hope = await buyHopeAiCredits(91021, "spark");
+    const hope = await buyHopeAiCredits(zapperId, "spark");
     expect(hope.success).toBe(true);
 
     const charity = await getCharityMilestones();

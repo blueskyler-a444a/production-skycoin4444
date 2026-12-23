@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { GROWTH_DISCLAIMER, HOPE_AI_CREDIT_PACKS } from "@shared/growth";
+import { GROWTH_DISCLAIMER } from "@shared/growth";
 
 export default function Activity() {
   const { isAuthenticated } = useAuth();
@@ -33,11 +33,12 @@ export default function Activity() {
       pro.refetch();
     },
   });
-  const hope = trpc.growthLoop.hopeCredits.useQuery(undefined, { enabled: isAuthenticated });
-  const buyHope = trpc.growthLoop.buyHopeCredits.useMutation({
+  const store = trpc.dropship.tokenStore.useQuery();
+  const hope = trpc.dropship.aiCredits.useQuery(undefined, { enabled: isAuthenticated });
+  const buyHope = trpc.dropship.topUpAi.useMutation({
     onSuccess: (result) => {
       if (!result.success) toast.error(result.message);
-      else toast.success(`HOPE AI credits updated: ${result.credits}`);
+      else toast.success("HOPE AI credits topped up from SKY444T.");
       hope.refetch();
     },
     onError: (error) => toast.error(error.message),
@@ -105,10 +106,10 @@ export default function Activity() {
 
         <section className="rounded-2xl border border-white/10 p-4">
           <h2 className="font-semibold">HOPE AI credit packs</h2>
-          <p className="mt-1 text-sm text-zinc-400">Closed-loop SKY444T spends. Referrers can earn a 5% affiliate commission recorded in the economy ledger.</p>
-          <p className="mt-2 font-mono text-xs text-[#00ff9d]">Balance: {hope.data?.credits ?? 0} credits</p>
+          <p className="mt-1 text-sm text-zinc-400">Closed-loop SKY444T spends from the same packs as <Link href="/token-store" className="text-[#00ff9d] underline">/token-store</Link>. Referrers can earn a 5% affiliate commission recorded in the economy ledger.</p>
+          <p className="mt-2 font-mono text-xs text-[#00ff9d]">Balance: {hope.data?.balanceUsd != null ? `$${hope.data.balanceUsd}` : "sign in to view"}</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            {(hope.data?.packs ?? HOPE_AI_CREDIT_PACKS).map((pack) => (
+            {(store.data?.aiPacks ?? []).map((pack) => (
               <Button
                 key={pack.id}
                 size="sm"
@@ -116,7 +117,7 @@ export default function Activity() {
                 disabled={!isAuthenticated || buyHope.isPending}
                 onClick={() => buyHope.mutate({ packId: pack.id })}
               >
-                {pack.id} · {pack.credits} credits / {pack.sky444t} SKY444T
+                {pack.label} · {pack.sky444tCost} SKY444T
               </Button>
             ))}
           </div>
