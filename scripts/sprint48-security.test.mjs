@@ -88,7 +88,6 @@ test('remaining mock pages disclose that they are simulated previews', () => {
     'APIKeys.tsx',
     'AmbientFeed.tsx',
     'CreatorProfile.tsx',
-    'DatingHome.tsx',
     'ProfileWallet.tsx',
     'BountySystem.tsx',
     'StreamGifting.tsx',

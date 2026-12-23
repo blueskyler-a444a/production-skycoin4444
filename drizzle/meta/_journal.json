@@ -162,6 +162,13 @@
       "when": 1798081200000,
       "tag": "0022_dropship_token_store_ai_metering",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "5",
+      "when": 1798084800000,
+      "tag": "0024_universal_tips_dating_calling",
+      "breakpoints": true
     }
   ]
 }
