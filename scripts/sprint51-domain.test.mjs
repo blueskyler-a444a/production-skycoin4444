@@ -94,6 +94,8 @@ test('server and client wire canonical origin for listen, CORS, and OAuth', () =
   assert.match(index, /canonicalHostRedirect/);
   assert.match(index, /corsAllowlist/);
   assert.match(index, /server\.listen\(preferredPort, "0\.0\.0\.0"/);
+  assert.match(index, /await import\("\.\/vite\.ts"\)/);
+  assert.doesNotMatch(index, /from "\.\/vite"/);
   assert.match(oauth, /decodeOAuthState/);
   assert.match(clientConst, /VITE_PUBLIC_URL/);
 });

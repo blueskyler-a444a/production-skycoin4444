@@ -280,7 +280,7 @@ async function startServer() {
   });
 
   if (isDev) {
-    const { setupVite } = await import("./vite");
+    const { setupVite } = await import("./vite.ts");
     await setupVite(app, server);
   } else {
     serveStatic(app);
