@@ -82,3 +82,10 @@ test('public feed does not use shared cached data that bypasses privacy filters'
   const feedSection = routers.slice(routers.indexOf('  feed: router({'), routers.indexOf('  //', routers.indexOf('  feed: router({') + 10));
   assert.doesNotMatch(feedSection, /cache\.get<unknown\[\]>\(cacheKeys\.trending\("feed_global"\)\)/);
 });
+
+test('public presence counts respect each account online-visibility preference', () => {
+  assert.match(routers, /async function getPublicOnlineUserCount\(\)[\s\S]*?db\.getUserPreferences\(userId\)/);
+  assert.match(routers, /return preferences\.showOnlineStatus/);
+  assert.match(routers, /onlineUsers: await getPublicOnlineUserCount\(\)/);
+  assert.match(routers, /Fail closed: do not expose presence when preference lookup fails/);
+});
