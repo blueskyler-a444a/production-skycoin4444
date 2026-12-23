@@ -41,3 +41,12 @@ test('database-backed notifications honor persisted account preferences', () => 
   assert.match(databaseNotifications, /preferences\[preferenceByType\[params\.type\]\] !== true/);
   assert.match(databaseNotifications, /if \(!Number\.isSafeInteger\(params\.userId\) \|\| params\.userId <= 0\) return null/);
 });
+
+test('database notification reads validate IDs, bound pagination, and report actual updates', () => {
+  const databaseNotifications = readFileSync(new URL('../server/notifications.ts', import.meta.url), 'utf8');
+  assert.match(databaseNotifications, /!Number\.isSafeInteger\(userId\) \|\| userId <= 0/);
+  assert.match(databaseNotifications, /const boundedLimit = Math\.min\(limit, 100\)/);
+  assert.match(databaseNotifications, /!Number\.isSafeInteger\(notificationId\) \|\| notificationId <= 0/);
+  assert.match(databaseNotifications, /\.returning\(\{ id: notifications\.id \}\)/);
+  assert.match(databaseNotifications, /return updated\.length > 0/);
+});
