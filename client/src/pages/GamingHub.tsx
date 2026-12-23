@@ -3,6 +3,9 @@ import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { Sky444tTreasuryBanner } from "@/components/Sky444tTreasuryBanner";
 import { DailyQuestsPanel } from "@/components/DailyQuestsPanel";
+import { DailyWheelCard } from "@/components/DailyWheelModal";
+import { StreakChestTrack } from "@/components/StreakChestTrack";
+import { CharityBossGoalCard } from "@/components/CharityBossGoalCard";
 import { IMPACT_GAMES } from "@shared/ecosystem-impact";
 import { SKY444T_TOKEN } from "@shared/sky444t-treasury";
 import { GuestSandboxPanel } from "@/components/GuestSandboxPanel";
@@ -10,6 +13,8 @@ import { GuestBrowseCta } from "@/components/GuestBrowseCta";
 import { CharityWagerVoicePanel } from "@/components/CharityWagerVoicePanel";
 import { CharityArcade } from "@/components/CharityArcade";
 import { ViralShareCard } from "@/components/ViralShareCard";
+import { MistakeJarQuickButton } from "@/components/MistakeJarQuickButton";
+import { RoundUpToggle } from "@/components/RoundUpToggle";
 
 export default function GamingHub() {
   const [gameId, setGameId] = useState<string | undefined>(undefined);
@@ -36,7 +41,16 @@ export default function GamingHub() {
         <CharityWagerVoicePanel />
         <CharityArcade />
         <ViralShareCard kind="charity" headline={`My games & tips have raised ${impact.data?.totalPoints ?? 0} SKY444T for charity`} charityTotal={impact.data?.totalPoints ?? 0} />
+        <div className="flex flex-wrap items-center gap-3">
+          <RoundUpToggle amount={5} />
+          <MistakeJarQuickButton />
+        </div>
         <DailyQuestsPanel />
+        <div className="grid gap-4 lg:grid-cols-2">
+          <DailyWheelCard />
+          <CharityBossGoalCard />
+        </div>
+        <StreakChestTrack />
         <div className="rounded-2xl border border-white/10 p-4">
           <div className="flex justify-between text-xs text-white/50">
             <span>Community Charity Impact Bar</span>

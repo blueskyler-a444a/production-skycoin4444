@@ -12,6 +12,7 @@ export const TIP_SURFACES = [
   "dm",
   "dating-profile",
   "board-thread",
+  "activity-ticker",
 ] as const;
 export type TipSurface = (typeof TIP_SURFACES)[number];
 

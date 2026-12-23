@@ -12,7 +12,7 @@ Make messaging, charity arcade play, and Sky School sticky enough that people in
 - `/gaming` adds SkyCrash, Neon Plinko, PvP Coinflip, and 60-second Trivia Blitz. Crash/Plinko/Coinflip stay fail-closed while `ENABLE_FINANCIAL_FEATURES` is false. 10% of crash/plinko pools and 10% of coinflip pots feed charity impact.
 - `/academy` adds four learn-to-earn tracks with micro-quizzes, hearts, streaks, HOPE AI tutor drawer, and verifiable certificates.
 - `ViralShareCard` copies a share image, invite link, or X intent with `?ref=<handle>`.
-- Migration `0028_sprint81_arcade_messaging2_skyschool_viral` follows journaled `0027`.
+- Migration `0030_sprint81_arcade_messaging2_skyschool_viral` follows journaled `0029` after parallel sprints 76 and 77 landed on `main`.
 
 ## Guardrails
 - SKY444T remains a $0-value Sepolia testnet / in-app utility credit modeled at $0.44. No fiat cash-out.

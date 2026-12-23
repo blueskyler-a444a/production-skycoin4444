@@ -148,6 +148,22 @@ export async function sendUniversalTip(input: {
   }, row.id);
   row.id = insertedId || row.id;
   try {
+    const habit = await import("./habit-loops-store");
+    await habit.noteExternalCharity(input.senderId, split.charity, "tip", `tip:${row.id}`);
+    if (split.amount >= 25) {
+      await habit.recordTickerHighlight({
+        sourceKey: `tip:${row.id}`,
+        kind: "big-spoil",
+        actorUserId: input.senderId,
+        headline: `Big spoil: ${split.amount} SKY444T tipped on ${input.surface}`,
+        amount: split.amount,
+        href: "/social",
+      });
+    }
+  } catch {
+    // Habit-loop tables may lag a migration; the tip itself still records.
+  }
+  try {
     const starter = await import("./starter-quest-store");
     await starter.noteStarterTip(input.senderId);
   } catch {
@@ -165,12 +181,20 @@ export async function sendUniversalTip(input: {
   } catch {
     // Push delivery is fail-closed and must not undo a recorded tip.
   }
+  let roundUp: Awaited<ReturnType<typeof import("./good-karma-store").noteEligibleCharityAction>> = null;
+  try {
+    const karma = await import("./good-karma-store");
+    roundUp = await karma.noteEligibleCharityAction(input.senderId, "tip", split.amount, String(row.id));
+  } catch {
+    // Karma tables may be unavailable before the Sprint 77 migration.
+  }
   return {
     success: true as const,
     tip: row,
     split,
-    balance: debit.balance,
+    balance: await (await import("./ecosystem-pillars-store")).getUserSky444tBalance(input.senderId),
     disclaimer: UNIVERSAL_TIP_DISCLAIMER,
+    roundUp,
   };
 }
 

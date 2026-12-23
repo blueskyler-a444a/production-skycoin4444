@@ -10,6 +10,8 @@ import {
   Trophy, BarChart3, Target, Coins, Shield,
 } from "lucide-react";
 import { Sky444tTreasuryBanner } from "@/components/Sky444tTreasuryBanner";
+import { CharityBossGoalCard } from "@/components/CharityBossGoalCard";
+import { CharityKarmaHub } from "@/components/CharityKarmaHub";
 import { Link } from "wouter";
 import { GuestBrowseCta } from "@/components/GuestBrowseCta";
 
@@ -59,6 +61,7 @@ export default function Charity() {
               Discover community causes, review campaign verification, learn about local impact, and support giving when secure donation processing is available.
             </p>
             <div className="mt-6 max-w-3xl"><Sky444tTreasuryBanner compact /></div>
+            <div className="mt-6 max-w-3xl"><CharityBossGoalCard /></div>
             <div className="mt-4 max-w-3xl"><GuestBrowseCta surface="charity" /></div>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-10">
@@ -72,6 +75,12 @@ export default function Charity() {
               </div>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section className="border-b border-slate-800/60 py-8">
+        <div className="container mx-auto px-4">
+          <CharityKarmaHub />
         </div>
       </section>
 

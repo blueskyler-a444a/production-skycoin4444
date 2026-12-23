@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { TIP_GIFT_BADGES, TIP_QUICK_AMOUNTS, UNIVERSAL_TIP_DISCLAIMER, type TipGiftBadge, type TipSurface } from "@shared/universal-tips";
 import { getLoginUrl } from "@/const";
 import { useModalLock } from "@/lib/modalLock";
+import { RoundUpToggle } from "@/components/RoundUpToggle";
 
 export function TipModal({
   open,
@@ -65,6 +66,7 @@ export function TipModal({
         </DialogHeader>
         <p className="text-xs leading-5 text-zinc-400">{UNIVERSAL_TIP_DISCLAIMER}</p>
         <p className="font-mono text-[11px] text-[#f59e0b]">85% recipient / 10% platform / 5% Charity Impact</p>
+        <RoundUpToggle amount={chosen || 5} compact />
         <div className="flex flex-wrap gap-2">
           {TIP_QUICK_AMOUNTS.map((value) => (
             <button

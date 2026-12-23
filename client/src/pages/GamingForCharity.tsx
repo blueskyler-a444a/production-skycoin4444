@@ -16,6 +16,8 @@ import { emitRewardBurst } from "@/lib/rewardFx";
 import { GuestSandboxPanel } from "@/components/GuestSandboxPanel";
 import { GuestBrowseCta } from "@/components/GuestBrowseCta";
 import { voiceActionBus } from "@/lib/voiceActionBus";
+import { RoundUpToggle } from "@/components/RoundUpToggle";
+import { MistakeJarQuickButton } from "@/components/MistakeJarQuickButton";
 
 const WAGER_GAMES = [
   { id: "dice", title: "Charity Dice · Dice Roll", pick: "over" },
@@ -134,6 +136,10 @@ export default function GamingForCharity() {
         <GuestBrowseCta surface="gaming" />
         <GuestSandboxPanel />
         <Sky444tTreasuryBanner />
+        <div className="flex flex-wrap items-center gap-3">
+          <RoundUpToggle amount={Number(wager) || 5} />
+          <MistakeJarQuickButton />
+        </div>
         <DailyQuestsPanel />
 
         <div className="grid gap-4 md:grid-cols-2">
