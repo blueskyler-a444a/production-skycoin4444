@@ -83,12 +83,14 @@ test('growth sprint migration is journaled as 0034 after 0032 and stays MySQL-co
   const tags = journal.entries.map(entry => entry.tag);
   const growth = journal.entries.find(entry => entry.tag === '0034_referrals_notifications_zaps');
   const sprint80 = journal.entries.find(entry => entry.tag === '0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs');
+  const sprint82 = journal.entries.find(entry => entry.tag === '0033_sprint82_squads_chests_bounties_impact_map');
   assert.equal(tags.includes('0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs'), true);
   assert.equal(tags.includes('0034_referrals_notifications_zaps'), true);
   assert.equal(tags.at(-1), '0034_referrals_notifications_zaps');
   assert.ok(tags.indexOf('0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs') < tags.indexOf('0033_sprint82_squads_chests_bounties_impact_map'));
   assert.ok(tags.indexOf('0033_sprint82_squads_chests_bounties_impact_map') < tags.indexOf('0034_referrals_notifications_zaps'));
-  assert.ok(growth.when > sprint80.when);
+  assert.ok(sprint82.when > sprint80.when);
+  assert.ok(growth.when > sprint82.when);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `growth_referral_profiles`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `growth_notifications`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `growth_zaps`/);

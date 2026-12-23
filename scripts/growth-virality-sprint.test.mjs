@@ -46,6 +46,7 @@ test("0034 migration and SKY444T disclosures stay honest", () => {
   const tags = journal.entries.map((entry) => entry.tag);
   const growthEntry = journal.entries.find((entry) => entry.tag === "0034_referrals_notifications_zaps");
   const sprint80 = journal.entries.find((entry) => entry.tag === "0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs");
+  const sprint82 = journal.entries.find((entry) => entry.tag === "0033_sprint82_squads_chests_bounties_impact_map");
   assert.equal(tags.includes("0034_referrals_notifications_zaps"), true);
   assert.equal(tags.at(-1), "0034_referrals_notifications_zaps");
   assert.equal(tags.includes("0024_universal_tips_dating_calling"), true);
@@ -56,7 +57,8 @@ test("0034 migration and SKY444T disclosures stay honest", () => {
   assert.equal(tags.includes("0029_sprint77_good_karma_mistake_jar"), true);
   assert.ok(tags.indexOf("0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs") < tags.indexOf("0033_sprint82_squads_chests_bounties_impact_map"));
   assert.ok(tags.indexOf("0033_sprint82_squads_chests_bounties_impact_map") < tags.indexOf("0034_referrals_notifications_zaps"));
-  assert.ok(growthEntry.when > sprint80.when);
+  assert.ok(sprint82.when > sprint80.when);
+  assert.ok(growthEntry.when > sprint82.when);
   assert.ok(tags.indexOf("0024_universal_tips_dating_calling") < tags.indexOf("0025_skypulse_autopost_engine"));
   assert.ok(tags.indexOf("0025_skypulse_autopost_engine") < tags.indexOf("0026_litty_smokers_lounge_board"));
   assert.ok(tags.indexOf("0026_litty_smokers_lounge_board") < tags.indexOf("0027_sprint75_pwa_push_starter_quests"));
