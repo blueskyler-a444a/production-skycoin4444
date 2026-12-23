@@ -136,6 +136,7 @@ import { icoEconomicsRouter } from "./ico-economics-engine";
 import { aiMarketRouter } from "./ai-market-router";
 import { gamificationRouter } from "./gamification-router";
 import { languageExchangeRouter } from "./language-exchange-router";
+import { ecosystemPillarsRouter } from "./ecosystem-pillars-router";
 import { translationRouter } from "./translation-router";
 import { teachingRouter } from "./teaching-router";
 import { stripeRouter } from "./stripe-router";
@@ -163,6 +164,7 @@ export const appRouter = router({
   system: systemRouter,
   social44: social44Router,
   languageExchange: languageExchangeRouter,
+  ecosystemPillars: ecosystemPillarsRouter,
   translation: translationRouter,
   teaching: teachingRouter,
   stripe: stripeRouter,

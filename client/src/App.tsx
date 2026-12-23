@@ -239,8 +239,8 @@ function LegacyRouter() {
 
         {/* Streaming & Video */}
         <Route path="/streaming" component={Streaming} />
-        <Route path="/live" component={Live} />
-        <Route path="/video" component={VideoArea} />
+        <Route path="/live" component={VideoLiveHub} />
+        <Route path="/video" component={VideoLiveHub} />
         <Route path="/creator" component={CreatorDashboard} />
         <Route path="/creator-dashboard" component={CreatorDashboard} />
         <Route path="/creator-studio" component={CreatorStudio} />
@@ -269,8 +269,8 @@ function LegacyRouter() {
 
         {/* GameFi */}
         <Route path="/arcade" component={Arcade} />
-        <Route path="/gaming" component={Gaming} />
-        <Route path="/games" component={Gaming} />
+        <Route path="/gaming" component={GamingHub} />
+        <Route path="/games" component={GamingHub} />
         <Route path="/game/crash" component={GameCrash} />
         <Route path="/game/slots" component={GameSlots} />
         <Route path="/game/blackjack" component={GameBlackjack} />
@@ -361,6 +361,7 @@ function LegacyRouter() {
         <Route path="/features" component={Features} />
         <Route path="/proof-vault" component={ProofVault} />
         <Route path="/components" component={ComponentShowcase} />
+        <Route path="/language-exchange" component={LanguageExchange} />
         <Route path="/language-partners" component={LanguagePartnerDiscovery} />
         <Route path="/practice-sessions" component={PracticeSessions} />
         <Route path="/progress-tracking" component={ProgressTracking} />
@@ -401,6 +402,7 @@ function LegacyRouter() {
           <Route path="/games/crypto-quiz" component={GameCryptoQuiz} />
           <Route path="/games/token-tap" component={GameTokenTap} />
           <Route path="/games/block-builder" component={GameBlockBuilder} />
+          <Route path="/games/signal-match" component={GameSignalMatch} />
           <Route path="/creator-onboarding" component={CreatorOnboarding} />
           <Route path="/create/article" component={CreateArticle} />
           <Route path="/create/audio" component={CreateAudio} />
@@ -762,6 +764,10 @@ const TranslationEnabledCommunity = lazy(() => import("./pages/TranslationEnable
 const UnifiedPlatformDashboard = lazy(() => import("./pages/UnifiedPlatformDashboard"));
 const TeachingOpportunities = lazy(() => import("./pages/TeachingOpportunities"));
 const LanguageExchangeAdmin = lazy(() => import("./pages/LanguageExchangeAdmin"));
+const LanguageExchange = lazy(() => import("./pages/LanguageExchange"));
+const GameSignalMatch = lazy(() => import("./pages/GameSignalMatch"));
+const VideoLiveHub = lazy(() => import("./pages/VideoLiveHub"));
+const GamingHub = lazy(() => import("./pages/GamingHub"));
 // ─── New Engine Pages ─────────────────────────────────────────────────────────
 const BlockchainCustody = lazy(() => import("./pages/BlockchainCustody"));
 const FreeWillDashboard = lazy(() => import("./pages/FreeWillDashboard"));

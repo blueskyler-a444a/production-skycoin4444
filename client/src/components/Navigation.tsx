@@ -35,6 +35,8 @@ const NAV_GROUPS = [
       { label: "Communities", href: "/community",      icon: Users,        desc: "Topic communities"              },
       { label: "Creators",    href: "/creator-studio", icon: Star,         desc: "Creator tools & studio"         },
       { label: "Streaming",   href: "/streaming",      icon: Radio,        desc: "Live streams & VOD"             },
+      { label: "Video Hub",   href: "/video",          icon: Video,        desc: "Upload, watch, and live rooms"  },
+      { label: "Language",    href: "/language-exchange", icon: BookOpen,  desc: "Language exchange rooms"        },
     ],
   },
   {
@@ -58,9 +60,9 @@ const NAV_GROUPS = [
     color: "text-purple-400",
     items: [
       { label: "Mining preview", href: "/mining",      icon: Cpu,          desc: "Mining rewards are disabled"    },
-      { label: "Marketplace", href: "/marketplace",    icon: ShoppingBag,  desc: "Checkout is disabled"           },
+      { label: "Super Shop", href: "/marketplace",    icon: ShoppingBag,  desc: "Cyber-noir catalog"           },
       { label: "Tournaments", href: "/tournaments",    icon: Trophy,       desc: "Prize payouts are disabled"     },
-      { label: "Gaming",      href: "/gaming",         icon: Gamepad2,     desc: "Casual games preview"           },
+      { label: "Gaming",      href: "/gaming",         icon: Gamepad2,     desc: "Play-to-impact games"           },
       { label: "Referrals",   href: "/referrals",      icon: Gift,         desc: "Referral rewards are disabled"  },
       { label: "Leaderboards",href: "/leaderboards",   icon: Crown,        desc: "Preview rankings only"          },
       { label: "Charity",     href: "/charity",        icon: Heart,        desc: "Donations are disabled"         },

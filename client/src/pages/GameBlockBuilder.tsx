@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Link } from "wouter";
+import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ChevronLeft, Zap, ArrowRight, RotateCcw, Heart } from "lucide-react";
@@ -25,6 +26,7 @@ export default function GameBlockBuilder() {
   const [xpEarned, setXpEarned] = useState(0);
   const [speed, setSpeed] = useState(2);
   const [perfectStreak, setPerfectStreak] = useState(0);
+  const submitScore = trpc.ecosystemPillars.submitScore.useMutation();
 
   const PLATFORM_WIDTH = 280;
   const MOVE_RANGE = 240;
@@ -43,6 +45,10 @@ export default function GameBlockBuilder() {
     }, 16);
     return () => clearInterval(interval);
   }, [gameState, currentBlock, direction, speed]);
+
+  useEffect(() => {
+    if (gameState === "finished") submitScore.mutate({ gameId: "block-builder", score, causeId: "hunger-relief" });
+  }, [gameState]);
 
   const generateBlock = useCallback((width: number): Block => {
     const idx = Math.floor(Math.random() * BLOCK_COLORS.length);

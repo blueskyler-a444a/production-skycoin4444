@@ -628,6 +628,130 @@ export const videoTranscodeJobs = mysqlTable("video_transcode_jobs", {
   statusIdx: index("video_transcode_jobs_status_idx").on(t.status),
 }));
 
+// ─── ECOSYSTEM SUPER SHOP, IMPACT LEDGER, SKY444T TESTNET REWARDS ────────────
+
+export const superShopProducts = mysqlTable("super_shop_products", {
+  id: int("id").autoincrement().primaryKey(),
+  sku: varchar("sku", { length: 64 }).notNull(),
+  title: varchar("title", { length: 200 }).notNull(),
+  description: text("description").notNull(),
+  category: varchar("category", { length: 64 }).notNull(),
+  priceCents: int("price_cents").notNull(),
+  currency: varchar("currency", { length: 8 }).default("USD").notNull(),
+  vendorName: varchar("vendor_name", { length: 120 }).notNull(),
+  vendorFingerprint: varchar("vendor_fingerprint", { length: 80 }).notNull(),
+  pgpVerified: boolean("pgp_verified").default(true).notNull(),
+  escrowRating: decimal("escrow_rating", { precision: 3, scale: 1 }).notNull(),
+  trustScore: int("trust_score").notNull(),
+  charityCauseId: varchar("charity_cause_id", { length: 64 }),
+  charityAllocationBps: int("charity_allocation_bps").default(0).notNull(),
+  glyph: varchar("glyph", { length: 16 }).notNull(),
+  tags: json("tags").$type<string[]>().notNull(),
+  stock: int("stock").default(0).notNull(),
+  featured: boolean("featured").default(false).notNull(),
+  status: varchar("status", { length: 24 }).default("active").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  skuIdx: uniqueIndex("super_shop_products_sku_uidx").on(t.sku),
+  categoryIdx: index("super_shop_products_category_idx").on(t.category),
+}));
+
+export const superShopCartItems = mysqlTable("super_shop_cart_items", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  sku: varchar("sku", { length: 64 }).notNull(),
+  quantity: int("quantity").default(1).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  userSkuIdx: uniqueIndex("super_shop_cart_user_sku_uidx").on(t.userId, t.sku),
+}));
+
+export const superShopSandboxOrders = mysqlTable("super_shop_sandbox_orders", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  items: json("items").notNull(),
+  totalSky444t: int("total_sky444t").notNull(),
+  charityPoints: int("charity_points").default(0).notNull(),
+  status: varchar("status", { length: 24 }).default("sandbox_recorded").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userIdx: index("super_shop_sandbox_orders_user_idx").on(t.userId),
+}));
+
+export const charityImpactEvents = mysqlTable("charity_impact_events", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id"),
+  source: varchar("source", { length: 32 }).notNull(),
+  sourceRef: varchar("source_ref", { length: 80 }),
+  causeId: varchar("cause_id", { length: 64 }).notNull(),
+  points: int("points").notNull(),
+  sandbox: boolean("sandbox").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  causeIdx: index("charity_impact_events_cause_idx").on(t.causeId),
+  sourceIdx: index("charity_impact_events_source_idx").on(t.source),
+}));
+
+export const gamingImpactScores = mysqlTable("gaming_impact_scores", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id"),
+  displayName: varchar("display_name", { length: 80 }),
+  gameId: varchar("game_id", { length: 64 }).notNull(),
+  score: int("score").notNull(),
+  points: int("points").notNull(),
+  causeId: varchar("cause_id", { length: 64 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  gameIdx: index("gaming_impact_scores_game_idx").on(t.gameId),
+  scoreIdx: index("gaming_impact_scores_score_idx").on(t.score),
+}));
+
+export const languagePracticeMessages = mysqlTable("language_practice_messages", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id"),
+  roomId: varchar("room_id", { length: 64 }).notNull(),
+  pairId: varchar("pair_id", { length: 16 }).notNull(),
+  role: varchar("role", { length: 16 }).notNull(),
+  content: text("content").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  roomIdx: index("language_practice_messages_room_idx").on(t.roomId),
+}));
+
+export const sky444tLedger = mysqlTable("sky444t_ledger", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id"),
+  amount: int("amount").notNull(),
+  reason: varchar("reason", { length: 64 }).notNull(),
+  ref: varchar("ref", { length: 80 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userIdx: index("sky444t_ledger_user_idx").on(t.userId),
+  reasonIdx: index("sky444t_ledger_reason_idx").on(t.reason),
+}));
+
+export const charityWagerRounds = mysqlTable("charity_wager_rounds", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  game: varchar("game", { length: 24 }).notNull(),
+  wager: int("wager").notNull(),
+  charityBoostBps: int("charity_boost_bps").default(0).notNull(),
+  causeId: varchar("cause_id", { length: 64 }).notNull(),
+  serverSeedHash: varchar("server_seed_hash", { length: 64 }).notNull(),
+  serverSeed: varchar("server_seed", { length: 64 }),
+  clientSeed: varchar("client_seed", { length: 64 }).notNull(),
+  nonce: int("nonce").notNull(),
+  outcome: varchar("outcome", { length: 64 }).notNull(),
+  won: boolean("won").notNull(),
+  payout: int("payout").default(0).notNull(),
+  charityPoints: int("charity_points").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userIdx: index("charity_wager_rounds_user_idx").on(t.userId),
+}));
+
 // ─── EXPORT ALL ──────────────────────────────────────────────────────────────
 
 export const extendedSchema = {
@@ -682,6 +806,14 @@ export const extendedSchema = {
   // Media
   mediaAssets,
   videoTranscodeJobs,
+  superShopProducts,
+  superShopCartItems,
+  superShopSandboxOrders,
+  charityImpactEvents,
+  gamingImpactScores,
+  languagePracticeMessages,
+  sky444tLedger,
+  charityWagerRounds,
 };
 
 // ─── COMMANDMENT ALIAS EXPORTS ───────────────────────────────────────────────

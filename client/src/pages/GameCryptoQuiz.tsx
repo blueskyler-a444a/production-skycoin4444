@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Link } from "wouter";
+import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +31,7 @@ export default function GameCryptoQuiz() {
   const [timeLeft, setTimeLeft] = useState(20);
   const [streak, setStreak] = useState(0);
   const [results, setResults] = useState<boolean[]>([]);
+  const submitScore = trpc.ecosystemPillars.submitScore.useMutation();
 
   const question = QUESTIONS[currentQ];
 
@@ -82,6 +84,12 @@ export default function GameCryptoQuiz() {
   };
 
   const accuracy = results.length > 0 ? Math.round((results.filter(Boolean).length / results.length) * 100) : 0;
+
+  useEffect(() => {
+    if (gameState === "finished") {
+      submitScore.mutate({ gameId: "crypto-quiz", score, causeId: "education" });
+    }
+  }, [gameState]);
 
   return (
     <div className="min-h-screen bg-background">
