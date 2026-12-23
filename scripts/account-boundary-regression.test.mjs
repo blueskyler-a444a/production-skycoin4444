@@ -89,3 +89,10 @@ test('public presence counts respect each account online-visibility preference',
   assert.match(routers, /onlineUsers: await getPublicOnlineUserCount\(\)/);
   assert.match(routers, /Fail closed: do not expose presence when preference lookup fails/);
 });
+
+test('realtime presence does not globally broadcast identifiable user events', () => {
+  const realtime = readFileSync(new URL('../server/realtime-engine.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(realtime, /publish\("presence:(?:online|offline|status_change)",\s*"global",\s*\{\s*userId/);
+  assert.match(realtime, /Global offline broadcasts are disabled until recipient visibility is enforced/);
+  assert.match(realtime, /Global status broadcasts are disabled until recipient visibility is enforced/);
+});
