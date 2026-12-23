@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
-import { getDb, areUsersBlocked } from "./db";
+import { getDb, areUsersBlocked, getUserPreferences } from "./db";
 import {
   polls, pollVotes, events, eventRsvps, audioRooms,
   storyHighlights, bookmarks, reactions,
@@ -228,7 +228,7 @@ export const social44Router = router({
 
   // BOOKMARKS
   getBookmarks: protectedProcedure
-    .input(z.object({ limit: z.number().default(20), offset: z.number().default(0) }))
+    .input(z.object({ limit: z.number().int().min(1).max(100).default(20), offset: z.number().int().min(0).default(0) }))
     .query(async ({ ctx, input }) => {
       const db = await getDb();
       if (!db) return [];
@@ -375,8 +375,15 @@ export const social44Router = router({
       disappearsInMinutes: z.number().int().min(1).max(10080).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
+      if (input.recipientId === ctx.user.id) {
+        return { success: false, error: "You cannot send a private message to yourself." };
+      }
       if (await areUsersBlocked(ctx.user.id, input.recipientId)) {
         return { success: false, error: "Cannot message this user due to a block." };
+      }
+      const recipientPreferences = await getUserPreferences(input.recipientId);
+      if (!recipientPreferences.allowDMs) {
+        return { success: false, error: "This user is not accepting private messages." };
       }
       const db = await getDb();
       if (!db) throw new Error("DB unavailable");
