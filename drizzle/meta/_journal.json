@@ -216,7 +216,14 @@
       "idx": 30,
       "version": "5",
       "when": 1798110000000,
-      "tag": "0031_sprint82_squads_chests_bounties_impact_map",
+      "tag": "0031_sprint79_hangouts_reels_jukebox_vip",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "5",
+      "when": 1798113600000,
+      "tag": "0032_sprint82_squads_chests_bounties_impact_map",
       "breakpoints": true
     }
   ]

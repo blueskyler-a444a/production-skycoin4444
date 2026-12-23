@@ -132,6 +132,7 @@ const Analytics = lazy(() => import("./pages/Analytics"));
 const DMInbox = lazy(() => import("@/pages/DMInbox"));
 const NFTGallery = lazy(() => import("@/pages/NFTGallery"));
 const Reels = lazy(() => import("@/pages/Reels"));
+const Hangouts = lazy(() => import("@/pages/Hangouts"));
 const YieldFarming = lazy(() => import("@/pages/YieldFarming"));
 const WhaleMonitor = lazy(() => import("@/pages/WhaleMonitor"));
 const InvestorRoom = lazy(() => import("./pages/InvestorRoom"));
@@ -277,7 +278,8 @@ function LegacyRouter() {
 
         {/* Social */}
         <Route path="/social" component={Social} />
-        <Route path="/hangouts" component={HangoutsHub} />
+        <Route path="/hangouts/:roomId" component={Hangouts} />
+        <Route path="/hangouts" component={Hangouts} />
         <Route path="/languages" component={LanguagesHub} />
         <Route path="/studio" component={StudioHub} />
         <Route path="/activity" component={ActivityHub} />
@@ -849,7 +851,6 @@ const LanguageExchange = lazy(() => import("./pages/LanguageExchange"));
 const GameSignalMatch = lazy(() => import("./pages/GameSignalMatch"));
 const VideoLiveHub = lazy(() => import("./pages/VideoLiveHub"));
 const GamingHub = lazy(() => import("./pages/GamingHub"));
-const HangoutsHub = lazy(() => import("./pages/HangoutsHub"));
 const LanguagesHub = lazy(() => import("./pages/LanguagesHub"));
 const StudioHub = lazy(() => import("./pages/StudioHub"));
 const ActivityHub = lazy(() => import("./pages/ActivityHub"));

@@ -49,6 +49,7 @@ const INTENT_MAP: Array<{ patterns: RegExp[]; route?: string; action?: string; l
   { patterns: [/\b(go to |open |show )?(messages?|dms?|inbox)\b/i],           route: "/messages",       label: "Messages" },
   { patterns: [/\b(go to |open |show )?communities?\b/i],                     route: "/community",      label: "Communities" },
   { patterns: [/\b(go to |open |show )?reels?\b/i],                           route: "/reels",          label: "Reels" },
+  { patterns: [/\b(go to |open |show )?hangouts?\b/i],                        route: "/hangouts",       label: "Hangouts" },
   { patterns: [/\b(go to |open |show )?stories?\b/i],                         route: "/stories",        label: "Stories" },
   { patterns: [/\b(go to |open |show )?(streaming?|live|go live)\b/i],        route: "/streaming",      label: "Streaming" },
   { patterns: [/\b(go to |open |show )?(creator|studio)\b/i],                 route: "/creator-studio", label: "Creator Hub" },
