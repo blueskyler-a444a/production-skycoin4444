@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up pinned pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.4.1
+          run_install: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Verify dependency metadata
+        run: node --test scripts/dependency-audit.test.mjs
+      - name: Run dependency audit
+        run: pnpm deps:audit
+      - name: Install from the committed lockfile
+        run: pnpm install --frozen-lockfile
+      - name: Run release regression tests
+        run: pnpm release:gate:test
+      - name: Run application tests
+        run: pnpm test
+      - name: Type-check
+        run: pnpm check
+      - name: Build production artifacts
+        run: pnpm build
