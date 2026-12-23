@@ -78,7 +78,7 @@ export function registerPgpAuthRoutes(app: Express) {
       if (affected !== 1) return fail(res, 401, "Challenge was already consumed. Request a new one.");
       const [user] = await db.select().from((await import("../../drizzle/schema")).users).where(eq((await import("../../drizzle/schema")).users.id, identity.userId)).limit(1);
       if (!user) return fail(res, 401, "Account unavailable.");
-      const token = await sdk.createSessionToken(user.openId, { name: user.name || "", expiresInMs: 8 * 60 * 60 * 1000 });
+      const token = await sdk.createSessionToken(user.openId, { name: user.name || user.openId, expiresInMs: 8 * 60 * 60 * 1000 });
       res.cookie(COOKIE_NAME, token, { ...getSessionCookieOptions(req), maxAge: 8 * 60 * 60 * 1000, sameSite: "lax" });
       res.json({ success: true, username: user.name, fingerprint: identity.fingerprint, expiresInSeconds: 28800 });
     } catch (error) {

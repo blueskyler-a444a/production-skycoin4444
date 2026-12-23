@@ -7,7 +7,7 @@ This checklist is for anyone evaluating or preparing to run the platform.
 - [x] TypeScript check passes (`pnpm check`) — verified 2026-12-23
 - [x] Lint gate passes (`pnpm lint`) — verified 2026-12-23
 - [x] Production build succeeds (`pnpm build`) — verified 2026-12-23
-- [x] Full test suite passes on clean environment — Vitest 2725/2725, static suite 274/274 with a live server, release-gate tests 141/141 on 2026-12-23
+- [x] Full test suite passes on clean environment — Vitest 3309/3309, static suite 320/320 with a live server, release-gate tests 187/187 on 2026-12-23
 - [x] Critical and high dependency vulnerabilities remediated — `pnpm audit` reports 1 moderate finding and 0 critical/high/low on 2026-12-23
 - [x] Production Content Security Policy enabled and browser-checked on core routes plus rewritten leftover, secondary, dating, age-gated, AI/ops, language-exchange, video-chat, webhook, school, CRM, privacy, Ghost Mode, retention, governance-wizard, creator-drop, charity, creator-hub, 2FA, AI market-agent, custody, tournament-bracket, settings, free-will, global-ops, power-tools, referrals, compliance, arcade, citizen-passport, leaderboard, trust-safety, guilds, streaming, explore, and OS-shell routes at desktop and 390px with zero CSP console violations
 - [x] Home, About, and other founder slots use bundled `/media/` founder JPEGs; known legacy `/manus-storage/` founder keys return those local photos with HTTP 200 when object storage is unconfigured — verified 2026-12-23
@@ -52,8 +52,9 @@ This checklist is for anyone evaluating or preparing to run the platform.
 - [ ] Object storage bucket configured by the operator — code supports S3-compatible / R2 and Forge fallback; this environment still has storage unset. Production health reports object storage unconfigured. Staging health reports Forge storage configured.
 - [x] Remaining deeper catalog modules rewritten or bannered — Sprint 64 closed leftover stored-stream empty states, create-stream mobile truncation, unpublished school/translation figures, and remaining admin-only seed/cache/fraud procedures
 - [x] Sprint 65 executed PGP signed-challenge, HTTP 410 legacy login, rate-limit, RBAC, Sky School, charity impact, HOPE AI fallback, wallet fail-closed, error-handling, and Sentry PII tests — verified 2026-12-23
+- [x] Sprint 66 executed API/tRPC contract, sanitization, CSP/CSRF, schema/migration, HOPE AI, Sky School, charity, gaming/social/messaging authorization, and Sentry PII tests — verified 2026-12-23
 
-## Current strengths (from Sprints 22–65)
+## Current strengths (from Sprints 22–66)
 - Block-aware messaging and discovery
 - Hardened session cookies and 7-day session TTL
 - Fail-closed financial and charity paths, including Stripe webhooks while financial features are off
@@ -96,7 +97,7 @@ This checklist is for anyone evaluating or preparing to run the platform.
 - Production health currently reports financial features and PGP registration disabled
 
 ## Honest status
-Early-access evaluation candidate. Not production-ready, not audited. Quality gates, local MySQL verification, CSP, lint, journaled migrations through `0014`, E2E security coverage, critical/high dependency remediation, Sprint 50–65 UI/a11y polish, deployment configs, S3/R2-ready storage, smoke verification, optional Sentry wiring, live Cloudflare DNS, and the encrypted backup drill now pass in this environment. Railway staging (`staging.skycoin4444.com`) and production (`skycoin4444.com`) currently run `blueskyler-a444a/production-skycoin4444@main` commit `f33e359`. Production health reports `financialFeaturesEnabled=false` and `pgpRegistrationEnabled=false`. Staging health currently reports both flags true. Independent review, promotion of this hardening branch to `main`, connected monitoring, Sentry ingest confirmation, one remaining moderate `cron-parser` advisory, and operator-configured production object storage remain open.
+Early-access evaluation candidate. Not production-ready, not audited. Quality gates, local MySQL verification, CSP, lint, journaled migrations through `0014`, E2E security coverage, critical/high dependency remediation, Sprint 50–66 UI/a11y polish, deployment configs, S3/R2-ready storage, smoke verification, optional Sentry wiring, live Cloudflare DNS, and the encrypted backup drill now pass in this environment. Railway staging (`staging.skycoin4444.com`) and production (`skycoin4444.com`) currently run `blueskyler-a444a/production-skycoin4444@main` commit `f33e359`. Production health reports `financialFeaturesEnabled=false` and `pgpRegistrationEnabled=false`. Staging health currently reports both flags true. Independent review, promotion of this hardening branch to `main`, connected monitoring, Sentry ingest confirmation, one remaining moderate `cron-parser` advisory, and operator-configured production object storage remain open.
 
 ## Quick static check
 Run `node scripts/readiness-gate.mjs` for a lightweight posture verification.
