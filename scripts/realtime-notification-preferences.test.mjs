@@ -34,3 +34,10 @@ test('bulk delivery counts only accepted notifications and deduplicates recipien
 test('account settings expose the activity notification preference', () => {
   assert.match(routers, /notifyActivity: z\.boolean\(\)\.optional\(\)/);
 });
+
+test('database-backed notifications honor persisted account preferences', () => {
+  const databaseNotifications = readFileSync(new URL('../server/notifications.ts', import.meta.url), 'utf8');
+  assert.match(databaseNotifications, /getUserPreferences\(params\.userId\)/);
+  assert.match(databaseNotifications, /preferences\[preferenceByType\[params\.type\]\] !== true/);
+  assert.match(databaseNotifications, /if \(!Number\.isSafeInteger\(params\.userId\) \|\| params\.userId <= 0\) return null/);
+});
