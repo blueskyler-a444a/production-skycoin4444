@@ -472,7 +472,9 @@ export class NotificationCenter {
   async markAsRead(userId: number, notificationIds?: number[]): Promise<number> {
     if (!Number.isSafeInteger(userId) || userId <= 0 ||
         (notificationIds !== undefined && (!Array.isArray(notificationIds) ||
+          notificationIds.length > 100 ||
           notificationIds.some(id => !Number.isSafeInteger(id) || id <= 0)))) return 0;
+    if (notificationIds !== undefined && notificationIds.length === 0) return 0;
     const db = await getDb();
     if (!db) return 0;
 
