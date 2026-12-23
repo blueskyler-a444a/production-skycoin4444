@@ -12,6 +12,8 @@ test("growth sprint wires referrals, activity inbox, zaps, and charity milestone
   const charity = read("client/src/pages/Charity.tsx");
   const boards = read("client/src/pages/Boards.tsx");
   const social = read("client/src/pages/Social.tsx");
+  const reels = read("client/src/pages/Reels.tsx");
+  const tutors = read("client/src/pages/LanguageExchange.tsx");
   const about = read("client/src/pages/About.tsx");
   assert.match(app, /path="\/activity"/);
   assert.match(app, /GlobalPulse/);
@@ -21,14 +23,17 @@ test("growth sprint wires referrals, activity inbox, zaps, and charity milestone
   assert.match(referrals, /community rewards pool/);
   assert.match(referrals, /Self-referrals are blocked/);
   assert.doesNotMatch(referrals, /Referral rewards are disabled|No bonus is issued/);
-  assert.match(social, /SKY444T sandbox credits/);
+  assert.match(social, /TipButton/);
+  assert.match(social, /surface="social-post"/);
   assert.doesNotMatch(social, /Tips off/);
   assert.match(activity, /Mark all read/);
   assert.match(activity, /Stripe test checkout/);
   assert.match(charity, /Top Charity Champions/);
   assert.match(charity, /Community charity milestones/);
-  assert.match(boards, /ZapButton/);
-  assert.match(social, /ZapButton/);
+  assert.match(boards, /TipButton/);
+  assert.match(boards, /surface="board-thread"/);
+  assert.match(reels, /ZapButton/);
+  assert.match(tutors, /ZapButton/);
   assert.match(about, /LOCAL_MEDIA\.founderPortrait/);
   assert.match(about, /Skyler Blue smiling in glasses/);
 });
@@ -40,6 +45,8 @@ test("0023 migration and SKY444T disclosures stay honest", () => {
   const oauth = read("server/_core/oauth.ts");
   const tags = journal.entries.map((entry) => entry.tag);
   assert.equal(tags.includes("0023_referrals_notifications_zaps"), true);
+  assert.equal(tags.includes("0024_universal_tips_dating_calling"), true);
+  assert.ok(tags.indexOf("0023_referrals_notifications_zaps") < tags.indexOf("0024_universal_tips_dating_calling"));
   assert.match(sql, /250000/);
   assert.match(growth, /\$0\.44/);
   assert.match(growth, /not an investment or security/);

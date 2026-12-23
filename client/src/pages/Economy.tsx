@@ -38,6 +38,19 @@ function SliderField({
   );
 }
 
+function TipAndRaffleMarginCard() {
+  const tips = trpc.universalTips.margin.useQuery();
+  const raffles = trpc.datingHub.raffles.useQuery();
+  return (
+    <div className="cyber-card p-5" data-testid="tip-margin-card">
+      <h2 className="text-lg font-semibold">Universal tips and Charity Date Raffles</h2>
+      <p className="mt-1 text-xs text-zinc-500">{tips.data?.splitLabel ?? "85% recipient / 10% platform / 5% charity"} · raffle tickets default 500 SKY444T with 50/40/10.</p>
+      <p className="mt-2 font-mono text-xs text-[#00ff9d]">Tips gross {tips.data?.gross ?? 0} · recipient {tips.data?.recipient ?? 0} · platform {tips.data?.platform ?? 0} · charity {tips.data?.charity ?? 0}</p>
+      <p className="mt-1 font-mono text-xs text-[#f59e0b]">Open raffles {(raffles.data ?? []).filter((item) => item.status === "open").length} · drawn {(raffles.data ?? []).filter((item) => item.status === "drawn").length}</p>
+    </div>
+  );
+}
+
 export default function Economy() {
   const { isAuthenticated } = useAuth();
   const [sim, setSim] = useState<UnitEconomicsInput>(DEFAULT_SIMULATOR_INPUT);
@@ -88,6 +101,7 @@ export default function Economy() {
 
       <div className="container mx-auto space-y-8 px-4 py-8">
         <UnifiedProfitCard />
+        <TipAndRaffleMarginCard />
 
         <div className="cyber-card p-5">
           <h2 className="text-lg font-semibold">What 1 SKY444T Buys Inside Skycoin4444</h2>

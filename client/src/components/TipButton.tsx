@@ -1,0 +1,168 @@
+import { useState } from "react";
+import { Gift, Zap } from "lucide-react";
+import { toast } from "sonner";
+import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { TIP_GIFT_BADGES, TIP_QUICK_AMOUNTS, UNIVERSAL_TIP_DISCLAIMER, type TipGiftBadge, type TipSurface } from "@shared/universal-tips";
+import { getLoginUrl } from "@/const";
+import { useModalLock } from "@/lib/modalLock";
+
+export function TipModal({
+  open,
+  onOpenChange,
+  recipientId,
+  recipientName,
+  surface,
+  targetId,
+  onTipped,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  recipientId: number;
+  recipientName: string;
+  surface: TipSurface;
+  targetId?: string;
+  onTipped?: () => void;
+}) {
+  const { isAuthenticated } = useAuth();
+  useModalLock(open);
+  const [amount, setAmount] = useState<number>(5);
+  const [custom, setCustom] = useState("");
+  const [gift, setGift] = useState<TipGiftBadge | "">("");
+  const [note, setNote] = useState("");
+  const send = trpc.universalTips.send.useMutation({
+    onSuccess: (result) => {
+      if (!result.success) {
+        toast.error(result.message);
+        return;
+      }
+      toast.success(`Tipped ${result.split.amount} SKY444T · ${result.split.recipient} to recipient`);
+      onOpenChange(false);
+      onTipped?.();
+    },
+    onError: (error) => toast.error(error.message),
+  });
+  const credits = trpc.universalTips.ensureCredits.useMutation();
+
+  const chosen = custom ? Number(custom) : amount;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="z-[90] max-h-[85vh] overflow-y-auto border-[#00ff9d]/20 bg-[#07090d] text-white sm:max-w-md" data-testid="tip-modal">
+        <DialogHeader>
+          <DialogTitle className="font-mono text-[#00ff9d]">Tip {recipientName}</DialogTitle>
+        </DialogHeader>
+        <p className="text-xs leading-5 text-zinc-400">{UNIVERSAL_TIP_DISCLAIMER}</p>
+        <p className="font-mono text-[11px] text-[#f59e0b]">85% recipient / 10% platform / 5% Charity Impact</p>
+        <div className="flex flex-wrap gap-2">
+          {TIP_QUICK_AMOUNTS.map((value) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => { setAmount(value); setCustom(""); }}
+              className={`rounded-md border px-3 py-1.5 font-mono text-xs ${chosen === value && !custom ? "border-[#00ff9d] text-[#00ff9d]" : "border-white/10 text-zinc-300"}`}
+            >
+              {value}
+            </button>
+          ))}
+        </div>
+        <Input
+          value={custom}
+          onChange={(event) => setCustom(event.target.value.replace(/[^\d]/g, ""))}
+          placeholder="Custom SKY444T"
+          className="border-white/10 bg-white/5 text-white"
+        />
+        <div className="flex flex-wrap gap-2">
+          {TIP_GIFT_BADGES.map((badge) => (
+            <button
+              key={badge}
+              type="button"
+              onClick={() => setGift((current) => current === badge ? "" : badge)}
+              className={`rounded-full border px-3 py-1 text-xs ${gift === badge ? "border-[#f59e0b] text-[#f59e0b]" : "border-white/10 text-zinc-300"}`}
+            >
+              {badge}
+            </button>
+          ))}
+        </div>
+        <Input value={note} onChange={(event) => setNote(event.target.value)} placeholder="Optional note" className="border-white/10 bg-white/5 text-white" />
+        {!isAuthenticated ? (
+          <a href={getLoginUrl()}><Button className="w-full">Sign in with PGP to tip</Button></a>
+        ) : (
+          <Button
+            className="w-full bg-[#00ff9d] text-[#07090d] hover:bg-[#00ff9d]/90"
+            disabled={send.isPending || !Number.isInteger(chosen) || chosen < 1}
+            onClick={async () => {
+              await credits.mutateAsync();
+              send.mutate({
+                recipientId,
+                amount: chosen,
+                surface,
+                targetId,
+                giftBadge: gift || undefined,
+                note: note || undefined,
+              });
+            }}
+          >
+            {send.isPending ? "Sending…" : `Send ${chosen || 0} SKY444T`}
+          </Button>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function TipButton({
+  recipientId,
+  recipientName,
+  surface,
+  targetId,
+  compact = false,
+}: {
+  recipientId: number;
+  recipientName: string;
+  surface: TipSurface;
+  targetId?: string;
+  compact?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  if (!recipientId) return null;
+  return (
+    <>
+      <button
+        type="button"
+        data-testid="tip-button"
+        onClick={() => setOpen(true)}
+        className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-[#f59e0b] hover:bg-[#f59e0b]/10 ${compact ? "" : ""}`}
+        aria-label={`Tip ${recipientName} with SKY444T`}
+      >
+        {surface.startsWith("live") ? <Gift className="h-3.5 w-3.5" /> : <Zap className="h-3.5 w-3.5" />}
+        <span>Tip</span>
+      </button>
+      <TipModal
+        open={open}
+        onOpenChange={setOpen}
+        recipientId={recipientId}
+        recipientName={recipientName}
+        surface={surface}
+        targetId={targetId}
+      />
+    </>
+  );
+}
+
+export function LiveTipBanner({ streamId }: { streamId: string }) {
+  const live = trpc.universalTips.liveBanner.useQuery(
+    { streamId, sinceId: 0 },
+    { refetchInterval: 2500, enabled: Boolean(streamId) },
+  );
+  const latest = live.data?.[0];
+  if (!latest) return null;
+  return (
+    <div className="pointer-events-none absolute left-3 right-3 top-3 z-20 animate-pulse rounded-xl border border-[#f59e0b]/40 bg-black/70 px-3 py-2 text-sm text-[#f59e0b]" data-testid="live-tip-banner">
+      Tip · {latest.amount} SKY444T{latest.giftBadge ? ` · ${latest.giftBadge}` : ""} landed on this stream
+    </div>
+  );
+}

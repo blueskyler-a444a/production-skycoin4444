@@ -90,3 +90,19 @@ test('growth sprint migration is journaled as 0023 and stays MySQL-compatible', 
   assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
   assert.match(sql, /--> statement-breakpoint/);
 });
+
+test('universal tips dating calling migration is journaled as 0024 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0024_universal_tips_dating_calling.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0022_dropship_token_store_ai_metering'), true);
+  assert.equal(tags.includes('0023_referrals_notifications_zaps'), true);
+  assert.equal(tags.includes('0024_universal_tips_dating_calling'), true);
+  assert.ok(tags.indexOf('0023_referrals_notifications_zaps') < tags.indexOf('0024_universal_tips_dating_calling'));
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `universal_tips`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `private_inbox_threads`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `webrtc_call_sessions`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `dating_profiles`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `charity_date_raffles`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});

@@ -34,6 +34,7 @@ const NAV_GROUPS = [
       { label: "Reels",       href: "/reels",          icon: Video,        desc: "Short-form video"               },
       { label: "Stories",     href: "/stories",        icon: Camera,       desc: "24-hour story updates"          },
       { label: "Messages",    href: "/messages",       icon: MessageSquare,desc: "Direct messaging"               },
+      { label: "Dating",      href: "/dating",         icon: Heart,        desc: "18+ consensual matching"        },
       { label: "Communities", href: "/community",      icon: Users,        desc: "Topic communities"              },
       { label: "Creators",    href: "/creator-studio", icon: Star,         desc: "Creator tools & studio"         },
       { label: "Streaming",   href: "/streaming",      icon: Radio,        desc: "Live streams & VOD"             },

@@ -144,6 +144,7 @@ import { economyProfitabilityRouter } from "./economy-profitability-router";
 import { engagementRouter } from "./engagement-router";
 import { growthRouter } from "./growth-router";
 import { dropshipRouter } from "./dropship-router";
+import { datingHubRouter, privateInboxRouter, universalTipsRouter } from "./sprint71-router";
 import { translationRouter } from "./translation-router";
 import { teachingRouter } from "./teaching-router";
 import { stripeRouter } from "./stripe-router";
@@ -180,6 +181,9 @@ export const appRouter = router({
   engagement: engagementRouter,
   growthLoop: growthRouter,
   dropship: dropshipRouter,
+  universalTips: universalTipsRouter,
+  privateInbox: privateInboxRouter,
+  datingHub: datingHubRouter,
   translation: translationRouter,
   teaching: teachingRouter,
   stripe: stripeRouter,

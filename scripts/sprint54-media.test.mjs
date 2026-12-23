@@ -73,13 +73,13 @@ test('core routes keep honest disabled or empty states', () => {
   const watchEarn = read('client/src/pages/WatchEarn.tsx');
   const embed = read('client/src/pages/EmbedSDK.tsx');
   const certificate = read('client/src/pages/SchoolCertificate.tsx');
-  assert.match(social, /ZapButton/);
-  assert.match(social, /SKY444T sandbox credits/);
+  assert.match(social, /TipButton/);
+  assert.match(social, /surface="social-post"/);
   assert.doesNotMatch(social, /Tips off/);
   assert.match(social, /No stories yet/);
   assert.match(social, /tab === "trending"/);
   assert.doesNotMatch(messages, /coming soon/);
-  assert.match(messages, /Voice calls are not available/);
+  assert.match(messages, /Start voice call/);
   assert.match(profile, /Creator analytics are not published/);
   assert.match(profile, /useRoute\("\/profile\/:id"\)/);
   assert.doesNotMatch(profile, /\$4,280/);

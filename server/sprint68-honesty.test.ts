@@ -11,7 +11,6 @@ import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
 
 const leftoverHonestPages = [
-  "client/src/pages/DatingHome.tsx",
   "client/src/pages/DatingPremium.tsx",
   "client/src/pages/AgeGate.tsx",
   "client/src/pages/NSFWFeed.tsx",

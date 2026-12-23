@@ -52,7 +52,7 @@ describe("Sprint 67 PGP login, fail-closed registration, and schema 0015-0019", 
     expect(entry.breakpoints).toBe(true);
   });
 
-  it("keeps migrations 0015 through 0023 in order", () => {
+  it("keeps migrations 0015 through 0024 in order", () => {
     expect(journal.entries.map((entry) => entry.tag).slice(15)).toEqual([
       "0015_pgp_registration_challenges",
       "0016_ecosystem_super_shop_sky444t",
@@ -63,6 +63,7 @@ describe("Sprint 67 PGP login, fail-closed registration, and schema 0015-0019", 
       "0021_pgp_decrypt_darkweb_admin",
       "0022_dropship_token_store_ai_metering",
       "0023_referrals_notifications_zaps",
+      "0024_universal_tips_dating_calling",
     ]);
   });
 

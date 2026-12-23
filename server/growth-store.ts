@@ -840,7 +840,7 @@ export async function noteCharityContribution(userId: number | null, points: num
   if (!userId || points < 1) return;
   const identity = await loadIdentity(userId);
   await addChampionPoints(userId, points, identity?.handle);
-  if (source === "wager" || source === "shop" || source === "zap") {
+  if (source === "wager" || source === "shop" || source === "zap" || source === "tip") {
     await pushPulse(source === "wager" ? "wager" : source, identity?.handle || "anon", `added ${points} charity impact points via ${source}`);
   }
 }

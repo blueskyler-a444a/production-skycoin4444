@@ -8,6 +8,19 @@ import { getLoginUrl } from "@/const";
 import { Lock } from "lucide-react";
 import { UnifiedProfitCard } from "@/components/UnifiedProfitCard";
 
+function AdminTipMargin() {
+  const { user } = useAuth();
+  const margin = trpc.universalTips.adminMargin.useQuery(undefined, { enabled: user?.role === "admin" });
+  return (
+    <section className="cyber-card space-y-2 p-5" data-testid="admin-tip-margin">
+      <h2 className="font-mono text-sm text-[#00ff9d]">Universal tip and raffle margin</h2>
+      <p className="text-xs text-zinc-400">Sandbox SKY444T only. Tips 85/10/5. Date raffles 50/40/10.</p>
+      <p className="font-mono text-xs text-[#00ff9d]">Tips platform {margin.data?.tips.platform ?? 0} · charity {margin.data?.tips.charity ?? 0} · recipient {margin.data?.tips.recipient ?? 0}</p>
+      <p className="font-mono text-xs text-[#f59e0b]">Raffle platform {margin.data?.raffles.platform ?? 0} · charity {margin.data?.raffles.charity ?? 0} · host {margin.data?.raffles.host ?? 0}</p>
+    </section>
+  );
+}
+
 export default function Admin() {
   const { user, isAuthenticated, loading } = useAuth();
   const isAdmin = user?.role === "admin";
@@ -74,6 +87,7 @@ export default function Admin() {
         </div>
 
         <UnifiedProfitCard />
+        <AdminTipMargin />
 
         <section className="cyber-card space-y-3 p-5">
           <h2 className="font-mono text-sm text-[#00ff9d]">Dropship fulfillment queue</h2>

@@ -28,7 +28,7 @@ test('remaining live leftover mocks now present honest unpublished or disabled s
   assert.match(read('client/src/App.tsx'), /path="\/create\/drop" component=\{CreateDrop\}/);
   assert.match(read('client/src/pages/CreatorDashboard.tsx'), /Earnings stay unpublished/);
   assert.doesNotMatch(read('client/src/pages/CreatorDashboard.tsx'), /5 SKY444\/mo|Accept SKY444 Tips|1 SKY444/);
-  assert.match(read('client/src/pages/Streaming.tsx'), /Donations disabled/);
+  assert.match(read('client/src/pages/Streaming.tsx'), /TipButton/);
   assert.doesNotMatch(read('client/src/pages/Streaming.tsx'), /Donated \$\{donateAmount\} SKY444/);
   assert.match(read('client/src/pages/Marketplace.tsx'), /SKY444T/);
   assert.match(read('client/src/pages/Marketplace.tsx'), /Checkout fail-closed|Checkout disabled/);
@@ -60,7 +60,7 @@ test('remaining live leftover mocks now present honest unpublished or disabled s
   assert.doesNotMatch(read('client/src/pages/Settings.tsx'), /Chrome on macOS|0x\$\{user\.id/);
   assert.match(read('client/src/pages/CharityLeaderboard.tsx'), /Browse campaigns/);
   assert.doesNotMatch(read('client/src/pages/CharityLeaderboard.tsx'), /Start donating/);
-  assert.match(read('client/src/pages/Streaming.tsx'), /Donations and subscriptions stay disabled|Donations disabled/);
+  assert.match(read('client/src/pages/Streaming.tsx'), /SKY444T tips split 85\/10\/5/);
   assert.doesNotMatch(read('client/src/pages/Streaming.tsx'), /Stream settings saved/);
   assert.match(read('client/src/pages/mission-control/MarketplaceSection.tsx'), /Purchases disabled/);
   assert.doesNotMatch(read('client/src/pages/mission-control/MarketplaceSection.tsx'), /Payment settles instantly in SKY444/);

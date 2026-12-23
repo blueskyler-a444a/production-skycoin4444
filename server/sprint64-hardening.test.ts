@@ -132,10 +132,10 @@ describe("Sprint 64 admin procedure guards", () => {
   });
 });
 
-describe("journaled migrations 0000-0023", () => {
-  it("records exactly twenty-four sequential journal entries", () => {
-    expect(journal.entries).toHaveLength(24);
-    expect(journal.entries.map((entry) => entry.idx)).toEqual([...Array(24).keys()]);
+describe("journaled migrations 0000-0024", () => {
+  it("records exactly twenty-five sequential journal entries", () => {
+    expect(journal.entries).toHaveLength(25);
+    expect(journal.entries.map((entry) => entry.idx)).toEqual([...Array(25).keys()]);
   });
 
   it.each(journal.entries)("journals $tag with a matching SQL file", (entry) => {
@@ -154,7 +154,8 @@ describe("journaled migrations 0000-0023", () => {
     expect(journal.entries[20]?.tag).toBe("0020_engagement_fun_sprint");
     expect(journal.entries[21]?.tag).toBe("0021_pgp_decrypt_darkweb_admin");
     expect(journal.entries[22]?.tag).toBe("0022_dropship_token_store_ai_metering");
-    expect(journal.entries.at(-1)?.tag).toBe("0023_referrals_notifications_zaps");
+    expect(journal.entries[23]?.tag).toBe("0023_referrals_notifications_zaps");
+    expect(journal.entries.at(-1)?.tag).toBe("0024_universal_tips_dating_calling");
     const latest = readFileSync(resolve(import.meta.dirname, "../drizzle/0014_supplier_product_submissions.sql"), "utf8");
     expect(latest).toContain("--> statement-breakpoint");
   });

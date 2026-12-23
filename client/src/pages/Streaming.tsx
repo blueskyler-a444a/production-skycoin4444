@@ -14,6 +14,7 @@ import { Radio, Video, Eye, Heart, MessageCircle, Send, Gift, Zap,
   BarChart2, Scissors, Archive, Sparkles, X
 } from "lucide-react";
 import StreamViewer from "@/components/StreamViewer";
+import { LiveTipBanner, TipButton } from "@/components/TipButton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 
@@ -78,7 +79,7 @@ function StreamCard({ stream, onClick }: { stream: any; onClick: () => void }) {
 function LiveStreamViewer({ stream, onClose }: { stream: any; onClose: () => void }) {
   const { user, isAuthenticated } = useAuth();
   const [chatMsg, setChatMsg] = useState("");
-  const [chatMessages, setChatMessages] = useState<Array<{ id: number; user: string; text: string; color: string }>>([]);
+  const [chatMessages, setChatMessages] = useState<Array<{ id: number; user: string; userId?: number; text: string; color: string }>>([]);
   const chatRef = useRef<HTMLDivElement>(null);
 
   // Poll existing chat messages from DB every 3 seconds
@@ -92,6 +93,7 @@ function LiveStreamViewer({ stream, onClose }: { stream: any; onClose: () => voi
     const polled = (dbChat || []).map((m: any) => ({
       id: m.id,
       user: m.user?.name || m.user?.username || `User${m.userId}`,
+      userId: m.userId,
       text: m.message,
       color: m.userId === user?.id ? "text-purple-400" : "text-slate-300",
     }));
@@ -119,6 +121,7 @@ function LiveStreamViewer({ stream, onClose }: { stream: any; onClose: () => voi
     <div className="fixed inset-0 z-50 bg-black/95 flex flex-col lg:flex-row">
       {/* Video */}
       <div className="flex-1 relative bg-black flex items-center justify-center p-4">
+        <LiveTipBanner streamId={String(stream.id)} />
         <div className="w-full max-w-4xl relative">
           <StreamViewer
             hlsUrl={stream.hlsUrl || null}
@@ -147,10 +150,7 @@ function LiveStreamViewer({ stream, onClose }: { stream: any; onClose: () => voi
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Button size="sm" disabled
-                className="bg-gradient-to-r from-yellow-500 to-orange-500 text-black font-bold text-xs">
-                <Gift className="w-3.5 h-3.5 mr-1" /> Donations disabled
-              </Button>
+              <TipButton recipientId={stream.streamerId} recipientName={stream.streamer?.displayName || stream.streamer?.name || "Streamer"} surface="live-stream" targetId={String(stream.id)} />
               <Button size="sm" variant="outline" className="border-white/20 text-white text-xs">
                 <Heart className="w-3.5 h-3.5 mr-1" /> Follow
               </Button>
@@ -178,6 +178,7 @@ function LiveStreamViewer({ stream, onClose }: { stream: any; onClose: () => voi
               <div>
                 <span className={`text-xs font-semibold ${msg.color} mr-1`}>{msg.user}</span>
                 <span className="text-xs text-slate-300">{msg.text}</span>
+                {msg.userId ? <TipButton recipientId={msg.userId} recipientName={msg.user} surface="live-chat" targetId={String(stream.id)} compact /> : null}
               </div>
             </div>
           ))}
@@ -194,7 +195,7 @@ function LiveStreamViewer({ stream, onClose }: { stream: any; onClose: () => voi
               <Send className="w-3.5 h-3.5 text-purple-400" />
             </Button>
           </div>
-          <p className="mt-2 text-[11px] text-slate-500">Live donations stay disabled while financial features are off.</p>
+          <p className="mt-2 text-[11px] text-slate-500">SKY444T tips split 85/10/5. Tokens are $0-value Sepolia test credits.</p>
         </div>
       </div>
     </div>

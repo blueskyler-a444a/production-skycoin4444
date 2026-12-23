@@ -257,6 +257,14 @@ async function creditLedger(userId: number | null, amount: number, reason: strin
   }, false);
 }
 
+export async function creditSky444t(userId: number, amount: number, reason: string, ref?: string) {
+  if (!Number.isInteger(amount) || amount < 1) {
+    return { success: false as const, message: "Credit amount must be a positive whole SKY444T value." };
+  }
+  await creditLedger(userId, amount, reason, ref);
+  return { success: true as const, balance: await getUserSky444tBalance(userId) };
+}
+
 export async function debitSky444t(userId: number, amount: number, reason: string, ref?: string) {
   if (!Number.isInteger(amount) || amount < 1) {
     return { success: false as const, message: "Debit amount must be a positive whole SKY444T value." };

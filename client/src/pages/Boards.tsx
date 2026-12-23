@@ -4,11 +4,11 @@ import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { IMAGEBOARD_SEED } from "@shared/imageboards";
 import { BOARD_REACTIONS } from "@shared/engagement";
-import { ZapButton } from "@/components/ZapButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
+import { TipButton } from "@/components/TipButton";
 
 function BoardSocialSpend() {
   const spend = trpc.dropship.spendBoardsSocial.useMutation({
@@ -319,7 +319,7 @@ export default function Boards() {
                       {reaction} {post.reactions?.[reaction] ?? 0}
                     </button>
                   ))}
-                  <ZapButton toUserId={post.authorUserId} targetType="board" targetId={String(post.id)} compact />
+                  {post.authorUserId ? <TipButton recipientId={post.authorUserId} recipientName={post.displayName} surface="board-thread" targetId={String(post.id)} /> : null}
                   <Button
                     type="button"
                     size="sm"
