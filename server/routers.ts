@@ -549,7 +549,7 @@ export const appRouter = router({
         return dmService.getConversations(ctx.user.id, input?.limit || 20, input?.offset || 0);
       }),
     messages: protectedProcedure
-      .input(z.object({ channelId: z.number(), limit: z.number().default(50), before: z.number().optional() }))
+      .input(z.object({ channelId: z.number().int().positive(), limit: z.number().int().min(1).max(100).default(50), before: z.number().int().positive().optional() }))
       .query(async ({ ctx, input }) => {
         return dmService.getMessages(input.channelId, ctx.user.id, input.limit, input.before);
       }),
