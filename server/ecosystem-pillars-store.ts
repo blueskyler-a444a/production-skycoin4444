@@ -413,6 +413,19 @@ async function recordImpact(event: ImpactEvent) {
   }, false);
 }
 
+export async function recordArcadeCharityImpact(userId: number, points: number, sourceRef: string) {
+  if (!Number.isInteger(points) || points < 1) return;
+  await recordImpact({
+    userId,
+    source: "wager",
+    sourceRef,
+    causeId: CHARITY_CAUSES[0].id,
+    points,
+    sandbox: true,
+    createdAt: new Date(),
+  });
+}
+
 export async function checkoutSandboxCart(userId: number) {
   if (!isFinancialSandboxEnabled()) {
     return { success: false as const, message: "SKY444T sandbox checkout is fail-closed while ENABLE_FINANCIAL_FEATURES is false. No funds were moved." };

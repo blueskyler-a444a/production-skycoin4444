@@ -24,7 +24,7 @@ export type VoiceCommandKind =
   | "unknown";
 
 export type DatingPrepareKind = "tip" | "spoil" | "raffle";
-export type GamingPlayKind = "roll" | "spin" | "flip" | "play";
+export type GamingPlayKind = "roll" | "spin" | "flip" | "play" | "drop";
 export type GamingActionKind = "cash-out" | "switch-game" | "check-balance" | "claim-bonus";
 export type HawkingToggle = "hawking" | "switch" | "accessibility";
 export type ScrollTarget = "up" | "down" | "top" | "bottom";
@@ -372,7 +372,10 @@ export function parseVoiceCommand(raw: string): ParsedVoiceCommand {
   if (normalized === "spin" || tokens.includes("spin")) {
     return { ...base, kind: "gaming-play", playKind: "spin", route: "/gaming", label: "Spin" };
   }
-  if (normalized === "flip" || tokens.includes("flip")) {
+  if (includesFuzzy(normalized, "drop ball") || normalized === "drop") {
+    return { ...base, kind: "gaming-play", playKind: "drop", route: "/gaming", label: "Drop ball" };
+  }
+  if (normalized === "flip" || tokens.includes("flip") || includesFuzzy(normalized, "flip coin")) {
     return { ...base, kind: "gaming-play", playKind: "flip", route: "/gaming", label: "Flip" };
   }
   if (normalized === "play" || tokens.includes("play")) {
@@ -419,7 +422,7 @@ export function parseVoiceCommand(raw: string): ParsedVoiceCommand {
 export const VOICE_HELP_LINES = [
   "Go to dating, spoil, buy date, or date raffle",
   "Send girl 500, tip 500, spoil 500 — then say confirm or send it",
-  "Go to gaming, bet 5, roll, spin, flip, play, check balance",
+  "Go to gaming, bet 5, roll, spin, flip, play, drop ball, cash out, check balance",
   "Go to hangouts, reels, creator studio, leaderboards, quests, mistake jar, referrals, activity, litty, super shop, token store, sky school, or hope ai",
   "Open explore to see every ecosystem area",
   "Hawking mode, switch mode, accessibility mode",

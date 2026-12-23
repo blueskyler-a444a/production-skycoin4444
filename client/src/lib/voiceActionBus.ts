@@ -5,7 +5,7 @@
 
 export type VoiceActionMap = {
   "gaming:bet": { amount: number };
-  "gaming:play": { kind: "roll" | "spin" | "flip" | "play" };
+  "gaming:play": { kind: "roll" | "spin" | "flip" | "play" | "drop" };
   "gaming:action": { action: "cash-out" | "switch-game" | "check-balance" | "claim-bonus" };
   "dating:focus": { focus?: "raffle" | "spoil" | "tip" };
   "dating:prepare": { kind: "tip" | "spoil" | "raffle"; amount: number };
