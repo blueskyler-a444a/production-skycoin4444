@@ -71,3 +71,14 @@ test('conversation pagination is bounded', () => {
   const routes = readFileSync(new URL('../server/social44-routes.ts', import.meta.url), 'utf8');
   assert.match(routes, /limit: z\.number\(\)\.int\(\)\.min\(1\)\.max\(100\), offset: z\.number\(\)\.int\(\)\.min\(0\)/);
 });
+
+test('privacy-mode authors are excluded from public and discovery feeds', () => {
+  assert.match(db, /privacyRestrictedAuthors[\s\S]*?eq\(userPreferences\.privacyMode, true\)/);
+  assert.match(db, /notInArray\(posts\.authorId, privacyRestrictedAuthors\)/);
+  assert.match(db, /getDiscoveryFeed[\s\S]*?isNull\(posts\.expiresAt\)/);
+});
+
+test('public feed does not use shared cached data that bypasses privacy filters', () => {
+  const feedSection = routers.slice(routers.indexOf('  feed: router({'), routers.indexOf('  //', routers.indexOf('  feed: router({') + 10));
+  assert.doesNotMatch(feedSection, /cache\.get<unknown\[\]>\(cacheKeys\.trending\("feed_global"\)\)/);
+});
