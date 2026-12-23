@@ -449,6 +449,7 @@ export async function getCatalog(slug: string, actor?: BoardActor | null, sort: 
           thumbnailUrl: op?.mediaUrl ?? null,
           displayName: op?.displayName ?? "Anonymous",
           tripcode: op?.tripcode ?? null,
+          authorUserId: op?.authorUserId ?? null,
           isPulseHost: Boolean(op?.isPulseHost),
           authorBadge: op?.authorBadge ?? (op?.isPulseHost ? "AI Host" : null),
         };
@@ -471,6 +472,7 @@ export async function getCatalog(slug: string, actor?: BoardActor | null, sort: 
         thumbnailUrl: op?.mediaUrl ?? null,
         displayName: op?.displayName ?? "Anonymous",
         tripcode: op?.tripcode ?? null,
+        authorUserId: op?.authorUserId ?? null,
         isPulseHost: Boolean(op?.isPulseHost),
         authorBadge: op?.authorBadge ?? (op?.isPulseHost ? "AI Host" : null),
       };
@@ -660,6 +662,16 @@ export async function replyToThread(input: {
       lastBumpAt: input.sage ? thread.lastBumpAt : new Date(),
     }).where(eq(imageboardThreads.id, thread.id));
     await noteBoardEngagement(identity.authorUserId, "boardReply");
+    try {
+      const growth = await import("./growth-store");
+      await growth.safeGrowthHook(() => growth.notifyBoardQuotes({
+        quotedPostIds: extractQuoteIds(content.content),
+        authorUserId: identity.authorUserId,
+        threadId: thread.id,
+      }));
+    } catch {
+      // Quote notifications stay best-effort.
+    }
     return { success: true as const, postId, threadId: thread.id };
   });
   if (dbResult) return dbResult;
@@ -692,6 +704,16 @@ export async function replyToThread(input: {
   if (media.mediaUrl) thread.imageCount += 1;
   if (!input.sage) thread.lastBumpAt = new Date();
   await noteBoardEngagement(identity.authorUserId, "boardReply");
+  try {
+    const growth = await import("./growth-store");
+    await growth.safeGrowthHook(() => growth.notifyBoardQuotes({
+      quotedPostIds: extractQuoteIds(content.content),
+      authorUserId: identity.authorUserId,
+      threadId: thread.id,
+    }));
+  } catch {
+    // Quote notifications stay best-effort.
+  }
   return { success: true as const, postId, threadId: thread.id };
 }
 

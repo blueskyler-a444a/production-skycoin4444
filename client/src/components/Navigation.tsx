@@ -15,6 +15,7 @@ import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { VoiceMuteButton } from "@/components/AlwaysOnVoice";
 import { HeaderAccessibilityButton } from "@/components/VoiceControlBar";
 import { QUICK_GROUPS } from "@/shells/os/QuickLaunchBar";
+import { NotificationBell } from "@/components/NotificationBell";
 import { ExploreAreasDrawer } from "@/components/ExploreAreasDrawer";
 import {
   CLOSE_EXPLORE_EVENT,
@@ -249,6 +250,7 @@ export function Navigation() {
               <VoiceMuteButton />
               <HeaderAccessibilityButton />
               <ThemeSwitcher compact />
+              <NotificationBell />
 
               <button
                 type="button"
@@ -300,6 +302,7 @@ export function Navigation() {
             </div>
 
             <div className="ml-auto flex items-center gap-1.5 lg:hidden">
+              <NotificationBell />
               <VoiceMuteButton />
               <HeaderAccessibilityButton />
               <Button

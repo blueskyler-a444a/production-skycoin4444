@@ -22,7 +22,9 @@ test('Sprint 62 leftover routes stay fail-closed in source', () => {
   assert.doesNotMatch(read('client/src/pages/GlobalOperationsCenter.tsx'), /Genesis Vote #001|Stakeable|Earnable|Swappable/);
   assert.match(read('client/src/pages/PowerUserTools.tsx'), /Feature flags are unpublished/);
   assert.match(read('client/src/pages/Referrals.tsx'), /\/signup\?ref=/);
-  assert.match(read('client/src/pages/Referrals.tsx'), /No bonus is issued/);
+  assert.match(read('client/src/pages/Referrals.tsx'), /community rewards pool/);
+  assert.match(read('client/src/pages/Referrals.tsx'), /Self-referrals are blocked/);
+  assert.doesNotMatch(read('client/src/pages/Referrals.tsx'), /No bonus is issued/);
   assert.match(read('client/src/pages/ComplianceCenter.tsx'), /This is not regulated KYC/);
   assert.match(read('client/src/pages/mission-control/TodaySection.tsx'), /Revenue" value="Unpublished"/);
   assert.match(read('client/src/pages/CitizenPassport.tsx'), /Staking rewards disabled/);

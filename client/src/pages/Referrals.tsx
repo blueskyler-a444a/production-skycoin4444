@@ -1,236 +1,105 @@
-import { toast } from "sonner";
 import { useState } from "react";
 import { Link } from "wouter";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { toast } from "sonner";
+import { Copy, Gift, Lock, Share2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { Users, Copy, Gift, TrendingUp, CheckCircle, Share2, Coins, Lock, ExternalLink } from "lucide-react";
-import { SimulatedPreviewBanner } from "@/components/SimulatedPreviewBanner";
-
-const TIERS = [
-  { name: "Bronze", min: 0, max: 5, reward: "Rewards unpublished", color: "oklch(0.65 0.12 50)", bg: "oklch(0.65 0.12 50 / 0.10)" },
-  { name: "Silver", min: 5, max: 20, reward: "Rewards unpublished", color: "oklch(0.75 0.02 270)", bg: "oklch(0.75 0.02 270 / 0.10)" },
-  { name: "Gold", min: 20, max: 50, reward: "Rewards unpublished", color: "oklch(0.80 0.18 70)", bg: "oklch(0.80 0.18 70 / 0.10)" },
-  { name: "Diamond", min: 50, max: Infinity, reward: "Rewards unpublished", color: "oklch(0.72 0.28 220)", bg: "oklch(0.72 0.28 220 / 0.10)" },
-];
+import { Button } from "@/components/ui/button";
+import { GROWTH_DISCLAIMER } from "@shared/growth";
 
 export default function Referrals() {
-  const { user, isAuthenticated } = useAuth();
+  const { isAuthenticated } = useAuth();
   const [copied, setCopied] = useState(false);
+  const dash = trpc.growthLoop.referralDashboard.useQuery(undefined, { enabled: isAuthenticated });
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const referralLink = dash.data ? `${origin}${dash.data.referralPath}` : `${origin}/signup`;
 
-  const { data: stats } = trpc.creatorGrowth.getReferralStats.useQuery(undefined, { enabled: isAuthenticated });
-  const { data: tree } = trpc.creatorGrowth.getReferralTree.useQuery(undefined, { enabled: isAuthenticated });
-
-  const referralCode = user ? `SKY-${String(user.id).padStart(6, "0")}` : "LOGIN-FIRST";
-  const referralLink = `${window.location.origin}/signup?ref=${referralCode}`;
-
-  const referralCount = (stats as any)?.totalReferrals ?? 0;
-  const currentTier = TIERS.find(t => referralCount >= t.min && referralCount < t.max) || TIERS[0];
-  const nextTier = TIERS[TIERS.indexOf(currentTier) + 1];
-
-  const copyLink = () => {
-    navigator.clipboard.writeText(referralLink);
+  const copyLink = async () => {
+    await navigator.clipboard.writeText(referralLink);
     setCopied(true);
-    toast.success("Referral link copied!");
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const shareLink = () => {
-    if (navigator.share) {
-      navigator.share({ title: "Join SKYCOIN4444", text: "Join me on SKYCOIN4444. Referral rewards are currently disabled.", url: referralLink });
-    } else {
-      copyLink();
-    }
+    toast.success("Referral link copied");
+    setTimeout(() => setCopied(false), 1600);
   };
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: 'oklch(0.07 0.025 270)' }}>
-        <div className="text-center p-8">
-          <Lock className="w-12 h-12 mx-auto mb-4 opacity-30" style={{ color: 'oklch(0.72 0.28 305)' }} />
-          <h2 className="text-xl font-bold text-white mb-2">Sign In Required</h2>
-          <p className="text-sm mb-4" style={{ color: 'oklch(0.50 0.020 275)' }}>Sign in to view your referral link. Referral rewards are disabled.</p>
-          <Link href="/login"><Button style={{ background: 'oklch(0.72 0.28 305)', color: 'white' }}>Sign In</Button></Link>
+      <div className="flex min-h-screen items-center justify-center bg-[#07090d] px-4 text-center text-white">
+        <div>
+          <Lock className="mx-auto mb-4 h-10 w-10 text-[#00ff9d]" />
+          <h1 className="text-2xl font-bold">PGP referral loop</h1>
+          <p className="mt-2 text-sm text-zinc-400">Sign in with PGP to get your shareable referral link and stats.</p>
+          <Link href="/login"><Button className="mt-4">Sign in</Button></Link>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen overflow-x-hidden" style={{ background: 'oklch(0.07 0.025 270)' }}>
-      <div className="px-4 pt-4"><SimulatedPreviewBanner feature="Referral rewards" /></div>
-      {/* Hero */}
-      <div className="relative overflow-hidden py-10 px-4" style={{
-        background: 'linear-gradient(135deg, oklch(0.12 0.04 305) 0%, oklch(0.10 0.025 270) 100%)',
-        borderBottom: '1px solid oklch(0.72 0.28 305 / 0.15)',
-      }}>
-        <div className="max-w-4xl mx-auto">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 rounded-xl" style={{ background: 'oklch(0.72 0.28 305 / 0.15)' }}>
-              <Gift className="w-5 h-5" style={{ color: 'oklch(0.72 0.28 305)' }} />
-            </div>
-            <h1 className="text-2xl font-bold text-white">Referral Program</h1>
-          </div>
-          <p className="text-sm mb-6" style={{ color: 'oklch(0.55 0.025 275)' }}>
-            Share your invite link. Token rewards and revenue share stay disabled.
-          </p>
-
-          {/* Referral Link Box */}
-          <div className="p-4 rounded-2xl mb-4" style={{ background: 'oklch(0.10 0.025 270)', border: '1px solid oklch(0.72 0.28 305 / 0.20)' }}>
-            <p className="text-xs mb-2 font-medium" style={{ color: 'oklch(0.55 0.025 275)' }}>YOUR REFERRAL LINK</p>
-            <div className="flex items-center gap-2">
-              <code className="flex-1 text-sm truncate text-white font-mono">{referralLink}</code>
-              <Button size="sm" onClick={copyLink} aria-label="Copy referral link" style={{ background: copied ? 'oklch(0.72 0.28 160 / 0.20)' : 'oklch(0.72 0.28 305 / 0.15)', color: copied ? 'oklch(0.72 0.28 160)' : 'oklch(0.85 0.25 305)', border: 'none' }}>
-                {copied ? <CheckCircle className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-              </Button>
-              <Button size="sm" onClick={shareLink} style={{ background: 'oklch(0.72 0.28 305 / 0.15)', color: 'oklch(0.85 0.25 305)', border: 'none' }}>
-                <Share2 className="w-4 h-4" />
-              </Button>
-            </div>
-            <div className="flex items-center gap-2 mt-2">
-              <span className="text-xs" style={{ color: 'oklch(0.55 0.025 275)' }}>Code:</span>
-              <code className="text-xs font-bold" style={{ color: 'oklch(0.80 0.18 70)' }}>{referralCode}</code>
-            </div>
-          </div>
-
-          {/* Stats Row */}
-          <div className="grid grid-cols-3 gap-3">
-            {[
-              { label: "Total Referrals", value: referralCount, icon: Users, color: 'oklch(0.72 0.28 305)' },
-              { label: "Rewards", value: "Disabled", icon: Coins, color: 'oklch(0.80 0.18 70)' },
-              { label: "Pending", value: "Unpublished", icon: TrendingUp, color: 'oklch(0.72 0.28 160)' },
-            ].map(stat => {
-              const Icon = stat.icon;
-              return (
-                <div key={stat.label} className="p-3 rounded-xl text-center" style={{ background: 'oklch(0.10 0.025 270)', border: `1px solid ${stat.color}22` }}>
-                  <Icon className="w-4 h-4 mx-auto mb-1" style={{ color: stat.color }} />
-                  <p className="text-lg font-bold text-white">{stat.value}</p>
-                  <p className="text-[10px]" style={{ color: 'oklch(0.45 0.020 275)' }}>{stat.label}</p>
-                </div>
-              );
-            })}
-          </div>
+    <div className="min-h-screen bg-[#07090d] text-white">
+      <div className="container mx-auto space-y-6 px-4 py-10">
+        <div>
+          <p className="font-mono text-xs tracking-[0.25em] text-[#00ff9d]">REFERRALS</p>
+          <h1 className="mt-2 flex items-center gap-2 text-4xl font-black"><Gift className="h-8 w-8 text-[#f59e0b]" /> PGP Referral & Affiliate Loop</h1>
+          <p className="mt-2 max-w-3xl text-sm text-zinc-400">{GROWTH_DISCLAIMER}</p>
         </div>
-      </div>
 
-      <div className="max-w-4xl mx-auto px-4 py-8 space-y-8">
-        {/* Current Tier */}
-        <section>
-          <h2 className="text-lg font-bold text-white mb-4">Your Tier</h2>
-          <div className="p-5 rounded-2xl" style={{ background: 'oklch(0.11 0.025 270)', border: `1px solid ${currentTier.color}33` }}>
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: currentTier.bg }}>
-                  <span className="text-xl">
-                    {currentTier.name === "Bronze" ? "🥉" : currentTier.name === "Silver" ? "🥈" : currentTier.name === "Gold" ? "🥇" : "💎"}
-                  </span>
-                </div>
-                <div>
-                  <p className="font-bold text-white">{currentTier.name} Tier</p>
-                  <p className="text-xs" style={{ color: 'oklch(0.50 0.020 275)' }}>{currentTier.reward}</p>
-                </div>
+        <section className="rounded-2xl border border-[#00ff9d]/20 p-5">
+          <p className="font-mono text-xs text-[#f59e0b]">YOUR LINK</p>
+          <p className="mt-2 break-all font-mono text-sm text-[#00ff9d]">{referralLink}</p>
+          <p className="mt-1 font-mono text-[11px] text-zinc-500">Format: /signup?ref=&lt;shortFingerprint&gt;</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button onClick={copyLink}><Copy className="mr-2 h-4 w-4" />{copied ? "Copied" : "Copy link"}</Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (navigator.share) navigator.share({ title: "Join SKYCOIN4444", url: referralLink });
+                else copyLink();
+              }}
+            >
+              <Share2 className="mr-2 h-4 w-4" /> Share
+            </Button>
+          </div>
+          <p className="mt-3 text-xs text-zinc-500">
+            Bonus pays after the referred PGP user completes a daily quest, Charity Wager, or Super Shop order.
+            Self-referrals are blocked. Payouts are idempotent and drawn from the {dash.data?.poolTotal.toLocaleString() ?? "250,000"} community rewards pool.
+          </p>
+        </section>
+
+        <section className="grid gap-3 md:grid-cols-4">
+          {[
+            ["Referred", dash.data?.referredCount ?? 0],
+            ["Qualified", dash.data?.qualifiedCount ?? 0],
+            ["Pending", dash.data?.pendingCount ?? 0],
+            ["Earned SKY444T", dash.data?.earnedSky444t ?? 0],
+          ].map(([label, value]) => (
+            <div key={String(label)} className="rounded-2xl border border-white/10 p-4">
+              <p className="text-xs text-zinc-500">{label}</p>
+              <p className="mt-1 text-3xl font-black text-[#00ff9d]">{value}</p>
+            </div>
+          ))}
+        </section>
+
+        <section className="rounded-2xl border border-white/10 p-5">
+          <h2 className="font-semibold">Affiliate commission</h2>
+          <p className="mt-2 text-sm text-zinc-400">
+            Referrers earn a 5% SKY444T commission on referred Super Shop, Sky School Pro, and HOPE AI credit spends.
+            Commission is recorded in the economy ledger and capped so platform net margin stays positive.
+          </p>
+          <p className="mt-2 font-mono text-xs text-[#f59e0b]">
+            Community pool remaining: {dash.data?.poolRemaining?.toLocaleString() ?? "—"} SKY444T sandbox credits
+          </p>
+        </section>
+
+        <section className="rounded-2xl border border-white/10 p-5">
+          <h2 className="mb-3 font-semibold">Referral roster</h2>
+          {(dash.data?.referrals ?? []).length === 0 && <p className="text-sm text-zinc-500">No referred PGP signups yet.</p>}
+          <div className="space-y-2">
+            {(dash.data?.referrals ?? []).map((row) => (
+              <div key={row.userId} className="flex justify-between rounded-lg border border-white/5 px-3 py-2 text-sm">
+                <span>{row.handle || `user-${row.userId}`}</span>
+                <span className="font-mono text-xs text-zinc-400">{row.bonusPaidAt ? `qualified · ${row.qualifyingAction}` : "pending first action"}</span>
               </div>
-              <Badge style={{ background: currentTier.bg, color: currentTier.color, border: 'none' }}>
-                {referralCount} referrals
-              </Badge>
-            </div>
-            {nextTier && (
-              <>
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span style={{ color: 'oklch(0.50 0.020 275)' }}>Progress to {nextTier.name}</span>
-                  <span className="text-white">{referralCount}/{nextTier.min}</span>
-                </div>
-                <div className="h-2 rounded-full overflow-hidden" style={{ background: 'oklch(0.18 0.025 270)' }}>
-                  <div className="h-full rounded-full transition-all" style={{
-                    width: `${Math.min(100, (referralCount / nextTier.min) * 100)}%`,
-                    background: `linear-gradient(90deg, ${currentTier.color}, ${nextTier.color})`,
-                  }} />
-                </div>
-                <p className="text-xs mt-2" style={{ color: 'oklch(0.50 0.020 275)' }}>
-                  {nextTier.min - referralCount} more referrals to unlock {nextTier.name} — {nextTier.reward}
-                </p>
-              </>
-            )}
-          </div>
-        </section>
-
-        {/* All Tiers */}
-        <section>
-          <h2 className="text-lg font-bold text-white mb-4">Reward Tiers</h2>
-          <div className="grid sm:grid-cols-2 gap-3">
-            {TIERS.map(tier => {
-              const isActive = tier.name === currentTier.name;
-              const isUnlocked = referralCount >= tier.min;
-              return (
-                <div key={tier.name} className="p-4 rounded-2xl transition-all" style={{
-                  background: isActive ? `${tier.color}15` : 'oklch(0.11 0.025 270)',
-                  border: `1px solid ${isActive ? tier.color + "44" : 'oklch(0.18 0.025 270)'}`,
-                  opacity: isUnlocked ? 1 : 0.6,
-                }}>
-                  <div className="flex items-center gap-3 mb-2">
-                    <span className="text-2xl">
-                      {tier.name === "Bronze" ? "🥉" : tier.name === "Silver" ? "🥈" : tier.name === "Gold" ? "🥇" : "💎"}
-                    </span>
-                    <div>
-                      <p className="font-semibold text-white text-sm">{tier.name}</p>
-                      <p className="text-xs" style={{ color: 'oklch(0.50 0.020 275)' }}>
-                        {tier.max === Infinity ? `${tier.min}+ referrals` : `${tier.min}–${tier.max} referrals`}
-                      </p>
-                    </div>
-                    {isActive && <Badge className="ml-auto text-[10px]" style={{ background: `${tier.color}22`, color: tier.color, border: 'none' }}>Current</Badge>}
-                  </div>
-                  <p className="text-xs font-medium" style={{ color: tier.color }}>{tier.reward}</p>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Referral Tree */}
-        {tree && (tree as any).children?.length > 0 && (
-          <section>
-            <h2 className="text-lg font-bold text-white mb-4">Your Network</h2>
-            <div className="space-y-2">
-              {(tree as any).children.slice(0, 10).map((ref: any) => (
-                <div key={ref.id} className="flex items-center gap-3 p-3 rounded-xl" style={{ background: 'oklch(0.11 0.025 270)', border: '1px solid oklch(0.18 0.025 270)' }}>
-                  <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white overflow-hidden" style={{ background: 'oklch(0.72 0.28 305 / 0.20)' }}>
-                    {ref.avatar ? <img src={ref.avatar} alt="" className="w-full h-full object-cover" /> : (ref.name || "?")[0]}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-white truncate">{ref.displayName || ref.name || "User"}</p>
-                    <p className="text-xs" style={{ color: 'oklch(0.45 0.020 275)' }}>Joined via your link</p>
-                  </div>
-                  <Badge className="text-[10px]" style={{ background: 'oklch(0.72 0.28 160 / 0.15)', color: 'oklch(0.72 0.28 160)', border: 'none' }}>
-                    Active
-                  </Badge>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* How It Works */}
-        <section>
-          <h2 className="text-lg font-bold text-white mb-4">How It Works</h2>
-          <div className="grid sm:grid-cols-3 gap-4">
-            {[
-              { step: "1", title: "Share Your Link", desc: "Copy your unique referral link and share it with friends, on social media, or in communities.", icon: Share2 },
-              { step: "2", title: "Friend Joins", desc: "When someone signs up using your link, they can be counted as a referral. No bonus is issued.", icon: Users },
-              { step: "3", title: "Rewards disabled", desc: "Referral counts may appear after sign-in. Token payouts and revenue share are not issued.", icon: Coins },
-            ].map(item => {
-              const Icon = item.icon;
-              return (
-                <div key={item.step} className="p-4 rounded-2xl" style={{ background: 'oklch(0.11 0.025 270)', border: '1px solid oklch(0.18 0.025 270)' }}>
-                  <div className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold text-white mb-3" style={{ background: 'oklch(0.72 0.28 305 / 0.20)' }}>
-                    {item.step}
-                  </div>
-                  <Icon className="w-5 h-5 mb-2" style={{ color: 'oklch(0.72 0.28 305)' }} />
-                  <p className="font-semibold text-white text-sm mb-1">{item.title}</p>
-                  <p className="text-xs" style={{ color: 'oklch(0.50 0.020 275)' }}>{item.desc}</p>
-                </div>
-              );
-            })}
+            ))}
           </div>
         </section>
       </div>

@@ -46,7 +46,7 @@ export const trustRouter = router({
       const recipient = await lookupRecipient(input.recipient);
       if (!recipient) throw new TRPCError({ code: "NOT_FOUND", message: "Recipient is not a registered PGP user." });
       if (recipient.userId === ctx.user.id) throw new TRPCError({ code: "BAD_REQUEST", message: "Send a dead-drop to another registered key." });
-      return storeDeadDrop({
+      const stored = await storeDeadDrop({
         senderUserId: ctx.user.id,
         recipientUserId: recipient.userId,
         recipientFingerprint: recipient.fingerprint,
@@ -54,6 +54,13 @@ export const trustRouter = router({
         ttlSeconds: input.ttlSeconds ?? null,
         burnAfterReading: input.burnAfterReading,
       });
+      try {
+        const growth = await import("./growth-store");
+        await growth.safeGrowthHook(() => growth.notifyDeadDrop(recipient.userId));
+      } catch {
+        // Dead-drop delivery stays available if the notification inbox is unavailable.
+      }
+      return stored;
     }),
   inbox: protectedProcedure.query(async ({ ctx }) => listDeadDrops(ctx.user.id)),
   readDrop: protectedProcedure

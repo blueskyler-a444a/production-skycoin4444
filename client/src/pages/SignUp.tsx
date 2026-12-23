@@ -24,11 +24,13 @@ export default function SignUp() {
     );
   }
 
+  const ref = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("ref") : null;
+
   return (
     <>
       {referralHandle && (
         <div className="mx-auto max-w-xl px-4 pt-6 text-center text-sm text-cyan-100">
-          Invite from @{referralHandle}. Referral rewards stay disabled; this only records who shared the link.
+          Invite from @{referralHandle}. After PGP registration, a sandbox SKY444T referral bonus pays once a daily quest, Charity Wager, or Super Shop order completes.
         </div>
       )}
       {claimGuestBonus && (
@@ -37,7 +39,12 @@ export default function SignUp() {
         </div>
       )}
       <PgpAuthFlow initialMode="register" />
-      <p className="sr-only">PGP key signed-challenge login only. No signup bonus, earnings, premium access, or user-count claims are implied.</p>
+      {ref && (
+        <p className="px-4 pb-8 text-center text-sm text-zinc-400">
+          Referral code <span className="font-mono text-[#00ff9d]">{ref}</span> will attach after PGP registration. Bonus pays after a daily quest, Charity Wager, or Super Shop order.
+        </p>
+      )}
+      <p className="sr-only">PGP key signed-challenge login only. Referral bonuses are sandbox SKY444T utility credits, not cash or a security.</p>
     </>
   );
 }

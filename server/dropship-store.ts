@@ -723,6 +723,18 @@ export async function topUpAiCreditsFromSky444t(userId: number, packId: string) 
   if (!debit.success) return debit;
   const balance = await ensureStarterAiCredits(userId);
   await saveAiBalance({ ...balance, balanceMicroUsd: balance.balanceMicroUsd + pack.microUsd });
+  try {
+    const growth = await import("./growth-store");
+    await growth.safeGrowthHook(() => growth.payAffiliateCommission({
+      spenderUserId: userId,
+      spendSky444t: pack.sky444tCost,
+      kind: "hopeAiCredits",
+      ref: `hope-ai:${pack.id}:${userId}:${Date.now()}`,
+      platformTake: Math.max(1, Math.floor(pack.sky444tCost * 0.8)),
+    }));
+  } catch {
+    // Affiliate commission stays best-effort after HOPE AI credit top-up.
+  }
   return { success: true as const, pack, snapshot: await getHopeAiCreditSnapshot(userId) };
 }
 

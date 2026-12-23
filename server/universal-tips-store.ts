@@ -11,7 +11,7 @@ import {
   type TipGiftBadge,
   type TipSurface,
 } from "@shared/universal-tips";
-import { creditSandboxAmount, creditSky444t, debitSky444t, getUserSky444tBalance } from "./ecosystem-pillars-store";
+import { creditSandboxAmount, creditSky444t, debitSky444t, getUserSky444tBalance, recordCharityImpact } from "./ecosystem-pillars-store";
 
 type TipRow = {
   id: number;
@@ -147,6 +147,22 @@ export async function sendUniversalTip(input: {
     return Number((result as { insertId?: number }).insertId ?? row.id);
   }, row.id);
   row.id = insertedId || row.id;
+  if (split.charity > 0) {
+    await recordCharityImpact({
+      userId: input.senderId,
+      source: "tip",
+      sourceRef: `${input.surface}:${input.targetId ?? ""}`,
+      points: split.charity,
+    });
+    try {
+      const growth = await import("./growth-store");
+      await growth.safeGrowthHook(async () => {
+        await growth.noteCharityContribution(input.senderId, split.charity, "tip");
+      });
+    } catch {
+      // Charity champion tables may be unavailable before the growth migration.
+    }
+  }
   try {
     const habit = await import("./habit-loops-store");
     await habit.noteExternalCharity(input.senderId, split.charity, "tip", `tip:${row.id}`);

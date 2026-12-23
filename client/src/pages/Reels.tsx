@@ -8,6 +8,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { VipClubCard } from "@/components/VipClubCard";
+import { ZapButton } from "@/components/ZapButton";
 
 function requestId() {
   return `reel-tip-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -135,6 +136,7 @@ export default function Reels() {
                 Tip {amount}
               </Button>
             ))}
+            <ZapButton toUserId={typeof reel.creatorId === "number" ? reel.creatorId : null} targetType="video" targetId={reel.id} compact />
             <Button size="sm" variant="outline" onClick={() => setMuted((value) => !value)} aria-label={muted ? "Unmute reel" : "Mute reel"}>
               {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
             </Button>

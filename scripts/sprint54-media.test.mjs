@@ -74,6 +74,8 @@ test('core routes keep honest disabled or empty states', () => {
   const embed = read('client/src/pages/EmbedSDK.tsx');
   const certificate = read('client/src/pages/SchoolCertificate.tsx');
   assert.match(social, /TipButton/);
+  assert.match(social, /surface="social-post"/);
+  assert.doesNotMatch(social, /Tips off/);
   assert.match(social, /No stories yet/);
   assert.match(social, /tab === "trending"/);
   assert.doesNotMatch(messages, /coming soon/);

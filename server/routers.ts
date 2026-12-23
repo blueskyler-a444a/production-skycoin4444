@@ -142,6 +142,7 @@ import { ecosystemPillarsRouter } from "./ecosystem-pillars-router";
 import { skySchoolAcademyRouter } from "./sky-school-academy-router";
 import { economyProfitabilityRouter } from "./economy-profitability-router";
 import { engagementRouter } from "./engagement-router";
+import { growthRouter } from "./growth-router";
 import { dropshipRouter } from "./dropship-router";
 import { datingHubRouter, privateInboxRouter, universalTipsRouter } from "./sprint71-router";
 import { activityRouter, charityBossProcedures, leaderboardsRouter, rewardsRouter } from "./habit-loops-router";
@@ -185,6 +186,7 @@ export const appRouter = router({
   skySchoolAcademy: skySchoolAcademyRouter,
   economyProfitability: economyProfitabilityRouter,
   engagement: engagementRouter,
+  growthLoop: growthRouter,
   dropship: dropshipRouter,
   universalTips: universalTipsRouter,
   privateInbox: privateInboxRouter,

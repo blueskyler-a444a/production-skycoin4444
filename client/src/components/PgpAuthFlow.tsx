@@ -25,6 +25,12 @@ type Preview = {
 
 type VerifyMethod = "decrypt" | "browser" | "clearsign";
 
+function referralRefFromUrl() {
+  if (typeof window === "undefined") return null;
+  return new URLSearchParams(window.location.search).get("ref")
+    || window.localStorage.getItem("sky-referral-handle");
+}
+
 async function postJson(path: string, body: unknown) {
   const response = await fetch(path, {
     method: "POST",
@@ -285,7 +291,7 @@ export function PgpAuthFlow({ initialMode }: { initialMode: "login" | "register"
       const code = extractCode(plaintext);
       if (!code) throw new Error("The decrypted message did not contain a SKY-XXXX-XXXX code.");
       setDecryptCode(code);
-      const result = await postJson("/api/auth/pgp/decrypt/verify", { challengeId, code });
+      const result = await postJson("/api/auth/pgp/decrypt/verify", { challengeId, code, ref: referralRefFromUrl() });
       setMessage(`${mode === "register" ? "Registered" : "Signed in as"} ${result.username || "PGP user"}. Redirecting…`);
       window.location.assign("/dashboard");
     } catch (err) {
@@ -300,7 +306,7 @@ export function PgpAuthFlow({ initialMode }: { initialMode: "login" | "register"
     setMessage("");
     setBusy(true);
     try {
-      const result = await postJson("/api/auth/pgp/decrypt/verify", { challengeId, code: decryptCode });
+      const result = await postJson("/api/auth/pgp/decrypt/verify", { challengeId, code: decryptCode, ref: referralRefFromUrl() });
       setMessage(`${mode === "register" ? "Registered" : "Signed in as"} ${result.username || "PGP user"}. Redirecting…`);
       window.location.assign("/dashboard");
     } catch (err) {
@@ -316,7 +322,7 @@ export function PgpAuthFlow({ initialMode }: { initialMode: "login" | "register"
     setBusy(true);
     try {
       const path = mode === "register" ? "/api/auth/pgp/register" : "/api/auth/pgp/verify";
-      const result = await postJson(path, { challengeId, signature: signedMessage, signedMessage });
+      const result = await postJson(path, { challengeId, signature: signedMessage, signedMessage, ref: referralRefFromUrl() });
       setMessage(`${mode === "register" ? "Registered" : "Signed in as"} ${result.username || "PGP user"}. Redirecting…`);
       window.location.assign("/dashboard");
     } catch (err) {
