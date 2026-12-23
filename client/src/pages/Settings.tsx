@@ -34,6 +34,29 @@ export default function Settings() {
     { enabled: !!user }
   );
 
+  const { data: preferences } = trpc.user.getPreferences.useQuery(undefined, { enabled: !!user });
+  const utils = trpc.useUtils();
+  const savePreferences = trpc.user.updatePreferences.useMutation({
+    onSuccess: (saved) => {
+      setNotifyTips(saved.notifyTips);
+      setNotifyFollows(saved.notifyFollows);
+      setNotifyMessages(saved.notifyMessages);
+      setNotifySystem(saved.notifySystem);
+      setPrivacyMode(saved.privacyMode);
+      setShowOnlineStatus(saved.showOnlineStatus);
+      setAllowDMs(saved.allowDMs);
+      utils.user.getPreferences.invalidate();
+      toast.success("Preferences saved.");
+    },
+    onError: (error) => {
+      utils.user.getPreferences.invalidate();
+      toast.error("Could not save preferences: " + error.message);
+    },
+  });
+  const changePreference = (key: "notifyTips" | "notifyFollows" | "notifyMessages" | "notifySystem" | "privacyMode" | "showOnlineStatus" | "allowDMs", value: boolean) => {
+    savePreferences.mutate({ [key]: value });
+  };
+
   const updateProfile = trpc.user.updateProfile.useMutation({
     onSuccess: () => toast.success("Profile updated!"),
     onError: (err) => toast.error(err.message),
@@ -46,6 +69,17 @@ export default function Settings() {
       setEmail(profile.email || "");
     }
   }, [profile]);
+
+  useEffect(() => {
+    if (!preferences) return;
+    setNotifyTips(preferences.notifyTips);
+    setNotifyFollows(preferences.notifyFollows);
+    setNotifyMessages(preferences.notifyMessages);
+    setNotifySystem(preferences.notifySystem);
+    setPrivacyMode(preferences.privacyMode);
+    setShowOnlineStatus(preferences.showOnlineStatus);
+    setAllowDMs(preferences.allowDMs);
+  }, [preferences]);
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -192,7 +226,7 @@ export default function Settings() {
             <Card className="bg-card/50 border-border">
               <CardHeader>
                 <CardTitle>Notification Preferences</CardTitle>
-                <CardDescription>Notification controls are a local preview only. Changes are not saved to your account or enforced by notification delivery yet.</CardDescription>
+                <CardDescription>Notification preferences are saved to your account. Delivery filtering is being connected separately.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between">
@@ -200,7 +234,7 @@ export default function Settings() {
                     <Label>Tip Notifications</Label>
                     <p className="text-xs text-muted-foreground">When someone sends you a tip</p>
                   </div>
-                  <Switch checked={notifyTips} onCheckedChange={setNotifyTips} />
+                  <Switch checked={notifyTips} onCheckedChange={(value) => changePreference("notifyTips", value)} />
                 </div>
                 <Separator />
                 <div className="flex items-center justify-between">
@@ -208,7 +242,7 @@ export default function Settings() {
                     <Label>Follow Notifications</Label>
                     <p className="text-xs text-muted-foreground">When someone follows you</p>
                   </div>
-                  <Switch checked={notifyFollows} onCheckedChange={setNotifyFollows} />
+                  <Switch checked={notifyFollows} onCheckedChange={(value) => changePreference("notifyFollows", value)} />
                 </div>
                 <Separator />
                 <div className="flex items-center justify-between">
@@ -216,7 +250,7 @@ export default function Settings() {
                     <Label>Message Notifications</Label>
                     <p className="text-xs text-muted-foreground">When you receive a direct message</p>
                   </div>
-                  <Switch checked={notifyMessages} onCheckedChange={setNotifyMessages} />
+                  <Switch checked={notifyMessages} onCheckedChange={(value) => changePreference("notifyMessages", value)} />
                 </div>
                 <Separator />
                 <div className="flex items-center justify-between">
@@ -224,7 +258,7 @@ export default function Settings() {
                     <Label>System Notifications</Label>
                     <p className="text-xs text-muted-foreground">Platform updates and announcements</p>
                   </div>
-                  <Switch checked={notifySystem} onCheckedChange={setNotifySystem} />
+                  <Switch checked={notifySystem} onCheckedChange={(value) => changePreference("notifySystem", value)} />
                 </div>
               </CardContent>
             </Card>
@@ -235,7 +269,7 @@ export default function Settings() {
             <Card className="bg-card/50 border-border">
               <CardHeader>
                 <CardTitle>Privacy Settings</CardTitle>
-                <CardDescription>Privacy controls are a local preview only. These switches do not currently change server-side visibility or messaging permissions.</CardDescription>
+                <CardDescription>Privacy preferences are saved to your account. Server-side feed visibility, presence and DM enforcement are being connected separately.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between">
@@ -243,7 +277,7 @@ export default function Settings() {
                     <Label>Privacy Mode</Label>
                     <p className="text-xs text-muted-foreground">Hide your activity from public feeds</p>
                   </div>
-                  <Switch checked={privacyMode} onCheckedChange={setPrivacyMode} />
+                  <Switch checked={privacyMode} onCheckedChange={(value) => changePreference("privacyMode", value)} />
                 </div>
                 <Separator />
                 <div className="flex items-center justify-between">
@@ -251,7 +285,7 @@ export default function Settings() {
                     <Label>Show Online Status</Label>
                     <p className="text-xs text-muted-foreground">Let others see when you're online</p>
                   </div>
-                  <Switch checked={showOnlineStatus} onCheckedChange={setShowOnlineStatus} />
+                  <Switch checked={showOnlineStatus} onCheckedChange={(value) => changePreference("showOnlineStatus", value)} />
                 </div>
                 <Separator />
                 <div className="flex items-center justify-between">
@@ -259,7 +293,7 @@ export default function Settings() {
                     <Label>Allow Direct Messages</Label>
                     <p className="text-xs text-muted-foreground">Let anyone send you messages</p>
                   </div>
-                  <Switch checked={allowDMs} onCheckedChange={setAllowDMs} />
+                  <Switch checked={allowDMs} onCheckedChange={(value) => changePreference("allowDMs", value)} />
                 </div>
               </CardContent>
             </Card>
