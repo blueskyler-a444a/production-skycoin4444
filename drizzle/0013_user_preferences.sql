@@ -1,6 +1,7 @@
 CREATE TABLE IF NOT EXISTS `user_preferences` (
   `userId` int NOT NULL,
   `notifyTips` boolean NOT NULL DEFAULT true,
+  `notifyActivity` boolean NOT NULL DEFAULT true,
   `notifyFollows` boolean NOT NULL DEFAULT true,
   `notifyMessages` boolean NOT NULL DEFAULT true,
   `notifySystem` boolean NOT NULL DEFAULT true,
