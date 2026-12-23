@@ -71,7 +71,7 @@ const NAV_GROUPS = [
       { label: "Gaming",      href: "/gaming",         icon: Gamepad2,     desc: "Play-to-impact games"           },
       { label: "Referrals",   href: "/referrals",      icon: Gift,         desc: "PGP referral and affiliate loop"  },
       { label: "Activity",    href: "/activity",       icon: Activity,     desc: "Notification inbox and Pro"     },
-      { label: "Leaderboards",href: "/leaderboards",   icon: Crown,        desc: "Preview rankings only"          },
+      { label: "Leaderboards",href: "/leaderboards",   icon: Crown,        desc: "Weekly seasonal leagues"          },
       { label: "Charity",     href: "/charity",        icon: Heart,        desc: "Donations are disabled"         },
       { label: "Affiliate",   href: "/affiliate",      icon: Target,       desc: "Cash payouts disabled; sandbox loop on Referrals" },
     ],

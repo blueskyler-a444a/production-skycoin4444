@@ -17,6 +17,8 @@ const PUBLIC_MUTATIONS = new Set([
   "boards.react",
   "boards.toggleLittyRotation",
   "boards.heartbeatLittyRotation",
+  "guest.start",
+  "guest.spin",
 ]);
 
 const requireAuthForMutations = t.middleware(async opts => {

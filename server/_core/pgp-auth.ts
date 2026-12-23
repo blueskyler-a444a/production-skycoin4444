@@ -177,6 +177,12 @@ export function registerPgpAuthRoutes(app: Express) {
       } catch {
         // Referral attachment is best-effort and must not block PGP registration.
       }
+      try {
+        const starter = await import("../starter-quest-store");
+        await starter.noteStarterSignup(user.id);
+      } catch {
+        // Registration stays available if starter quests are not migrated yet.
+      }
       await issueSession(req, res, user, pending.fingerprint);
     } catch (error) {
       console.warn("[PGP] Registration failed:", error instanceof Error ? error.message : "unknown");
@@ -379,6 +385,12 @@ export function registerPgpAuthRoutes(app: Express) {
           });
         } catch {
           // Referral attachment is best-effort and must not block PGP registration.
+        }
+        try {
+          const starter = await import("../starter-quest-store");
+          await starter.noteStarterSignup(user.id);
+        } catch {
+          // Registration stays available if starter quests are not migrated yet.
         }
         await issueSession(req, res, user, pending.fingerprint);
         return;

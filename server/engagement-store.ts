@@ -255,7 +255,13 @@ export async function recordEngagement(userId: number | null | undefined, action
   if (!userId) return null;
   const today = utcDayStamp();
   const profile = await loadProfile(userId);
-  const xpGain = ENGAGEMENT_XP[action];
+  let xpGain = ENGAGEMENT_XP[action];
+  try {
+    const habit = await import("./habit-loops-store");
+    xpGain *= await habit.getXpMultiplier();
+  } catch {
+    // Weekly 2x XP perk stays inactive until habit-loop tables exist.
+  }
   let streak = nextStreak(profile.currentStreak, profile.lastActiveDay, today);
   if (profile.lastActiveDay && profile.lastActiveDay !== today && daysBetweenUtc(profile.lastActiveDay, today) === 2) {
     try {
@@ -296,6 +302,12 @@ export async function recordEngagement(userId: number | null | undefined, action
     xp: xpGain,
     createdAt: new Date(),
   });
+  try {
+    const starter = await import("./starter-quest-store");
+    await starter.noteStarterEngagement(userId, action);
+  } catch {
+    // Starter quests stay optional if their tables are not migrated yet.
+  }
   return {
     xpAwarded: xpGain,
     badges,
@@ -316,6 +328,12 @@ export async function heartbeatDailySignIn(userId: number) {
     // Streak reminders stay best-effort.
   }
   const recorded = await recordEngagement(userId, "dailySignIn");
+  try {
+    const habit = await import("./habit-loops-store");
+    await habit.syncLoginStreak(userId);
+  } catch {
+    // Login-streak chests stay independent if habit-loop tables are unavailable.
+  }
   return { alreadyCounted: false as const, hud: recorded?.profile ?? await getEngagementHud(userId) };
 }
 

@@ -53,7 +53,7 @@ export function EngagementHud() {
 
   return (
     <>
-      <div className="sticky top-14 z-40 overflow-x-hidden border-b border-[#00ff9d]/15 bg-[#07090d]/95 backdrop-blur" data-testid="engagement-hud">
+      <div className="sticky z-40 overflow-x-hidden border-b border-[#00ff9d]/15 bg-[#07090d]/95 backdrop-blur" style={{ top: "calc(3.5rem + var(--activity-ticker-offset, 0px))" }} data-testid="engagement-hud">
         <div className="mx-auto flex max-w-7xl min-w-0 items-center gap-2 px-3 py-1.5">
           <button
             type="button"
@@ -85,6 +85,11 @@ export function EngagementHud() {
               >
                 Quests
               </button>
+              {isAuthenticated && (
+                <Link href="/settings" className="shrink-0 rounded-full border border-cyan-400/30 px-2 py-0.5 font-mono text-[10px] text-cyan-200">
+                  Alerts
+                </Link>
+              )}
               <div className="hidden min-w-0 flex-1 overflow-hidden md:block">
                 <div className="engagement-ticker whitespace-nowrap font-mono text-[10px] text-zinc-400" title={tickerText}>{tickerText} · {tickerText}</div>
               </div>

@@ -74,7 +74,17 @@ export const privateInboxRouter = router({
 });
 
 export const datingHubRouter = router({
-  discover: publicProcedure.query(async ({ ctx }) => dating.listDatingProfiles(ctx.user?.id ?? null)),
+  discover: publicProcedure.query(async ({ ctx }) => {
+    if (ctx.user?.id) {
+      try {
+        const starter = await import("./starter-quest-store");
+        await starter.noteStarterDating(ctx.user.id);
+      } catch {
+        // Dating discovery stays available if starter quests are not migrated yet.
+      }
+    }
+    return dating.listDatingProfiles(ctx.user?.id ?? null);
+  }),
   me: protectedProcedure.query(async ({ ctx }) => dating.getDatingProfile(ctx.user.id)),
   saveProfile: protectedProcedure
     .input(z.object({
@@ -99,7 +109,18 @@ export const datingHubRouter = router({
       giftBadge: z.enum(TIP_GIFT_BADGES),
       note: z.string().max(240).optional(),
     }))
-    .mutation(async ({ ctx, input }) => dating.sendSuperGift({ fromUserId: ctx.user.id, toUserId: input.userId, giftBadge: input.giftBadge, note: input.note })),
+    .mutation(async ({ ctx, input }) => {
+      const result = await dating.sendSuperGift({ fromUserId: ctx.user.id, toUserId: input.userId, giftBadge: input.giftBadge, note: input.note });
+      if (result && typeof result === "object" && "success" in result && result.success) {
+        try {
+          const starter = await import("./starter-quest-store");
+          await starter.noteStarterDating(ctx.user.id);
+        } catch {
+          // Super-Gift stays available if starter quests are not migrated yet.
+        }
+      }
+      return result;
+    }),
   pinnedGifts: protectedProcedure.query(async ({ ctx }) => dating.listPinnedGifts(ctx.user.id)),
   raffles: publicProcedure.query(async () => dating.listDateRaffles()),
   createRaffle: protectedProcedure
@@ -111,7 +132,18 @@ export const datingHubRouter = router({
     .mutation(async ({ ctx, input }) => dating.createDateRaffle({ hostUserId: ctx.user.id, ...input })),
   enterRaffle: protectedProcedure
     .input(z.object({ raffleId: z.number().int().positive() }))
-    .mutation(async ({ ctx, input }) => dating.enterDateRaffle(ctx.user.id, input.raffleId)),
+    .mutation(async ({ ctx, input }) => {
+      const result = await dating.enterDateRaffle(ctx.user.id, input.raffleId);
+      if (result && typeof result === "object" && "success" in result && result.success) {
+        try {
+          const starter = await import("./starter-quest-store");
+          await starter.noteStarterDating(ctx.user.id);
+        } catch {
+          // Raffles stay available if starter quests are not migrated yet.
+        }
+      }
+      return result;
+    }),
   drawRaffle: protectedProcedure
     .input(z.object({ raffleId: z.number().int().positive(), clientSeed: z.string().min(1).max(80) }))
     .mutation(async ({ ctx, input }) => dating.drawDateRaffle(ctx.user.id, input.raffleId, input.clientSeed)),

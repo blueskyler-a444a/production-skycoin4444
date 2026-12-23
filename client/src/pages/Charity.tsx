@@ -10,8 +10,10 @@ import {
   Trophy, BarChart3, Target, Coins, Shield,
 } from "lucide-react";
 import { Sky444tTreasuryBanner } from "@/components/Sky444tTreasuryBanner";
+import { CharityBossGoalCard } from "@/components/CharityBossGoalCard";
 import { Link } from "wouter";
 import { GROWTH_DISCLAIMER } from "@shared/growth";
+import { GuestBrowseCta } from "@/components/GuestBrowseCta";
 
 export default function Charity() {
   const { isAuthenticated } = useAuth();
@@ -61,6 +63,8 @@ export default function Charity() {
             </p>
             <div className="mt-6 max-w-3xl"><Sky444tTreasuryBanner compact /></div>
             <p className="mt-3 max-w-3xl text-xs text-slate-400">{GROWTH_DISCLAIMER}</p>
+            <div className="mt-6 max-w-3xl"><CharityBossGoalCard /></div>
+            <div className="mt-4 max-w-3xl"><GuestBrowseCta surface="charity" /></div>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-10">
             {impactMetrics.map((metric, i) => (

@@ -163,6 +163,40 @@ export async function sendUniversalTip(input: {
       // Charity champion tables may be unavailable before the growth migration.
     }
   }
+  try {
+    const habit = await import("./habit-loops-store");
+    await habit.noteExternalCharity(input.senderId, split.charity, "tip", `tip:${row.id}`);
+    if (split.amount >= 25) {
+      await habit.recordTickerHighlight({
+        sourceKey: `tip:${row.id}`,
+        kind: "big-spoil",
+        actorUserId: input.senderId,
+        headline: `Big spoil: ${split.amount} SKY444T tipped on ${input.surface}`,
+        amount: split.amount,
+        href: "/social",
+      });
+    }
+  } catch {
+    // Habit-loop tables may lag a migration; the tip itself still records.
+  }
+  try {
+    const starter = await import("./starter-quest-store");
+    await starter.noteStarterTip(input.senderId);
+  } catch {
+    // Tips stay available if starter quest tables are not migrated yet.
+  }
+  try {
+    const push = await import("./web-push-store");
+    await push.sendPushToUser({
+      userId: input.recipientId,
+      title: "New SKY444T tip",
+      body: `You received a ${split.amount} SKY444T sandbox tip.`,
+      url: "/social",
+      pref: "tips",
+    });
+  } catch {
+    // Push delivery is fail-closed and must not undo a recorded tip.
+  }
   return {
     success: true as const,
     tip: row,

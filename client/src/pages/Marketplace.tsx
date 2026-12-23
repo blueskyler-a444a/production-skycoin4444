@@ -13,6 +13,7 @@ import { Search, Shield, ShoppingCart, Lock, Star } from "lucide-react";
 import { DropshipCatalog } from "@/components/DropshipCatalog";
 import { ONBOARDING_SHOP_KEY, emitRewardBurst, markOnboardingFlag } from "@/lib/rewardFx";
 import { useModalLock } from "@/lib/modalLock";
+import { GuestBrowseCta } from "@/components/GuestBrowseCta";
 
 export default function Marketplace() {
   const { isAuthenticated } = useAuth();
@@ -83,6 +84,7 @@ export default function Marketplace() {
         <div className="container mx-auto px-4 py-8 sm:py-10">
           <p className="font-mono text-[11px] tracking-[0.3em] text-cyan-400">ECOSYSTEM SUPER SHOP</p>
           <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Cyber-noir catalog</h1>
+          <div className="mt-4"><GuestBrowseCta surface="shop" /></div>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">
             Lawful privacy hardware, creator editions, and charity supporter bundles. Visual language is terminal-noir; every listing is an ethical product. Fiat checkout remains Unpublished.
           </p>

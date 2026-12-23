@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 
 export default function SignUp() {
   const { isAuthenticated, loading } = useAuth();
+  const claimGuestBonus = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("claimGuestBonus") === "1";
 
   if (isAuthenticated) {
     return (
@@ -21,6 +22,11 @@ export default function SignUp() {
 
   return (
     <>
+      {claimGuestBonus && (
+        <div className="mx-auto max-w-xl px-4 pt-6 text-center text-sm text-amber-100">
+          Generate your 1-Tap Browser PGP Key to claim a one-time 50 SKY444T sandbox utility credit. This is a $0-value test token, not cash, earnings, or a paid signup bonus.
+        </div>
+      )}
       <PgpAuthFlow initialMode="register" />
       {ref && (
         <p className="px-4 pb-8 text-center text-sm text-zinc-400">

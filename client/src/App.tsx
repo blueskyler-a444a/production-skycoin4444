@@ -17,6 +17,10 @@ import { AchievementToastContainer } from "./components/AchievementToast";
 import { EngagementHud } from "./components/EngagementHud";
 import { GlobalPulse } from "./components/GlobalPulse";
 import { RewardToastLayer } from "./components/RewardToastLayer";
+import { GlobalActivityTicker } from "./components/GlobalActivityTicker";
+import { InstallAppPrompt } from "./components/InstallAppPrompt";
+import { StarterQuestWidget } from "./components/StarterQuestWidget";
+import { GuestBonusClaimer } from "./components/GuestBonusClaimer";
 import { VoiceAccessibilityProvider } from "./contexts/VoiceAccessibilityContext";
 import { VoiceControlBar } from "./components/VoiceControlBar";
 import { HawkingSwitchScanner } from "./components/HawkingSwitchScanner";
@@ -107,7 +111,6 @@ const AIIntelligenceHub = lazy(() => import("./pages/AIIntelligenceHub"));
 const Governance = lazy(() => import("./pages/Governance"));
 const Charity = lazy(() => import("./pages/Charity"));
 const Leaderboards = lazy(() => import("./pages/Leaderboards"));
-const Leaderboard = lazy(() => import("./pages/Leaderboard"));
 const Referrals = lazy(() => import("./pages/Referrals"));
 const Activity = lazy(() => import("./pages/Activity"));
 const PlatformStatus = lazy(() => import("./pages/PlatformStatus"));
@@ -235,8 +238,10 @@ function LegacyRouter() {
       ) : (
         <>
           <Navigation />
+          <GlobalActivityTicker />
           <EngagementHud />
           <GlobalPulse />
+          <InstallAppPrompt />
           <AreaShortcutBar />
           <MarketDataNotice />
           <MaintenanceBanner />
@@ -350,8 +355,8 @@ function LegacyRouter() {
         <Route path="/governance" component={Governance} />
         <Route path="/charity" component={Charity} />
         <Route path="/charity-analytics">{() => <Redirect to="/charity" />}</Route>
-        <Route path="/leaderboards">{() => <Redirect to="/leaderboard" />}</Route>
-          <Route path="/leaderboard" component={Leaderboard} />
+        <Route path="/leaderboards" component={Leaderboards} />
+          <Route path="/leaderboard" component={Leaderboards} />
           <Route path="/referrals" component={Referrals} />
           <Route path="/status" component={PlatformStatus} />
           <Route path="/platform-status">{() => <Redirect to="/status" />}</Route>
@@ -855,6 +860,8 @@ function AppCompanions() {
       <HopeCompanion />
       <AchievementToastContainer />
       <RewardToastLayer />
+      <StarterQuestWidget />
+      <GuestBonusClaimer />
     </>
   );
 }

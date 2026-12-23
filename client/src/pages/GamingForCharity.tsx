@@ -13,6 +13,8 @@ import { WAGER_MAX_AMOUNT, WAGER_PRESET_CHIPS } from "@shared/engagement";
 import { verifyFairRoundClient } from "@/lib/fairness";
 import { burstConfetti, playArcadeTone } from "@/lib/arcadeFx";
 import { emitRewardBurst } from "@/lib/rewardFx";
+import { GuestSandboxPanel } from "@/components/GuestSandboxPanel";
+import { GuestBrowseCta } from "@/components/GuestBrowseCta";
 import { voiceActionBus } from "@/lib/voiceActionBus";
 
 const WAGER_GAMES = [
@@ -129,6 +131,8 @@ export default function GamingForCharity() {
             Play milestones earn Charity Impact Points. Charity wager games use earned {SKY444T_TOKEN.symbol} test tokens only — {SKY444T_TOKEN.label}. Each credit is valued at $0.44 inside the platform. Every wager splits a platform sustainability fee and charity pool. No fiat cash-out. No real-money wagering.
           </p>
         </div>
+        <GuestBrowseCta surface="gaming" />
+        <GuestSandboxPanel />
         <Sky444tTreasuryBanner />
         <DailyQuestsPanel />
 
