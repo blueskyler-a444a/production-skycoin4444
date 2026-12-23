@@ -36,10 +36,10 @@ test('dashboard does not grant founder UI based on a self-comparison', () => {
   assert.doesNotMatch(readFileSync(new URL('../client/src/pages/Dashboard.tsx', import.meta.url), 'utf8'), /user\.openId === user\.openId/);
 });
 
-test('settings clearly disclose preferences that are not persisted', () => {
+test('settings expose persisted preferences and clearly disclose unavailable security integrations', () => {
   const settings = readFileSync(new URL('../client/src/pages/Settings.tsx', import.meta.url), 'utf8');
-  assert.match(settings, /Notification controls are a local preview only/);
-  assert.match(settings, /Privacy controls are a local preview only/);
+  assert.match(settings, /trpc\\.user\\.getPreferences\\.useQuery/);
+  assert.match(settings, /trpc\\.user\\.updatePreferences\\.useMutation/);
   assert.match(settings, /Security integrations are not connected/);
   assert.match(settings, /Verified login history is not available yet/);
 });
