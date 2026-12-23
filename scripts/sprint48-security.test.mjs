@@ -51,7 +51,9 @@ test('session cookies stay httpOnly and PGP registration stays fail-closed', () 
   assert.match(cookies, /sameSite: "lax"/);
   assert.match(pgp, /app\.post\("\/api\/auth\/pgp\/register"/);
   assert.match(pgp, /503/);
-  assert.doesNotMatch(pgp, /PGP_REGISTRATION_ENABLED/);
+  assert.match(pgp, /isPgpRegistrationEnabled/);
+  const flag = readFileSync(new URL('../server/_core/pgp-flag.ts', import.meta.url), 'utf8');
+  assert.match(flag, /ENABLE_PGP_REGISTRATION/);
 });
 
 test('high-visibility investor and ICO marketing copy is gated', () => {

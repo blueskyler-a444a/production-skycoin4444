@@ -2,34 +2,177 @@ import type { Express, Request, Response } from "express";
 import rateLimit from "express-rate-limit";
 import { randomBytes, randomUUID } from "node:crypto";
 import { and, eq, gt, isNull } from "drizzle-orm";
-import * as openpgp from "openpgp";
 import { COOKIE_NAME } from "@shared/const";
 import { getDb } from "../db";
-import { pgpIdentities, pgpLoginChallenges } from "../../drizzle/schema";
+import {
+  pgpIdentities,
+  pgpLoginChallenges,
+  pgpRegistrationChallenges,
+  users,
+} from "../../drizzle/schema";
 import { sdk } from "./sdk";
 import { getSessionCookieOptions } from "./cookies";
+import { isPgpRegistrationEnabled } from "./pgp-flag";
+import {
+  fingerprintOf,
+  isValidFingerprint,
+  normalizeFingerprint,
+  readArmoredPublicKey,
+  verifyDetachedSignature,
+} from "./pgp-crypto";
 
 const challengeLifetimeMs = 5 * 60 * 1000;
 const usernamePattern = /^[a-zA-Z0-9_]{3,32}$/;
-const fingerprintOf = (key: Awaited<ReturnType<typeof openpgp.readKey>>) => key.getFingerprint().toUpperCase();
+const sessionTtlMs = 8 * 60 * 60 * 1000;
 
-function fail(res: Response, status: number, error: string) { res.status(status).json({ error }); }
+function fail(res: Response, status: number, error: string) {
+  res.status(status).json({ error });
+}
+
+function affectedRows(result: unknown): number {
+  return Number((result as any)?.[0]?.affectedRows ?? (result as any)?.rowsAffected ?? 0);
+}
+
+async function issueSession(req: Request, res: Response, user: { openId: string; name: string | null }, fingerprint: string) {
+  const token = await sdk.createSessionToken(user.openId, {
+    name: user.name || "",
+    expiresInMs: sessionTtlMs,
+  });
+  res.cookie(COOKIE_NAME, token, {
+    ...getSessionCookieOptions(req),
+    maxAge: sessionTtlMs,
+    sameSite: "lax",
+  });
+  res.json({
+    success: true,
+    username: user.name,
+    fingerprint,
+    expiresInSeconds: 28800,
+  });
+}
 
 export function registerPgpAuthRoutes(app: Express) {
-  const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 12, standardHeaders: true, legacyHeaders: false });
+  const limiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 12,
+    standardHeaders: true,
+    legacyHeaders: false,
+  });
 
-  // Registration remains unconditionally disabled until a complete signed
-  // registration-challenge flow and browser-side proof-of-possession client
-  // have been implemented and independently reviewed. An environment flag
-  // must never be able to bypass this security boundary.
-  app.post("/api/auth/pgp/register", limiter, (_req: Request, res: Response) => {
-    return fail(res, 503, "PGP enrollment is not available yet. A public key alone does not prove identity. Registration will open only after a complete signed challenge proof-of-possession flow is implemented and independently reviewed.");
+  app.get("/api/auth/pgp/status", (_req: Request, res: Response) => {
+    res.json({
+      registrationEnabled: isPgpRegistrationEnabled(),
+      loginAvailable: true,
+      algorithm: "OpenPGP detached signature",
+      privateKeysStayOnDevice: true,
+    });
+  });
+
+  // Registration is gated by ENABLE_PGP_REGISTRATION / PGP_REGISTRATION_ENABLED.
+  // Production defaults stay false. A public key alone never creates an account.
+  app.post("/api/auth/pgp/register/challenge", limiter, async (req: Request, res: Response) => {
+    if (!isPgpRegistrationEnabled()) {
+      return fail(res, 503, "PGP enrollment is disabled. Set ENABLE_PGP_REGISTRATION=true only after review, and never in production by default.");
+    }
+    try {
+      const username = String(req.body?.username ?? "").trim();
+      const publicKey = String(req.body?.publicKey ?? "");
+      if (!usernamePattern.test(username)) {
+        return fail(res, 400, "Username must be 3-32 letters, numbers, or underscores.");
+      }
+      const key = await readArmoredPublicKey(publicKey);
+      const fingerprint = fingerprintOf(key);
+      const db = await getDb();
+      if (!db) return fail(res, 503, "Identity database unavailable.");
+      const [existingFingerprint] = await db.select().from(pgpIdentities).where(eq(pgpIdentities.fingerprint, fingerprint)).limit(1);
+      if (existingFingerprint) return fail(res, 409, "This PGP fingerprint is already registered.");
+      const [existingUsername] = await db.select().from(users).where(eq(users.username, username)).limit(1);
+      if (existingUsername) return fail(res, 409, "That username is already taken.");
+      const challenge = `SKYCOIN4444 REGISTER\nUsername: ${username}\nFingerprint: ${fingerprint}\nNonce: ${randomBytes(32).toString("hex")}\nIssued: ${new Date().toISOString()}\nPurpose: Prove possession of this key to create the account.`;
+      const id = randomUUID();
+      const expiresAt = new Date(Date.now() + challengeLifetimeMs);
+      await db.insert(pgpRegistrationChallenges).values({
+        id,
+        username,
+        fingerprint,
+        publicKey,
+        challenge,
+        expiresAt,
+      });
+      res.json({
+        challengeId: id,
+        challenge,
+        fingerprint,
+        expiresAt: expiresAt.toISOString(),
+        algorithm: "OpenPGP detached signature",
+      });
+    } catch (error) {
+      fail(res, 400, error instanceof Error ? error.message : "Could not start PGP registration.");
+    }
+  });
+
+  app.post("/api/auth/pgp/register", limiter, async (req: Request, res: Response) => {
+    if (!isPgpRegistrationEnabled()) {
+      return fail(res, 503, "PGP enrollment is not available yet. A public key alone does not prove identity. Registration stays disabled unless ENABLE_PGP_REGISTRATION=true.");
+    }
+    try {
+      const challengeId = String(req.body?.challengeId ?? "");
+      const signatureArmored = String(req.body?.signature ?? "");
+      if (!/^[0-9a-f-]{36}$/i.test(challengeId) || signatureArmored.length < 100 || signatureArmored.length > 20000) {
+        return fail(res, 400, "Registration requires a challenge ID and a detached OpenPGP signature.");
+      }
+      const db = await getDb();
+      if (!db) return fail(res, 503, "Identity database unavailable.");
+      const now = new Date();
+      const [pending] = await db.select().from(pgpRegistrationChallenges).where(and(
+        eq(pgpRegistrationChallenges.id, challengeId),
+        isNull(pgpRegistrationChallenges.consumedAt),
+        gt(pgpRegistrationChallenges.expiresAt, now),
+      )).limit(1);
+      if (!pending) return fail(res, 401, "Registration challenge expired or already used. Request a new one.");
+      const verified = await verifyDetachedSignature({
+        publicKeyArmored: pending.publicKey,
+        challenge: pending.challenge,
+        signatureArmored,
+      });
+      if (!verified) return fail(res, 401, "Signature verification failed.");
+      const consumedAt = new Date();
+      if (new Date(pending.expiresAt).getTime() <= consumedAt.getTime()) {
+        return fail(res, 401, "Challenge expired during verification. Request a new one.");
+      }
+      const consumed = await db.update(pgpRegistrationChallenges).set({ consumedAt }).where(and(
+        eq(pgpRegistrationChallenges.id, challengeId),
+        isNull(pgpRegistrationChallenges.consumedAt),
+        gt(pgpRegistrationChallenges.expiresAt, consumedAt),
+      ));
+      if (affectedRows(consumed) !== 1) return fail(res, 401, "Challenge was already consumed. Request a new one.");
+      const openId = `pgp:${pending.fingerprint}`.slice(0, 64);
+      await db.insert(users).values({
+        openId,
+        name: pending.username,
+        username: pending.username,
+        displayName: pending.username,
+        loginMethod: "pgp",
+        lastSignedIn: consumedAt,
+      });
+      const [user] = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
+      if (!user) return fail(res, 500, "Account could not be created.");
+      await db.insert(pgpIdentities).values({
+        userId: user.id,
+        fingerprint: pending.fingerprint,
+        publicKey: pending.publicKey,
+      });
+      await issueSession(req, res, user, pending.fingerprint);
+    } catch (error) {
+      console.warn("[PGP] Registration failed:", error instanceof Error ? error.message : "unknown");
+      fail(res, 401, "Could not complete PGP registration. Sign the exact challenge text with the matching private key.");
+    }
   });
 
   // Issue a short-lived, single-use challenge for the requested fingerprint.
   app.post("/api/auth/pgp/challenge", limiter, async (req: Request, res: Response) => {
-    const fingerprint = String(req.body?.fingerprint ?? "").replace(/\s/g, "").toUpperCase();
-    if (!/^[A-F0-9]{40,64}$/.test(fingerprint)) return fail(res, 400, "Invalid PGP fingerprint.");
+    const fingerprint = normalizeFingerprint(String(req.body?.fingerprint ?? ""));
+    if (!isValidFingerprint(fingerprint)) return fail(res, 400, "Invalid PGP fingerprint.");
     const db = await getDb();
     if (!db) return fail(res, 503, "Identity database unavailable.");
     const [identity] = await db.select().from(pgpIdentities).where(and(eq(pgpIdentities.fingerprint, fingerprint), isNull(pgpIdentities.revokedAt))).limit(1);
@@ -54,12 +197,12 @@ export function registerPgpAuthRoutes(app: Express) {
       if (!challenge) return fail(res, 401, "Challenge expired or already used. Request a new one.");
       const [identity] = await db.select().from(pgpIdentities).where(and(eq(pgpIdentities.userId, challenge.userId), isNull(pgpIdentities.revokedAt))).limit(1);
       if (!identity) return fail(res, 401, "Identity is revoked or unavailable.");
-      const key = await openpgp.readKey({ armoredKey: identity.publicKey });
-      const message = await openpgp.createMessage({ text: challenge.challenge });
-      const signature = await openpgp.readSignature({ armoredSignature: signatureArmored });
-      const verification = await openpgp.verify({ message, signature, verificationKeys: key });
-      const valid = await Promise.all(verification.signatures.map(s => s.verified.then(() => true).catch(() => false)));
-      if (!valid.some(Boolean)) return fail(res, 401, "Signature verification failed.");
+      const verified = await verifyDetachedSignature({
+        publicKeyArmored: identity.publicKey,
+        challenge: challenge.challenge,
+        signatureArmored,
+      });
+      if (!verified) return fail(res, 401, "Signature verification failed.");
       // Re-check expiry after cryptographic verification. Using the timestamp
       // captured before verification could accept a challenge that expired while
       // the signature was being checked. The conditional update also prevents
@@ -69,13 +212,10 @@ export function registerPgpAuthRoutes(app: Express) {
         return fail(res, 401, "Challenge expired during verification. Request a new one.");
       }
       const consumed = await db.update(pgpLoginChallenges).set({ consumedAt }).where(and(eq(pgpLoginChallenges.id, challengeId), isNull(pgpLoginChallenges.consumedAt), gt(pgpLoginChallenges.expiresAt, consumedAt)));
-      const affected = Number((consumed as any)?.[0]?.affectedRows ?? (consumed as any)?.rowsAffected ?? 0);
-      if (affected !== 1) return fail(res, 401, "Challenge was already consumed. Request a new one.");
-      const [user] = await db.select().from((await import("../../drizzle/schema")).users).where(eq((await import("../../drizzle/schema")).users.id, identity.userId)).limit(1);
+      if (affectedRows(consumed) !== 1) return fail(res, 401, "Challenge was already consumed. Request a new one.");
+      const [user] = await db.select().from(users).where(eq(users.id, identity.userId)).limit(1);
       if (!user) return fail(res, 401, "Account unavailable.");
-      const token = await sdk.createSessionToken(user.openId, { name: user.name || "", expiresInMs: 8 * 60 * 60 * 1000 });
-      res.cookie(COOKIE_NAME, token, { ...getSessionCookieOptions(req), maxAge: 8 * 60 * 60 * 1000, sameSite: "lax" });
-      res.json({ success: true, username: user.name, fingerprint: identity.fingerprint, expiresInSeconds: 28800 });
+      await issueSession(req, res, user, identity.fingerprint);
     } catch (error) {
       console.warn("[PGP] Login verification failed:", error instanceof Error ? error.message : "unknown");
       fail(res, 401, "Could not verify signature. Check that you signed the exact challenge text.");
@@ -89,13 +229,11 @@ export function registerPgpAuthRoutes(app: Express) {
       const db = await getDb();
       if (!db) return fail(res, 503, "Identity database unavailable.");
       const result = await db.update(pgpIdentities).set({ revokedAt: new Date() }).where(and(eq(pgpIdentities.userId, user.id), isNull(pgpIdentities.revokedAt)));
-      const affected = Number((result as any)?.[0]?.affectedRows ?? (result as any)?.rowsAffected ?? 0);
-      res.json({ success: true, revoked: affected > 0 });
+      res.json({ success: true, revoked: affectedRows(result) > 0 });
     } catch {
       fail(res, 401, "Authentication required to revoke this key.");
     }
   });
-
 
   // Public guidance only — never returns private keys or pretends a public key proves identity.
   app.get("/api/auth/pgp/guidance", (_req: Request, res: Response) => {
@@ -103,11 +241,12 @@ export function registerPgpAuthRoutes(app: Express) {
       principles: [
         "A public key alone never proves identity. Proof-of-possession via a signed challenge is required.",
         "Private keys must stay on the user's device. The server stores only public keys.",
-        "Registration remains disabled until a complete signed challenge flow is independently reviewed.",
+        "Registration stays off unless ENABLE_PGP_REGISTRATION=true. Production defaults keep it disabled.",
       ],
       recovery: "There is no server-side private-key recovery. If you lose your private key, you must revoke the identity while still authenticated and register a new key later. Keep offline backups of your private key under your control.",
       rotation: "To rotate: authenticate, call /api/auth/pgp/revoke, then (once registration is enabled) enroll a new key. Old challenges become invalid after revocation.",
       session: "Successful verification issues an 8-hour session cookie. Log out to clear it immediately.",
+      registrationEnabled: isPgpRegistrationEnabled(),
     });
   });
   app.post("/api/auth/pgp/logout", (req: Request, res: Response) => {

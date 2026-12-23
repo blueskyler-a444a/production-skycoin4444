@@ -12,7 +12,7 @@ test("product records persist supplier ownership and moderation status", () => {
   assert.match(schema, /reviewStatus: mysqlEnum\("review_status"/);
   assert.match(migration, /ADD COLUMN `supplier_id` int NULL/);
   assert.match(migration, /DEFAULT 'approved'/);
-  assert.equal(journal.entries.at(-1).tag, "0014_supplier_product_submissions");
+  assert.equal(journal.entries.some((entry) => entry.tag === "0014_supplier_product_submissions"), true);
 });
 
 test("only verified supplier accounts can submit unpublished products", () => {

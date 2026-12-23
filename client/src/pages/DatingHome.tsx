@@ -106,7 +106,7 @@ export default function DatingHome() {
               AI
             </Button>
           </Link>
-          <Button variant="outline" size="sm" onClick={() => toast("Settings coming soon")}>
+          <Button variant="outline" size="sm" onClick={() => toast("Dating settings are not available. This is a sample preview, not a live matching service.")}>
             <Settings className="w-4 h-4" />
           </Button>
         </div>

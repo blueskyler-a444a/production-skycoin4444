@@ -12,6 +12,7 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:static": "node --test scripts/*.test.mjs",
+    "test:pgp-llm": "vitest run server/_core/pgp-crypto.test.ts server/_core/pgp-flag.test.ts server/_core/llm.test.ts",
     "db:push": "drizzle-kit generate && drizzle-kit migrate",
     "preflight": "node scripts/preflight.mjs",
     "db:migrate": "drizzle-kit migrate",

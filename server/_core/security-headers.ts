@@ -39,7 +39,7 @@ export function securityHeaders() {
           useDefaults: true,
           directives: {
             defaultSrc: ["'self'"],
-            scriptSrc: ["'self'", ...productionInlineScriptHashes()],
+            scriptSrc: ["'self'", "'wasm-unsafe-eval'", ...productionInlineScriptHashes()],
             styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
             fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
             imgSrc: ["'self'", "data:", "blob:", "https:"],

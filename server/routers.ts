@@ -875,7 +875,7 @@ export const appRouter = router({
     operationalStatus: adminProcedure.query(async () => ({
       database: Boolean(await db.getDb()),
       financialFeaturesEnabled: process.env.ENABLE_FINANCIAL_FEATURES === "true",
-      pgpRegistrationEnabled: false,
+      pgpRegistrationEnabled: process.env.ENABLE_PGP_REGISTRATION === "true" || process.env.PGP_REGISTRATION_ENABLED === "true",
       timestamp: new Date().toISOString(),
       note: "Operational snapshot for support. Does not include secrets.",
     })),

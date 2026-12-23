@@ -24,6 +24,7 @@ const NotificationsHub = lazy(() => import("./pages/NotificationsHub"));
 const Messages = lazy(() => import("./pages/Messages"));
 const Onboarding = lazy(() => import("./pages/Onboarding"));
 const SignUp = lazy(() => import("./pages/SignUp"));
+const PgpLogin = lazy(() => import("./pages/PgpLogin"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 // Social
@@ -223,6 +224,8 @@ function LegacyRouter() {
         <Route path="/dm" component={Messages} />
         <Route path="/onboarding" component={Onboarding} />
         <Route path="/signup" component={SignUp} />
+        <Route path="/login" component={PgpLogin} />
+        <Route path="/pgp-login" component={PgpLogin} />
 
         {/* Social */}
         <Route path="/social" component={Social} />

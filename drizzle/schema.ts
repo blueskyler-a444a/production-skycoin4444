@@ -66,6 +66,20 @@ export const pgpLoginChallenges = mysqlTable("pgp_login_challenges", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (t) => ({ userIdx: index("pgp_challenges_user_idx").on(t.userId), expiresIdx: index("pgp_challenges_expires_idx").on(t.expiresAt) }));
 
+export const pgpRegistrationChallenges = mysqlTable("pgp_registration_challenges", {
+  id: varchar("id", { length: 64 }).primaryKey(),
+  username: varchar("username", { length: 32 }).notNull(),
+  fingerprint: varchar("fingerprint", { length: 64 }).notNull(),
+  publicKey: text("public_key").notNull(),
+  challenge: text("challenge").notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+  consumedAt: timestamp("consumed_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  fingerprintIdx: index("pgp_registration_fingerprint_idx").on(t.fingerprint),
+  expiresIdx: index("pgp_registration_expires_idx").on(t.expiresAt),
+}));
+
 // ═══════════════════════════════════════════════════════════════
 // SOCIAL: FOLLOWS
 // ═══════════════════════════════════════════════════════════════

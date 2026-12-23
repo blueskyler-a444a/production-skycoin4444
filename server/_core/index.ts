@@ -123,7 +123,7 @@ async function startServer() {
       uptime: Math.floor(process.uptime()),
       environment: process.env.NODE_ENV || "production",
       financialFeaturesEnabled: process.env.ENABLE_FINANCIAL_FEATURES === "true",
-      pgpRegistrationEnabled: false,
+      pgpRegistrationEnabled: (await import("./pgp-flag")).isPgpRegistrationEnabled(),
       objectStorageConfigured: (await import("./objectStorage")).isObjectStorageConfigured(),
       services: {
         database: { status: dbStatus, latencyMs: dbLatencyMs },

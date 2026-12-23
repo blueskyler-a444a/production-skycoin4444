@@ -218,13 +218,13 @@ export default function BattlePass() {
                 <Crown className="w-8 h-8 text-amber-400 mx-auto mb-3" />
                 <h3 className="text-xl font-black text-amber-300 mb-2">Upgrade to Premium</h3>
                 <p className="text-muted-foreground text-sm mb-4">
-                  Unlock exclusive badges, bonus SKY444, and premium-only tier rewards across all 50 tiers.
+                  Premium Battle Pass checkout is disabled. No paid upgrade, bonus SKY444, or exclusive payout is offered from this page.
                 </p>
                 <button
-                  onClick={() => toast.info("Premium Battle Pass coming soon! Stay tuned.")}
+                  onClick={() => toast.info("Premium Battle Pass purchases are disabled. Financial features stay off until independent review.")}
                   className="px-6 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-black font-bold hover:from-amber-400 hover:to-yellow-300 transition-all hover:scale-105"
                 >
-                  Get Premium Pass
+                  Premium pass unavailable
                 </button>
               </div>
             )}

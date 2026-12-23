@@ -7,7 +7,7 @@ const routers = readFileSync(new URL('../server/routers.ts', import.meta.url), '
 test('admin operational status exists and hides secrets', () => {
   assert.match(routers, /operationalStatus: adminProcedure/);
   assert.match(routers, /Does not include secrets/);
-  assert.match(routers, /pgpRegistrationEnabled: false/);
+  assert.match(routers, /pgpRegistrationEnabled: process\.env\.ENABLE_PGP_REGISTRATION === "true"/);
 });
 
 test('moderation logs remain available', () => {

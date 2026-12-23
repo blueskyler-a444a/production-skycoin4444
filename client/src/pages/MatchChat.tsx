@@ -80,7 +80,7 @@ export default function MatchChat() {
             <Heart className="w-2.5 h-2.5 text-pink-400" />
             <span className="text-muted-foreground">{conversationScore}%</span>
           </div>
-          <Button variant="ghost" size="sm" className="p-1" onClick={() => toast("Match options coming soon")}>
+          <Button variant="ghost" size="sm" className="p-1" onClick={() => toast("Match options are not available. This dating preview does not offer live matching controls.")}>
             <MoreVertical className="w-4 h-4" />
           </Button>
         </div>

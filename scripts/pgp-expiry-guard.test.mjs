@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const source = readFileSync(new URL('../server/_core/pgp-auth.ts', import.meta.url), 'utf8');
 
 test('PGP login rechecks challenge expiry after signature verification', () => {
-  const verifyStart = source.indexOf('const verification = await openpgp.verify');
+  const verifyStart = source.indexOf('const verified = await verifyDetachedSignature');
   const expiryRecheck = source.indexOf('const consumedAt = new Date();', verifyStart);
   const conditionalConsume = source.indexOf('gt(pgpLoginChallenges.expiresAt, consumedAt)', expiryRecheck);
   assert.ok(verifyStart >= 0, 'signature verification call must exist');

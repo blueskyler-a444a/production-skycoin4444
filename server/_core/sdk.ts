@@ -174,7 +174,7 @@ class SDKServer {
     return this.signSession(
       {
         openId,
-        appId: ENV.appId,
+        appId: ENV.appId || "skycoin4444",
         name: options.name || "",
       },
       options
@@ -192,7 +192,7 @@ class SDKServer {
 
     return new SignJWT({
       openId: payload.openId,
-      appId: payload.appId,
+      appId: payload.appId || ENV.appId || "skycoin4444",
       name: payload.name,
     })
       .setProtectedHeader({ alg: "HS256", typ: "JWT" })
@@ -214,10 +214,11 @@ class SDKServer {
         algorithms: ["HS256"],
       });
       const { openId, appId, name } = payload as Record<string, unknown>;
+      const resolvedAppId = isNonEmptyString(appId) ? appId : (ENV.appId || "skycoin4444");
 
       if (
         !isNonEmptyString(openId) ||
-        !isNonEmptyString(appId) ||
+        !isNonEmptyString(resolvedAppId) ||
         !isNonEmptyString(name)
       ) {
         console.warn("[Auth] Session payload missing required fields");
@@ -226,7 +227,7 @@ class SDKServer {
 
       return {
         openId,
-        appId,
+        appId: resolvedAppId,
         name,
       };
     } catch (error) {
