@@ -8,6 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { getLoginUrl } from "@/const";
 import { TipButton } from "@/components/TipButton";
+import { InlineTranslateButton } from "@/components/InlineTranslateButton";
 import { encryptForPeer } from "@/lib/pgp-dm";
 import { MSG2_REACTIONS } from "@shared/sprint81-fair";
 import {
@@ -513,10 +514,11 @@ export default function Messages() {
 
             <div className="flex-1 space-y-2 overflow-y-auto p-3">
               {threadMessages.map((message: any) => (
-                <div key={message.id} className={`max-w-[85%] rounded-xl px-3 py-2 text-sm ${message.senderId === user?.id ? "ml-auto bg-[#00ff9d]/15" : "bg-white/5"}`}>
+                <div key={message.id} className={`max-w-[85%] rounded-xl px-3 py-2 text-sm ${message.senderId === user?.id ? "ml-auto bg-[#00ff9d]/15" : "bg-white/5"} ${message.pinned ? "border border-[#f59e0b]/40" : ""}`}>
                   {message.kind === "voice" ? (
                     <VoiceNotePlayer payload={message.voicePayload || message.ciphertext} label={message.content} />
                   ) : message.encrypted ? "PGP encrypted message" : message.content}
+                  {message.kind !== "voice" && !message.encrypted && message.content && <InlineTranslateButton text={message.content} surface="dm" contentId={message.id} />}
                   {message.burnAfterReading && <span className="ml-2 text-[10px] text-[#f59e0b]">burn after reading</span>}
                   {message.readAt && message.senderId === user?.id && <span className="ml-2 text-[10px] text-white/35">read</span>}
                   <div className="mt-1 flex flex-wrap gap-1">

@@ -19,6 +19,7 @@ const PUBLIC_MUTATIONS = new Set([
   "boards.heartbeatLittyRotation",
   "guest.start",
   "guest.spin",
+  "translation.translateText",
   "easterEggs.unlock",
 ]);
 

@@ -97,6 +97,8 @@ export default function Admin() {
   const [announcement, setAnnouncement] = useState("");
   const search = trpc.operator.directory.useQuery({ query }, { enabled: isAdmin });
   const dropshipQueue = trpc.dropship.adminQueue.useQuery(undefined, { enabled: isAdmin });
+  const flashOrders = trpc.sprint83.adminFlashOrders.useQuery(undefined, { enabled: isAdmin });
+  const updateFlashFulfillment = trpc.sprint83.updateFlashFulfillment.useMutation({ onSuccess: () => flashOrders.refetch() });
   const dropshipProducts = trpc.dropship.adminProducts.useQuery(undefined, { enabled: isAdmin });
   const tokenPurchases = trpc.dropship.adminTokenPurchases.useQuery(undefined, { enabled: isAdmin });
   const updateFulfillment = trpc.dropship.updateFulfillment.useMutation({ onSuccess: () => dropshipQueue.refetch() });
@@ -293,6 +295,25 @@ export default function Admin() {
               </div>
             ))}
           </div>
+        </section>
+
+        <section className="cyber-card space-y-3 p-5" data-testid="admin-flash-fulfillment">
+          <h2 className="font-mono text-sm text-[#00ff9d]">Flash drop fulfillment queue</h2>
+          <p className="text-xs text-zinc-400">SKY444T and Stripe test flash-drop orders route here for packing and shipment. No fiat cash-out.</p>
+          {(flashOrders.data?.orders ?? []).length === 0 && <p className="text-sm text-zinc-400">No flash drop orders yet.</p>}
+          {(flashOrders.data?.orders ?? []).map((order: any) => (
+            <div key={order.id} className="rounded-xl border border-white/10 p-3 text-sm">
+              <div className="flex flex-wrap justify-between gap-2">
+                <span>#{order.id} · drop {order.dropId} · {order.paymentMethod} · {order.paymentStatus}</span>
+                <span className="font-mono">{order.fulfillmentStatus}</span>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {(["pending", "packed", "shipped", "delivered"] as const).map((status) => (
+                  <Button key={status} size="sm" variant="outline" onClick={() => updateFlashFulfillment.mutate({ orderId: order.id, status })}>{status}</Button>
+                ))}
+              </div>
+            </div>
+          ))}
         </section>
 
         <section className="cyber-card space-y-3 p-5">

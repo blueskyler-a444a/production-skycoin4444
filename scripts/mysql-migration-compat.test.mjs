@@ -86,9 +86,11 @@ test('growth sprint migration is journaled as 0034 after 0032 and stays MySQL-co
   const sprint82 = journal.entries.find(entry => entry.tag === '0033_sprint82_squads_chests_bounties_impact_map');
   assert.equal(tags.includes('0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs'), true);
   assert.equal(tags.includes('0034_referrals_notifications_zaps'), true);
-  assert.equal(tags.at(-1), '0034_referrals_notifications_zaps');
+  assert.equal(tags.includes('0035_sprint83_flash_drops_hope_modes_studio'), true);
+  assert.equal(tags.at(-1), '0035_sprint83_flash_drops_hope_modes_studio');
   assert.ok(tags.indexOf('0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs') < tags.indexOf('0033_sprint82_squads_chests_bounties_impact_map'));
   assert.ok(tags.indexOf('0033_sprint82_squads_chests_bounties_impact_map') < tags.indexOf('0034_referrals_notifications_zaps'));
+  assert.ok(tags.indexOf('0034_referrals_notifications_zaps') < tags.indexOf('0035_sprint83_flash_drops_hope_modes_studio'));
   assert.ok(sprint82.when > sprint80.when);
   assert.ok(growth.when > sprint82.when);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `growth_referral_profiles`/);
@@ -229,6 +231,24 @@ test('sprint 82 squads chests bounties impact map migration is journaled as 0033
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `coop_mystery_chests`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `micro_bounties`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `charity_impact_receipts`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+
+test('sprint 83 flash drops translation studio migration is journaled as 0035 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0035_sprint83_flash_drops_hope_modes_studio.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0035_sprint83_flash_drops_hope_modes_studio'), true);
+  assert.ok(tags.indexOf('0034_referrals_notifications_zaps') < tags.indexOf('0035_sprint83_flash_drops_hope_modes_studio'));
+  const sprint83 = journal.entries.find(entry => entry.tag === '0035_sprint83_flash_drops_hope_modes_studio');
+  const growth = journal.entries.find(entry => entry.tag === '0034_referrals_notifications_zaps');
+  assert.ok(sprint83.when > growth.when);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `flash_drops`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `group_buys`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `group_buy_members`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `translation_cache`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `creator_studio_settings`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `hope_ai_mode_events`/);
   assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
   assert.match(sql, /--> statement-breakpoint/);
 });

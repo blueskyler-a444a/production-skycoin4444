@@ -5,7 +5,7 @@ export default function LanguagesHub() {
     <EcosystemAreaHub
       eyebrow="Social & Fun"
       title="Language Exchange"
-      subtitle="Practice with partners, join sessions, and keep study streaks moving. The dedicated language hub links straight into the live exchange tools already on the platform."
+      subtitle="Practice with partners, join sessions, and keep study streaks moving. Exchange rooms include a 1-tap Translate button so anyone worldwide can read and connect immediately."
       links={[
         { href: "/language-exchange", label: "Exchange rooms", description: "Open the live language exchange workspace." },
         { href: "/language-partners", label: "Find partners", description: "Browse people practicing the languages you want." },

@@ -48,7 +48,8 @@ test("0034 migration and SKY444T disclosures stay honest", () => {
   const sprint80 = journal.entries.find((entry) => entry.tag === "0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs");
   const sprint82 = journal.entries.find((entry) => entry.tag === "0033_sprint82_squads_chests_bounties_impact_map");
   assert.equal(tags.includes("0034_referrals_notifications_zaps"), true);
-  assert.equal(tags.at(-1), "0034_referrals_notifications_zaps");
+  assert.equal(tags.includes("0035_sprint83_flash_drops_hope_modes_studio"), true);
+  assert.ok(tags.indexOf("0034_referrals_notifications_zaps") < tags.indexOf("0035_sprint83_flash_drops_hope_modes_studio"));
   assert.equal(tags.includes("0024_universal_tips_dating_calling"), true);
   assert.equal(tags.includes("0025_skypulse_autopost_engine"), true);
   assert.equal(tags.includes("0026_litty_smokers_lounge_board"), true);
