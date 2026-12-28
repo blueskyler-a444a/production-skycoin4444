@@ -12,6 +12,7 @@ import {
   ENGAGEMENT_BADGES,
   ENGAGEMENT_XP,
   applyStreakMultiplier,
+  daysBetweenUtc,
   isDailyQuestId,
   nextStreak,
   questMatchesAction,
@@ -261,7 +262,15 @@ export async function recordEngagement(userId: number | null | undefined, action
   } catch {
     // Weekly 2x XP perk stays inactive until habit-loop tables exist.
   }
-  const streak = nextStreak(profile.currentStreak, profile.lastActiveDay, today);
+  let streak = nextStreak(profile.currentStreak, profile.lastActiveDay, today);
+  if (profile.lastActiveDay && profile.lastActiveDay !== today && daysBetweenUtc(profile.lastActiveDay, today) === 2) {
+    try {
+      const growth = await import("./growth-store");
+      if (await growth.isProMember(userId)) streak = profile.currentStreak + 1;
+    } catch {
+      // Streak shield stays off if Pro membership cannot be loaded.
+    }
+  }
   profile.currentStreak = streak;
   profile.bestStreak = Math.max(profile.bestStreak, streak);
   profile.lastActiveDay = today;
@@ -311,6 +320,12 @@ export async function heartbeatDailySignIn(userId: number) {
   const profile = await loadProfile(userId);
   if (profile.lastSigninDay === today) {
     return { alreadyCounted: true as const, hud: await getEngagementHud(userId) };
+  }
+  try {
+    const growth = await import("./growth-store");
+    await growth.safeGrowthHook(() => growth.maybeStreakAtRisk(userId, profile.lastActiveDay, today));
+  } catch {
+    // Streak reminders stay best-effort.
   }
   const recorded = await recordEngagement(userId, "dailySignIn");
   try {
@@ -363,6 +378,12 @@ export async function claimDailyQuest(userId: number, questId: string) {
     xp: 0,
     createdAt: new Date(),
   });
+  try {
+    const growth = await import("./growth-store");
+    await growth.safeGrowthHook(() => growth.maybeQualifyReferral(userId, "dailyQuest"));
+  } catch {
+    // Referral qualification stays best-effort.
+  }
   return {
     success: true as const,
     amount,

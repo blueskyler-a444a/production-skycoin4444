@@ -80,7 +80,8 @@ test('journaled migrations 0000-0019 remain present', () => {
   assert.equal(journal.entries[30].tag, '0031_sprint79_hangouts_reels_jukebox_vip');
   assert.equal(journal.entries[31].tag, '0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs');
   assert.equal(journal.entries[32].tag, '0033_sprint82_squads_chests_bounties_impact_map');
-  assert.equal(journal.entries[33].tag, '0035_sprint83_flash_drops_hope_modes_studio');
+  assert.equal(journal.entries[33].tag, '0034_referrals_notifications_zaps');
+  assert.equal(journal.entries[34].tag, '0035_sprint83_flash_drops_hope_modes_studio');
   for (const entry of journal.entries) {
     assert.equal(existsSync(new URL(`../drizzle/${entry.tag}.sql`, import.meta.url)), true, entry.tag);
   }

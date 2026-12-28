@@ -194,7 +194,7 @@ const PLATFORM_GROUPS: FeatureGroup[] = [
       { label: "Subscriptions",      href: "/subscriptions",     icon: Star,       desc: "Paid subscriptions are disabled",                    value: 8,  rarity: "rare",      live: false },
       { label: "Payout Hub",         href: "/payout",            icon: Coins,      desc: "Creator payouts are disabled",                       value: 7,  rarity: "rare",      live: false },
       { label: "Affiliate",          href: "/affiliate",         icon: Gift,       desc: "Affiliate commissions are disabled",                 value: 6,  rarity: "uncommon",  live: false },
-      { label: "Referrals",          href: "/referrals",         icon: Users,      desc: "Referral rewards are disabled",                      value: 6,  rarity: "uncommon",  live: false },
+      { label: "Referrals",          href: "/referrals",         icon: Users,      desc: "PGP referral and sandbox SKY444T bonuses",           value: 6,  rarity: "uncommon",  live: true },
       { label: "Payment Infra",      href: "/payment-infra",     icon: Coins,      desc: "Payment figures are unpublished",                    value: 8,  rarity: "rare",      live: false },
     ],
   },

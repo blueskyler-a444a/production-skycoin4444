@@ -169,6 +169,17 @@ export function registerPgpAuthRoutes(app: Express) {
       });
       await ensureAdminRoleForFingerprint(user.id, pending.fingerprint);
       try {
+        const growth = await import("../growth-store");
+        await growth.attachReferralOnRegister({
+          userId: user.id,
+          fingerprint: pending.fingerprint,
+          handle: pending.username,
+          ref: typeof req.body?.ref === "string" ? req.body.ref : null,
+        });
+      } catch {
+        // Referral attachment is best-effort and must not block PGP registration.
+      }
+      try {
         const starter = await import("../starter-quest-store");
         await starter.noteStarterSignup(user.id);
       } catch {
@@ -264,6 +275,12 @@ export function registerPgpAuthRoutes(app: Express) {
       const [user] = await db.select().from(users).where(eq(users.id, identity.userId)).limit(1);
       if (!user) return fail(res, 401, "Account unavailable.");
       await ensureAdminRoleForFingerprint(user.id, identity.fingerprint);
+      try {
+        const growth = await import("../growth-store");
+        await growth.ensureReferralProfile(user.id, identity.fingerprint, user.username || user.name);
+      } catch {
+        // Existing accounts still sign in if the referral profile table is unavailable.
+      }
       await issueSession(req, res, user, identity.fingerprint);
     } catch (error) {
       console.warn("[PGP] Login verification failed:", error instanceof Error ? error.message : "unknown");
@@ -363,6 +380,17 @@ export function registerPgpAuthRoutes(app: Express) {
         });
         await ensureAdminRoleForFingerprint(user.id, pending.fingerprint);
         try {
+          const growth = await import("../growth-store");
+          await growth.attachReferralOnRegister({
+            userId: user.id,
+            fingerprint: pending.fingerprint,
+            handle: pending.username,
+            ref: typeof req.body?.ref === "string" ? req.body.ref : null,
+          });
+        } catch {
+          // Referral attachment is best-effort and must not block PGP registration.
+        }
+        try {
           const starter = await import("../starter-quest-store");
           await starter.noteStarterSignup(user.id);
         } catch {
@@ -378,6 +406,12 @@ export function registerPgpAuthRoutes(app: Express) {
       if (!user) return fail(res, 401, "Account unavailable.");
       if (user.suspendedAt) return fail(res, 403, "This account is suspended.");
       await ensureAdminRoleForFingerprint(user.id, identity.fingerprint);
+      try {
+        const growth = await import("../growth-store");
+        await growth.ensureReferralProfile(user.id, identity.fingerprint, user.username || user.name);
+      } catch {
+        // Existing accounts still sign in if the referral profile table is unavailable.
+      }
       await issueSession(req, res, user, identity.fingerprint);
     } catch (error) {
       const status = typeof (error as { status?: number }).status === "number" ? (error as { status: number }).status : 401;
