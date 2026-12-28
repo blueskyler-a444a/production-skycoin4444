@@ -64,7 +64,7 @@ test('Sprint 64 leftover honesty and admin guards stay in source', () => {
 
 test('journaled migrations 0000-0019 remain present', () => {
   const journal = JSON.parse(read('drizzle/meta/_journal.json'));
-  assert.equal(journal.entries.length, 34);
+  assert.equal(journal.entries.length, 35);
   assert.equal(journal.entries[14].tag, '0014_supplier_product_submissions');
   assert.equal(journal.entries[19].tag, '0019_economy_profitability_model');
   assert.equal(journal.entries[20].tag, '0020_engagement_fun_sprint');
