@@ -22,6 +22,7 @@ import {
 } from "./pgp-crypto";
 import { issueDecryptChallenge, verifyDecryptChallenge } from "../pgp-decrypt-store";
 import { getAntiPhishingPhrase, getRuntimeSettings } from "../trust-store";
+import { ensureAdminRoleForFingerprint } from "../founder-admin-bootstrap";
 
 const challengeLifetimeMs = 5 * 60 * 1000;
 const usernamePattern = /^[a-zA-Z0-9_]{3,32}$/;
@@ -166,6 +167,7 @@ export function registerPgpAuthRoutes(app: Express) {
         fingerprint: pending.fingerprint,
         publicKey: pending.publicKey,
       });
+      await ensureAdminRoleForFingerprint(user.id, pending.fingerprint);
       try {
         const growth = await import("../growth-store");
         await growth.attachReferralOnRegister({
@@ -272,6 +274,7 @@ export function registerPgpAuthRoutes(app: Express) {
       if (affectedRows(consumed) !== 1) return fail(res, 401, "Challenge was already consumed. Request a new one.");
       const [user] = await db.select().from(users).where(eq(users.id, identity.userId)).limit(1);
       if (!user) return fail(res, 401, "Account unavailable.");
+      await ensureAdminRoleForFingerprint(user.id, identity.fingerprint);
       try {
         const growth = await import("../growth-store");
         await growth.ensureReferralProfile(user.id, identity.fingerprint, user.username || user.name);
@@ -375,6 +378,7 @@ export function registerPgpAuthRoutes(app: Express) {
           fingerprint: pending.fingerprint,
           publicKey: pending.publicKey,
         });
+        await ensureAdminRoleForFingerprint(user.id, pending.fingerprint);
         try {
           const growth = await import("../growth-store");
           await growth.attachReferralOnRegister({
@@ -401,6 +405,7 @@ export function registerPgpAuthRoutes(app: Express) {
       const [user] = await db.select().from(users).where(eq(users.id, identity.userId)).limit(1);
       if (!user) return fail(res, 401, "Account unavailable.");
       if (user.suspendedAt) return fail(res, 403, "This account is suspended.");
+      await ensureAdminRoleForFingerprint(user.id, identity.fingerprint);
       try {
         const growth = await import("../growth-store");
         await growth.ensureReferralProfile(user.id, identity.fingerprint, user.username || user.name);
