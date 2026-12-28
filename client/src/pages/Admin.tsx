@@ -59,35 +59,61 @@ function AdminTipMargin() {
   );
 }
 
+const FULFILLMENT_STATUSES = ["pending", "ordered", "shipped", "delivered", "refunded"] as const;
+
 export default function Admin() {
   const { user, isAuthenticated, loading } = useAuth();
   const isAdmin = user?.role === "admin";
   const settings = trpc.operator.settings.useQuery(undefined, { enabled: isAdmin });
+  const siteControls = trpc.operator.siteControls.useQuery(undefined, { enabled: isAdmin });
   const directory = trpc.operator.directory.useQuery({ query: "" }, { enabled: isAdmin });
   const shop = trpc.operator.shopQueue.useQuery(undefined, { enabled: isAdmin });
   const disputes = trpc.operator.disputes.useQuery(undefined, { enabled: isAdmin });
   const treasury = trpc.operator.treasury.useQuery(undefined, { enabled: isAdmin });
+  const kpis = trpc.operator.economyKpis.useQuery(undefined, { enabled: isAdmin });
   const audit = trpc.operator.audit.useQuery(undefined, { enabled: isAdmin });
+  const reports = trpc.operator.contentReports.useQuery({ status: "pending", limit: 50 }, { enabled: isAdmin });
   const utils = trpc.useUtils();
-  const updateSettings = trpc.operator.updateSettings.useMutation({ onSuccess: () => utils.operator.settings.invalidate() });
+  const updateSettings = trpc.operator.updateSettings.useMutation({
+    onSuccess: () => {
+      utils.operator.settings.invalidate();
+      utils.operator.siteControls.invalidate();
+    },
+  });
   const setRole = trpc.operator.setRole.useMutation({ onSuccess: () => utils.operator.directory.invalidate() });
   const suspend = trpc.operator.suspend.useMutation({ onSuccess: () => utils.operator.directory.invalidate() });
+  const warnUser = trpc.operator.warnUser.useMutation();
+  const adjustBalance = trpc.operator.adjustBalance.useMutation({ onSuccess: () => utils.operator.directory.invalidate() });
   const revoke = trpc.operator.revokeSessions.useMutation();
   const moderateThread = trpc.operator.moderateThread.useMutation();
   const moderateListing = trpc.operator.moderateListing.useMutation({ onSuccess: () => utils.operator.shopQueue.invalidate() });
   const resolveDispute = trpc.operator.resolveDispute.useMutation({ onSuccess: () => utils.operator.disputes.invalidate() });
+  const reviewReport = trpc.operator.reviewReport.useMutation({ onSuccess: () => reports.refetch() });
   const [query, setQuery] = useState("");
   const [threadId, setThreadId] = useState("");
+  const [balanceUserId, setBalanceUserId] = useState("");
+  const [balanceDelta, setBalanceDelta] = useState("10");
+  const [balanceReason, setBalanceReason] = useState("Founder sandbox adjustment");
+  const [announcement, setAnnouncement] = useState("");
   const search = trpc.operator.directory.useQuery({ query }, { enabled: isAdmin });
   const dropshipQueue = trpc.dropship.adminQueue.useQuery(undefined, { enabled: isAdmin });
+  const dropshipProducts = trpc.dropship.adminProducts.useQuery(undefined, { enabled: isAdmin });
   const tokenPurchases = trpc.dropship.adminTokenPurchases.useQuery(undefined, { enabled: isAdmin });
   const updateFulfillment = trpc.dropship.updateFulfillment.useMutation({ onSuccess: () => dropshipQueue.refetch() });
+  const updateProduct = trpc.dropship.updateProduct.useMutation({ onSuccess: () => dropshipProducts.refetch() });
   const verifyCrypto = trpc.dropship.verifyCrypto.useMutation({ onSuccess: () => dropshipQueue.refetch() });
   const approveToken = trpc.dropship.approveTokenPurchase.useMutation({ onSuccess: () => tokenPurchases.refetch() });
   const skyPulse = trpc.operator.skyPulseStatus.useQuery(undefined, { enabled: isAdmin });
-  const updateSkyPulse = trpc.operator.skyPulseUpdate.useMutation({ onSuccess: () => skyPulse.refetch() });
+  const updateSkyPulse = trpc.operator.skyPulseUpdate.useMutation({
+    onSuccess: () => {
+      skyPulse.refetch();
+      utils.operator.siteControls.invalidate();
+    },
+  });
   const generateSkyPulse = trpc.operator.skyPulseGenerateNow.useMutation({ onSuccess: () => skyPulse.refetch() });
   const [pulseSurface, setPulseSurface] = useState<"mix" | "boards-thread" | "boards-reply" | "social">("mix");
+  const [trackingDrafts, setTrackingDrafts] = useState<Record<number, string>>({});
+  const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
   const setAiMargin = trpc.dropship.setAiMargin.useMutation();
 
   if (!isAuthenticated && !loading) {
@@ -115,6 +141,7 @@ export default function Admin() {
   }
 
   const current = settings.data;
+  const live = siteControls.data;
 
   return (
     <div className="cyber-shell min-h-screen overflow-x-hidden px-4 py-10 text-[var(--noir-fg,#e8fff4)]" data-testid="admin-command-center">
@@ -134,25 +161,113 @@ export default function Admin() {
         <AdminEasterEggs />
         <AdminBossGoal />
 
-        <section className="cyber-card space-y-3 p-5">
-          <h2 className="font-mono text-sm text-[#00ff9d]">Dropship fulfillment queue</h2>
-          <p className="text-xs text-zinc-400">Paid or queued orders show buyer shipping, payment method, retail vs supplier cost vs margin, and the original DHgate link.</p>
+        <section className="cyber-card space-y-3 p-5" data-testid="admin-users-roles">
+          <h2 className="font-mono text-sm text-[#00ff9d]">Users and roles</h2>
+          <Input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search handle, email, or fingerprint" className="bg-black/50 font-mono" />
+          {(search.data ?? directory.data ?? []).map(row => (
+            <div key={row.id} className="space-y-2 border border-white/10 p-3 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono">#{row.id} @{row.username || row.name} · {row.email || "no email"} · {row.role} · {row.fingerprint || "no key"} · {row.sky444tBalance ?? 0} SKY444T · {row.status || (row.suspendedAt ? "banned" : "active")}</span>
+                {row.suspendedAt && <span className="text-[#f59e0b]">banned</span>}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" onClick={() => setRole.mutate({ userId: row.id, role: "admin" })}>Promote to Admin</Button>
+                <Button size="sm" variant="outline" onClick={() => setRole.mutate({ userId: row.id, role: "moderator" })}>Promote to Moderator</Button>
+                <Button size="sm" variant="outline" onClick={() => setRole.mutate({ userId: row.id, role: "user" })}>Set User</Button>
+                <Button size="sm" variant="outline" onClick={() => suspend.mutate({ userId: row.id, suspended: !row.suspendedAt })}>
+                  {row.suspendedAt ? "Unban" : "Ban"}
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => warnUser.mutate({ userId: row.id, reason: "Operator warning from /admin." })}>Warn</Button>
+                <Button size="sm" variant="outline" onClick={() => revoke.mutate({ userId: row.id })}>Revoke sessions</Button>
+              </div>
+            </div>
+          ))}
+          <div className="grid gap-2 sm:grid-cols-4">
+            <Input value={balanceUserId} onChange={event => setBalanceUserId(event.target.value)} placeholder="User ID" className="bg-black/50 font-mono" aria-label="Balance user id" />
+            <Input value={balanceDelta} onChange={event => setBalanceDelta(event.target.value)} placeholder="Delta SKY444T" className="bg-black/50 font-mono" aria-label="Balance delta" />
+            <Input value={balanceReason} onChange={event => setBalanceReason(event.target.value)} placeholder="Reason" className="bg-black/50" aria-label="Balance reason" />
+            <Button size="sm" onClick={() => adjustBalance.mutate({
+              userId: Number.parseInt(balanceUserId, 10),
+              delta: Number.parseInt(balanceDelta, 10),
+              reason: balanceReason,
+            })}>Adjust SKY444T Balance</Button>
+          </div>
+        </section>
+
+        <section className="cyber-card space-y-4 p-5" data-testid="admin-site-controls">
+          <h2 className="font-mono text-sm text-[#00ff9d]">Site controls and kill-switches</h2>
+          <div className="grid gap-2 text-xs text-zinc-300 sm:grid-cols-2">
+            <p>PGP registration env: {live?.pgpRegistrationEnvEnabled ? "on" : "fail-closed"} · live: {live?.pgpRegistrationLive ? "open" : "closed"}</p>
+            <p>Financial features env: {live?.financialFeaturesEnvEnabled ? "on" : "fail-closed"} · live: {live?.financialFeaturesLive ? "open" : "paused/closed"}</p>
+            <p>SkyPulse env: {live?.skyPulseAutopostEnvEnabled ? "on" : "off"} · live: {live?.skyPulseAutopostLive ? "autoposting" : "idle"}</p>
+          </div>
+          {current && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {([
+                ["maintenanceBanner", "Maintenance banner"],
+                ["boardsReadOnly", "Read-only boards"],
+                ["siteReadOnly", "Maintenance / read-only safety"],
+                ["faucetPaused", "Pause faucet"],
+                ["wagerPaused", "Pause wagers"],
+                ["registrationOpen", "PGP registration runtime"],
+                ["financialFeaturesPaused", "Pause financial features"],
+              ] as const).map(([key, label]) => (
+                <label key={key} className="flex items-center justify-between border border-white/10 p-3 text-sm">
+                  {label}
+                  <Switch
+                    checked={Boolean(current[key])}
+                    onCheckedChange={value => updateSettings.mutate({ [key]: value })}
+                  />
+                </label>
+              ))}
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Input
+              value={announcement || current?.announcementMessage || ""}
+              onChange={event => setAnnouncement(event.target.value)}
+              placeholder="Site-wide announcement"
+              className="bg-black/50"
+              aria-label="Site-wide announcement"
+            />
+            <Button size="sm" onClick={() => updateSettings.mutate({ announcementMessage: announcement, maintenanceBanner: true, maintenanceMessage: announcement || current?.maintenanceMessage })}>
+              Publish announcement
+            </Button>
+          </div>
+        </section>
+
+        <section className="cyber-card space-y-3 p-5" data-testid="admin-dropship-fulfillment">
+          <h2 className="font-mono text-sm text-[#00ff9d]">Super Shop and DHgate fulfillment</h2>
+          <p className="text-xs text-zinc-400">Paid or queued orders show buyer, item, total paid, payment method, and the original DHgate link.</p>
           {(dropshipQueue.data?.orders ?? []).length === 0 && <p className="text-sm text-zinc-400">No dropship orders yet.</p>}
           {(dropshipQueue.data?.orders ?? []).map((order: any) => (
             <div key={order.id} className="rounded-xl border border-white/10 p-3 text-sm">
               <div className="flex flex-wrap justify-between gap-2">
-                <span>#{order.id} · {order.buyerHandle} · {order.paymentMethod} · {order.paymentStatus}</span>
+                <span>#{order.id} · {order.buyerHandle} · {(order.items ?? []).map((item: any) => item.title).join(", ")} · {order.paymentMethod} · {order.paymentStatus}</span>
                 <span className="font-mono">{order.fulfillmentStatus}</span>
               </div>
               <p className="mt-1 text-xs text-zinc-400">{order.shipping?.name}, {order.shipping?.line1}, {order.shipping?.city}</p>
-              <p className="mt-1 font-mono text-xs">retail ${(order.retailTotalCents / 100).toFixed(2)} · supplier ${(order.supplierCostCents / 100).toFixed(2)} · margin ${(order.profitMarginCents / 100).toFixed(2)}</p>
+              <p className="mt-1 font-mono text-xs">total ${(order.retailTotalCents / 100).toFixed(2)} · supplier ${(order.supplierCostCents / 100).toFixed(2)} · margin ${(order.profitMarginCents / 100).toFixed(2)}</p>
               {(order.items ?? []).map((item: any) => (
                 <a key={item.sku} href={item.supplierUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block text-cyan-400 underline">Open Original DHgate Link</a>
               ))}
-              <div className="mt-2 flex flex-wrap gap-2">
-                {(["pending", "ordered_from_supplier", "shipped", "delivered"] as const).map((status) => (
-                  <Button key={status} size="sm" variant="outline" onClick={() => updateFulfillment.mutate({ orderId: order.id, status })}>{status}</Button>
-                ))}
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <select
+                  className="border border-white/10 bg-black/50 px-2 py-1 font-mono text-xs"
+                  value={order.fulfillmentStatus === "ordered_from_supplier" ? "ordered" : order.fulfillmentStatus}
+                  onChange={event => updateFulfillment.mutate({ orderId: order.id, status: event.target.value as typeof FULFILLMENT_STATUSES[number], trackingNumber: trackingDrafts[order.id] ?? order.trackingNumber ?? "" })}
+                  aria-label={`Fulfillment status for order ${order.id}`}
+                >
+                  {FULFILLMENT_STATUSES.map(status => <option key={status} value={status}>{status}</option>)}
+                </select>
+                <Input
+                  value={trackingDrafts[order.id] ?? order.trackingNumber ?? ""}
+                  onChange={event => setTrackingDrafts({ ...trackingDrafts, [order.id]: event.target.value })}
+                  placeholder="Tracking number"
+                  className="w-44 bg-black/50 font-mono"
+                  aria-label={`Tracking number for order ${order.id}`}
+                />
+                <Button size="sm" variant="outline" onClick={() => updateFulfillment.mutate({ orderId: order.id, status: order.fulfillmentStatus, trackingNumber: trackingDrafts[order.id] ?? "" })}>Save tracking</Button>
                 {order.paymentStatus === "awaiting_tx_verification" && (
                   <>
                     <Button size="sm" onClick={() => verifyCrypto.mutate({ orderId: order.id, approved: true })}>Verify tx</Button>
@@ -162,6 +277,22 @@ export default function Admin() {
               </div>
             </div>
           ))}
+          <div className="space-y-2">
+            <p className="font-mono text-xs text-zinc-400">Product price and visibility</p>
+            {(dropshipProducts.data ?? []).slice(0, 24).map((product: any) => (
+              <div key={product.sku} className="flex flex-wrap items-center gap-2 border border-white/10 p-3 text-xs">
+                <span className="font-mono">{product.sku} · {product.title} · ${(product.retailPriceCents / 100).toFixed(2)} · {product.hidden ? "hidden" : "visible"}</span>
+                <Input
+                  value={priceDrafts[product.sku] ?? String(product.retailPriceCents)}
+                  onChange={event => setPriceDrafts({ ...priceDrafts, [product.sku]: event.target.value })}
+                  className="w-28 bg-black/50 font-mono"
+                  aria-label={`Price cents for ${product.sku}`}
+                />
+                <Button size="sm" variant="outline" onClick={() => updateProduct.mutate({ sku: product.sku, retailPriceCents: Number.parseInt(priceDrafts[product.sku] ?? String(product.retailPriceCents), 10) })}>Set price</Button>
+                <Button size="sm" variant="outline" onClick={() => updateProduct.mutate({ sku: product.sku, hidden: !product.hidden })}>{product.hidden ? "Show" : "Hide"}</Button>
+              </div>
+            ))}
+          </div>
         </section>
 
         <section className="cyber-card space-y-3 p-5">
@@ -176,47 +307,6 @@ export default function Admin() {
             </div>
           ))}
           <Button size="sm" variant="outline" onClick={() => setAiMargin.mutate({ marginMultiplier: 1.25 })}>Set AI margin 1.25x</Button>
-        </section>
-
-        <section className="cyber-card space-y-4 p-5">
-          <h2 className="font-mono text-sm text-[#00ff9d]">System controls</h2>
-          {current && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              {([
-                ["maintenanceBanner", "Maintenance banner"],
-                ["boardsReadOnly", "Read-only boards"],
-                ["faucetPaused", "Pause faucet"],
-                ["wagerPaused", "Pause wagers"],
-                ["registrationOpen", "Public registration toggle"],
-              ] as const).map(([key, label]) => (
-                <label key={key} className="flex items-center justify-between border border-white/10 p-3 text-sm">
-                  {label}
-                  <Switch
-                    checked={Boolean(current[key])}
-                    onCheckedChange={value => updateSettings.mutate({ [key]: value })}
-                  />
-                </label>
-              ))}
-            </div>
-          )}
-        </section>
-
-        <section className="cyber-card space-y-3 p-5">
-          <h2 className="font-mono text-sm text-[#00ff9d]">User and PGP key directory</h2>
-          <Input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search handle or fingerprint" className="bg-black/50 font-mono" />
-          {(search.data ?? directory.data ?? []).map(row => (
-            <div key={row.id} className="flex flex-wrap items-center gap-2 border border-white/10 p-3 text-xs">
-              <span className="font-mono">#{row.id} @{row.username || row.name} · {row.role} · {row.fingerprint || "no key"}</span>
-              {row.suspendedAt && <span className="text-[#f59e0b]">suspended</span>}
-              <Button size="sm" variant="outline" onClick={() => setRole.mutate({ userId: row.id, role: row.role === "admin" ? "user" : "admin" })}>
-                {row.role === "admin" ? "Demote" : "Promote admin"}
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => suspend.mutate({ userId: row.id, suspended: !row.suspendedAt })}>
-                {row.suspendedAt ? "Unsuspend" : "Suspend"}
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => revoke.mutate({ userId: row.id })}>Revoke sessions</Button>
-            </div>
-          ))}
         </section>
 
         <section className="cyber-card space-y-3 p-5">
@@ -240,6 +330,19 @@ export default function Admin() {
               {item.status !== "resolved" && (
                 <Button size="sm" variant="outline" onClick={() => resolveDispute.mutate({ id: item.id, resolution: "Resolved as sandbox SKY444T dispute. No cash moved." })}>Resolve</Button>
               )}
+            </div>
+          ))}
+        </section>
+
+        <section className="cyber-card space-y-3 p-5" data-testid="admin-content-reports">
+          <h2 className="font-mono text-sm text-[#00ff9d]">Moderation reports</h2>
+          {(reports.data ?? []).length === 0 && <p className="text-sm text-zinc-400">No pending content reports.</p>}
+          {(reports.data ?? []).map((report: any) => (
+            <div key={report.id} className="flex flex-wrap items-center gap-2 border border-white/10 p-3 text-xs">
+              <span>#{report.id} · {report.reason} · post {report.postId ?? "—"} · user {report.targetUserId ?? "—"}</span>
+              <Button size="sm" variant="outline" onClick={() => reviewReport.mutate({ reportId: report.id, action: "dismiss" })}>Dismiss</Button>
+              <Button size="sm" variant="outline" onClick={() => reviewReport.mutate({ reportId: report.id, action: "remove" })}>Remove content</Button>
+              <Button size="sm" variant="outline" onClick={() => reviewReport.mutate({ reportId: report.id, action: "warn", targetUserId: report.targetUserId ?? undefined, reason: "Warned from content report." })}>Warn user</Button>
             </div>
           ))}
         </section>
@@ -330,9 +433,15 @@ export default function Admin() {
           )}
         </section>
 
-        <section className="cyber-card space-y-3 p-5">
-          <h2 className="font-mono text-sm text-[#00ff9d]">Treasury and audit</h2>
+        <section className="cyber-card space-y-3 p-5" data-testid="admin-economy-kpis">
+          <h2 className="font-mono text-sm text-[#00ff9d]">Economy, treasury and charity</h2>
           <p className="text-sm text-zinc-300">{treasury.data?.disclaimer}</p>
+          <div className="grid gap-2 font-mono text-xs text-zinc-300 sm:grid-cols-2">
+            <p>Giveaway pool remaining: {kpis.data?.giveawayPoolRemaining ?? treasury.data?.snapshot.communityRewardsRemaining ?? 250000} / {kpis.data?.giveawayPoolTotal ?? 250000}</p>
+            <p>Sale pool remaining: {kpis.data?.salePoolRemaining ?? treasury.data?.snapshot.tokenStoreRemaining ?? 750000} / {kpis.data?.salePoolTotal ?? 750000} at ${kpis.data?.salePriceUsd ?? 0.44}/coin</p>
+            <p>Charity impact points: {kpis.data?.charityImpactPoints ?? 0} · {kpis.data?.charitySplitPercent ?? 10}% split</p>
+            <p>HOPE AI requests: {kpis.data?.hopeAi?.requestCount ?? 0}</p>
+          </div>
           <label className="block text-sm">
             Daily reward cap
             <Input
