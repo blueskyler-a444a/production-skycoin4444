@@ -549,6 +549,20 @@ export async function checkoutSchoolTier(userId: number, tierId: string, origin?
     sandbox: true,
     createdAt: new Date(),
   });
+  if (tierId === "pro") {
+    try {
+      const growth = await import("./growth-store");
+      await growth.safeGrowthHook(() => growth.payAffiliateCommission({
+        spenderUserId: userId,
+        spendSky444t: priceSky444t,
+        kind: "skySchoolPro",
+        ref: `school-pro:${userId}`,
+        platformTake: Math.round(priceSky444t * (config.schoolPlatformBps / 10_000)),
+      }));
+    } catch {
+      // Affiliate commission stays best-effort after school checkout.
+    }
+  }
   return {
     success: true as const,
     checkoutMode: "sandbox" as const,

@@ -5,7 +5,7 @@ import { StatCard } from "@/components/StatCard";
 import { TrendingUp, Users, DollarSign, Target, Rocket, Share2, Gift, Star, ArrowRight, BarChart3, Zap } from "lucide-react";
 
 const GROWTH_CHANNELS = [
-  { icon: Share2, label: "Community referrals", desc: "A referral program can be tested after attribution, abuse prevention, and reward terms are implemented.", reward: "Not enabled", href: "/referrals", color: "text-primary" },
+  { icon: Share2, label: "Community referrals", desc: "PGP signup links pay sandbox SKY444T bonuses after a qualifying action. Credits are not cash and cannot be cashed out.", reward: "Sandbox SKY444T", href: "/referrals", color: "text-primary" },
   { icon: Gift, label: "Learning challenges", desc: "Optional challenges can recognize effort with non-cash progress markers. No token airdrop is promised.", reward: "Product concept", href: "/school", color: "text-accent" },
   { icon: Star, label: "Creator discovery", desc: "Help creators reach interested communities. Paid incentives require published terms and a funded program.", reward: "Not enabled", href: "/creator-studio", color: "text-warning" },
   { icon: Rocket, label: "Pilot partners", desc: "Invite early users and partners to test the experience and provide structured feedback.", reward: "Feedback pilot", href: "/enterprise", color: "text-success" },
@@ -41,12 +41,11 @@ export default function Growth() {
       <div className="card p-6 bg-gradient-to-r from-primary/10 to-accent/10 border-primary/30">
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
-            <h3 className="text-lg font-bold mb-1">Referral program preview</h3>
-            <p className="text-sm text-muted-foreground">Referral tracking and reward terms are not active yet. No commission is promised.</p>
+            <h3 className="text-lg font-bold mb-1">PGP referral loop</h3>
+            <p className="text-sm text-muted-foreground">Share a /signup?ref= link. Sandbox SKY444T bonuses pay after the referred user completes a qualifying action. Credits are not cash.</p>
           </div>
           <div className="flex gap-2">
-            <div className="px-4 py-2 bg-secondary rounded-lg font-mono text-sm">Referral link unavailable</div>
-            <Button className="btn-primary gap-2" disabled><Share2 className="w-4 h-4" />Not enabled</Button>
+            <Link href="/referrals"><Button className="btn-primary gap-2"><Share2 className="w-4 h-4" />Open referrals</Button></Link>
           </div>
         </div>
       </div>

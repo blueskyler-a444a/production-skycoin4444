@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { Sky444tTreasuryBanner } from "@/components/Sky444tTreasuryBanner";
 import { LANGUAGE_PAIRS, LANGUAGE_PROMPTS, LANGUAGE_ROOMS, type LanguagePairId } from "@shared/ecosystem-impact";
+import { ZapButton } from "@/components/ZapButton";
 
 export default function LanguageExchange() {
   const { isAuthenticated } = useAuth();
@@ -77,7 +78,10 @@ export default function LanguageExchange() {
             )}
           </div>
           <div className="rounded-2xl border border-white/10 p-4">
-            <h2 className="mb-3 font-semibold">Practice with HOPE AI</h2>
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h2 className="font-semibold">Practice with HOPE AI</h2>
+              <ZapButton toUserId={null} targetType="tutor" targetId={pair} compact />
+            </div>
             {!isAuthenticated ? (
               <p className="text-sm text-white/50"><Link href="/login" className="text-emerald-300 underline">Sign in with PGP</Link> to practice with HOPE AI.</p>
             ) : (

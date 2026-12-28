@@ -57,7 +57,6 @@ const GRAD = [
   "from-[#f59e0b] to-[#00ff9d]",
 ];
 
-
 function WhySeeingButton({ postId }: { postId: number }) {
   const [open, setOpen] = useState(false);
   const { data, isFetching } = trpc.feed.whySeeing.useQuery({ postId }, { enabled: open });
