@@ -29,10 +29,13 @@ export function TrustFooterBadge() {
 
 export function MaintenanceBanner() {
   const { data } = trpc.trust.runtime.useQuery();
-  if (!data?.maintenanceBanner) return null;
+  const announcement = data?.announcementMessage?.trim();
+  if (!data?.maintenanceBanner && !announcement && !data?.siteReadOnly) return null;
   return (
     <div className="border-b border-[#f59e0b]/40 bg-[#f59e0b]/15 px-4 py-2 text-center text-sm text-[#f59e0b]" data-testid="maintenance-banner">
-      {data.maintenanceMessage}
+      {data?.siteReadOnly ? "Site is in read-only safety mode. " : ""}
+      {data?.maintenanceBanner ? data.maintenanceMessage : ""}
+      {announcement ? `${data?.maintenanceBanner ? " · " : ""}${announcement}` : ""}
     </div>
   );
 }
