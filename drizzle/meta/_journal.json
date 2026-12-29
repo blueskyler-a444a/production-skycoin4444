@@ -281,6 +281,13 @@
       "when": 1798182000000,
       "tag": "0048_sprint98_charity_full_circle",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "5",
+      "when": 1798185600000,
+      "tag": "0050_sprint100_living_feed_charity_bot",
+      "breakpoints": true
     }
   ]
 }

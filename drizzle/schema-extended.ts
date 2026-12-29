@@ -2925,6 +2925,83 @@ export const charityCompanyReceipts = mysqlTable("charity_company_receipts", {
   createdIdx: index("charity_company_receipts_created_idx").on(t.createdAt),
 }));
 
+// ─── SPRINT 100: LIVING FEED + CHARITY BLACKJACK BOT ─────────────────────────
+
+export const skyPulsePersonaMemory = mysqlTable("skypulse_persona_memory", {
+  id: int("id").autoincrement().primaryKey(),
+  personaId: varchar("persona_id", { length: 48 }).notNull(),
+  topicKey: varchar("topic_key", { length: 160 }).notNull(),
+  content: text("content").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  personaIdx: index("skypulse_persona_memory_persona_idx").on(t.personaId, t.createdAt),
+}));
+
+export const skyPulseDelayedJobs = mysqlTable("skypulse_delayed_jobs", {
+  id: int("id").autoincrement().primaryKey(),
+  kind: varchar("kind", { length: 32 }).notNull(),
+  personaId: varchar("persona_id", { length: 48 }).notNull(),
+  targetUserId: int("target_user_id"),
+  targetPostId: int("target_post_id"),
+  payloadJson: text("payload_json").notNull(),
+  runAt: timestamp("run_at").notNull(),
+  status: varchar("status", { length: 16 }).notNull().default("queued"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  runIdx: index("skypulse_delayed_jobs_run_idx").on(t.status, t.runAt),
+  userIdx: index("skypulse_delayed_jobs_user_idx").on(t.targetUserId, t.createdAt),
+}));
+
+export const charityBotHands = mysqlTable("charity_bot_hands", {
+  id: int("id").autoincrement().primaryKey(),
+  status: varchar("status", { length: 16 }).notNull(),
+  phase: varchar("phase", { length: 16 }).notNull(),
+  tableJson: text("table_json").notNull(),
+  commentary: text("commentary").notNull(),
+  outcome: varchar("outcome", { length: 16 }),
+  socialPostId: int("social_post_id"),
+  chips: int("chips").notNull(),
+  wager: int("wager").notNull(),
+  pointsAwarded: int("points_awarded").default(0).notNull(),
+  cheerCount: int("cheer_count").default(0).notNull(),
+  voteHit: int("vote_hit").default(0).notNull(),
+  voteStand: int("vote_stand").default(0).notNull(),
+  voteEndsAt: timestamp("vote_ends_at"),
+  serverSeed: varchar("server_seed", { length: 128 }).notNull(),
+  serverSeedHash: varchar("server_seed_hash", { length: 128 }).notNull(),
+  clientSeed: varchar("client_seed", { length: 128 }).notNull(),
+  nonce: int("nonce").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  settledAt: timestamp("settled_at"),
+}, (t) => ({
+  createdIdx: index("charity_bot_hands_created_idx").on(t.createdAt),
+  statusIdx: index("charity_bot_hands_status_idx").on(t.status),
+}));
+
+export const charityBotVotes = mysqlTable("charity_bot_votes", {
+  id: int("id").autoincrement().primaryKey(),
+  handId: int("hand_id").notNull(),
+  userId: int("user_id").notNull(),
+  action: varchar("action", { length: 8 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  uniq: uniqueIndex("charity_bot_votes_hand_user_uq").on(t.handId, t.userId),
+}));
+
+export const charityBotCredits = mysqlTable("charity_bot_credits", {
+  id: int("id").autoincrement().primaryKey(),
+  handId: int("hand_id"),
+  userId: int("user_id"),
+  kind: varchar("kind", { length: 16 }).notNull(),
+  points: int("points").notNull(),
+  batchId: varchar("batch_id", { length: 80 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  batchUq: uniqueIndex("charity_bot_credits_batch_uq").on(t.batchId),
+  createdIdx: index("charity_bot_credits_created_idx").on(t.createdAt),
+  userIdx: index("charity_bot_credits_user_idx").on(t.userId, t.createdAt),
+}));
+
 // ─── COMMANDMENT ALIAS EXPORTS ───────────────────────────────────────────────
 // The test suite imports specific names; re-export with those exact names.
 

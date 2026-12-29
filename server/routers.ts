@@ -156,6 +156,7 @@ import { sprint83Router } from "./sprint83-router";
 import { guestPlayRouter } from "./sprint89-router";
 import { sprint86Router } from "./sprint86-router";
 import { charityFullCircleRouter } from "./charity-full-circle-router";
+import { sprint100Router } from "./sprint100-router";
 import { translationRouter } from "./translation-router";
 import { teachingRouter } from "./teaching-router";
 import { stripeRouter } from "./stripe-router";
@@ -200,6 +201,7 @@ export const appRouter = router({
   leaderboards: leaderboardsRouter,
   guest: guestSandboxRouter,
   guestPlay: guestPlayRouter,
+  sprint100: sprint100Router,
   quests: starterQuestsRouter,
   squads: squadsRouter,
   chests: chestsRouter,
@@ -347,15 +349,21 @@ export const appRouter = router({
       .input(z.object({ limit: z.number().min(1).max(50).default(20), offset: z.number().min(0).default(0) }).optional())
       .query(async ({ ctx, input }) => db.getFeed({ limit: input?.limit || 20, offset: input?.offset || 0, userId: ctx.user.id })),
     list: publicProcedure
-      .input(z.object({ limit: z.number().min(1).max(50).default(20), offset: z.number().min(0).default(0), ranked: z.boolean().default(false) }).optional())
+      .input(z.object({ limit: z.number().min(1).max(50).default(20), offset: z.number().min(0).default(0), ranked: z.boolean().default(false), live: z.boolean().default(false) }).optional())
       .query(async ({ input }) => {
         const opts = input || { limit: 20, offset: 0, ranked: false };
         // Try cache for first page unranked feed
-        if (!opts.ranked && opts.offset === 0) {
+        if (!opts.ranked && opts.offset === 0 && !(opts as { live?: boolean }).live) {
           const cached = await cache.get<unknown[]>(cacheKeys.trending("feed_global"));
           if (cached) return cached;
         }
         const posts = await db.getFeed({ limit: opts.limit, offset: opts.offset });
+        if ((opts as { live?: boolean }).live) {
+          return posts.filter((post: { hashtags?: unknown; isPulseHost?: boolean; authorBadge?: string | null }) => {
+            const tags = Array.isArray(post.hashtags) ? post.hashtags : [];
+            return tags.includes("charitybot") || Boolean(post.isPulseHost);
+          });
+        }
         if (opts.ranked && posts.length > 1) {
           try {
             const ranked = await ai.rankFeedPosts(posts.map((p: any) => ({

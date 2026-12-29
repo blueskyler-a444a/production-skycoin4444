@@ -11,6 +11,7 @@ import { HomeLiveHero } from "@/components/HomeLiveHero";
 import { CommunityPotBar } from "@/components/CommunityPotBar";
 import { WhileYouWereAwayDigest } from "@/components/WhileYouWereAwayDigest";
 import { StreakVaultCard } from "@/components/StreakVaultClaimModal";
+import { HomeCharityBotWidget } from "@/components/HomeCharityBotWidget";
 
 function useCountUp(target: number, duration = 1500) {
   const [count, setCount] = useState(0);
@@ -253,6 +254,7 @@ export default function Home() {
           <div className="mx-auto mb-8 max-w-3xl text-left">
             <CharityBossGoalCard />
           </div>
+          <HomeCharityBotWidget />
 
           {/* Platform counts from the database. These are not live market figures. */}
           <p className="mb-3 text-xs uppercase tracking-wider text-muted-foreground">Platform counts</p>

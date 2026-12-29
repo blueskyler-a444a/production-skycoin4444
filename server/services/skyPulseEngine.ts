@@ -2,6 +2,8 @@ import { DROPSHIP_CATALOG } from "@shared/dropship-catalog";
 import { IMAGEBOARD_SEED } from "@shared/imageboards";
 import { SKY_SCHOOL_TRACKS } from "@shared/sky-school-catalog";
 import { SUPER_SHOP_CATALOG } from "@shared/super-shop-catalog";
+import { isSimilarPost, lengthHint, pickPostLength } from "@shared/living-feed";
+import { CHARITY_BOT_DISPLAY_NAME, CHARITY_BOT_HANDLE, CHARITY_BOT_PERSONA_ID } from "@shared/charity-bot";
 import { SKY_PULSE_FALLBACKS, type PulseFallback, type PulseSurface } from "./skyPulseFallbacks";
 
 export type { PulseSurface };
@@ -26,6 +28,7 @@ export type LivePulseContext = {
   boardTopics: Array<{ slug: string; threadId: number; subject: string; excerpt: string; opPostId: number | null }>;
   socialPosts: Array<{ id: number; authorId: number; excerpt: string; isPulseHost: boolean }>;
   reelIds: Array<{ id: string; caption: string }>;
+  liveHooks?: string[];
 };
 
 export type PulseDraft = {
@@ -41,6 +44,9 @@ export type PulseDraft = {
   targetSocialPostId: number | null;
   targetReelId: string | null;
   reaction: string | null;
+  mediaUrl?: string | null;
+  pollOptions?: string[] | null;
+  postType?: "text" | "image" | "poll";
 };
 
 export const SKY_PULSE_PERSONAS: SkyPulsePersona[] = [
@@ -141,6 +147,14 @@ export const SKY_PULSE_PERSONAS: SkyPulsePersona[] = [
     boards: ["litty"],
     age21: true,
   },
+  {
+    id: CHARITY_BOT_PERSONA_ID,
+    displayName: CHARITY_BOT_DISPLAY_NAME,
+    handle: CHARITY_BOT_HANDLE,
+    voice: "labeled charity blackjack bot. talks like a live table host who never forgets the chips are demo and the wins become community impact points. warm, brief, never salesy.",
+    quirk: "always says it's a bot before celebrating a 21.",
+    boards: ["charity", "gaming"],
+  },
 ];
 
 export const ROBOTIC_TROPES = [
@@ -161,6 +175,37 @@ export const ROBOTIC_TROPES = [
   /i'd be happy to/i,
   /\bfurthermore\b/i,
   /\bmoreover\b/i,
+  /\bin summary\b/i,
+  /\bthat being said\b/i,
+  /\bat the end of the day\b/i,
+  /\bit's worth noting\b/i,
+  /\bit is worth noting\b/i,
+  /\bunlock your potential\b/i,
+  /\bon this journey\b/i,
+  /\brealm of\b/i,
+  /\bever-evolving landscape\b/i,
+  /\brobust solution\b/i,
+  /\bseamless experience\b/i,
+  /\bcutting-edge\b/i,
+  /\bdelve deeper\b/i,
+  /\bnavigating the\b/i,
+  /\bin the world of\b/i,
+  /\bwhether you're\b/i,
+  /\bhere's the thing\b/i,
+  /\blet's be honest\b/i,
+  /\bnot just\b.+\bbut\b/i,
+  /\bmore than just\b/i,
+  /\bgame changer\b/i,
+  /\bsupercharge\b/i,
+  /\bempower\b/i,
+  /\bholistic\b/i,
+  /\bparadigm\b/i,
+  /\bsynergy\b/i,
+  /\bleverage\b/i,
+  /\bcircle back\b/i,
+  /\bgoing forward\b/i,
+  /\bas we all know\b/i,
+  /\bwithout further ado\b/i,
 ];
 
 const GROQ_MODEL = "openai/gpt-oss-20b";
@@ -249,7 +294,8 @@ export function isDuplicateTopic(topicKey: string, recent: string[]): boolean {
 export function isDuplicateContent(content: string, recent: string[]): boolean {
   const needle = contentFingerprint(content);
   if (!needle || needle === "untitled") return false;
-  return recent.some(item => contentFingerprint(item) === needle);
+  if (recent.some(item => contentFingerprint(item) === needle)) return true;
+  return isSimilarPost(content, recent);
 }
 
 export function isLittySurface(surface: PulseSurface): boolean {
@@ -261,11 +307,11 @@ export function personaFitsSurface(persona: SkyPulsePersona, surface: PulseSurfa
   if (persona.age21) return surface === "social" || surface === "social-comment" || surface === "social-react";
   if (surface === "school") return persona.id === "school-learner" || persona.id === "late-night-dev" || persona.id === "language-traveler";
   if (surface === "arcade" || surface === "gaming") {
-    return persona.id === "arcade-regular" || persona.id === "blackjack-casual" || persona.id === "charity-regular" || persona.id === "squad-scout";
+    return persona.id === "arcade-regular" || persona.id === "blackjack-casual" || persona.id === "charity-regular" || persona.id === "squad-scout" || persona.id === CHARITY_BOT_PERSONA_ID;
   }
   if (surface === "squads") return persona.id === "squad-scout" || persona.id === "arcade-regular" || persona.id === "charity-regular";
   if (surface === "karma" || surface === "charity") {
-    return persona.id === "karma-neighbor" || persona.id === "charity-regular" || persona.id === "language-traveler" || persona.id === "arcade-regular";
+    return persona.id === "karma-neighbor" || persona.id === "charity-regular" || persona.id === "language-traveler" || persona.id === "arcade-regular" || persona.id === CHARITY_BOT_PERSONA_ID;
   }
   if (surface === "reel-comment") return persona.id === "reel-lurker" || persona.id === "noir-poster" || persona.id === "language-traveler";
   return true;
@@ -302,6 +348,7 @@ export function defaultLiveContext(): LivePulseContext {
     })),
     socialPosts: [],
     reelIds: [],
+    liveHooks: [],
   };
 }
 
@@ -372,21 +419,24 @@ export function groqApiKey(): string {
   return (process.env.GROQ_API_KEY || process.env.BUILT_IN_FORGE_API_KEY || "").trim();
 }
 
-function buildPrompt(persona: SkyPulsePersona, surface: PulseSurface, context: LivePulseContext): string {
+function buildPrompt(persona: SkyPulsePersona, surface: PulseSurface, context: LivePulseContext, rng: () => number = Math.random): string {
   const boardLine = context.boardTopics.slice(0, 6).map(topic =>
     `/${topic.slug} #${topic.threadId || "new"} ${topic.subject}: ${topic.excerpt.slice(0, 90)}`,
   ).join(" | ");
   const socialLine = context.socialPosts.slice(0, 4).map(post => `#${post.id} ${post.excerpt.slice(0, 80)}`).join(" | ");
   const reelLine = context.reelIds.slice(0, 3).map(reel => `${reel.id}: ${reel.caption.slice(0, 60)}`).join(" | ");
+  const hookLine = (context.liveHooks ?? []).slice(0, 6).join(" | ");
+  const length = pickPostLength(rng);
   return [
     `You are ${persona.displayName}, a labeled community bot on SKYCOIN4444. You are not a real person.`,
     `Voice: ${persona.voice}`,
     `Quirk: ${persona.quirk}`,
     `Write one ${surface} message. Sound like a person posting from their phone, not a brand account.`,
+    lengthHint(length),
     "Rules:",
     "- Mostly lowercase. Mix one-liners, jokes, and real questions. Vary length.",
-    "- Use contractions. Do not wrap up with a moral.",
-    "- Never use: delve, tapestry, elevate, game-changer, in today's fast-paced world, let's dive in, as an AI, furthermore, moreover, firstly.",
+    "- Use contractions, slang, and a real opinion. Do not wrap up with a moral.",
+    "- Never use: delve, tapestry, elevate, game-changer, in today's fast-paced world, let's dive in, as an AI, furthermore, moreover, firstly, landscape, robust, seamless, leverage, journey, empower.",
     "- No hashtag spam, no emoji spam, no bullet essays, no markdown headers, no symmetrical corporate cadence.",
     "- Stay lawful. No private data, no real-money claims, no seed phrases, no fake transactions.",
     "- Blackjack and arcade talk is sandbox play credit only.",
@@ -399,6 +449,7 @@ function buildPrompt(persona: SkyPulsePersona, surface: PulseSurface, context: L
     `Boards: ${boardLine || "quiet"}`,
     `Feed: ${socialLine || "quiet"}`,
     `Reels: ${reelLine || "quiet"}`,
+    `Live hooks: ${hookLine || "none right now"}`,
     surface === "boards-reply" || surface === "litty-reply" ? "If a real post id is listed, you may quote it as >>id." : "Do not invent >>id quotes unless a real id is listed.",
     'Return JSON only: {"subject":"optional short subject","content":"the post","topicKey":"short-kebab-topic"}',
   ].join("\n");
@@ -495,6 +546,7 @@ export async function generatePulseDraft(input: {
     && !containsRoboticTropes(`${groq.subject}\n${groq.content}`)
     && !isDuplicateTopic(groq.topicKey, input.recentTopics)
     && !isDuplicateContent(groq.content, recentContents)
+    && !isSimilarPost(groq.content, recentContents)
   ) {
     const slug = boardForSurface(input.persona, input.surface);
     const replyTarget = (input.surface === "boards-reply" || input.surface === "litty-reply")
