@@ -583,6 +583,12 @@ export const notifications = mysqlTable("notifications", {
   targetType: varchar("targetType", { length: 50 }),
   targetId: int("targetId"),
   isRead: boolean("isRead").default(false).notNull(),
+  readAt: timestamp("readAt"),
+  dedupeKey: varchar("dedupeKey", { length: 191 }),
+  href: varchar("href", { length: 200 }),
+  kind: varchar("kind", { length: 64 }),
+  inAppStatus: varchar("inAppStatus", { length: 24 }).default("delivered").notNull(),
+  emailStatus: varchar("emailStatus", { length: 24 }).default("skipped").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 

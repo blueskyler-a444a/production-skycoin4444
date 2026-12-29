@@ -6,7 +6,6 @@ import {
   growthCharityChampions,
   growthCommunityPool,
   growthHopeAiCredits,
-  growthNotifications,
   growthProMemberships,
   growthPulseEvents,
   growthReferralPayouts,
@@ -317,18 +316,22 @@ export async function pushNotification(input: {
     readAt: null,
     createdAt: new Date(),
   };
-  memory.notifications.unshift(row);
-  await withDb(async (db) => {
-    await db.insert(growthNotifications).values({
-      userId: row.userId,
-      kind: row.kind,
-      title: row.title,
-      body: row.body,
-      href: row.href,
-    });
-    return true;
-  }, false);
-  return row;
+  const { createNotification } = await import("./notification-service");
+  const created = await createNotification({
+    userId: input.userId,
+    type: "system",
+    kind: input.kind,
+    title: row.title,
+    message: row.body,
+    href: row.href,
+    dedupeKey: `growth:${input.userId}:${input.kind}:${row.title}:${Date.now()}`.slice(0, 191),
+  });
+  return {
+    ...row,
+    id: created.id,
+    readAt: created.readAt,
+    createdAt: created.createdAt,
+  };
 }
 
 export async function pushPulse(kind: string, handle: string, message: string) {
@@ -555,43 +558,31 @@ export async function getReferralDashboard(userId: number) {
 }
 
 export async function listNotifications(userId: number, limit = 30) {
-  const dbRows = await withDb(async (db) => {
-    const rows = await db.select().from(growthNotifications).where(eq(growthNotifications.userId, userId)).orderBy(desc(growthNotifications.createdAt)).limit(limit);
-    return rows.map((row) => ({
+  const { listNotifications: listCanonical, unreadNotificationCount } = await import("./notification-service");
+  const rows = await listCanonical(userId, { limit });
+  return {
+    unread: await unreadNotificationCount(userId),
+    items: rows.map((row) => ({
       id: row.id,
       kind: row.kind,
       title: row.title,
-      body: row.body,
+      body: row.message ?? "",
       href: row.href,
       readAt: row.readAt,
       createdAt: row.createdAt,
-    }));
-  }, null as Array<{ id: number; kind: string; title: string; body: string; href: string | null; readAt: Date | null; createdAt: Date }> | null);
-  const rows = dbRows ?? memory.notifications.filter((row) => row.userId === userId).slice(0, limit);
-  return {
-    unread: rows.filter((row) => !row.readAt).length,
-    items: rows,
+    })),
   };
 }
 
 export async function markNotificationRead(userId: number, id: number) {
-  const memoryRow = memory.notifications.find((row) => row.userId === userId && row.id === id);
-  if (memoryRow) memoryRow.readAt = new Date();
-  await withDb(async (db) => {
-    await db.update(growthNotifications).set({ readAt: new Date() }).where(and(eq(growthNotifications.userId, userId), eq(growthNotifications.id, id)));
-    return true;
-  }, false);
+  const { markNotificationRead: markCanonical } = await import("./notification-service");
+  await markCanonical(userId, id);
   return listNotifications(userId);
 }
 
 export async function markAllNotificationsRead(userId: number) {
-  for (const row of memory.notifications) {
-    if (row.userId === userId && !row.readAt) row.readAt = new Date();
-  }
-  await withDb(async (db) => {
-    await db.update(growthNotifications).set({ readAt: new Date() }).where(and(eq(growthNotifications.userId, userId), isNull(growthNotifications.readAt)));
-    return true;
-  }, false);
+  const { markAllNotificationsRead: markAll } = await import("./notification-service");
+  await markAll(userId);
   return listNotifications(userId);
 }
 

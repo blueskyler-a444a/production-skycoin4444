@@ -24,7 +24,7 @@ export default function Notifications() {
 
   // Mark all read by iterating (no bulk endpoint)
   const markAllReadFn = () => {
-    const unread = notifications?.filter((n: any) => !n.isRead) || [];
+    const unread = notifications?.filter((n: any) => !n.readAt && !n.isRead) || [];
     unread.forEach((n: any) => markRead.mutate({ id: n.id }));
     toast.success("All notifications marked as read");
   };
@@ -38,7 +38,7 @@ export default function Notifications() {
     return true;
   }) || [];
 
-  const unreadCount = notifications?.filter((n: any) => !n.isRead).length || 0;
+  const unreadCount = notifications?.filter((n: any) => !n.readAt && !n.isRead).length || 0;
 
   const getNotificationIcon = (type: string) => {
     switch (type) {
@@ -117,10 +117,10 @@ export default function Notifications() {
                 <Card
                   key={notification.id}
                   className={`border-border transition-all cursor-pointer hover:bg-muted/30 ${
-                    !notification.isRead ? "bg-purple-500/5 border-purple-500/20" : "bg-card/50"
+                    !(notification.readAt || notification.isRead) ? "bg-purple-500/5 border-purple-500/20" : "bg-card/50"
                   }`}
                   onClick={() => {
-                    if (!notification.isRead) {
+                    if (!(notification.readAt || notification.isRead)) {
                       markRead.mutate({ id: notification.id });
                     }
                   }}
@@ -131,10 +131,10 @@ export default function Notifications() {
                     </span>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <p className={`text-sm ${!notification.isRead ? "font-medium" : "text-muted-foreground"}`}>
+                        <p className={`text-sm ${!(notification.readAt || notification.isRead) ? "font-medium" : "text-muted-foreground"}`}>
                           {notification.message || notification.content}
                         </p>
-                        {!notification.isRead && (
+                        {!(notification.readAt || notification.isRead) && (
                           <span className="w-2 h-2 rounded-full bg-purple-500 flex-shrink-0" />
                         )}
                       </div>

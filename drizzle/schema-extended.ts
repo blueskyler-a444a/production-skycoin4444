@@ -1116,6 +1116,31 @@ export const growthNotifications = mysqlTable("growth_notifications", {
   userIdx: index("growth_notifications_user_idx").on(t.userId, t.createdAt),
 }));
 
+export const notificationPreferences = mysqlTable("notification_preferences", {
+  userId: int("user_id").primaryKey(),
+  inAppEnabled: boolean("in_app_enabled").default(true).notNull(),
+  emailEnabled: boolean("email_enabled").default(false).notNull(),
+  emailTypes: json("email_types"),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const notificationDeliveries = mysqlTable("notification_deliveries", {
+  id: int("id").autoincrement().primaryKey(),
+  notificationId: int("notification_id").notNull(),
+  channel: varchar("channel", { length: 16 }).notNull(),
+  status: varchar("status", { length: 24 }).notNull(),
+  detail: varchar("detail", { length: 240 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  notifIdx: index("notification_deliveries_notif_idx").on(t.notificationId),
+}));
+
+export const rateLimitWindows = mysqlTable("rate_limit_windows", {
+  bucketKey: varchar("bucket_key", { length: 191 }).primaryKey(),
+  windowStart: timestamp("window_start").notNull(),
+  hitCount: int("hit_count").default(0).notNull(),
+});
+
 export const growthPulseEvents = mysqlTable("growth_pulse_events", {
   id: int("id").autoincrement().primaryKey(),
   kind: varchar("kind", { length: 32 }).notNull(),
@@ -1629,6 +1654,9 @@ export const extendedSchema = {
   growthReferralPayouts,
   growthCommunityPool,
   growthNotifications,
+  notificationPreferences,
+  notificationDeliveries,
+  rateLimitWindows,
   growthPulseEvents,
   growthZaps,
   growthProMemberships,

@@ -442,10 +442,15 @@ describe("NotificationPipeline", () => {
   let sseManager: SSEConnectionManager;
   let bus: EventBus;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     bus = new EventBus();
     sseManager = new SSEConnectionManager();
     pipeline = new NotificationPipeline(sseManager, bus);
+    const { getDb } = await import("./db");
+    const { notifications } = await import("../drizzle/schema");
+    const { eq } = await import("drizzle-orm");
+    const db = await getDb();
+    if (db) await db.delete(notifications).where(eq(notifications.userId, 1));
   });
 
   it("should send notifications", async () => {
@@ -457,14 +462,14 @@ describe("NotificationPipeline", () => {
   it("should retrieve unread notifications", async () => {
     await pipeline.send(1, "message", "Msg 1", "Body 1");
     await pipeline.send(1, "like", "Like", "Someone liked your post");
-    const notifs = pipeline.getNotifications(1, true);
+    const notifs = await pipeline.getNotifications(1, true);
     expect(notifs).toHaveLength(2);
   });
 
   it("should mark as read", async () => {
     const notif = await pipeline.send(1, "follow", "New Follower", "User followed you");
-    pipeline.markAsRead(1, notif.id);
-    const unread = pipeline.getNotifications(1, true);
+    await pipeline.markAsRead(1, notif.id);
+    const unread = await pipeline.getNotifications(1, true);
     expect(unread).toHaveLength(0);
   });
 
@@ -472,15 +477,15 @@ describe("NotificationPipeline", () => {
     await pipeline.send(1, "message", "A", "A");
     await pipeline.send(1, "message", "B", "B");
     await pipeline.send(1, "message", "C", "C");
-    const count = pipeline.markAllAsRead(1);
+    const count = await pipeline.markAllAsRead(1);
     expect(count).toBe(3);
-    expect(pipeline.getUnreadCount(1)).toBe(0);
+    expect(await pipeline.getUnreadCount(1)).toBe(0);
   });
 
   it("should count unread correctly", async () => {
     await pipeline.send(1, "tip", "Tip", "You received a tip");
     await pipeline.send(1, "achievement", "Badge", "New badge!");
-    expect(pipeline.getUnreadCount(1)).toBe(2);
+    expect(await pipeline.getUnreadCount(1)).toBe(2);
   });
 
   afterEach(() => {

@@ -31,6 +31,7 @@ import {
 import { issueDecryptChallenge, verifyDecryptChallenge } from "../pgp-decrypt-store";
 import { fingerprintOf, readArmoredPublicKey } from "./pgp-crypto";
 import { ensureAdminRoleForFingerprint } from "../founder-admin-bootstrap";
+import { mysqlRateLimitStore } from "./rate-limit-store";
 
 const sessionTtlMs = 8 * 60 * 60 * 1000;
 const GENERIC_SIGNIN = "Unable to sign in with those credentials.";
@@ -41,7 +42,8 @@ const ADMIN_PGP_ONLY = "Admin accounts sign in with PGP only. Use the PGP tab.";
 const usernamePattern = /^[a-zA-Z0-9_]{3,32}$/;
 
 function fail(res: Response, status: number, error: string) {
-  res.status(status).json({ error });
+  const code = status === 400 ? "BAD_REQUEST" : status === 401 ? "UNAUTHORIZED" : status === 403 ? "FORBIDDEN" : status === 409 ? "CONFLICT" : status === 429 ? "RATE_LIMITED" : status === 503 ? "UNAVAILABLE" : "INTERNAL";
+  res.status(status).json({ error, code });
 }
 
 function clientIp(req: Request) {
@@ -122,8 +124,9 @@ export function registerEmailAuthRoutes(app: Express) {
     limit: 12,
     standardHeaders: true,
     legacyHeaders: false,
-    message: { error: "Too many email auth attempts." },
+    message: { error: "Too many email auth attempts.", code: "RATE_LIMITED" },
     keyGenerator: (req) => clientIp(req),
+    store: mysqlRateLimitStore("email"),
   });
 
   app.get("/api/auth/status", (_req: Request, res: Response) => {

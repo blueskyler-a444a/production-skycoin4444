@@ -1,10 +1,23 @@
 import { NOT_ADMIN_ERR_MSG, UNAUTHED_ERR_MSG } from '@shared/const';
 import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
+import { codeFromTrpc } from "@shared/api-error";
 import type { TrpcContext } from "./context";
 
 const t = initTRPC.context<TrpcContext>().create({
   transformer: superjson,
+  errorFormatter({ shape, error }) {
+    return {
+      ...shape,
+      data: {
+        ...shape.data,
+        code: error.code,
+        apiCode: codeFromTrpc(error.code),
+        httpStatus: shape.data.httpStatus,
+      },
+      message: shape.message,
+    };
+  },
 });
 
 export const router = t.router;

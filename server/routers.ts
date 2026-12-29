@@ -778,9 +778,9 @@ export const appRouter = router({
     notifications: protectedProcedure.query(async ({ ctx }) => db.getUserNotifications(ctx.user.id)),
     markNotificationRead: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => { await db.markNotificationRead(input.id); return { success: true }; }),
+      .mutation(async ({ ctx, input }) => { await db.markNotificationRead(input.id, ctx.user.id); return { success: true }; }),
     markAllNotificationsRead: protectedProcedure.mutation(async ({ ctx }) => {
-      notificationPipeline.markAllAsRead(ctx.user.id);
+      await notificationPipeline.markAllAsRead(ctx.user.id);
       return { success: true };
     }),
     unreadNotifications: protectedProcedure.query(async ({ ctx }) => {
@@ -2354,22 +2354,36 @@ export const appRouter = router({
       .input(z.object({ unreadOnly: z.boolean().default(false), limit: z.number().default(50) }).optional())
       .query(async ({ ctx, input }) => {
         const dbNotifs = await db.getUserNotifications(ctx.user.id);
-        const pipelineNotifs = notificationPipeline.getNotifications(ctx.user.id, input?.unreadOnly || false, input?.limit || 50);
+        const pipelineNotifs = await notificationPipeline.getNotifications(ctx.user.id, input?.unreadOnly || false, input?.limit || 50);
         return { db: dbNotifs, realtime: pipelineNotifs };
       }),
     unreadCount: protectedProcedure.query(async ({ ctx }) => {
-      return { count: notificationPipeline.getUnreadCount(ctx.user.id) };
+      return { count: await notificationPipeline.getUnreadCount(ctx.user.id) };
     }),
     markRead: protectedProcedure
       .input(z.object({ notificationId: z.string() }))
       .mutation(async ({ ctx, input }) => {
-        notificationPipeline.markAsRead(ctx.user.id, input.notificationId);
+        await notificationPipeline.markAsRead(ctx.user.id, input.notificationId);
         return { success: true };
       }),
     markAllRead: protectedProcedure.mutation(async ({ ctx }) => {
-      const count = notificationPipeline.markAllAsRead(ctx.user.id);
+      const count = await notificationPipeline.markAllAsRead(ctx.user.id);
       return { success: true, count };
     }),
+    preferences: protectedProcedure.query(async ({ ctx }) => {
+      const { getNotificationPreferences } = await import("./notification-service");
+      return getNotificationPreferences(ctx.user.id);
+    }),
+    updatePreferences: protectedProcedure
+      .input(z.object({
+        inAppEnabled: z.boolean().optional(),
+        emailEnabled: z.boolean().optional(),
+        emailTypes: z.array(z.string()).optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const { updateNotificationPreferences } = await import("./notification-service");
+        return updateNotificationPreferences(ctx.user.id, input);
+      }),
     send: adminProcedure
       .input(z.object({ userId: z.number(), type: z.string(), title: z.string(), body: z.string(), actionUrl: z.string().optional() }))
       .mutation(async ({ input }) => {

@@ -19,6 +19,7 @@ import { permissionsPolicyHeader, securityHeaders } from "./security-headers";
 import { csrfOriginGuard } from "./csrf-origin";
 import { canonicalHostRedirect, corsAllowlist } from "./canonical-origin";
 import { liveProbeBody, readyFailureBody, readySuccessBody, PROBE_CACHE_CONTROL } from "./health-probes";
+import { mysqlRateLimitStore } from "./rate-limit-store";
 import { publicRuntimeConfig } from "./runtime-config";
 import { captureServerException, initServerSentry } from "./sentry";
 
@@ -41,17 +42,18 @@ const globalLimiter = rateLimit({
   max: 1000,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: "Too many requests." },
+  store: mysqlRateLimitStore("global"),
+  message: { error: "Too many requests.", code: "RATE_LIMITED" },
   skip: (req) => {
-    if (req.path === "/api/health" || req.path === "/api/live" || req.path === "/api/ready") return true;
+    if (req.path === "/api/health" || req.path === "/api/live" || req.path === "/api/ready" || req.path === "/healthz") return true;
     // SPA documents and static assets must stay reachable while browsing.
     if (req.method === "GET" && !req.path.startsWith("/api")) return true;
     return false;
   },
 });
-const authLimiter = rateLimit({ windowMs: 15*60*1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { error: "Too many auth attempts." } });
-const uploadLimiter = rateLimit({ windowMs: 60*1000, max: 20, message: { error: "Upload rate limit exceeded." } });
-const apiLimiter = rateLimit({ windowMs: 60*1000, max: 300, standardHeaders: true, legacyHeaders: false, message: { error: "API rate limit exceeded." } });
+const authLimiter = rateLimit({ windowMs: 15*60*1000, max: 30, standardHeaders: true, legacyHeaders: false, store: mysqlRateLimitStore("auth"), message: { error: "Too many auth attempts.", code: "RATE_LIMITED" } });
+const uploadLimiter = rateLimit({ windowMs: 60*1000, max: 20, store: mysqlRateLimitStore("upload"), message: { error: "Upload rate limit exceeded.", code: "RATE_LIMITED" } });
+const apiLimiter = rateLimit({ windowMs: 60*1000, max: 300, standardHeaders: true, legacyHeaders: false, store: mysqlRateLimitStore("api"), message: { error: "API rate limit exceeded.", code: "RATE_LIMITED" } });
 
 function requestTimeout(ms: number) {
   return (_req: Request, res: Response, next: NextFunction) => {
@@ -108,7 +110,7 @@ async function startServer() {
   app.use(corsAllowlist);
   app.use(csrfOriginGuard);
   app.use(compression({ level: 6, threshold: 1024 }) as any);
-  app.use(isDev ? morgan("dev") : morgan("combined", { skip: (req) => req.path === "/api/health" || req.path === "/api/live" || req.path === "/api/ready" }));
+  app.use(isDev ? morgan("dev") : morgan("combined", { skip: (req) => req.path === "/api/health" || req.path === "/api/live" || req.path === "/api/ready" || req.path === "/healthz" }));
   app.use(globalLimiter);
   app.use(requestTimeout(30_000));
 
@@ -137,6 +139,40 @@ async function startServer() {
   app.get("/api/runtime-config", (_req: Request, res: Response) => {
     res.set("Cache-Control", PROBE_CACHE_CONTROL);
     res.json(publicRuntimeConfig());
+  });
+
+  app.get("/healthz", async (_req: Request, res: Response) => {
+    res.set("Cache-Control", PROBE_CACHE_CONTROL);
+    const checks: Record<string, { ok: boolean; detail?: string }> = {};
+    try {
+      const { getDb } = await import("../db");
+      const db = await getDb();
+      if (!db) {
+        checks.database = { ok: false, detail: "unavailable" };
+      } else {
+        await db.execute(sql`SELECT 1`);
+        checks.database = { ok: true };
+        try {
+          const [rows] = await db.execute(sql`SELECT COUNT(*) AS n FROM __drizzle_migrations`) as unknown as [Array<{ n: number }>];
+          const applied = Number(Array.isArray(rows) ? rows[0]?.n : 0);
+          checks.migrations = { ok: applied > 0, detail: `${applied} applied` };
+        } catch {
+          checks.migrations = { ok: false, detail: "migration table missing" };
+        }
+      }
+    } catch {
+      checks.database = { ok: false, detail: "degraded" };
+    }
+    checks.financialFeatures = {
+      ok: process.env.ENABLE_FINANCIAL_FEATURES !== "true",
+      detail: process.env.ENABLE_FINANCIAL_FEATURES === "true" ? "enabled" : "disabled",
+    };
+    const ok = Object.values(checks).every((check) => check.ok);
+    res.status(ok ? 200 : 503).json({
+      status: ok ? "ok" : "degraded",
+      timestamp: new Date().toISOString(),
+      checks,
+    });
   });
 
   app.get("/api/health", async (_req: Request, res: Response) => {

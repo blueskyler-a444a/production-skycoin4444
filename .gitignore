@@ -33,6 +33,11 @@ build/
 ehthumbs.db
 Thumbs.db
 
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+
 # Logs
 logs
 *.log

@@ -54,6 +54,13 @@ export function csrfOriginGuard(req: Request, res: Response, next: NextFunction)
     return;
   }
 
+  // Browser cookie mutations on a public host must present Origin or Referer.
+  // SameSite=Lax is not enough for cross-site form posts that omit those headers.
+  if (process.env.NODE_ENV === "production") {
+    res.status(403).json({ error: "Cross-site request blocked.", code: "FORBIDDEN" });
+    return;
+  }
+
   next();
 }
 
