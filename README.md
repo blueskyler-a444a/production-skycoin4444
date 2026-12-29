@@ -6,6 +6,11 @@ SKYCOIN4444 is an evolving application codebase that brings together social expe
 
 > **Status: development / early-access preparation.** This repository is not a verified production service, audited financial product, official cryptocurrency, government project, or endorsed product of any public figure or company. Feature presence in the code does not mean the feature is integrated, tested, secure, or available to users.
 
+## Project and founder documentation
+
+- [Founder profile](./docs/FOUNDER_PROFILE.md) — founder attribution, professional overview, ecosystem areas, and official links.
+- [Development notes](./docs/DEV_NOTES.md) — engineering documentation changes, accuracy safeguards, and follow-up work.
+
 ## Product principles
 
 1. **Useful without a wallet.** Learning, games, language practice, creator tools, and community features should be valuable without buying a token.
