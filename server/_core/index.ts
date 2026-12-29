@@ -34,7 +34,19 @@ async function findAvailablePort(startPort = 3000): Promise<number> {
   throw new Error(`No available port found starting from ${startPort}`);
 }
 
-const globalLimiter = rateLimit({ windowMs: 15*60*1000, max: 1000, standardHeaders: true, legacyHeaders: false, message: { error: "Too many requests." }, skip: (req) => req.path === "/api/health" || req.path === "/api/live" || req.path === "/api/ready" });
+const globalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 1000,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many requests." },
+  skip: (req) => {
+    if (req.path === "/api/health" || req.path === "/api/live" || req.path === "/api/ready") return true;
+    // SPA documents and static assets must stay reachable while browsing.
+    if (req.method === "GET" && !req.path.startsWith("/api")) return true;
+    return false;
+  },
+});
 const authLimiter = rateLimit({ windowMs: 15*60*1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { error: "Too many auth attempts." } });
 const uploadLimiter = rateLimit({ windowMs: 60*1000, max: 20, message: { error: "Upload rate limit exceeded." } });
 const apiLimiter = rateLimit({ windowMs: 60*1000, max: 300, standardHeaders: true, legacyHeaders: false, message: { error: "API rate limit exceeded." } });

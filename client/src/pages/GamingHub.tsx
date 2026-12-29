@@ -5,6 +5,7 @@ import { Sky444tTreasuryBanner } from "@/components/Sky444tTreasuryBanner";
 import { DailyQuestsPanel } from "@/components/DailyQuestsPanel";
 import { DailyWheelCard } from "@/components/DailyWheelModal";
 import { StreakChestTrack } from "@/components/StreakChestTrack";
+import { StreakVaultCard } from "@/components/StreakVaultClaimModal";
 import { CharityBossGoalCard } from "@/components/CharityBossGoalCard";
 import { IMPACT_GAMES } from "@shared/ecosystem-impact";
 import { SKY444T_TOKEN } from "@shared/sky444t-treasury";
@@ -55,6 +56,7 @@ export default function GamingHub() {
           <DailyWheelCard />
           <CharityBossGoalCard />
         </div>
+        <StreakVaultCard />
         <StreakChestTrack />
         <div className="rounded-2xl border border-white/10 p-4">
           <div className="flex justify-between text-xs text-white/50">

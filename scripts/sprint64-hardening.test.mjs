@@ -64,7 +64,7 @@ test('Sprint 64 leftover honesty and admin guards stay in source', () => {
 
 test('journaled migrations 0000-0019 remain present', () => {
   const journal = JSON.parse(read('drizzle/meta/_journal.json'));
-  assert.equal(journal.entries.length, 36);
+  assert.equal(journal.entries.length, 37);
   assert.equal(journal.entries[14].tag, '0014_supplier_product_submissions');
   assert.equal(journal.entries[19].tag, '0019_economy_profitability_model');
   assert.equal(journal.entries[20].tag, '0020_engagement_fun_sprint');
@@ -83,6 +83,7 @@ test('journaled migrations 0000-0019 remain present', () => {
   assert.equal(journal.entries[33].tag, '0034_referrals_notifications_zaps');
   assert.equal(journal.entries[34].tag, '0035_sprint83_flash_drops_hope_modes_studio');
   assert.equal(journal.entries[35].tag, '0036_sprint89_guest_play_blackjack');
+  assert.equal(journal.entries[36].tag, '0038_sprint86_comeback_seasons_digest');
   for (const entry of journal.entries) {
     assert.equal(existsSync(new URL(`../drizzle/${entry.tag}.sql`, import.meta.url)), true, entry.tag);
   }

@@ -8,6 +8,8 @@ import { AntiPhishingPrompt } from "@/components/AntiPhishingPrompt";
 import { CharityBossGoalCard } from "@/components/CharityBossGoalCard";
 import { MistakeJarQuickButton } from "@/components/MistakeJarQuickButton";
 import { HomeLiveHero } from "@/components/HomeLiveHero";
+import { WhileYouWereAwayDigest } from "@/components/WhileYouWereAwayDigest";
+import { StreakVaultCard } from "@/components/StreakVaultClaimModal";
 
 function useCountUp(target: number, duration = 1500) {
   const [count, setCount] = useState(0);
@@ -280,6 +282,11 @@ export default function Home() {
             </div>
           </div>
         </div>
+      </section>
+
+      <WhileYouWereAwayDigest />
+      <section className="container relative z-10 mx-auto mb-8 max-w-5xl px-4">
+        <StreakVaultCard />
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════

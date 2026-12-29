@@ -253,6 +253,13 @@
       "when": 1798131600000,
       "tag": "0036_sprint89_guest_play_blackjack",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "5",
+      "when": 1798138800000,
+      "tag": "0038_sprint86_comeback_seasons_digest",
+      "breakpoints": true
     }
   ]
 }

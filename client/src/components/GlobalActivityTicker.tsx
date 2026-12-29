@@ -48,7 +48,7 @@ export function GlobalActivityTicker() {
 
   const label = useMemo(() => {
     if (!current) return "Watching live charity wins, spoils, raffles, boards, and boss goals…";
-    return current.headline;
+    return current.headline.replace(/^\/([a-z0-9-]+)\/ highlight:/i, "$1 highlight:");
   }, [current]);
 
   if (dismissed) return null;
