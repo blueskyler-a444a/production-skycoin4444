@@ -20,8 +20,12 @@ import { RoundUpToggle } from "@/components/RoundUpToggle";
 import { FlashDropsGroupBuyPanel } from "@/components/FlashDropsGroupBuyPanel";
 import { MemePaymentPanel } from "@/components/MemePaymentPanel";
 import { MemeCoinDisclaimer } from "@/components/MemeCoinDisclaimer";
+import { BundleCatalog, OriginalsCatalog } from "@/components/OriginalsAndBundles";
+import { ShopStorefront } from "@/components/ShopStorefront";
+import { ShopCartDrawer } from "@/components/ShopCartDrawer";
 import { useShopCart } from "@/hooks/useShopCart";
 import { shopProductImage } from "@shared/shop-checkout";
+import { ShopProductImage } from "@/components/ShopProductImage";
 
 export default function Marketplace() {
   const { isAuthenticated, user } = useAuth();
@@ -121,7 +125,10 @@ export default function Marketplace() {
         <div className="container mx-auto px-4 py-8 sm:py-10">
           <p className="font-mono text-[11px] tracking-[0.3em] text-cyan-400">ECOSYSTEM SUPER SHOP</p>
           <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Cyber-noir catalog</h1>
-          <div className="mt-4"><GuestBrowseCta surface="shop" /></div>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <GuestBrowseCta surface="shop" />
+            <Button size="sm" variant="outline" onClick={() => setCartOpen(true)} data-testid="open-shop-cart">Cart drawer</Button>
+          </div>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">
             Lawful privacy hardware, creator editions, and charity supporter bundles. Visual language is terminal-noir; every listing is an ethical product. Live fiat checkout remains Unpublished. Card checkout uses Stripe TEST mode only.
           </p>
@@ -192,7 +199,7 @@ export default function Marketplace() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {products.map((product) => (
               <button key={product.sku} onClick={() => setSelected(product)} className="rounded-2xl border border-white/10 bg-[#0b1016] p-4 text-left hover:border-cyan-400/40">
-                <img src={shopProductImage(product.sku)} alt={product.title} width={320} height={320} loading="lazy" className="mb-3 aspect-square w-full rounded-xl object-cover" />
+                <ShopProductImage src={shopProductImage(product.sku)} alt={product.title} width={320} height={320} className="mb-3 aspect-square w-full rounded-xl object-cover" />
                 <div className="mb-3 flex items-center justify-between font-mono text-[10px] text-cyan-400">
                   <span>{product.sku}</span>
                   <span className="text-emerald-300">{product.glyph}</span>
@@ -272,6 +279,12 @@ export default function Marketplace() {
           </div>
         ) : null}
 
+        <ShopStorefront />
+
+        <OriginalsCatalog compact />
+
+        <BundleCatalog />
+
         <DropshipCatalog />
 
         <div className="rounded-2xl border border-white/10 bg-[#0b1016] p-5">
@@ -322,23 +335,7 @@ export default function Marketplace() {
         </div>
       </div>
 
-      {cartOpen && (
-        <div className="fixed inset-y-0 right-0 z-[140] w-full max-w-sm overflow-y-auto border-l border-cyan-500/20 bg-[#070b10] p-4 pb-8 shadow-2xl">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold">Cart drawer ({cartCount})</h2>
-            <Button variant="outline" size="sm" onClick={() => setCartOpen(false)}>Close</Button>
-          </div>
-          {(cart.data?.items ?? []).length === 0 ? <p className="text-sm text-zinc-500">Cart is empty.</p> : cart.data?.items.map((item: any) => (
-            <div key={item.sku} className="mb-2 flex justify-between font-mono text-sm">
-              <span>{item.product.title} × {item.quantity}</span>
-              <span>{item.lineSky444t} SKY444T</span>
-            </div>
-          ))}
-          <Button className="mt-4 w-full" onClick={() => checkout.mutate()} disabled={!sandbox || checkout.isPending || cartCount === 0}>
-            Instant sandbox checkout
-          </Button>
-        </div>
-      )}
+      <ShopCartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
 
       {selected && (
         <div className="fixed inset-0 z-[140] flex items-center justify-center bg-black/80 p-4" onClick={() => setSelected(null)}>

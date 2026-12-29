@@ -2,6 +2,24 @@ import { Link, useRoute } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { formatUsd } from "@shared/super-shop-catalog";
 import { SHOP_GUEST_ORDER_TOKENS_KEY } from "@shared/shop-checkout";
+import { Button } from "@/components/ui/button";
+import { useState } from "react";
+
+function DisputeForm({ orderId, email, token }: { orderId: number; email: string; token?: string }) {
+  const [reason, setReason] = useState("");
+  const [message, setMessage] = useState("");
+  const dispute = trpc.shopCheckout.requestDispute.useMutation({
+    onSuccess: (result) => setMessage(result.success ? "Refund or dispute request received." : result.message),
+  });
+  return (
+    <form className="space-y-2 rounded-2xl border border-white/10 p-4" onSubmit={(event) => { event.preventDefault(); dispute.mutate({ orderId, email, reason, token }); }}>
+      <h2 className="font-semibold">Request a refund or dispute</h2>
+      <textarea value={reason} onChange={(event) => setReason(event.target.value)} className="min-h-24 w-full rounded-md border border-white/10 bg-black/40 p-2 text-sm" placeholder="What went wrong?" />
+      <Button type="submit" size="sm" disabled={dispute.isPending}>Submit request</Button>
+      {message ? <p className="text-xs text-cyan-300">{message}</p> : null}
+    </form>
+  );
+}
 
 const STEPS = ["pending", "ordered_from_supplier", "shipped", "delivered"] as const;
 
@@ -54,6 +72,7 @@ export default function ShopOrderDetail() {
           </div>
         </div>
         <p className="text-xs text-zinc-500">Ships to {data.shipping.name}, {data.shipping.city}. <Link href="/shop/returns" className="text-cyan-300 underline">Returns policy</Link></p>
+        <DisputeForm orderId={data.id} email={data.buyerEmail ?? ""} token={token} />
       </div>
     </div>
   );

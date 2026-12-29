@@ -462,3 +462,15 @@ test('sprint 95 messaging calling migration is journaled as 0045 and stays MySQL
   assert.match(sql, /--> statement-breakpoint/);
 });
 
+test('sprint 101 shop photos migration is journaled as 0051 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0051_sprint101_shop_photos_originals.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0051_sprint101_shop_photos_originals'), true);
+  assert.ok(tags.indexOf('0045_sprint95_messaging_calling') < tags.indexOf('0051_sprint101_shop_photos_originals'));
+  const sprint101 = journal.entries.find(entry => entry.tag === '0051_sprint101_shop_photos_originals');
+  assert.equal(sprint101.when, 1798207200000);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `shop_product_media`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+

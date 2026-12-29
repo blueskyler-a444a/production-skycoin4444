@@ -2,6 +2,7 @@ import { z } from "zod";
 import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { CRYPTO_PAYMENT_TOKENS, DROPSHIP_FULFILLMENT_STATUSES } from "@shared/dropship-catalog";
 import * as store from "./dropship-store";
+import { attachMediaToProducts } from "./sprint101-store";
 
 const shippingSchema = z.object({
   name: z.string().trim().min(1).max(120),
@@ -17,7 +18,7 @@ export const dropshipRouter = router({
     .input(z.object({ query: z.string().max(120).optional(), category: z.string().max(32).optional() }).optional())
     .query(async ({ input }) => ({
       ...(await store.getDropshipCatalogMeta()),
-      products: (await store.listDropshipProducts(input ?? {})).map(({ supplierCostCents: _cost, supplierUrl: _url, supplierNotes: _notes, ...product }) => product),
+      products: (await attachMediaToProducts(await store.listDropshipProducts(input ?? {}))).map(({ supplierCostCents: _cost, supplierUrl: _url, supplierNotes: _notes, supplierStore: _store, supplierUnit: _unit, ...product }) => product),
     })),
   quoteCrypto: publicProcedure
     .input(z.object({

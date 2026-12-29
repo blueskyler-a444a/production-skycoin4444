@@ -1,4 +1,5 @@
 import { DROPSHIP_CATALOG, getDropshipProduct, sky444tDropshipPrice, type DropshipProduct } from "./dropship-catalog";
+import { importedShopImage } from "./dhgate-shop-imports";
 import { SUPER_SHOP_CATALOG, type SuperShopProduct } from "./super-shop-catalog";
 import { sky444tShopPrice } from "./sky444t-treasury";
 
@@ -55,6 +56,8 @@ export type ShopTotals = {
 const DIGITAL_CATEGORIES = new Set(["field-manuals", "digital-editions", "theme-packs", "open-source-bounties", "encrypted-tools"]);
 
 export function shopProductImage(sku: string, view: "hero" | "detail" | "pack" = "hero"): string {
+  const imported = importedShopImage(sku, view === "hero" ? "lg" : view === "detail" ? "md" : "sm");
+  if (imported) return imported;
   return `/shop/${encodeURIComponent(sku)}-${view}.svg`;
 }
 

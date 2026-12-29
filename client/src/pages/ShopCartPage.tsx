@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { useShopCart } from "@/hooks/useShopCart";
 import { trpc } from "@/lib/trpc";
 import { formatUsd } from "@shared/super-shop-catalog";
+import { ShopProductImage } from "@/components/ShopProductImage";
 
 export default function ShopCartPage() {
   const { lines, setQuantity } = useShopCart();
@@ -16,7 +17,7 @@ export default function ShopCartPage() {
           <>
             {quote.data?.lines.map((line) => (
               <div key={`${line.sku}-${line.variant ?? ""}`} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#0b1016] p-3">
-                <img src={line.image} alt="" width={64} height={64} loading="lazy" className="h-16 w-16 rounded-xl object-cover" />
+                <ShopProductImage src={line.image} alt="" width={64} height={64} className="h-16 w-16 rounded-xl object-cover" />
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium">{line.title}</div>
                   <div className="font-mono text-xs text-zinc-500">{line.variant || "Standard"} · {formatUsd(line.retailPriceCents)}</div>

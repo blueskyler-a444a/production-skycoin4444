@@ -12,6 +12,7 @@ import { useModalLock } from "@/lib/modalLock";
 import { MemePaymentPanel } from "@/components/MemePaymentPanel";
 import { useShopCart } from "@/hooks/useShopCart";
 import { shopProductImage } from "@shared/shop-checkout";
+import { ShopProductImage } from "@/components/ShopProductImage";
 
 const METHOD_COPY = {
   sky444t: { label: "SKY444T", detail: "Spend in-app utility credits at $0.44 each. $0 cash-out." },
@@ -66,7 +67,7 @@ export function DropshipCatalog() {
         <p className="font-mono text-[11px] tracking-[0.3em] text-cyan-400">DROPSHIP CATALOG · +{DROPSHIP_MARKUP_PERCENT}% MARKUP</p>
         <h2 className="mt-1 text-2xl font-bold">Unbranded best-selling categories</h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-zinc-400">
-          Generic lawful goods only. Cards use original in-app glyphs, not scraped buyer photos. Checkout routes to the admin fulfillment queue with the original DHgate supplier link.
+          Generic lawful goods only. Cards show rehosted supplier listing photos after an admin import or upload; until then they keep the in-app glyph. Checkout routes to the admin fulfillment queue with the original DHgate supplier link.
           SKY444T spends use the $0.44 in-app utility credit value. Retail already includes the +{DROPSHIP_MARKUP_PERCENT}% dropship markup.
         </p>
       </div>
@@ -94,7 +95,14 @@ export function DropshipCatalog() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {products.map((product) => (
             <button key={product.sku} onClick={() => setSku(product.sku)} className="rounded-2xl border border-white/10 bg-black/30 p-4 text-left hover:border-cyan-400/40">
-              <img src={shopProductImage(product.sku)} alt={product.title} width={320} height={320} loading="lazy" className="mb-3 aspect-square w-full rounded-xl object-cover" />
+              <ShopProductImage
+                src={(product as any).heroImage || shopProductImage(product.sku)}
+                alt={product.title}
+                width={320}
+                height={320}
+                className="mb-3 aspect-square w-full rounded-xl object-cover"
+              />
+              <Link href={`/shop/product/${product.sku}`} className="mb-2 inline-block text-[11px] text-cyan-300 underline" onClick={(event) => event.stopPropagation()}>Open listing photos</Link>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="font-mono text-[10px] text-cyan-400">{product.sku} · {product.category}</div>
                 <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 font-mono text-[10px] text-amber-200">+{DROPSHIP_MARKUP_PERCENT}% dropship</span>

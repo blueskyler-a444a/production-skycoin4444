@@ -8,8 +8,10 @@ import { getLoginUrl } from "@/const";
 import { Lock } from "lucide-react";
 import { UnifiedProfitCard } from "@/components/UnifiedProfitCard";
 import { AdminEasterEggs, AdminWishlistQueue } from "@/components/AdminSprint80Panels";
+import { AdminSprint101Panels } from "@/components/AdminSprint101Panels";
 import { AdminVotePanel } from "@/components/AdminVotePanel";
 import { AdminCharityFullCircle } from "@/components/AdminCharityFullCircle";
+import { AdminOrdersQueue } from "@/components/AdminOrdersQueue";
 
 function AdminBossGoal() {
   const { user } = useAuth();
@@ -176,6 +178,8 @@ export default function Admin() {
         <AdminTipMargin />
         <AdminWishlistQueue />
         <AdminEasterEggs />
+        <AdminOrdersQueue />
+        <AdminSprint101Panels />
         <AdminBossGoal />
         <AdminCharityFullCircle />
 
