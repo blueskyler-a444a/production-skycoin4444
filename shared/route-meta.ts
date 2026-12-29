@@ -289,6 +289,13 @@ export function routeMetaForPath(pathname: string): RouteMeta {
   if (path.startsWith("/boards/litty")) return ROUTE_META["/boards/litty"];
   if (path.startsWith("/boards/")) return ROUTE_META["/boards"];
   if (path.startsWith("/sky-school/")) return ROUTE_META["/sky-school"];
+  if (path.startsWith("/play/")) {
+    const game = path.slice("/play/".length).replace(/-/g, " ");
+    return {
+      title: `${game.replace(/\b\w/g, (c) => c.toUpperCase())} · SKYCOIN4444`,
+      description: "Quick Play skill game. Demo chips have no cash value.",
+    };
+  }
   if (path.startsWith("/game/")) {
     const game = path.slice("/game/".length).replace(/-/g, " ");
     return {

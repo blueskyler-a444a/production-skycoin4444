@@ -71,9 +71,10 @@ describe("sprint 105 HOPE hub, onboarding, investors, plus, and developer API", 
     expect(hashDeveloperApiKey("sk_dev_example")).not.toContain("sk_dev_example");
   });
 
-  it("journals migration 0056 as the last entry", () => {
+  it("journals migration 0056 after the foundation migration", () => {
     const journal = JSON.parse(readFileSync(resolve(import.meta.dirname, "../drizzle/meta/_journal.json"), "utf8"));
-    expect(journal.entries.at(-1)?.tag).toBe("0056_sprint105_hope_onboarding");
-    expect(journal.entries.at(-1)?.when).toBe(1798225200000);
+    const sprint105 = journal.entries.find((entry: { tag: string }) => entry.tag === "0056_sprint105_hope_onboarding");
+    expect(sprint105?.when).toBe(1798225200000);
+    expect(journal.entries.at(-1)?.tag).toBe("0057_sprint106_token_features");
   });
 });
