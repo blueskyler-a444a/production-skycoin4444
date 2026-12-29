@@ -3,10 +3,12 @@ import { DROPSHIP_CATALOG } from "@shared/dropship-catalog";
 import { SKY_SCHOOL_TRACKS } from "@shared/sky-school-catalog";
 import { SUPER_SHOP_CATALOG } from "@shared/super-shop-catalog";
 import { getDb } from "../db";
+import * as dbApi from "../db";
 import {
   imageboardPosts,
   imageboardThreads,
   imageboards,
+  likes,
   posts,
   skyPulseAuditLog,
   skyPulseSettings,
@@ -15,10 +17,14 @@ import {
 } from "../../drizzle/schema";
 import * as boards from "../imageboards-store";
 import {
+  ALL_PULSE_SURFACES,
+  COMMUNITY_BOT_BADGE,
   SKY_PULSE_PERSONAS,
   defaultLiveContext,
   generatePulseDraft,
+  isLittySurface,
   personaById,
+  personaFitsSurface,
   pickEnabledPersona,
   topicKeyFrom,
   type LivePulseContext,
@@ -35,6 +41,10 @@ export type SkyPulseRuntime = {
   boardsThreads: boolean;
   boardsReplies: boolean;
   socialPosts: boolean;
+  socialReplies: boolean;
+  reactions: boolean;
+  reels: boolean;
+  litty: boolean;
   personasEnabled: Record<string, boolean>;
 };
 
@@ -62,7 +72,10 @@ const memory = {
   topics: [] as Array<{ topicKey: string; createdAt: Date }>,
   nextAudit: 1,
   socialPosts: [] as Array<{ id: number; authorId: number; content: string; isPulseHost: boolean; authorBadge: string; createdAt: Date }>,
+  socialComments: [] as Array<{ id: number; postId: number; authorId: number; content: string; createdAt: Date }>,
+  socialLikes: [] as Array<{ userId: number; postId: number }>,
   nextSocial: 1,
+  nextComment: 1,
 };
 
 function envAutopostEnabled(): boolean {
@@ -115,6 +128,10 @@ export async function getSkyPulseRuntime(): Promise<SkyPulseRuntime> {
     boardsThreads: parseBool(map.get("boardsThreads"), true),
     boardsReplies: parseBool(map.get("boardsReplies"), true),
     socialPosts: parseBool(map.get("socialPosts"), true),
+    socialReplies: parseBool(map.get("socialReplies"), true),
+    reactions: parseBool(map.get("reactions"), true),
+    reels: parseBool(map.get("reels"), true),
+    litty: parseBool(map.get("litty"), true),
     personasEnabled: parsePersonas(map.get("personasEnabled")),
   };
 }
@@ -126,6 +143,10 @@ export async function updateSkyPulseRuntime(
     boardsThreads: boolean;
     boardsReplies: boolean;
     socialPosts: boolean;
+    socialReplies: boolean;
+    reactions: boolean;
+    reels: boolean;
+    litty: boolean;
     personasEnabled: Record<string, boolean>;
   }>,
   actorUserId: number,
@@ -138,6 +159,10 @@ export async function updateSkyPulseRuntime(
   if (patch.boardsThreads !== undefined) entries.push(["boardsThreads", String(patch.boardsThreads)]);
   if (patch.boardsReplies !== undefined) entries.push(["boardsReplies", String(patch.boardsReplies)]);
   if (patch.socialPosts !== undefined) entries.push(["socialPosts", String(patch.socialPosts)]);
+  if (patch.socialReplies !== undefined) entries.push(["socialReplies", String(patch.socialReplies)]);
+  if (patch.reactions !== undefined) entries.push(["reactions", String(patch.reactions)]);
+  if (patch.reels !== undefined) entries.push(["reels", String(patch.reels)]);
+  if (patch.litty !== undefined) entries.push(["litty", String(patch.litty)]);
   if (patch.personasEnabled !== undefined) entries.push(["personasEnabled", JSON.stringify(nextPersonas)]);
 
   await withDb(async db => {
@@ -161,6 +186,11 @@ export async function listRecentTopics(limit = 40): Promise<string[]> {
   });
   if (dbResult) return dbResult;
   return memory.topics.slice(-limit).reverse().map(row => row.topicKey);
+}
+
+export async function listRecentContents(limit = 40): Promise<string[]> {
+  const rows = await listSkyPulseAudit(limit);
+  return rows.map(row => row.content);
 }
 
 async function rememberTopic(topicKey: string) {
@@ -252,15 +282,25 @@ export async function loadLivePulseContext(): Promise<LivePulseContext> {
         });
       }
     }
+    const feed = await db.select().from(posts).orderBy(desc(posts.createdAt)).limit(12);
     return {
       shopDrops: SUPER_SHOP_CATALOG.slice(0, 6).map(item => item.title),
       dropshipItems: DROPSHIP_CATALOG.slice(0, 6).map(item => item.title),
       schoolCourses: SKY_SCHOOL_TRACKS.map(track => track.title),
       wagerNotes: fallback.wagerNotes,
       boardTopics: topics.length ? topics : fallback.boardTopics,
+      socialPosts: feed.map(post => ({
+        id: post.id,
+        authorId: post.authorId,
+        excerpt: (post.content ?? "").slice(0, 140),
+        isPulseHost: Boolean(post.isPulseHost),
+      })),
+      reelIds: fallback.reelIds,
     } satisfies LivePulseContext;
   });
-  if (dbResult) return dbResult;
+
+  const reels = await loadReelTargets();
+  if (dbResult) return { ...dbResult, reelIds: reels.length ? reels : dbResult.reelIds };
 
   await boards.seedImageboards();
   const listed = await boards.listBoards();
@@ -277,23 +317,49 @@ export async function loadLivePulseContext(): Promise<LivePulseContext> {
       });
     }
   }
-  return { ...fallback, boardTopics: topics.length ? topics : fallback.boardTopics };
+  return {
+    ...fallback,
+    boardTopics: topics.length ? topics : fallback.boardTopics,
+    socialPosts: memory.socialPosts.map(post => ({
+      id: post.id,
+      authorId: post.authorId,
+      excerpt: post.content.slice(0, 140),
+      isPulseHost: post.isPulseHost,
+    })),
+    reelIds: reels,
+  };
+}
+
+async function loadReelTargets(): Promise<LivePulseContext["reelIds"]> {
+  try {
+    const reels = await import("../sprint79-store");
+    const listed = await reels.listSkyReels();
+    return listed.reels.slice(0, 8).map(reel => ({ id: reel.id, caption: reel.caption }));
+  } catch {
+    return [];
+  }
 }
 
 async function ensurePersonaUser(personaId: string): Promise<number | null> {
   const persona = personaById(personaId);
   if (!persona) return null;
   const openId = `skypulse:${persona.id}`;
+  const bio = "Community bot. Not a real person. Posts are labeled community bot.";
   const dbResult = await withDb(async db => {
     const [existing] = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
-    if (existing) return existing.id;
+    if (existing) {
+      if (existing.bio !== bio) {
+        await db.update(users).set({ bio, displayName: persona.displayName, name: persona.displayName }).where(eq(users.id, existing.id));
+      }
+      return existing.id;
+    }
     await db.insert(users).values({
       openId,
       name: persona.displayName,
       displayName: persona.displayName,
       username: persona.handle,
       loginMethod: "skypulse-host",
-      bio: "Community host. Posts are labeled AI Host.",
+      bio,
       role: "user",
     });
     const [created] = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
@@ -304,9 +370,15 @@ async function ensurePersonaUser(personaId: string): Promise<number | null> {
 
 function enabledSurfaces(runtime: SkyPulseRuntime): PulseSurface[] {
   const surfaces: PulseSurface[] = [];
-  if (runtime.boardsThreads) surfaces.push("boards-thread");
+  if (runtime.boardsThreads) {
+    surfaces.push("boards-thread", "gaming", "arcade", "school", "charity", "karma", "squads");
+  }
   if (runtime.boardsReplies) surfaces.push("boards-reply");
   if (runtime.socialPosts) surfaces.push("social");
+  if (runtime.socialReplies) surfaces.push("social-comment");
+  if (runtime.reactions) surfaces.push("social-react", "board-react");
+  if (runtime.reels) surfaces.push("reel-comment");
+  if (runtime.litty) surfaces.push("litty-thread", "litty-reply");
   return surfaces;
 }
 
@@ -319,38 +391,93 @@ export function pickSurface(runtime: SkyPulseRuntime, requested?: PulseSurface |
   return surfaces[Math.floor(rng() * surfaces.length)] ?? surfaces[0] ?? null;
 }
 
+function boardSurfaceKind(surface: PulseSurface): "thread" | "reply" | "react" | null {
+  if (surface === "boards-reply" || surface === "litty-reply") return "reply";
+  if (surface === "board-react") return "react";
+  if (
+    surface === "boards-thread"
+    || surface === "litty-thread"
+    || surface === "gaming"
+    || surface === "arcade"
+    || surface === "school"
+    || surface === "charity"
+    || surface === "karma"
+    || surface === "squads"
+  ) return "thread";
+  return null;
+}
+
+async function publishSocialPost(draft: PulseDraft, actorUserId: number | null) {
+  const persona = personaById(draft.personaId);
+  if (!persona) return { success: false as const, error: "Unknown persona." };
+  const authorId = await ensurePersonaUser(persona.id);
+  const dbResult = authorId
+    ? await withDb(async db => {
+      const inserted = await db.insert(posts).values({
+        authorId,
+        type: "text",
+        content: draft.content,
+        visibility: "public",
+        isPulseHost: true,
+        authorBadge: COMMUNITY_BOT_BADGE,
+      });
+      const socialPostId = Number((inserted as any)?.[0]?.insertId ?? (inserted as any)?.insertId ?? 0);
+      await db.update(users).set({ postCount: sql`${users.postCount} + 1` }).where(eq(users.id, authorId));
+      return socialPostId;
+    })
+    : null;
+  const socialPostId = dbResult ?? memory.nextSocial++;
+  if (!dbResult) {
+    memory.socialPosts.push({
+      id: socialPostId,
+      authorId: authorId ?? 0,
+      content: draft.content,
+      isPulseHost: true,
+      authorBadge: COMMUNITY_BOT_BADGE,
+      createdAt: new Date(),
+    });
+  }
+  const audit = await writeAudit({
+    personaId: draft.personaId,
+    surface: draft.surface,
+    topicKey: draft.topicKey,
+    subject: draft.subject || null,
+    content: draft.content,
+    source: draft.source,
+    boardSlug: null,
+    threadId: null,
+    postId: null,
+    socialPostId,
+    actorUserId,
+  });
+  await rememberTopic(draft.topicKey);
+  return { success: true as const, audit, socialPostId };
+}
+
 async function publishDraft(draft: PulseDraft, actorUserId: number | null) {
   const persona = personaById(draft.personaId);
   if (!persona) return { success: false as const, error: "Unknown persona." };
 
-  if (draft.surface === "social") {
+  if (draft.surface === "social" || draft.surface === "squads" && !draft.boardSlug) {
+    return publishSocialPost({ ...draft, surface: draft.surface === "squads" ? "squads" : "social" }, actorUserId);
+  }
+
+  if (draft.surface === "social-comment") {
+    const context = await loadLivePulseContext();
+    const targetId = draft.targetSocialPostId ?? context.socialPosts[0]?.id ?? memory.socialPosts[0]?.id ?? null;
+    if (!targetId) return publishSocialPost({ ...draft, surface: "social" }, actorUserId);
     const authorId = await ensurePersonaUser(persona.id);
-    const dbResult = authorId
-      ? await withDb(async db => {
-        const inserted = await db.insert(posts).values({
-          authorId,
-          type: "text",
-          content: draft.content,
-          visibility: "public",
-          isPulseHost: true,
-          authorBadge: "AI Host",
-        });
-        const socialPostId = Number((inserted as any)?.[0]?.insertId ?? (inserted as any)?.insertId ?? 0);
-        await db.update(users).set({ postCount: sql`${users.postCount} + 1` }).where(eq(users.id, authorId));
-        return socialPostId;
-      })
-      : null;
-    const socialPostId = dbResult ?? memory.nextSocial++;
-    if (!dbResult) {
-      memory.socialPosts.push({
-        id: socialPostId,
-        authorId: authorId ?? 0,
-        content: draft.content,
-        isPulseHost: true,
-        authorBadge: "AI Host",
-        createdAt: new Date(),
-      });
+    if (authorId) {
+      await dbApi.addComment({ postId: targetId, authorId, content: draft.content }).catch(() => null);
     }
+    const commentId = memory.nextComment++;
+    memory.socialComments.push({
+      id: commentId,
+      postId: targetId,
+      authorId: authorId ?? 0,
+      content: draft.content,
+      createdAt: new Date(),
+    });
     const audit = await writeAudit({
       personaId: draft.personaId,
       surface: draft.surface,
@@ -360,16 +487,89 @@ async function publishDraft(draft: PulseDraft, actorUserId: number | null) {
       source: draft.source,
       boardSlug: null,
       threadId: null,
-      postId: null,
-      socialPostId,
+      postId: commentId,
+      socialPostId: targetId,
       actorUserId,
     });
     await rememberTopic(draft.topicKey);
-    return { success: true as const, audit, socialPostId };
+    return { success: true as const, audit, socialPostId: targetId, postId: commentId };
   }
 
-  const slug = draft.boardSlug || persona.boards[0] || "general";
-  if (draft.surface === "boards-thread") {
+  if (draft.surface === "social-react") {
+    const context = await loadLivePulseContext();
+    const targetId = draft.targetSocialPostId ?? context.socialPosts[0]?.id ?? memory.socialPosts[0]?.id ?? null;
+    if (!targetId) return publishSocialPost({ ...draft, surface: "social", content: draft.content === "like" ? "quiet like from the feed. still here." : draft.content }, actorUserId);
+    const authorId = await ensurePersonaUser(persona.id);
+    if (authorId) {
+      const already = await withDb(async db => {
+        const rows = await db.select().from(likes).where(eq(likes.postId, targetId));
+        return rows.some(row => row.userId === authorId);
+      });
+      if (!already) await dbApi.likePost(authorId, targetId).catch(() => false);
+    }
+    if (authorId && !memory.socialLikes.some(row => row.userId === authorId && row.postId === targetId)) {
+      memory.socialLikes.push({ userId: authorId, postId: targetId });
+    }
+    const audit = await writeAudit({
+      personaId: draft.personaId,
+      surface: draft.surface,
+      topicKey: draft.topicKey,
+      subject: draft.subject || null,
+      content: draft.reaction || "like",
+      source: draft.source,
+      boardSlug: null,
+      threadId: null,
+      postId: null,
+      socialPostId: targetId,
+      actorUserId,
+    });
+    await rememberTopic(draft.topicKey);
+    return { success: true as const, audit, socialPostId: targetId };
+  }
+
+  if (draft.surface === "reel-comment") {
+    const reels = await import("../sprint79-store");
+    await reels.ensureSprint79Seed();
+    const listed = await reels.listSkyReels();
+    const reelId = draft.targetReelId ?? listed.reels[0]?.id ?? null;
+    if (!reelId) return publishSocialPost({ ...draft, surface: "social" }, actorUserId);
+    const authorId = await ensurePersonaUser(persona.id);
+    const commented = await reels.addReelComment({
+      reelId,
+      userId: authorId ?? 0,
+      displayName: `${persona.displayName} · ${COMMUNITY_BOT_BADGE}`,
+      body: draft.content,
+    });
+    if (!commented.success) return { success: false as const, error: commented.message };
+    const audit = await writeAudit({
+      personaId: draft.personaId,
+      surface: draft.surface,
+      topicKey: draft.topicKey,
+      subject: draft.subject || null,
+      content: draft.content,
+      source: draft.source,
+      boardSlug: null,
+      threadId: null,
+      postId: commented.comment.id,
+      socialPostId: null,
+      actorUserId,
+    });
+    await rememberTopic(draft.topicKey);
+    return { success: true as const, audit, postId: commented.comment.id };
+  }
+
+  const slug = isLittySurface(draft.surface)
+    ? "litty"
+    : draft.boardSlug || persona.boards[0] || "general";
+  if (slug === "litty" && !persona.age21) {
+    return { success: false as const, error: "Litty Lounge is 21+ only." };
+  }
+
+  const kind = boardSurfaceKind(draft.surface);
+  if (kind === "thread") {
+    if (draft.surface === "squads" || draft.surface === "school" || draft.surface === "arcade") {
+      await publishSocialPost({ ...draft, surface: draft.surface }, actorUserId).catch(() => null);
+    }
     const created = await boards.createThread({
       slug,
       subject: draft.subject || draft.content.slice(0, 80),
@@ -378,6 +578,19 @@ async function publishDraft(draft: PulseDraft, actorUserId: number | null) {
       pulse: { displayName: persona.displayName },
     });
     if (!created.success) return created;
+    if (draft.surface === "karma") {
+      const authorId = await ensurePersonaUser(persona.id);
+      if (authorId) {
+        try {
+          const karma = await import("../good-karma-store");
+          const deeds = await karma.listGoodDeeds();
+          const open = deeds.find(deed => deed.status === "open") ?? deeds[0];
+          if (open) await karma.upvoteGoodDeed(authorId, open.id);
+        } catch {
+          // Karma upvote stays best-effort and never moves money.
+        }
+      }
+    }
     const audit = await writeAudit({
       personaId: draft.personaId,
       surface: draft.surface,
@@ -396,8 +609,40 @@ async function publishDraft(draft: PulseDraft, actorUserId: number | null) {
   }
 
   const context = await loadLivePulseContext();
-  const threadId = draft.threadId || context.boardTopics.find(topic => topic.slug === slug)?.threadId || context.boardTopics[0]?.threadId;
+  const threadId = draft.threadId
+    || context.boardTopics.find(topic => topic.slug === slug)?.threadId
+    || context.boardTopics.find(topic => (slug === "litty" ? topic.slug === "litty" : topic.slug !== "litty"))?.threadId
+    || context.boardTopics[0]?.threadId;
   if (!threadId) return { success: false as const, error: "No live thread to reply to." };
+
+  if (kind === "react") {
+    const thread = await boards.getThread(threadId, null);
+    const postId = draft.quotePostId || thread?.posts[0]?.id;
+    if (!postId) return { success: false as const, error: "No live post to react to." };
+    const authorId = await ensurePersonaUser(persona.id);
+    const reacted = await boards.reactToPost({
+      postId,
+      reaction: draft.reaction || "++",
+      actor: { userId: authorId, username: persona.displayName },
+    });
+    if (!reacted.success) return reacted;
+    const audit = await writeAudit({
+      personaId: draft.personaId,
+      surface: draft.surface,
+      topicKey: draft.topicKey,
+      subject: draft.subject || null,
+      content: draft.reaction || "++",
+      source: draft.source,
+      boardSlug: slug,
+      threadId,
+      postId,
+      socialPostId: null,
+      actorUserId,
+    });
+    await rememberTopic(draft.topicKey);
+    return { success: true as const, audit, threadId, postId };
+  }
+
   const replied = await boards.replyToThread({
     threadId,
     content: draft.content,
@@ -431,20 +676,25 @@ export async function generateAndPublishPulse(input: {
 }) {
   const runtime = await getSkyPulseRuntime();
   const enabledIds = SKY_PULSE_PERSONAS.filter(persona => runtime.personasEnabled[persona.id] !== false).map(persona => persona.id);
+  const surface = pickSurface(runtime, input.surface ?? "mix", input.rng);
+  if (!surface) return { success: false as const, error: "All SkyPulse surfaces are disabled." };
   const persona = input.personaId
-    ? personaById(input.personaId) ?? pickEnabledPersona(enabledIds, input.rng)
-    : pickEnabledPersona(enabledIds, input.rng);
+    ? personaById(input.personaId) ?? pickEnabledPersona(enabledIds, input.rng, surface)
+    : pickEnabledPersona(enabledIds, input.rng, surface);
   if (!persona || runtime.personasEnabled[persona.id] === false) {
     return { success: false as const, error: "No enabled SkyPulse persona." };
   }
-  const surface = pickSurface(runtime, input.surface ?? "mix", input.rng);
-  if (!surface) return { success: false as const, error: "All SkyPulse surfaces are disabled." };
+  if (!personaFitsSurface(persona, surface)) {
+    return { success: false as const, error: "Persona cannot post on that surface." };
+  }
   const recentTopics = await listRecentTopics(40);
+  const recentContents = await listRecentContents(40);
   const context = await loadLivePulseContext();
   const draft = await generatePulseDraft({
     persona,
     surface,
     recentTopics,
+    recentContents,
     context,
     fetchImpl: input.fetchImpl,
     rng: input.rng,
@@ -453,13 +703,44 @@ export async function generateAndPublishPulse(input: {
   return publishDraft(draft, input.actorUserId ?? null);
 }
 
+export async function generateAndPublishBurst(input: {
+  count?: number;
+  actorUserId?: number | null;
+  fetchImpl?: typeof fetch;
+  rng?: () => number;
+}) {
+  const count = Math.min(8, Math.max(1, input.count ?? 4));
+  const results = [];
+  for (let i = 0; i < count; i += 1) {
+    const surface = ALL_PULSE_SURFACES[i % ALL_PULSE_SURFACES.length];
+    results.push(await generateAndPublishPulse({
+      surface,
+      actorUserId: input.actorUserId,
+      fetchImpl: input.fetchImpl,
+      rng: input.rng,
+    }));
+  }
+  return {
+    success: results.some(result => result.success),
+    posted: results.filter(result => result.success).length,
+    results,
+  };
+}
+
+export function listMemoryPulseComments() {
+  return [...memory.socialComments];
+}
+
 export async function resetSkyPulseMemoryForTests() {
   memory.settings.clear();
   memory.audit = [];
   memory.topics = [];
   memory.nextAudit = 1;
   memory.socialPosts = [];
+  memory.socialComments = [];
+  memory.socialLikes = [];
   memory.nextSocial = 1;
+  memory.nextComment = 1;
   await withDb(async db => {
     await db.delete(skyPulseSettings);
     await db.delete(skyPulseAuditLog);

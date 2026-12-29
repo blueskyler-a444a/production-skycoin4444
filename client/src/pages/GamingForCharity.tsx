@@ -19,6 +19,8 @@ import { GuestBrowseCta } from "@/components/GuestBrowseCta";
 import { voiceActionBus } from "@/lib/voiceActionBus";
 import { RoundUpToggle } from "@/components/RoundUpToggle";
 import { MistakeJarQuickButton } from "@/components/MistakeJarQuickButton";
+import { useGuestPlay } from "@/hooks/useGuestPlay";
+import { GuestPlayChrome } from "@/components/guest/GuestPlayChrome";
 
 const WAGER_GAMES = [
   { id: "dice", title: "Charity Dice · Dice Roll", pick: "over" },
@@ -30,6 +32,9 @@ const WAGER_GAMES = [
 
 export default function GamingForCharity() {
   const { isAuthenticated } = useAuth();
+  const guest = useGuestPlay();
+  const guestPlay = trpc.guestPlay.play.useMutation();
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [causeId, setCauseId] = useState(CHARITY_CAUSES[0].id);
   const [wager, setWager] = useState("5");
   const [boost, setBoost] = useState("0");
@@ -139,6 +144,9 @@ export default function GamingForCharity() {
         </div>
         <GuestBrowseCta surface="gaming" />
         <GuestSandboxPanel />
+        {!isAuthenticated && (
+          <GuestPlayChrome chips={guest.session?.chips ?? 0} handle={guest.session?.handle ?? "Guest"} streak={guest.session?.streak ?? 0} token={guest.token} onLimitsSaved={() => guest.refresh()} />
+        )}
         <Sky444tTreasuryBanner />
         <div className="flex flex-wrap items-center gap-3">
           <RoundUpToggle amount={Number(wager) || 5} />
@@ -180,6 +188,12 @@ export default function GamingForCharity() {
           </div>
           <p className="text-sm text-white/50">Each wager splits a platform sustainability share, a charity pool share, and a player reward pool, plus optional charity boost. Losing playable stake joins the unclaimed pool and also funds impact. Token sinks recycle SKY444T so the 1,000,000 treasury stays balanced. Commit a server seed hash, then play. Seeds are revealed after each round.</p>
           {!sandbox && <p className="text-sm text-amber-300">Wager games stay fail-closed while ENABLE_FINANCIAL_FEATURES is false.</p>}
+          {isAuthenticated && (
+            <label className="flex items-center gap-2 text-xs text-white/70">
+              <input type="checkbox" checked={ageConfirmed} onChange={(event) => setAgeConfirmed(event.target.checked)} />
+              I confirm I am 18+ before any SKY444T sandbox wager.
+            </label>
+          )}
           <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
             <select value={causeId} onChange={(e) => setCauseId(e.target.value as typeof causeId)} className="rounded-md border border-white/10 bg-black/40 px-3 py-2">
               {CHARITY_CAUSES.map((cause) => <option key={cause.id} value={cause.id}>{cause.name}</option>)}
@@ -224,26 +238,47 @@ export default function GamingForCharity() {
                 key={game.id}
                 data-hawking-target={`charity-play-${game.id}`}
                 className="disabled:opacity-40 disabled:grayscale"
-                disabled={!sandbox || !isAuthenticated || play.isPending}
-                onClick={() => play.mutate({
-                  game: game.id,
-                  wager: Number(wager),
-                  causeId,
-                  charityBoostBps: Number(boost) || 0,
-                  pick: game.id === "coinflip" ? coinPick : game.id === "highlow" ? highLowPick : game.pick,
-                  clientSeed,
-                })}
+                disabled={play.isPending || guestPlay.isPending || (isAuthenticated ? (!sandbox || !ageConfirmed) : !guest.token)}
+                onClick={() => {
+                  const pick = game.id === "coinflip" ? coinPick : game.id === "highlow" ? highLowPick : game.pick;
+                  if (!isAuthenticated && guest.token) {
+                    guestPlay.mutate({
+                      token: guest.token,
+                      game: `charity-${game.id}` as "charity-dice" | "charity-wheel" | "charity-coinflip" | "charity-highlow" | "charity-raffle",
+                      wager: Math.min(50, Math.max(1, Number(wager) || 5)),
+                      pick,
+                      clientSeed,
+                    }, {
+                      onSuccess: (result) => {
+                        if (!result.success) toast.error(result.message);
+                        else {
+                          setLastResult({ ...result, split: { charityTake: 0, playableStake: "wager" in result ? result.wager : 0 }, charityPoints: 0 });
+                          guest.refresh();
+                        }
+                      },
+                    });
+                    return;
+                  }
+                  play.mutate({
+                    game: game.id,
+                    wager: Number(wager),
+                    causeId,
+                    charityBoostBps: Number(boost) || 0,
+                    pick,
+                    clientSeed,
+                  });
+                }}
               >
                 {game.title}
               </Button>
             ))}
           </div>
-          {!isAuthenticated && <p className="text-sm text-white/50"><Link href="/login" className="text-cyan-300 underline">Sign in with PGP</Link> to wager earned test tokens.</p>}
+          {!isAuthenticated && <p className="text-sm text-white/50">Guest charity rounds use demo chips with zero cash value. <Link href="/login" className="text-cyan-300 underline">Sign in with PGP</Link> to keep streaks. Real SKY444T wagers stay behind sign-in, 18+ confirmation, and ENABLE_FINANCIAL_FEATURES.</p>}
           {lastResult?.success && (
             <div className={`wager-result-burst rounded-xl border p-4 font-mono text-xs space-y-1 ${lastResult.won ? "border-emerald-400/40 bg-emerald-400/10" : "border-amber-400/30 bg-amber-400/5"}`}>
               <p className="text-sm font-semibold text-white">{lastResult.won ? "Win burst · sandbox payout recorded" : "Round settled · charity take recorded"}</p>
               <p>Outcome {lastResult.outcome} · {lastResult.won ? "win" : "loss"} · payout {lastResult.payout}</p>
-              <p>Charity take {lastResult.split.charityTake} · playable {lastResult.split.playableStake} · impact {lastResult.charityPoints}</p>
+              <p>Charity take {lastResult.split?.charityTake ?? 0} · playable {lastResult.split?.playableStake ?? lastResult.wager ?? 0} · impact {lastResult.charityPoints ?? 0}</p>
               <p>Server seed hash {lastResult.serverSeedHash}</p>
               <p>Revealed seed {lastResult.serverSeed}</p>
               <p>Client seed {lastResult.clientSeed} · nonce {lastResult.nonce}</p>

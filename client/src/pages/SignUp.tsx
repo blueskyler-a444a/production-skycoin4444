@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { PgpAuthFlow } from "@/components/PgpAuthFlow";
+import { LoginHub } from "@/components/LoginHub";
 import { Button } from "@/components/ui/button";
 
 export default function SignUp() {
@@ -15,7 +15,7 @@ export default function SignUp() {
   if (isAuthenticated) {
     return (
       <div className="cyber-shell min-h-screen px-4 py-16 text-center">
-        <p className="mb-4 text-zinc-300">You already have a PGP session.</p>
+        <p className="mb-4 text-zinc-300">You already have a session.</p>
         <Button onClick={() => window.location.assign("/dashboard")} disabled={loading}>
           Continue to SKYCOIN4444
         </Button>
@@ -30,21 +30,21 @@ export default function SignUp() {
     <>
       {referralHandle && (
         <div className="mx-auto max-w-xl px-4 pt-6 text-center text-sm text-cyan-100">
-          Invite from @{referralHandle}. After PGP registration, a sandbox SKY444T referral bonus pays once a daily quest, Charity Wager, or Super Shop order completes.
+          Invite from @{referralHandle}. After registration, a sandbox SKY444T referral bonus pays once a daily quest, Charity Wager, or Super Shop order completes.
         </div>
       )}
       {claimGuestBonus && (
         <div className="mx-auto max-w-xl px-4 pt-6 text-center text-sm text-amber-100">
-          Generate your 1-Tap Browser PGP Key to claim a one-time 50 SKY444T sandbox utility credit. This is a $0-value test token, not cash, earnings, or a paid signup bonus.
+          Create an account to claim a one-time 50 SKY444T sandbox utility credit. This is a $0-value test token, not cash, earnings, or a paid signup bonus.
         </div>
       )}
-      <PgpAuthFlow initialMode="register" />
+      <LoginHub initialMode="register" />
       {ref && (
         <p className="px-4 pb-8 text-center text-sm text-zinc-400">
-          Referral code <span className="font-mono text-[#00ff9d]">{ref}</span> will attach after PGP registration. Bonus pays after a daily quest, Charity Wager, or Super Shop order.
+          Referral code <span className="font-mono text-[#00ff9d]">{ref}</span> will attach after registration. Bonus pays after a daily quest, Charity Wager, or Super Shop order.
         </p>
       )}
-      <p className="sr-only">PGP key signed-challenge login only. Referral bonuses are sandbox SKY444T utility credits, not cash or a security.</p>
+      <p className="sr-only">Email and PGP sign-in are both available. PGP key signed-challenge login remains supported. Referral bonuses are sandbox SKY444T utility credits, not cash or a security.</p>
     </>
   );
 }

@@ -102,7 +102,7 @@ function persistLocalKey(publicKey: string, privateKey: string) {
   }
 }
 
-export function PgpAuthFlow({ initialMode }: { initialMode: "login" | "register" }) {
+export function PgpAuthFlow({ initialMode, embedded = false }: { initialMode: "login" | "register"; embedded?: boolean }) {
   const [status, setStatus] = useState<PgpStatus | null>(null);
   const [mode, setMode] = useState<"login" | "register">(initialMode);
   const [step, setStep] = useState<1 | 2>(1);
@@ -345,8 +345,8 @@ export function PgpAuthFlow({ initialMode }: { initialMode: "login" | "register"
   };
 
   return (
-    <div className="cyber-shell min-h-screen overflow-x-hidden px-4 py-8 text-[var(--noir-fg,#e8fff4)] sm:py-10">
-      <div className="mx-auto w-full max-w-6xl space-y-6">
+    <div className={embedded ? "overflow-x-hidden text-[var(--noir-fg,#e8fff4)]" : "cyber-shell min-h-screen overflow-x-hidden px-4 py-8 text-[var(--noir-fg,#e8fff4)] sm:py-10"}>
+      <div className={embedded ? "w-full space-y-6" : "mx-auto w-full max-w-6xl space-y-6"}>
         <div className="space-y-3">
           <div className="inline-flex items-center gap-2 border border-[#00ff9d]/30 bg-[#00ff9d]/10 px-3 py-1 font-mono text-xs tracking-[0.2em] text-[#00ff9d]">
             <ShieldCheck className="h-4 w-4" /> PGP DECRYPT-A-CODE

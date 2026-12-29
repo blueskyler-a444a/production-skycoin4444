@@ -36,6 +36,10 @@ export default function Marketplace() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [sort, setSort] = useState<SuperShopSort>("featured");
+  useEffect(() => {
+    const next = new URLSearchParams(window.location.search).get("category");
+    if (next && SUPER_SHOP_CATEGORIES.some((item) => item.id === next)) setCategory(next);
+  }, []);
   const [selected, setSelected] = useState<SuperShopProduct | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutNote, setCheckoutNote] = useState("");

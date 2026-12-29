@@ -78,6 +78,7 @@ export async function bootstrapFounderPgpAdmin(): Promise<FounderBootstrapResult
       await db.update(users).set({
         role: "admin",
         email: FOUNDER_ADMIN_PROFILE.email,
+        emailNormalized: FOUNDER_ADMIN_PROFILE.email.toLowerCase(),
         name: FOUNDER_ADMIN_PROFILE.name,
         displayName: FOUNDER_ADMIN_PROFILE.displayName,
       }).where(eq(users.id, existingIdentity.userId));
@@ -99,6 +100,7 @@ export async function bootstrapFounderPgpAdmin(): Promise<FounderBootstrapResult
         username,
         displayName: FOUNDER_ADMIN_PROFILE.displayName,
         email: FOUNDER_ADMIN_PROFILE.email,
+        emailNormalized: FOUNDER_ADMIN_PROFILE.email.toLowerCase(),
         loginMethod: "pgp",
         role: "admin",
         lastSignedIn: new Date(),
@@ -109,6 +111,7 @@ export async function bootstrapFounderPgpAdmin(): Promise<FounderBootstrapResult
       await db.update(users).set({
         role: "admin",
         email: FOUNDER_ADMIN_PROFILE.email,
+        emailNormalized: FOUNDER_ADMIN_PROFILE.email.toLowerCase(),
         name: FOUNDER_ADMIN_PROFILE.name,
         displayName: FOUNDER_ADMIN_PROFILE.displayName,
         loginMethod: "pgp",

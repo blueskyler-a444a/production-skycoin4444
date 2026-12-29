@@ -28,7 +28,11 @@ test('language-exchange, video-chat, and webhook leftovers no longer invent live
   for (const [path, pattern] of Object.entries(pages)) {
     const source = read(path);
     assert.match(source, pattern, path);
-    assert.match(source, /HonestPreviewPage|SimulatedPreviewBanner|Sign in to view stored/, path);
+    if (path.endsWith('GameDice.tsx') || path.endsWith('GameSlots.tsx')) {
+      assert.match(source, /demo chips|GuestQuickGame|zero cash value/, path);
+    } else {
+      assert.match(source, /HonestPreviewPage|SimulatedPreviewBanner|Sign in to view stored/, path);
+    }
     assert.doesNotMatch(source, /manus-storage|unsplash\.com|picsum\.photos|李明|MOCK_PARTNERS|MOCK_WEBHOOKS|MOCK_CONVERSATIONS/, path);
   }
   const charityGaming = read('client/src/pages/GamingForCharity.tsx');

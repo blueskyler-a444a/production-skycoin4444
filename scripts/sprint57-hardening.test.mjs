@@ -32,7 +32,11 @@ test('deeper catalog routes no longer invent live telemetry or prices', () => {
   for (const [path, pattern] of Object.entries(pages)) {
     const source = read(path);
     assert.match(source, pattern, path);
-    assert.match(source, /HonestPreviewPage|SimulatedPreviewBanner|Sign in to view stored/, path);
+    if (path.endsWith('SpinWheel.tsx')) {
+      assert.match(source, /demo chips|GuestQuickGame|zero cash value/, path);
+    } else {
+      assert.match(source, /HonestPreviewPage|SimulatedPreviewBanner|Sign in to view stored/, path);
+    }
     assert.doesNotMatch(source, /manus-storage|unsplash\.com|picsum\.photos/, path);
   }
   assert.doesNotMatch(read('client/src/pages/DatingHome.tsx'), /MOCK_PROFILES|\$2\.99|Alex Rivera/);

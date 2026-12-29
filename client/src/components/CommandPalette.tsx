@@ -1,83 +1,28 @@
 /**
- * CommandPalette — Cmd+K global search + navigation
- * Jump to any feature, page, or action from anywhere
+ * CommandPalette — Cmd+K / Ctrl+K global search + navigation.
+ * Catalog is sourced from the nav registry plus games, courses, shop, squads, bounties, and causes.
  */
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "wouter";
-import { Search, Zap, ArrowRight, Hash, Users, Gamepad2, Coins, Heart, GraduationCap, Tv, Bot, ShoppingBag, Star, TrendingUp, Shield, Settings, Home } from "lucide-react";
+import { ArrowRight, Search } from "lucide-react";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { navIcon } from "@/lib/navIcons";
+import {
+  filterSearchCatalog,
+  liveSearchEntries,
+  staticSearchCatalog,
+  type SearchEntry,
+} from "@/lib/searchCatalog";
+import { trpc } from "@/lib/trpc";
 
-const COMMANDS = [
-  // Core Navigation
-  { id: "home",         label: "Home",              icon: Home,          route: "/",                category: "Navigate",    shortcut: "H" },
-  { id: "feed",         label: "Social Feed",        icon: Hash,          route: "/feed",            category: "Social",      shortcut: "" },
-  { id: "discover",     label: "Discover",           icon: TrendingUp,    route: "/explore",         category: "Social",      shortcut: "" },
-  { id: "social",       label: "Social Hub",         icon: Users,         route: "/social",          category: "Social",      shortcut: "" },
-  { id: "dating",       label: "Dating & Spoil",     icon: Heart,         route: "/dating",          category: "Social",      shortcut: "" },
-  { id: "messages",     label: "Messages & Calls",   icon: Users,         route: "/messages",        category: "Social",      shortcut: "" },
-  { id: "boards",       label: "Boards",             icon: Hash,          route: "/boards",          category: "Social",      shortcut: "" },
-  { id: "shop",         label: "Super Shop",         icon: ShoppingBag,   route: "/shop",            category: "Market",      shortcut: "" },
-  { id: "token-store",  label: "Token Store",        icon: Coins,         route: "/token-store",     category: "Market",      shortcut: "" },
-  { id: "live",         label: "Live",               icon: Tv,            route: "/live",            category: "Live",        shortcut: "" },
-  { id: "economy",      label: "Economy",            icon: TrendingUp,    route: "/economy",         category: "Navigate",    shortcut: "" },
-  { id: "dashboard",    label: "Dashboard",          icon: Home,          route: "/dashboard",       category: "Navigate",    shortcut: "" },
-  // Crypto
-  { id: "crypto",       label: "Crypto Hub",         icon: Coins,         route: "/crypto",          category: "Crypto",      shortcut: "" },
-  { id: "wallet",       label: "My Wallet",          icon: Coins,         route: "/wallet",          category: "Crypto",      shortcut: "" },
-  { id: "staking",      label: "Staking Portal",     icon: Coins,         route: "/staking",         category: "Crypto",      shortcut: "" },
-  { id: "swap",         label: "Token Swap",         icon: Coins,         route: "/token-swap",      category: "Crypto",      shortcut: "" },
-  { id: "ico",          label: "Project briefing",    icon: Zap,           route: "/investor-portal", category: "Briefing",    shortcut: "I" },
-  // Gaming
-  { id: "gaming",       label: "Gaming Hub",         icon: Gamepad2,      route: "/gaming",          category: "Gaming",      shortcut: "G" },
-  { id: "arcade",       label: "Arcade",             icon: Gamepad2,      route: "/arcade",          category: "Gaming",      shortcut: "" },
-  { id: "tournaments",  label: "Tournaments",        icon: Gamepad2,      route: "/tournaments",     category: "Gaming",      shortcut: "" },
-  { id: "leaderboard",  label: "Leaderboard",        icon: Star,          route: "/leaderboard",     category: "Gaming",      shortcut: "" },
-  // AI
-  { id: "hope-ai",      label: "HOPE AI",            icon: Bot,           route: "/hope-ai",         category: "AI",          shortcut: "A" },
-  { id: "ai-agents",    label: "AI Market Agents",   icon: Bot,           route: "/ai-market-agents",category: "AI",          shortcut: "" },
-  { id: "ai-brain",     label: "AI Brain",           icon: Bot,           route: "/ai-brain",        category: "AI",          shortcut: "" },
-  // Charity
-  { id: "charity",      label: "Charity",            icon: Heart,         route: "/charity",         category: "Charity",     shortcut: "C" },
-  { id: "charity-lb",   label: "Charity Leaderboard",icon: Heart,         route: "/charity-leaderboard", category: "Charity", shortcut: "" },
-  { id: "squads",       label: "Squads Turf Wars",   icon: Users,         route: "/squads",          category: "Charity",     shortcut: "" },
-  { id: "chests",       label: "Co-op Mystery Chests", icon: Star,        route: "/chests",          category: "Charity",     shortcut: "" },
-  { id: "bounties",     label: "Micro-Bounty Board", icon: Coins,         route: "/bounties",        category: "Charity",     shortcut: "" },
-  { id: "impact-map",   label: "Proof of Impact Map",icon: Heart,         route: "/impact-map",      category: "Charity",     shortcut: "" },
-  // School
-  { id: "school",       label: "SkySchool",          icon: GraduationCap, route: "/sky-school",      category: "School",      shortcut: "S" },
-  { id: "courses",      label: "My Courses",         icon: GraduationCap, route: "/school-dashboard",category: "School",      shortcut: "" },
-  // Streaming
-  { id: "streaming",    label: "Stored streams",     icon: Tv,            route: "/streaming",       category: "Live",        shortcut: "L" },
-  { id: "create-stream",label: "Create stored stream", icon: Tv,          route: "/create/live",     category: "Live",        shortcut: "" },
-  // Creator
-  { id: "creator",      label: "Creator Studio",     icon: Star,          route: "/creator-studio",  category: "Creator",     shortcut: "" },
-  { id: "creator-analytics", label: "Creator Analytics", icon: Star,      route: "/creator-analytics", category: "Creator",   shortcut: "" },
-  // Marketplace
-  { id: "marketplace",  label: "Marketplace",        icon: ShoppingBag,   route: "/marketplace",     category: "Market",      shortcut: "M" },
-  // Gamification
-  { id: "spin",         label: "Daily Spin Wheel",   icon: Zap,           route: "/spin",            category: "Gamification",shortcut: "" },
-  { id: "battle-pass",  label: "Battle Pass",        icon: Zap,           route: "/battle-pass",     category: "Gamification",shortcut: "" },
-  { id: "achievements", label: "Achievements",       icon: Star,          route: "/achievements",    category: "Gamification",shortcut: "" },
-  // Settings
-  { id: "settings",     label: "Settings",           icon: Settings,      route: "/settings",        category: "Account",     shortcut: "" },
-  { id: "profile",      label: "My Profile",         icon: Users,         route: "/profile",         category: "Account",     shortcut: "P" },
-  { id: "security",     label: "Security",           icon: Shield,        route: "/security",        category: "Account",     shortcut: "" },
-  { id: "platform-map", label: "Platform Map",       icon: TrendingUp,    route: "/platform-map",    category: "Navigate",    shortcut: "" },
-];
-
-const CATEGORY_COLORS: Record<string, string> = {
-  Navigate:     "text-blue-400",
-  Social:       "text-cyan-400",
-  Crypto:       "text-yellow-400",
-  Briefing:     "text-amber-400",
-  Gaming:       "text-green-400",
-  AI:           "text-fuchsia-400",
-  Charity:      "text-rose-400",
-  School:       "text-indigo-400",
-  Live:         "text-red-400",
-  Creator:      "text-pink-400",
-  Market:       "text-orange-400",
-  Gamification: "text-purple-400",
-  Account:      "text-slate-400",
+const KIND_LABEL: Record<SearchEntry["kind"], string> = {
+  route: "Route",
+  game: "Game",
+  course: "Course",
+  shop: "Shop",
+  squad: "Squad",
+  bounty: "Bounty",
+  cause: "Cause",
 };
 
 interface CommandPaletteProps {
@@ -90,13 +35,24 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const [selected, setSelected] = useState(0);
   const [, navigate] = useLocation();
   const inputRef = useRef<HTMLInputElement>(null);
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
 
-  const filtered = query.trim()
-    ? COMMANDS.filter(c =>
-        c.label.toLowerCase().includes(query.toLowerCase()) ||
-        c.category.toLowerCase().includes(query.toLowerCase())
-      )
-    : COMMANDS.slice(0, 12);
+  const squads = trpc.squads.list.useQuery(undefined, { enabled: open, retry: false });
+  const bounties = trpc.bounties.list.useQuery(undefined, { enabled: open, retry: false });
+
+  const catalog = useMemo(() => {
+    const live = liveSearchEntries({
+      squads: squads.data?.entries,
+      bounties: bounties.data?.bounties,
+    });
+    return [...staticSearchCatalog(), ...live];
+  }, [squads.data?.entries, bounties.data?.bounties]);
+
+  const filtered = useMemo(
+    () => filterSearchCatalog(query, catalog, isAdmin),
+    [query, catalog, isAdmin],
+  );
 
   useEffect(() => {
     if (open) {
@@ -106,18 +62,31 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     }
   }, [open]);
 
-  const execute = useCallback((cmd: typeof COMMANDS[0]) => {
-    navigate(cmd.route);
+  useEffect(() => {
+    setSelected(0);
+  }, [query]);
+
+  const execute = useCallback((entry: SearchEntry) => {
+    navigate(entry.href);
     onClose();
   }, [navigate, onClose]);
 
   useEffect(() => {
     if (!open) return;
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "ArrowDown") { e.preventDefault(); setSelected(s => Math.min(s + 1, filtered.length - 1)); }
-      if (e.key === "ArrowUp")   { e.preventDefault(); setSelected(s => Math.max(s - 1, 0)); }
-      if (e.key === "Enter")     { e.preventDefault(); if (filtered[selected]) execute(filtered[selected]); }
-      if (e.key === "Escape")    { onClose(); }
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setSelected((s) => Math.min(s + 1, Math.max(filtered.length - 1, 0)));
+      }
+      if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setSelected((s) => Math.max(s - 1, 0));
+      }
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (filtered[selected]) execute(filtered[selected]);
+      }
+      if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
@@ -126,88 +95,90 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-start justify-center pt-[10vh]">
-      {/* Backdrop */}
+    <div className="fixed inset-0 z-[9999] flex items-start justify-center px-3 pt-[8vh] sm:pt-[12vh]" data-testid="command-palette">
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
-
-      {/* Palette */}
-      <div className="relative w-full max-w-2xl mx-4 bg-[#0a0a0f] border border-white/10 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-4 duration-200">
-        {/* Header */}
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-white/10">
-          <Search className="w-5 h-5 text-muted-foreground flex-shrink-0" />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Search SKYCOIN4444"
+        className="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-cyan-500/30 bg-[#0a0a0f] shadow-2xl shadow-cyan-500/10"
+      >
+        <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3">
+          <Search className="h-5 w-5 shrink-0 text-cyan-300" />
           <input
             ref={inputRef}
             value={query}
-            onChange={e => { setQuery(e.target.value); setSelected(0); window.dispatchEvent(new CustomEvent("sky:easter-search", { detail: e.target.value })); }}
-            placeholder="Search features, pages, actions..."
-            className="flex-1 bg-transparent text-white placeholder:text-muted-foreground outline-none text-base"
+            onChange={(e) => {
+              setQuery(e.target.value);
+              window.dispatchEvent(new CustomEvent("sky:easter-search", { detail: e.target.value }));
+            }}
+            placeholder="Search routes, games, courses, shop, squads…"
+            aria-label="Search routes, games, courses, shop categories, squads, bounties, and charity causes"
+            className="flex-1 bg-transparent text-base text-white outline-none placeholder:text-slate-500"
           />
-          <kbd className="hidden sm:flex items-center gap-1 px-2 py-0.5 bg-white/5 border border-white/10 rounded text-xs text-muted-foreground">
+          <kbd className="hidden rounded border border-white/10 bg-white/5 px-2 py-0.5 text-xs text-slate-400 sm:inline">
             ESC
           </kbd>
         </div>
 
-        {/* Results */}
-        <div className="max-h-[60vh] overflow-y-auto scrollbar-none">
+        <div className="max-h-[60vh] overflow-y-auto">
           {filtered.length === 0 && (
-            <div className="px-4 py-8 text-center text-muted-foreground text-sm">
+            <div className="px-4 py-8 text-center text-sm text-slate-500">
               No results for "{query}"
             </div>
           )}
-          {filtered.map((cmd, i) => {
-            const Icon = cmd.icon;
-            const catColor = CATEGORY_COLORS[cmd.category] || "text-muted-foreground";
+          {filtered.map((entry, i) => {
+            const Icon = navIcon(entry.iconName);
             return (
               <button
-                key={cmd.id}
-                onClick={() => execute(cmd)}
+                key={entry.id}
+                type="button"
+                onClick={() => execute(entry)}
                 onMouseEnter={() => setSelected(i)}
-                className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors ${
+                className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors ${
                   i === selected ? "bg-white/10" : "hover:bg-white/5"
                 }`}
               >
-                <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                  i === selected ? "bg-primary/20" : "bg-white/5"
+                <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                  i === selected ? "bg-cyan-400/20" : "bg-white/5"
                 }`}>
-                  <Icon className={`w-4 h-4 ${i === selected ? "text-primary" : "text-muted-foreground"}`} />
+                  <Icon className={`h-4 w-4 ${i === selected ? "text-cyan-300" : "text-slate-400"}`} />
                 </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium text-white truncate">{cmd.label}</div>
-                  <div className={`text-xs ${catColor}`}>{cmd.category}</div>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-medium text-white">{entry.label}</div>
+                  <div className="truncate text-xs text-slate-500">{entry.description}</div>
                 </div>
-                {cmd.shortcut && (
-                  <kbd className="hidden sm:flex items-center px-1.5 py-0.5 bg-white/5 border border-white/10 rounded text-xs text-muted-foreground">
-                    {cmd.shortcut}
-                  </kbd>
+                <span className="hidden shrink-0 font-mono text-[10px] uppercase tracking-wider text-slate-500 sm:inline">
+                  {KIND_LABEL[entry.kind]}
+                </span>
+                {entry.badge && (
+                  <span className="rounded-full border border-white/10 px-1.5 py-0.5 text-[10px] text-amber-200">
+                    {entry.badge}
+                  </span>
                 )}
-                {i === selected && <ArrowRight className="w-4 h-4 text-primary flex-shrink-0" />}
+                {i === selected && <ArrowRight className="h-4 w-4 shrink-0 text-cyan-300" />}
               </button>
             );
           })}
         </div>
 
-        {/* Footer */}
-        <div className="flex items-center justify-between px-4 py-2 border-t border-white/10 bg-white/2">
-          <div className="flex items-center gap-3 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1"><kbd className="px-1 bg-white/5 border border-white/10 rounded">↑↓</kbd> navigate</span>
-            <span className="flex items-center gap-1"><kbd className="px-1 bg-white/5 border border-white/10 rounded">↵</kbd> open</span>
-          </div>
-          <span className="text-xs text-muted-foreground">{filtered.length} results</span>
+        <div className="flex items-center justify-between border-t border-white/10 px-4 py-2 text-xs text-slate-500">
+          <span>↑↓ navigate · ↵ open · nav registry + live squads/bounties</span>
+          <span>{filtered.length} results</span>
         </div>
       </div>
     </div>
   );
 }
 
-// Global keyboard shortcut hook
 export function useCommandPalette() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setOpen(o => !o);
+        setOpen((o) => !o);
       }
     };
     window.addEventListener("keydown", handler);

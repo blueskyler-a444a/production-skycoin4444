@@ -7,9 +7,10 @@ import { Link, useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import {
-  Zap, Search, Command, ChevronDown, Menu, X, ArrowRight,
+  Zap, Search, Command, ChevronDown, Menu, X,
   Compass, LogIn, UserCircle2, Shield,
 } from "lucide-react";
+import { CommandPalette } from "@/components/CommandPalette";
 import { getLoginUrl } from "@/const";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { VoiceMuteButton } from "@/components/AlwaysOnVoice";
@@ -32,89 +33,6 @@ const PRIMARY_CTA = {
 };
 
 const PRIMARY_LINKS = primaryNavItems();
-
-function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [query, setQuery] = useState("");
-  const [, navigate] = useLocation();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const routes = [
-    ...PRIMARY_LINKS.map((item) => ({
-      label: item.label,
-      href: item.path,
-      desc: item.description,
-      icon: navIcon(item.iconName),
-    })),
-    ...QUICK_GROUPS.map((group) => ({
-      label: group.label,
-      href: group.href,
-      desc: "Quick launch destination",
-      icon: group.icon,
-    })),
-  ];
-
-  useEffect(() => {
-    if (open) { setTimeout(() => inputRef.current?.focus(), 50); setQuery(""); }
-  }, [open]);
-
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", h);
-    return () => window.removeEventListener("keydown", h);
-  }, [onClose]);
-
-  const filtered = query.trim()
-    ? routes.filter((route) =>
-        route.label.toLowerCase().includes(query.toLowerCase()) ||
-        route.desc?.toLowerCase().includes(query.toLowerCase())
-      ).slice(0, 8)
-    : routes.slice(0, 8);
-
-  if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-[200] flex items-start justify-center pt-[15vh]" onClick={onClose}>
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
-      <div
-        className="relative mx-4 w-full max-w-xl overflow-hidden rounded-2xl border border-cyan-500/30 bg-slate-900/98 shadow-2xl shadow-cyan-500/10"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center gap-3 border-b border-slate-700/50 px-4 py-3">
-          <Search className="h-4 w-4 shrink-0 text-cyan-400" />
-          <input
-            ref={inputRef}
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              window.dispatchEvent(new CustomEvent("sky:easter-search", { detail: e.target.value }));
-            }}
-            placeholder="Search pages, features, actions…"
-            className="flex-1 bg-transparent text-sm text-white outline-none placeholder:text-slate-500"
-          />
-          <kbd className="rounded border border-slate-700 px-1.5 py-0.5 text-[10px] text-slate-500">ESC</kbd>
-        </div>
-        <div className="max-h-80 overflow-y-auto py-2">
-          {filtered.length === 0 ? (
-            <p className="py-6 text-center text-sm text-slate-500">No results found</p>
-          ) : filtered.map((route) => (
-            <button
-              key={`${route.href}-${route.label}`}
-              onClick={() => { navigate(route.href); onClose(); }}
-              className="group flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-cyan-500/10"
-            >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-800 group-hover:bg-cyan-500/20">
-                <route.icon className="h-4 w-4 text-cyan-400" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-white">{route.label}</p>
-                {route.desc && <p className="truncate text-xs text-slate-500">{route.desc}</p>}
-              </div>
-              <ArrowRight className="h-3.5 w-3.5 text-slate-600 group-hover:text-cyan-400" />
-            </button>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export function Navigation() {
   const { user, logout } = useAuth();
@@ -317,7 +235,16 @@ export function Navigation() {
               )}
             </div>
 
-            <div className="ml-auto flex items-center gap-1.5 lg:hidden">
+            <div className="ml-auto flex items-center gap-1 lg:hidden">
+              <button
+                type="button"
+                aria-label="Open search"
+                data-testid="mobile-header-search"
+                onClick={() => setCommandOpen(true)}
+                className="rounded-xl p-2 text-slate-300 transition-all duration-150 hover:bg-slate-700/60 hover:text-white"
+              >
+                <Search className="h-5 w-5" />
+              </button>
               <NotificationBell />
               <CelebrationMuteToggle />
               <VoiceMuteButton />

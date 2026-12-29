@@ -22,7 +22,7 @@ test('PGP registration stays fail-closed unless explicitly enabled', () => {
   assert.match(read('server/_core/pgp-flag.ts'), /flag === "true"/);
   assert.match(read('.env.example'), /ENABLE_PGP_REGISTRATION=false/);
   assert.match(read('.env.example'), /PGP_REGISTRATION_ENABLED=false/);
-  assert.match(read('server/_core/index.ts'), /pgpRegistrationEnabled: false/);
+  assert.match(read('server/_core/index.ts'), /pgpRegistrationEnabled: process\.env\.ENABLE_PGP_REGISTRATION === "true"/);
   assert.match(read('server/_core/index.ts'), /financialFeaturesEnabled: process\.env\.ENABLE_FINANCIAL_FEATURES === "true"/);
 });
 
@@ -39,8 +39,8 @@ test('signup no longer launches a legacy OAuth portal', () => {
   const signup = read('client/src/pages/SignUp.tsx');
   const login = read('client/src/const.ts');
   const nav = read('client/src/components/Navigation.tsx');
-  assert.match(signup, /PGP key signed-challenge login only|PGP signed-challenge authentication only/);
-  assert.match(signup, /PgpAuthFlow/);
+  assert.match(signup, /PGP key signed-challenge login remains supported|PGP signed-challenge authentication only/);
+  assert.match(signup, /LoginHub/);
   assert.match(login, /\/login/);
   assert.doesNotMatch(login, /app-auth/);
   assert.doesNotMatch(signup, /configured OAuth portal/);
