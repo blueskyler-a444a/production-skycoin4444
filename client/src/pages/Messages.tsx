@@ -468,8 +468,6 @@ export default function Messages() {
       <div className="mx-auto flex min-h-[50vh] max-w-lg items-center px-4 py-8 pb-24">
         <div className="rounded-xl border border-white/10 p-6 text-center text-white">
           <Lock className="mx-auto mb-3 h-8 w-8 text-[#00ff9d]" />
-          <h1 className="text-xl font-bold">Private Messages</h1>
-          <p className="mt-2 text-sm text-zinc-400">Sign in to open your inbox, group chats, tips, and calls.</p>
           <h1 className="text-xl font-bold">Messages & Calls</h1>
           <p className="mt-2 text-sm text-zinc-400">Sign in to open real-time chats, requests, voice notes, and calls.</p>
           <a href={getLoginUrl()}><Button className="mt-4">Sign in</Button></a>

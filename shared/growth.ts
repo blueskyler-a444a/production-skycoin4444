@@ -38,7 +38,7 @@ export type NotificationKind =
   | "streakAtRisk"
   | "shopOrder"
   | "priceAlert"
-  | "memeTip";
+  | "memeTip"
   | "directMessage"
   | "missedCall"
   | "conversationRequest";

@@ -448,3 +448,17 @@ test('sprint 92 casual play migration is journaled as 0040 and stays MySQL-compa
   assert.match(sql, /--> statement-breakpoint/);
 });
 
+test('sprint 95 messaging calling migration is journaled as 0045 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0045_sprint95_messaging_calling.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0045_sprint95_messaging_calling'), true);
+  assert.ok(tags.indexOf('0040_sprint92_casual_play') < tags.indexOf('0045_sprint95_messaging_calling'));
+  const sprint95 = journal.entries.find(entry => entry.tag === '0045_sprint95_messaging_calling');
+  assert.equal(sprint95.when, 1798203600000);
+  assert.ok(sprint95.when > 1798200000000);
+  assert.match(sql, /msg95_thread_prefs/);
+  assert.match(sql, /information_schema.COLUMNS/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+
