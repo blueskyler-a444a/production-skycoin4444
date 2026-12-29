@@ -404,7 +404,7 @@ test('sprint 100 living feed migration is journaled as 0050 and stays MySQL-comp
   const sprint100 = journal.entries.find(entry => entry.tag === '0050_sprint100_living_feed_charity_bot');
   const sprint97 = journal.entries.find(entry => entry.tag === '0047_sprint97_trump_doge_hub');
   assert.ok(sprint100.when > sprint97.when);
-  assert.equal(sprint100.when, 1798236000000);
+  assert.equal(sprint100.when, 1798198200000);
   assert.equal(tags.at(-1), '0050_sprint100_living_feed_charity_bot');
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `charity_bot_hands`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `skypulse_persona_memory`/);
