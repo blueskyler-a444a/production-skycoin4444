@@ -286,6 +286,13 @@
       "idx": 40,
       "version": "5",
       "when": 1798185600000,
+      "tag": "0044_sprint94_super_shop_checkout",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "5",
+      "when": 1798196400000,
       "tag": "0047_sprint97_trump_doge_hub",
       "breakpoints": true
     }

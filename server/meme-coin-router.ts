@@ -44,10 +44,10 @@ export const memeCoinsRouter = router({
       })).max(40),
     }))
     .mutation(({ ctx, input }) => createMemeShopCheckout({ userId: ctx.user.id, ...input })),
-  payment: protectedProcedure
+  payment: publicProcedure
     .input(z.object({ publicId: z.string().min(8).max(32) }))
-    .query(({ ctx, input }) => getMemePayment(input.publicId, ctx.user.id)),
-  refreshPayment: protectedProcedure
+    .query(({ input }) => getMemePayment(input.publicId)),
+  refreshPayment: publicProcedure
     .input(z.object({ publicId: z.string().min(8).max(32) }))
     .mutation(({ input }) => refreshMemePayment(input.publicId)),
   createTip: protectedProcedure

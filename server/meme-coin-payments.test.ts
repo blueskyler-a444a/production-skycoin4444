@@ -8,6 +8,7 @@ import {
   resetMemeCoinMemory,
 } from "./meme-coin-store";
 import { resetMemePriceCache, setMemePriceFetch } from "./meme-coin-prices";
+import { checkoutShopCart, resetShopCheckoutMemoryForTests } from "./shop-checkout-store";
 
 const DOGE = "D8vFz4p1L37jdg47HXKtSHA5uYLYxbGgPD";
 const SOL = "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN";
@@ -121,5 +122,23 @@ describe("meme payment env-missing behavior", () => {
       txId: "abc",
     });
     expect(paid?.status).toBe("paid");
+  });
+
+  it("hides Super Shop DOGE checkout when the receive address is unset", async () => {
+    await resetShopCheckoutMemoryForTests();
+    delete process.env.DOGE_RECEIVE_ADDRESS;
+    process.env.ENABLE_FINANCIAL_FEATURES = "true";
+    const created = await checkoutShopCart({
+      userId: null,
+      buyerHandle: "guest",
+      buyerEmail: "doge-guest@example.com",
+      lines: [{ sku: "DS-SHIRT-TEE", quantity: 1 }],
+      shipping: { name: "Guest", line1: "1 Market", city: "Austin", region: "TX", postal: "78701", country: "US" },
+      paymentMethod: "crypto",
+      cryptoToken: "DOGE",
+    });
+    expect(created.success).toBe(false);
+    if (!created.success) expect(created.message).toMatch(/DOGE_RECEIVE_ADDRESS/);
+    await resetShopCheckoutMemoryForTests();
   });
 });

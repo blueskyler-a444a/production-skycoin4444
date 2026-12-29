@@ -323,6 +323,11 @@ async function settlePurpose(row: MemePaymentRow) {
       await db.update(memeCoinShopOrders).set({ status: next }).where(eq(memeCoinShopOrders.paymentPublicId, row.publicId));
       return true;
     }, false);
+    const orderId = Number(row.purposeRef);
+    if (paymentFulfillsOrder(row.status) && Number.isInteger(orderId) && orderId > 0) {
+      const { markShopOrderPaidFromMeme } = await import("./shop-checkout-store");
+      await markShopOrderPaidFromMeme(orderId);
+    }
   }
   if (row.purpose === "dropship" && paymentFulfillsOrder(row.status)) {
     const { verifyDropshipCryptoPayment } = await import("./dropship-store");
