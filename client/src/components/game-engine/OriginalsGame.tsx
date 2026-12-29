@@ -243,8 +243,8 @@ export function OriginalsGame({ game, token, chips, onSettled }: { game: Origina
       )}
 
       <div className={`sticky bottom-24 z-10 mt-4 grid gap-2 sm:static ${game === "mines" || game === "hilo" || game === "towers" ? "grid-cols-2" : "grid-cols-1"}`}>
-        <button type="button" data-testid={`play-${game}`} disabled={!token || autoRunning || (game === "keno" && kenoPicks.length < 1)} onClick={() => void run()} className="h-12 rounded-xl bg-amber-300 font-black text-black disabled:opacity-40">
-          {game === "mines" || game === "hilo" || game === "towers" ? "Start round" : "Play"}
+        <button type="button" data-testid={`play-${game}`} disabled={!token || autoRunning || (game === "keno" && kenoPicks.length < 1) || ((game === "mines" || game === "hilo" || game === "towers") && table?.phase === "play")} onClick={() => void run()} className="h-12 rounded-xl bg-amber-300 font-black text-black disabled:opacity-40">
+          {game === "mines" || game === "hilo" || game === "towers" ? (table?.phase === "play" ? "Round in progress" : "Start round") : "Play"}
         </button>
         {game === "mines" || game === "hilo" || game === "towers" ? (
           <button
@@ -263,9 +263,13 @@ export function OriginalsGame({ game, token, chips, onSettled }: { game: Origina
         ) : null}
       </div>
 
-      <div className="mt-4">
-        <AutoBetPanel running={autoRunning} disabled={!token} onStart={(opts) => void runAuto(opts)} onStop={() => { stopAuto.current = true; }} />
-      </div>
+      {game !== "mines" && game !== "hilo" && game !== "towers" ? (
+        <div className="mt-4">
+          <AutoBetPanel running={autoRunning} disabled={!token} onStart={(opts) => void runAuto(opts)} onStop={() => { stopAuto.current = true; }} />
+        </div>
+      ) : (
+        <p className="mt-3 text-center text-xs text-white/40">Manual decisions only: choose each tile, card direction, or tower step yourself.</p>
+      )}
 
       {last && !last.success ? <p className="mt-3 text-sm text-amber-200">{last.message}</p> : null}
       {last?.success ? (
