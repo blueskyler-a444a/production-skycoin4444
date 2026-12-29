@@ -52,7 +52,7 @@ export default function Dashboard() {
           <h1 className="mb-3 text-3xl font-black text-white">Welcome to SkyCoin4444</h1>
           <p className="mb-8 text-slate-400">An independent community for learning, games, creators, language practice, and HOPE AI.</p>
           <a href={getLoginUrl()} className="inline-flex items-center gap-2 rounded-2xl bg-[#00ff9d] px-8 py-4 text-lg font-bold text-[#07090d] hover:opacity-90">
-            <Zap className="h-5 w-5" /> Sign in with PGP
+            <Zap className="h-5 w-5" /> Sign in
           </a>
         </div>
       </div>

@@ -29,6 +29,7 @@ export default function Leaderboards() {
   const board = trpc.leaderboards.weekly.useQuery({ tab }, { refetchInterval: 8000 });
   const mine = trpc.leaderboards.me.useQuery({ tab }, { enabled: Boolean(user) });
   const season = trpc.sprint86.season.useQuery({ tab: seasonTab }, { refetchInterval: 8000 });
+  const memeTips = trpc.memeCoins.tipLeaderboard.useQuery(undefined, { refetchInterval: 8000 });
 
   return (
     <div className="cyber-shell min-h-screen overflow-x-hidden pb-24 text-white">
@@ -81,6 +82,20 @@ export default function Leaderboards() {
         </section>
 
         {user ? <SeasonTrophyShowcase userId={user.id} /> : null}
+
+        <section className="rounded-2xl border border-amber-300/20 bg-amber-300/5 p-4" data-testid="meme-tip-leaderboard">
+          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-amber-300">Meme coin tips</p>
+          <h2 className="mt-1 text-xl font-black">DOGE and TRUMP tip board</h2>
+          <p className="mt-1 text-xs text-zinc-400">Confirmed on-chain community tips only. Not an investment ranking.</p>
+          <div className="mt-3 space-y-2">
+            {(memeTips.data ?? []).length === 0 ? <p className="text-sm text-zinc-400">No confirmed meme-coin tips yet.</p> : memeTips.data?.map((entry, index) => (
+              <div key={entry.userId} className="flex items-center justify-between rounded-xl border border-white/10 p-3 text-sm">
+                <Link href={`/profile/${entry.userId}`} className="hover:underline">#{index + 1} · user {entry.userId}</Link>
+                <span className="font-mono text-amber-200">${(entry.usdCents / 100).toFixed(2)}</span>
+              </div>
+            ))}
+          </div>
+        </section>
 
         <div className="flex max-w-full gap-2 overflow-x-auto pb-1" data-testid="leaderboard-tabs">
           {LEADERBOARD_TABS.map((item) => {

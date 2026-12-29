@@ -1,28 +1,41 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { emitRewardBurst } from "@/lib/rewardFx";
 import { toast } from "sonner";
 
-const HIDDEN = new Set(["/login", "/signup", "/pgp-login"]);
+const HIDDEN = new Set(["/login", "/signup", "/pgp-login", "/register"]);
+
+function isMobileViewport() {
+  return typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
+}
+
+function overlapsFixedBottomUi(location: string) {
+  return location.startsWith("/game/") || location.startsWith("/hope") || location === "/ai" || location === "/arcade";
+}
 
 export function StarterQuestWidget() {
   const { isAuthenticated } = useAuth();
   const [location] = useLocation();
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => isMobileViewport() || overlapsFixedBottomUi(location));
   const progress = trpc.quests.getStarterProgress.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: 8000 });
   const claim = trpc.quests.claimStarterStep.useMutation();
   const utils = trpc.useUtils();
+
+  useEffect(() => {
+    if (isMobileViewport() || overlapsFixedBottomUi(location)) setCollapsed(true);
+  }, [location]);
 
   if (!isAuthenticated || HIDDEN.has(location) || !progress.data?.visible) return null;
 
   const data = progress.data;
   const pct = Math.round((data.claimedCount / data.steps.length) * 100);
+  const raised = overlapsFixedBottomUi(location);
 
   return (
     <aside
-      className="fixed bottom-[5.75rem] right-3 z-40 w-[min(20rem,calc(100vw-1.5rem))] overflow-x-hidden rounded-2xl border border-[#00ff9d]/25 bg-[#07090d]/95 p-3 shadow-xl md:bottom-6 md:right-24"
+      className={`fixed right-3 z-40 w-[min(20rem,calc(100vw-1.5rem))] overflow-x-hidden rounded-2xl border border-[#00ff9d]/25 bg-[#07090d]/95 p-3 shadow-xl md:bottom-6 md:right-24 ${raised ? "bottom-[9.5rem]" : "bottom-[5.75rem]"}`}
       data-testid="starter-quest-widget"
     >
       <div className="flex items-center justify-between gap-2">

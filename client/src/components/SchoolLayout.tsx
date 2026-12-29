@@ -41,7 +41,7 @@ const SCHOOL_NAV = [
   },
   {
     label: "Community",
-    href: "/communities",
+    href: "/community",
     icon: Users,
     badge: null,
   },

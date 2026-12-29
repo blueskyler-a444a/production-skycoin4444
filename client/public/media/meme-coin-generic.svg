@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Generic meme coin illustration">
+  <rect width="160" height="160" rx="28" fill="#140f08"/>
+  <circle cx="80" cy="80" r="52" fill="#c9a227"/>
+  <circle cx="80" cy="80" r="42" fill="#f0d36a"/>
+  <circle cx="80" cy="80" r="34" fill="none" stroke="#8a6a12" stroke-width="3"/>
+  <text x="80" y="90" text-anchor="middle" font-family="Georgia, serif" font-size="28" font-weight="700" fill="#5a4308">COIN</text>
+</svg>
