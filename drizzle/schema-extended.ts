@@ -1827,6 +1827,10 @@ export const privateInboxMessages = mysqlTable("private_inbox_messages", {
   attachmentUrl: varchar("attachment_url", { length: 512 }),
   attachmentMime: varchar("attachment_mime", { length: 80 }),
   attachmentName: varchar("attachment_name", { length: 120 }),
+  editedAt: timestamp("edited_at"),
+  deletedAt: timestamp("deleted_at"),
+  linkPreviewUrl: varchar("link_preview_url", { length: 512 }),
+  linkPreviewTitle: varchar("link_preview_title", { length: 180 }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (t) => ({
   threadIdx: index("private_inbox_messages_thread_idx").on(t.threadId, t.createdAt),
@@ -2454,6 +2458,8 @@ export const msg2GroupMembers = mysqlTable("msg2_group_members", {
   userId: int("user_id").notNull(),
   role: varchar("role", { length: 16 }).default("member").notNull(),
   muted: boolean("muted").default(false).notNull(),
+  pinned: boolean("pinned").default(false).notNull(),
+  archived: boolean("archived").default(false).notNull(),
   lastReadAt: timestamp("last_read_at"),
   joinedAt: timestamp("joined_at").defaultNow().notNull(),
 }, (t) => ({
@@ -2476,6 +2482,10 @@ export const msg2GroupMessages = mysqlTable("msg2_group_messages", {
   attachmentUrl: varchar("attachment_url", { length: 512 }),
   attachmentMime: varchar("attachment_mime", { length: 80 }),
   attachmentName: varchar("attachment_name", { length: 120 }),
+  editedAt: timestamp("edited_at"),
+  deletedAt: timestamp("deleted_at"),
+  linkPreviewUrl: varchar("link_preview_url", { length: 512 }),
+  linkPreviewTitle: varchar("link_preview_title", { length: 180 }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (t) => ({
   roomIdx: index("msg2_group_messages_room_idx").on(t.roomId, t.createdAt),
@@ -3430,6 +3440,8 @@ export const msg95ThreadPrefs = mysqlTable("msg95_thread_prefs", {
   userId: int("user_id").notNull(),
   threadId: int("thread_id").notNull(),
   muted: boolean("muted").default(false).notNull(),
+  pinned: boolean("pinned").default(false).notNull(),
+  archived: boolean("archived").default(false).notNull(),
   lastReadAt: timestamp("last_read_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (t) => ({
@@ -3450,6 +3462,54 @@ export const msg95Reports = mysqlTable("msg95_reports", {
 }, (t) => ({
   reporterIdx: index("msg95_reports_reporter_idx").on(t.reporterId, t.createdAt),
   targetIdx: index("msg95_reports_target_idx").on(t.targetUserId),
+}));
+
+export const friendRequests = mysqlTable("friend_requests", {
+  id: int("id").autoincrement().primaryKey(),
+  fromUserId: int("from_user_id").notNull(),
+  toUserId: int("to_user_id").notNull(),
+  status: varchar("status", { length: 16 }).default("pending").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  pairUidx: uniqueIndex("friend_requests_pair_uidx").on(t.fromUserId, t.toUserId),
+  toIdx: index("friend_requests_to_idx").on(t.toUserId, t.status),
+}));
+
+export const friendships = mysqlTable("friendships", {
+  id: int("id").autoincrement().primaryKey(),
+  userLowId: int("user_low_id").notNull(),
+  userHighId: int("user_high_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  pairUidx: uniqueIndex("friendships_pair_uidx").on(t.userLowId, t.userHighId),
+}));
+
+export const friendInvites = mysqlTable("friend_invites", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  token: varchar("token", { length: 32 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userUidx: uniqueIndex("friend_invites_user_uidx").on(t.userId),
+  tokenUidx: uniqueIndex("friend_invites_token_uidx").on(t.token),
+}));
+
+export const friendPresence = mysqlTable("friend_presence", {
+  userId: int("user_id").primaryKey(),
+  lastSeenAt: timestamp("last_seen_at").defaultNow().notNull(),
+  showOnline: boolean("show_online").default(true).notNull(),
+  showLastSeen: boolean("show_last_seen").default(true).notNull(),
+});
+
+export const msg95PartyMembers = mysqlTable("msg95_party_members", {
+  id: int("id").autoincrement().primaryKey(),
+  callId: varchar("call_id", { length: 64 }).notNull(),
+  userId: int("user_id").notNull(),
+  joinedAt: timestamp("joined_at").defaultNow().notNull(),
+}, (t) => ({
+  uniq: uniqueIndex("msg95_party_members_uidx").on(t.callId, t.userId),
+  callIdx: index("msg95_party_members_call_idx").on(t.callId),
 }));
 
 // GameFi aliases
