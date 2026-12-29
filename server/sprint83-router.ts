@@ -20,7 +20,12 @@ export const sprint83Router = router({
       paymentMethod: z.enum(["sky444t", "stripe"]),
       origin: z.string().max(200).optional(),
     }))
-    .mutation(({ ctx, input }) => store.checkoutFlashDrop({ userId: ctx.user.id, ...input })),
+    .mutation(({ ctx, input }) => store.checkoutFlashDrop({
+      userId: ctx.user.id,
+      dropId: input.dropId,
+      paymentMethod: input.paymentMethod,
+      origin: typeof ctx.req.headers.origin === "string" ? ctx.req.headers.origin : input.origin,
+    })),
   groupBuys: publicProcedure.query(({ ctx }) => store.listGroupBuys(ctx.user?.id ?? null)),
   groupBuyByInvite: publicProcedure
     .input(z.object({ inviteCode: z.string().min(4).max(24) }))
