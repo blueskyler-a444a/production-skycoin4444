@@ -271,7 +271,14 @@
     {
       "idx": 38,
       "version": "5",
-      "when": 1798146000000,
+      "when": 1798178400000,
+      "tag": "0049_sprint99_family_easter_eggs",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "5",
+      "when": 1798182000000,
       "tag": "0040_sprint92_casual_play",
       "breakpoints": true
     }

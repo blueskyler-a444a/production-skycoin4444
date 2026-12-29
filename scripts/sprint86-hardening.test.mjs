@@ -22,10 +22,13 @@ test("Sprint 86 wires streak vault, weekly seasons, return digest, and guest-saf
   assert.match(read("shared/sprint86.ts"), /comebackMultiplier/);
   assert.match(read("client/src/components/StreakVaultClaimModal.tsx"), /claim-streak-vault/);
   assert.match(read("client/src/components/WhileYouWereAwayDigest.tsx"), /While you were away/);
-  assert.equal(journal.entries.some((entry) => entry.tag === "0038_sprint86_comeback_seasons_digest" && entry.when === 1798138800000), true);
+  assert.equal(journal.entries.some((entry) => entry.tag === "0038_sprint86_comeback_seasons_digest"), true);
+  assert.equal(journal.entries.find((entry) => entry.tag === "0038_sprint86_comeback_seasons_digest").when, 1798138800000);
   assert.equal(journal.entries.some((entry) => entry.tag === "0037_sprint90_email_login"), true);
   assert.equal(journal.entries.some((entry) => entry.tag === "0036_sprint89_guest_play_blackjack"), true);
+  assert.equal(journal.entries.some((entry) => entry.tag === "0049_sprint99_family_easter_eggs"), true);
   assert.ok(journal.entries.findIndex((entry) => entry.tag === "0038_sprint86_comeback_seasons_digest") < journal.entries.findIndex((entry) => entry.tag === "0040_sprint92_casual_play"));
+  assert.equal(journal.entries.at(-1).tag, "0040_sprint92_casual_play");
   assert.match(read(".env.example"), /ENABLE_FINANCIAL_FEATURES=false/);
   assert.match(read("server/_core/oauth.ts"), /status\(410\)/);
   assert.match(about, /Founder of SKYCOIN4444 and Innovative Information Technology Resolutions LLC\./);
