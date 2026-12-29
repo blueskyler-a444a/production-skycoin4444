@@ -393,6 +393,24 @@ export async function claimDailyQuest(userId: number, questId: string) {
   };
 }
 
+export async function migrateGuestArcadeProgress(userId: number, input: { streak: number; bestStreak: number; winStreak: number }) {
+  const profile = await loadProfile(userId);
+  profile.currentStreak = Math.max(profile.currentStreak, Math.max(0, Math.floor(input.streak)));
+  profile.bestStreak = Math.max(profile.bestStreak, Math.max(0, Math.floor(input.bestStreak)), profile.currentStreak);
+  profile.winStreak = Math.max(profile.winStreak, Math.max(0, Math.floor(input.winStreak)));
+  profile.bestWinStreak = Math.max(profile.bestWinStreak, profile.winStreak);
+  await saveProfile(profile);
+  await awardBadge(userId, "arcade-pulse");
+  if (profile.currentStreak >= 1) await awardBadge(userId, "first-flame");
+  if (profile.currentStreak >= 7) await awardBadge(userId, "week-fire");
+  return {
+    streak: profile.currentStreak,
+    bestStreak: profile.bestStreak,
+    winStreak: profile.winStreak,
+    creditedSky444t: 0,
+  };
+}
+
 export async function getEngagementHud(userId: number | null) {
   const treasury = await getTreasurySnapshot(userId);
   const impact = await getImpactSummary();

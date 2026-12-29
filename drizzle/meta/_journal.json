@@ -246,6 +246,13 @@
       "when": 1798128000000,
       "tag": "0035_sprint83_flash_drops_hope_modes_studio",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "5",
+      "when": 1798131600000,
+      "tag": "0036_sprint89_guest_play_blackjack",
+      "breakpoints": true
     }
   ]
 }

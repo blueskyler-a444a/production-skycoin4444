@@ -1,16 +1,12 @@
-import { HonestPreviewPage } from "@/components/HonestPreviewPage";
+import { GuestQuickGame } from "@/components/guest/GuestQuickGame";
 
 export default function GameRoulette() {
   return (
-    <HonestPreviewPage
-      feature="Roulette"
-      title="Roulette wagering is disabled"
-      description="This page does not invent SKY444 balances, bets, or table payouts."
-      details="Arcade wagering stays disabled while financial features are off. Open Arcade for the disabled-game list."
-      primaryHref="/arcade"
-      primaryLabel="Open Arcade"
-      secondaryHref="/gaming"
-      secondaryLabel="Gaming status"
+    <GuestQuickGame
+      game="roulette"
+      title="Roulette"
+      blurb="Pick red, black, or a lucky number."
+      picks={[{ id: "red", label: "Red" }, { id: "black", label: "Black" }, { id: "7", label: "Lucky 7" }]}
     />
   );
 }

@@ -9,6 +9,7 @@ import { PLINKO_BUCKETS, PLINKO_RISKS, crashMultiplierAt, type PlinkoRisk } from
 import { voiceActionBus } from "@/lib/voiceActionBus";
 import { ViralShareCard } from "@/components/ViralShareCard";
 import { burstConfetti, playArcadeTone } from "@/lib/arcadeFx";
+import { Link } from "wouter";
 
 type ArcadeTab = "crash" | "plinko" | "coinflip" | "trivia";
 
@@ -33,6 +34,16 @@ export function CharityArcade() {
         <p className="mt-3 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-100">
           Arcade wagers stay fail-closed while ENABLE_FINANCIAL_FEATURES is false. Trivia Blitz and Sky School still award study-style sandbox credits.
         </p>
+      )}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Link href="/game/blackjack" className="rounded-full bg-emerald-400/15 px-3 py-1.5 text-sm text-emerald-100">Featured Blackjack</Link>
+        <Link href="/game/crash" className="rounded-full border border-white/10 px-3 py-1.5 text-sm">Guest SkyCrash</Link>
+        <Link href="/game/plinko" className="rounded-full border border-white/10 px-3 py-1.5 text-sm">Guest Plinko</Link>
+        <Link href="/game/coinflip" className="rounded-full border border-white/10 px-3 py-1.5 text-sm">Guest Coin Flip</Link>
+        <Link href="/game/dice" className="rounded-full border border-white/10 px-3 py-1.5 text-sm">Guest Dice</Link>
+      </div>
+      {!isAuthenticated && (
+        <p className="mt-2 text-xs text-white/50">Guests can play every table above with demo chips. SKY444T arcade rounds stay behind PGP sign-in.</p>
       )}
       <div className="mt-4 flex flex-wrap gap-2" data-testid="charity-arcade-controls">
         {([

@@ -48,6 +48,7 @@ export const rateLimiter = {
     "api:marketplace.order": { windowMs: 60_000, maxRequests: 20, blockDurationMs: 300_000 },
     "api:search": { windowMs: 60_000, maxRequests: 120, blockDurationMs: 30_000 },
     "api:ai.inference": { windowMs: 60_000, maxRequests: 30, blockDurationMs: 120_000 },
+    "api:guest.play": { windowMs: 60_000, maxRequests: 40, blockDurationMs: 60_000 },
     // WebSocket
     "ws:connect": { windowMs: 60_000, maxRequests: 10, blockDurationMs: 300_000 },
     "ws:message": { windowMs: 1_000, maxRequests: 20, blockDurationMs: 5_000 },

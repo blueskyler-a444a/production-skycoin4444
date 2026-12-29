@@ -5,6 +5,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { DAILY_WHEEL_SLICES } from "@shared/habit-loops";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useGuestPlay } from "@/hooks/useGuestPlay";
 
 const SIZE = 280;
 const RADIUS = 126;
@@ -30,6 +31,8 @@ function labelPoint(index: number, total: number) {
 
 export function DailyWheelModal({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { isAuthenticated } = useAuth();
+  const guest = useGuestPlay();
+  const guestSpin = trpc.guestPlay.play.useMutation();
   const status = trpc.rewards.getDailyWheel.useQuery(undefined, { enabled: open });
   const utils = trpc.useUtils();
   const [rotation, setRotation] = useState(0);
@@ -59,7 +62,7 @@ export function DailyWheelModal({ open, onOpenChange }: { open: boolean; onOpenC
   });
 
   const slices = status.data?.slices ?? DAILY_WHEEL_SLICES.map((slice, index) => ({ ...slice, index }));
-  const canSpin = Boolean(isAuthenticated && status.data?.canSpin && !spinning);
+  const canSpin = Boolean(!spinning && (isAuthenticated ? status.data?.canSpin : guest.token));
 
   const lastLabel = useMemo(() => {
     const last = status.data?.lastSpin;
@@ -102,11 +105,25 @@ export function DailyWheelModal({ open, onOpenChange }: { open: boolean; onOpenC
           disabled={!canSpin}
           onClick={() => {
             setSpinning(true);
+            if (!isAuthenticated && guest.token) {
+              guestSpin.mutate({ token: guest.token, game: "daily-wheel", wager: 0 }, {
+                onSuccess: (result) => {
+                  setSpinning(false);
+                  if (!result.success) toast.error(result.message);
+                  else toast.success(`Guest wheel paid ${result.payout} demo chips`);
+                },
+                onError: () => {
+                  setSpinning(false);
+                  toast.error("Guest wheel could not spin.");
+                },
+              });
+              return;
+            }
             spin.mutate();
           }}
           data-testid="spin-daily-wheel"
         >
-          {!isAuthenticated ? "Sign in to spin" : status.data?.canSpin ? (spinning ? "Spinning…" : "Spin today's free wheel") : "Come back after UTC midnight"}
+          {spinning ? "Spinning…" : isAuthenticated ? (status.data?.canSpin ? "Spin today's free wheel" : "Come back after UTC midnight") : "Spin guest demo wheel"}
         </Button>
         <p className="text-[11px] leading-5 text-zinc-500">{status.data?.disclaimer}</p>
       </DialogContent>
