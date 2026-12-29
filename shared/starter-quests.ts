@@ -1,9 +1,9 @@
 export const STARTER_QUEST_STEPS = [
   {
     id: "save-pgp-key",
-    title: "Save Your 1-Tap PGP Key",
-    summary: "Create or confirm your browser PGP identity.",
-    href: "/signup",
+    title: "Save your sign-in",
+    summary: "Create or confirm your account with email or PGP.",
+    href: "/login",
     rewardSky444t: 20,
     rewardXp: 25,
   },

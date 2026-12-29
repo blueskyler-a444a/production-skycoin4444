@@ -165,8 +165,8 @@ const ROUTE_META: Record<string, RouteMeta> = {
     description: "About SKYCOIN4444 and Innovative Information Technology Resolutions LLC.",
   },
   "/login": {
-    title: "PGP Sign In · SKYCOIN4444",
-    description: "Sign in with a PGP signed challenge. Private keys stay on your device.",
+    title: "Sign In · SKYCOIN4444",
+    description: "Sign in with email or a PGP key. Private keys stay on your device.",
   },
   "/signup": {
     title: "Create Account · SKYCOIN4444",

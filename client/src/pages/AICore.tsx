@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Sparkles, Send, Copy, Trash2, BarChart3, Zap } from 'lucide-react';
+import { formatOptionalNumber } from '@/lib/formatNumber';
 
 export default function AICore() {
   const [activeTab, setActiveTab] = useState('chat');
@@ -75,7 +76,7 @@ export default function AICore() {
             <h1 className="text-3xl font-bold">AI Core</h1>
           </div>
           <p className="text-muted-foreground">
-            Powered by OpenAI • {aiUsage?.tokensRemaining.toLocaleString()} tokens remaining
+            Powered by OpenAI • {formatOptionalNumber(aiUsage?.tokensRemaining)} tokens remaining
           </p>
         </div>
       </div>
@@ -240,7 +241,7 @@ export default function AICore() {
                   <div className="flex justify-between mb-2">
                     <span className="text-sm">This Month</span>
                     <span className="font-semibold">
-                      {aiUsage?.tokensUsedMonth.toLocaleString()}
+                      {formatOptionalNumber(aiUsage?.tokensUsedMonth, "0")}
                     </span>
                   </div>
                   <div className="w-full bg-accent rounded-full h-2">
@@ -256,7 +257,7 @@ export default function AICore() {
                     />
                   </div>
                   <p className="text-xs text-muted-foreground mt-1">
-                    {aiUsage?.tokensRemaining.toLocaleString()} remaining
+                    {formatOptionalNumber(aiUsage?.tokensRemaining)} remaining
                   </p>
                 </div>
               </div>

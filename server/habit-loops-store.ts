@@ -19,6 +19,7 @@ import {
   universalTips,
   weeklyLeaderboardAwards,
 } from "../drizzle/schema-extended";
+import { sanitizePublicTickerItems } from "@shared/public-ticker";
 import {
   BOSS_FLASH_SALE_BPS,
   BOSS_FLASH_SALE_HOURS,
@@ -328,9 +329,13 @@ async function refreshLiveHighlights() {
 export async function getLiveTicker(limit = 16) {
   await refreshLiveHighlights();
   const dbRows = await withDb(async (db) => {
-    return db.select().from(globalActivityTicker).orderBy(desc(globalActivityTicker.createdAt)).limit(limit);
+    return db.select().from(globalActivityTicker).orderBy(desc(globalActivityTicker.createdAt)).limit(Math.max(limit * 3, 24));
   }, [] as TickerRow[]);
-  const items = (dbRows.length > 0 ? dbRows : memory.ticker).slice(0, limit);
+  const items = sanitizePublicTickerItems(dbRows.length > 0 ? dbRows : memory.ticker, (item) => ({
+    handle: item.actorHandle,
+    text: item.headline,
+    dedupe: item.sourceKey || `${item.actorHandle}|${item.headline}`,
+  })).slice(0, limit);
   if (items.length === 0) {
     const warmup = await recordTickerHighlight({
       sourceKey: `warmup:${utcDayStamp()}`,

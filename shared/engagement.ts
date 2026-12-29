@@ -43,7 +43,7 @@ export const DAILY_QUESTS = [
   {
     id: "signin",
     title: "Daily handshake",
-    summary: "Sign in with PGP and keep the streak alive.",
+    summary: "Sign in and keep the streak alive.",
     href: "/dashboard",
     action: "dailySignIn" as const,
     target: 1,
