@@ -54,6 +54,15 @@ describe("sprint 102 trade room", () => {
     const caller = appRouter.createCaller(guestContext());
     const started = await caller.tradeRoom.start();
     expect(started.account.cash).toBe(10000);
+    const modeledCreditOrder = await caller.tradeRoom.order({
+      token: started.token,
+      symbol: "SKY444T",
+      side: "long",
+      type: "market",
+      qty: 1,
+    });
+    expect(modeledCreditOrder.success).toBe(false);
+    if (!modeledCreditOrder.success) expect(modeledCreditOrder.message).toMatch(/fresh paper quote is unavailable/i);
     const placed = await caller.tradeRoom.order({
       token: started.token,
       symbol: "BTC",
