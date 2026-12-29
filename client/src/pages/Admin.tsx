@@ -61,6 +61,13 @@ function AdminTipMargin() {
 }
 
 const FULFILLMENT_STATUSES = ["pending", "ordered", "shipped", "delivered", "refunded"] as const;
+const FULFILLMENT_LABELS: Record<(typeof FULFILLMENT_STATUSES)[number], string> = {
+  pending: "paid / pending",
+  ordered: "ordered from supplier",
+  shipped: "shipped with tracking",
+  delivered: "delivered",
+  refunded: "refunded",
+};
 
 export default function Admin() {
   const { user, isAuthenticated, loading } = useAuth();
@@ -244,12 +251,12 @@ export default function Admin() {
 
         <section className="cyber-card space-y-3 p-5" data-testid="admin-dropship-fulfillment">
           <h2 className="font-mono text-sm text-[#00ff9d]">Super Shop and DHgate fulfillment</h2>
-          <p className="text-xs text-zinc-400">Paid or queued orders show buyer, item, total paid, payment method, and the original DHgate link.</p>
+          <p className="text-xs text-zinc-400">Paid or queued orders show buyer, item, total paid, payment method, and the original DHgate link. Status changes email the buyer: paid, ordered from supplier, shipped with tracking, delivered, refunded.</p>
           {(dropshipQueue.data?.orders ?? []).length === 0 && <p className="text-sm text-zinc-400">No dropship orders yet.</p>}
           {(dropshipQueue.data?.orders ?? []).map((order: any) => (
             <div key={order.id} className="rounded-xl border border-white/10 p-3 text-sm">
               <div className="flex flex-wrap justify-between gap-2">
-                <span>#{order.id} · {order.buyerHandle} · {(order.items ?? []).map((item: any) => item.title).join(", ")} · {order.paymentMethod} · {order.paymentStatus}</span>
+                <span>#{order.id} · {order.buyerHandle}{order.buyerEmail ? ` · ${order.buyerEmail}` : ""} · {(order.items ?? []).map((item: any) => item.title).join(", ")} · {order.paymentMethod} · {order.paymentStatus}</span>
                 <span className="font-mono">{order.fulfillmentStatus}</span>
               </div>
               <p className="mt-1 text-xs text-zinc-400">{order.shipping?.name}, {order.shipping?.line1}, {order.shipping?.city}</p>
@@ -264,7 +271,7 @@ export default function Admin() {
                   onChange={event => updateFulfillment.mutate({ orderId: order.id, status: event.target.value as typeof FULFILLMENT_STATUSES[number], trackingNumber: trackingDrafts[order.id] ?? order.trackingNumber ?? "" })}
                   aria-label={`Fulfillment status for order ${order.id}`}
                 >
-                  {FULFILLMENT_STATUSES.map(status => <option key={status} value={status}>{status}</option>)}
+                  {FULFILLMENT_STATUSES.map(status => <option key={status} value={status}>{FULFILLMENT_LABELS[status]}</option>)}
                 </select>
                 <Input
                   value={trackingDrafts[order.id] ?? order.trackingNumber ?? ""}

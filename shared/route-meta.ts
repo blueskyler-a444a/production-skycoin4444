@@ -90,6 +90,14 @@ const ROUTE_META: Record<string, RouteMeta> = {
     title: "Super Shop · SKYCOIN4444",
     description: "Cyber-noir catalog for merch, drops, privacy gear, and charity bundles.",
   },
+  "/shop/checkout": {
+    title: "Checkout · Super Shop · SKYCOIN4444",
+    description: "One-page Super Shop checkout with shipping, tax estimate, and Stripe TEST mode.",
+  },
+  "/orders": {
+    title: "Orders · Super Shop · SKYCOIN4444",
+    description: "Super Shop order history and fulfillment status.",
+  },
   "/ai": {
     title: "HOPE AI · SKYCOIN4444",
     description: "HOPE AI tutor, wingman, shopper, and code coach. Sensitive actions stay gated.",
