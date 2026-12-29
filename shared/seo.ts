@@ -4,6 +4,8 @@
  */
 
 const SITE_NAME = "SKYCOIN4444";
+const FOUNDER_TAGLINE =
+  "Building interconnected digital ecosystems. Exploring the intersection of AI, blockchain, technology, education, and entrepreneurship.";
 const OG_IMAGE_PATH = "/og-image.png";
 const DEFAULT_DESCRIPTION =
   "An independent digital community for learning, games, language exchange, creators, stored video rooms, and HOPE AI.";
@@ -102,6 +104,17 @@ export function jsonLdForPath(
       url: `${safeOrigin}/`,
       logo: `${safeOrigin}/icons/icon-512.png`,
       image: `${safeOrigin}${OG_IMAGE_PATH}`,
+      slogan: FOUNDER_TAGLINE,
+      founder: { "@id": `${safeOrigin}/#founder` },
+    },
+    {
+      "@type": "Person",
+      "@id": `${safeOrigin}/#founder`,
+      name: "Skyler Blue Spillers",
+      jobTitle: "Founder & Ecosystem Architect of SKYCOIN4444",
+      description: FOUNDER_TAGLINE,
+      url: `${safeOrigin}/investors`,
+      image: `${safeOrigin}/media/founder-1-glasses.jpg`,
     },
     {
       "@type": "WebSite",

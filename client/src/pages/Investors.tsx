@@ -6,12 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  FOUNDER_BIO,
   INVESTOR_DISCLAIMER,
   INVESTOR_REVENUE_LABEL,
   INVESTOR_REVENUE_STREAMS,
   INVESTOR_ROADMAP,
 } from "@shared/investors";
 import { commissionSplit } from "@shared/hope-hub";
+import { LOCAL_MEDIA } from "@/lib/localMedia";
 
 export default function Investors() {
   const { user } = useAuth();
@@ -34,6 +36,36 @@ export default function Investors() {
           <h1 className="text-3xl font-black">SKYCOIN4444 briefing</h1>
           <p className="mt-2 text-sm text-amber-200" data-testid="investors-disclaimer">{INVESTOR_DISCLAIMER}</p>
         </div>
+
+        <section className="rounded-2xl border border-white/10 p-4" data-testid="investors-founder">
+          <h2 className="text-lg font-semibold">Founder</h2>
+          <div className="mt-4 flex flex-col gap-4 sm:flex-row">
+            <img
+              src={LOCAL_MEDIA.founderPortrait}
+              alt="Skyler Blue smiling in glasses"
+              width={720}
+              height={542}
+              className="h-40 w-40 rounded-2xl border border-white/10 object-cover object-top"
+            />
+            <div className="min-w-0">
+              <p className="text-xl font-bold">{FOUNDER_BIO.name}</p>
+              <p className="text-sm text-cyan-200">{FOUNDER_BIO.title}</p>
+              <p className="mt-3 text-sm leading-relaxed text-white/70">{FOUNDER_BIO.bio}</p>
+            </div>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {FOUNDER_BIO.chips.map((chip) => (
+              <span key={chip} className="rounded-full border border-white/15 px-3 py-1 text-xs text-white/75">{chip}</span>
+            ))}
+          </div>
+          <p className="mt-4 text-sm text-white/70">{FOUNDER_BIO.vision}</p>
+          <p className="mt-3 text-sm text-cyan-100">{FOUNDER_BIO.tagline}</p>
+          <div className="mt-3 flex flex-wrap gap-3 text-sm">
+            {FOUNDER_BIO.links.map((href) => (
+              <a key={href} href={href} className="text-cyan-300 underline" target="_blank" rel="noreferrer">{href}</a>
+            ))}
+          </div>
+        </section>
 
         <section className="rounded-2xl border border-white/10 p-4">
           <h2 className="text-lg font-semibold">Executive summary</h2>

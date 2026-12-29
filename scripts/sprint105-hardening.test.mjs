@@ -17,8 +17,14 @@ test("Sprint 105 wires HOPE hub, onboarding, investors, Sky Plus, and developer 
   assert.match(read("server/developer-api.ts"), /hashDeveloperApiKey/);
   assert.match(read("shared/investors.ts"), /potential revenue streams, not guaranteed income/);
   assert.match(read("client/src/pages/Investors.tsx"), /INVESTOR_DISCLAIMER/);
+  assert.match(read("client/src/pages/Investors.tsx"), /investors-founder/);
+  assert.match(read("client/src/pages/Investors.tsx"), /LOCAL_MEDIA\.founderPortrait/);
+  assert.match(read("shared/investors.ts"), /Skyler Blue Spillers is an entrepreneur, technology innovator, creative strategist, and ecosystem builder/);
+  assert.match(read("shared/seo.ts"), /Building interconnected digital ecosystems/);
+  assert.match(read("client/index.html"), /"@type":"Person"/);
   assert.match(read("client/src/pages/About.tsx"), /Founder of SKYCOIN4444 and Innovative Information Technology Resolutions LLC\./);
-  assert.doesNotMatch(read("client/src/pages/About.tsx"), /investors-page|hope-hub-page/);
+  assert.doesNotMatch(read("client/src/pages/About.tsx"), /investors-page|hope-hub-page|investors-founder/);
+  assert.doesNotMatch(read("client/src/pages/Dashboard.tsx"), /Platform Founder/);
 });
 
 test("Sprint 105 migration 0056 is the last journal entry", () => {

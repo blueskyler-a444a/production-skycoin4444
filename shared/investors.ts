@@ -1,3 +1,28 @@
+export const FOUNDER_TAGLINE =
+  "Building interconnected digital ecosystems. Exploring the intersection of AI, blockchain, technology, education, and entrepreneurship.";
+
+export const FOUNDER_BIO = {
+  name: "Skyler Blue Spillers",
+  title: "Founder & Ecosystem Architect of SKYCOIN4444",
+  bio: "Skyler Blue Spillers is an entrepreneur, technology innovator, creative strategist, and ecosystem builder developing an interconnected digital ecosystem focused on technology, artificial intelligence, blockchain, education, finance, and social impact.",
+  chips: [
+    "Entrepreneur & Founder",
+    "Ecosystem Architect",
+    "AI & Technology Strategist",
+    "Blockchain and Web3 Enthusiast",
+    "Software & DevOps Development",
+    "Creative Strategist",
+    "Education & Social Impact Advocate",
+  ],
+  vision:
+    "Skycoin4444 represents the broader vision: bringing together AI, learning, gaming, community, social networking, marketplace services, digital identity, and experimental Web3 technology.",
+  tagline: FOUNDER_TAGLINE,
+  links: [
+    "https://skycoin4444.com",
+    "https://github.com/blueskyler-a444a/production-skycoin4444",
+  ],
+} as const;
+
 export const INVESTOR_DISCLAIMER =
   "This page is product information, not an offer to sell securities, tokens, or investment contracts. No projection on this page is actual revenue. SKY444T is a Sepolia testnet utility credit. Financial features stay gated by ENABLE_FINANCIAL_FEATURES. TRUMP and DOGE are independent external assets with no affiliation.";
 
