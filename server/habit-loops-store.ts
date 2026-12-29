@@ -961,6 +961,10 @@ async function scoresForTab(tab: LeaderboardTabId, weekStamp: string) {
     .sort((a, b) => b.score - a.score || a.userId - b.userId);
 }
 
+export async function awardProfileBadge(userId: number, badgeId: string, weekStamp = utcWeekStamp()) {
+  await awardBadge(userId, badgeId, weekStamp);
+}
+
 async function awardBadge(userId: number, badgeId: string, weekStamp: string) {
   if (!memory.badges.some((row) => row.userId === userId && row.badgeId === badgeId && row.weekStamp === weekStamp)) {
     memory.badges.push({ userId, badgeId, weekStamp, awardedAt: new Date() });

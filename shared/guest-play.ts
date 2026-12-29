@@ -53,6 +53,11 @@ export const GUEST_ARCADE_CATALOG = [
   { id: "slots", title: "Slots", href: "/game/slots", blurb: "Three-reel demo spin with near-miss flashes.", featured: false },
   { id: "roulette", title: "Roulette", href: "/game/roulette", blurb: "Pick a color or lucky number.", featured: false },
   { id: "daily-wheel", title: "Daily Wheel", href: "/spin", blurb: "One free demo spin every UTC day.", featured: false },
+  { id: "doge-moon", title: "Doge to the Moon", href: "/game/doge-moon", blurb: "Crash variant with original Shiba-style art. Demo chips only.", featured: false },
+  { id: "doge-flip", title: "Doge Coin Flip", href: "/game/doge-flip", blurb: "Coin-flip skin. Demo chips only.", featured: false },
+  { id: "doge-plinko", title: "Doge Plinko", href: "/game/doge-plinko", blurb: "Plinko skin. Demo chips only.", featured: false },
+  { id: "trump-flip", title: "Meme Coin Flip", href: "/game/trump-flip", blurb: "Generic coin-flip skin. No likeness or logos.", featured: false },
+  { id: "trump-plinko", title: "Meme Coin Plinko", href: "/game/trump-plinko", blurb: "Generic Plinko skin. Demo chips only.", featured: false },
 ] as const;
 
 export const GUEST_PLAY_ACHIEVEMENTS = [

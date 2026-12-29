@@ -6,6 +6,7 @@ const FRAME_CLASS: Record<string, string> = {
   diamond: "profile-frame-diamond",
   "top-tipper": "profile-frame-tipper",
   "charity-champion": "profile-frame-champion",
+  "meme-coin": "profile-frame-tipper",
 };
 
 export function ProfileFrameBadges({ userId, compact = false }: { userId: number; compact?: boolean }) {

@@ -8,6 +8,7 @@ import { AntiPhishingPrompt } from "@/components/AntiPhishingPrompt";
 import { CharityBossGoalCard } from "@/components/CharityBossGoalCard";
 import { MistakeJarQuickButton } from "@/components/MistakeJarQuickButton";
 import { HomeLiveHero } from "@/components/HomeLiveHero";
+import { MemeCoinTicker } from "@/components/MemeCoinTicker";
 import { WhileYouWereAwayDigest } from "@/components/WhileYouWereAwayDigest";
 import { StreakVaultCard } from "@/components/StreakVaultClaimModal";
 
@@ -142,6 +143,7 @@ export default function Home() {
             </p>
           </div>
           <HomeLiveHero />
+          <MemeCoinTicker />
           {/* ═══ LIVE COMMAND SUBMISSION BAR ═══ */}
           <div className="max-w-3xl mx-auto mb-8">
             <form onSubmit={handleHeroSubmit} className="group">
