@@ -38,8 +38,9 @@ test('financial webhook and token-sale surfaces fail closed', () => {
 });
 
 test('upload, AI stream, and scheduled sprint endpoints are authenticated or sanitized', () => {
+  const upload = readFileSync(new URL('../server/_core/upload-route.ts', import.meta.url), 'utf8');
   assert.match(index, /app\.post\("\/api\/upload"/);
-  assert.match(index, /Authentication required to upload files/);
+  assert.match(upload, /Authentication required to upload files/);
   assert.match(index, /prompt exceeds 8000 characters/);
   assert.match(index, /Scheduled sprint failed/);
   assert.doesNotMatch(index, /res\.status\(500\)\.json\(\{ error: String\(err\) \}\)/);

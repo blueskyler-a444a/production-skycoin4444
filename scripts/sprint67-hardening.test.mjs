@@ -75,6 +75,7 @@ test('journaled migrations 0015 through 0024 stay sequential and MySQL-compatibl
     '0044_sprint94_super_shop_checkout',
     '0046_sprint96_community_voting',
     '0047_sprint97_trump_doge_hub',
+    '0052_image_upload_fallback',
     '0051_sprint101_shop_photos_originals',
   ]);
   for (const tag of journal.entries.slice(15).map((entry) => entry.tag)) {

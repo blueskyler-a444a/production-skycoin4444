@@ -1,10 +1,11 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { burstConfetti, playArcadeTone } from "@/lib/arcadeFx";
 import { prefersReducedMotion, readMutePreference } from "@/lib/guestPlay";
 import { GuestSignInPrompt } from "@/components/guest/GuestPlayChrome";
 import { friendlyGuestPlayError } from "@/lib/guestPlayError";
+import { guestNeedsChipRefill } from "@shared/guest-play";
 
 type CardView = { rank: string; suit: string; id: string };
 
@@ -27,19 +28,44 @@ function PlayingCard({ card, hidden, delay }: { card?: CardView; hidden?: boolea
   );
 }
 
-export function BlackjackTable({ token, chips, onSettled }: { token: string | null; chips: number; onSettled?: () => void }) {
+export function BlackjackTable({
+  token,
+  chips,
+  initialTable,
+  onSettled,
+}: {
+  token: string | null;
+  chips: number;
+  initialTable?: any;
+  onSettled?: () => void;
+}) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [wager, setWager] = useState(10);
   const [prompt, setPrompt] = useState(false);
   const [last, setLast] = useState<any>(null);
   const deal = trpc.guestPlay.dealBlackjack.useMutation();
   const act = trpc.guestPlay.actBlackjack.useMutation();
-  const table = last?.table;
+  const reset = trpc.guestPlay.resetBlackjack.useMutation();
+  const refill = trpc.guestPlay.refillChips.useMutation();
+  const table = last?.table ?? initialTable;
   const soundOn = !readMutePreference();
   const chipStack = useMemo(() => Math.max(1, Math.min(8, Math.round(wager / 5))), [wager]);
+  const broke = guestNeedsChipRefill(chips) || chips < wager;
+  const busy = deal.isPending || act.isPending || reset.isPending || refill.isPending;
+
+  useEffect(() => {
+    if (!initialTable || last?.table) return;
+    if (initialTable.phase && initialTable.phase !== "idle") {
+      setLast({ success: true, table: initialTable });
+    }
+  }, [initialTable, last?.table]);
 
   const applyResult = (result: any) => {
-    setLast(result);
+    setLast((prev: any) => ({
+      ...result,
+      table: result?.table ?? prev?.table ?? initialTable,
+      settlements: result?.settlements ?? (result?.table?.phase === "settled" ? result?.table?.settlements : prev?.settlements),
+    }));
     if (!result?.success) return;
     const settled = result.table?.phase === "settled";
     if (settled) {
@@ -59,7 +85,7 @@ export function BlackjackTable({ token, chips, onSettled }: { token: string | nu
       const result = await deal.mutateAsync({ token, wager, clientSeed: "guest-blackjack" });
       applyResult(result);
     } catch (error) {
-      setLast({ success: false, message: friendlyGuestPlayError(error) });
+      setLast((prev: any) => ({ success: false, message: friendlyGuestPlayError(error), table: prev?.table ?? initialTable }));
     }
   };
 
@@ -69,12 +95,34 @@ export function BlackjackTable({ token, chips, onSettled }: { token: string | nu
       const result = await act.mutateAsync({ token, action });
       applyResult(result);
     } catch (error) {
-      setLast({ success: false, message: friendlyGuestPlayError(error) });
+      setLast((prev: any) => ({ success: false, message: friendlyGuestPlayError(error), table: prev?.table ?? initialTable }));
+    }
+  };
+
+  const newHand = async () => {
+    if (!token) return;
+    try {
+      const result = await reset.mutateAsync({ token });
+      applyResult(result);
+      onSettled?.();
+    } catch (error) {
+      setLast((prev: any) => ({ success: false, message: friendlyGuestPlayError(error), table: prev?.table ?? initialTable }));
+    }
+  };
+
+  const refillChips = async () => {
+    if (!token) return;
+    try {
+      const result = await refill.mutateAsync({ token });
+      if (result.success) onSettled?.();
+      else setLast((prev: any) => ({ success: false, message: result.message, table: prev?.table ?? initialTable }));
+    } catch (error) {
+      setLast((prev: any) => ({ success: false, message: friendlyGuestPlayError(error), table: prev?.table ?? initialTable }));
     }
   };
 
   const playerTurn = table?.phase === "player";
-  const settled = table?.phase === "settled";
+  const stuck = Boolean(table && table.phase !== "idle" && table.phase !== "player" && table.phase !== "settled");
 
   return (
     <section ref={stageRef} className="relative overflow-hidden rounded-[28px] border border-emerald-300/20 bg-[#07150f] p-3 pb-6 sm:p-5" data-testid="blackjack-table">
@@ -124,23 +172,39 @@ export function BlackjackTable({ token, chips, onSettled }: { token: string | nu
       </div>
 
       <div className="relative z-0 mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="bj-controls">
-        <button type="button" data-testid="bj-deal" disabled={!token || deal.isPending || playerTurn} onClick={() => void dealHand()} className="h-12 rounded-xl bg-amber-300 font-black text-black disabled:opacity-40">
-          {settled ? "Deal again" : "Deal"}
+        <button type="button" data-testid="bj-deal" disabled={!token || busy || playerTurn} onClick={() => void dealHand()} className="h-12 rounded-xl bg-amber-300 font-black text-black disabled:opacity-40">
+          {table?.phase === "settled" ? "Deal again" : "Deal"}
         </button>
-        <button type="button" data-testid="bj-hit" disabled={!playerTurn || act.isPending} onClick={() => void actHand("hit")} className="h-12 rounded-xl bg-white/10 font-semibold disabled:opacity-40">Hit</button>
-        <button type="button" data-testid="bj-stand" disabled={!playerTurn || act.isPending} onClick={() => void actHand("stand")} className="h-12 rounded-xl bg-white/10 font-semibold disabled:opacity-40">Stand</button>
-        <button type="button" data-testid="bj-double" disabled={!table?.canDouble || act.isPending} onClick={() => void actHand("double")} className="h-12 rounded-xl bg-white/10 font-semibold disabled:opacity-40">Double</button>
-        <button type="button" data-testid="bj-split" disabled={!table?.canSplit || act.isPending} onClick={() => void actHand("split")} className="col-span-2 h-12 rounded-xl bg-white/10 font-semibold disabled:opacity-40 sm:col-span-4">Split</button>
+        <button type="button" data-testid="bj-hit" disabled={!playerTurn || busy} onClick={() => void actHand("hit")} className="h-12 rounded-xl bg-white/10 font-semibold disabled:opacity-40">Hit</button>
+        <button type="button" data-testid="bj-stand" disabled={!playerTurn || busy} onClick={() => void actHand("stand")} className="h-12 rounded-xl bg-white/10 font-semibold disabled:opacity-40">Stand</button>
+        <button type="button" data-testid="bj-double" disabled={!table?.canDouble || busy} onClick={() => void actHand("double")} className="h-12 rounded-xl bg-white/10 font-semibold disabled:opacity-40">Double</button>
+        <button type="button" data-testid="bj-split" disabled={!table?.canSplit || busy} onClick={() => void actHand("split")} className="col-span-2 h-12 rounded-xl bg-white/10 font-semibold disabled:opacity-40 sm:col-span-4">Split</button>
+        <button type="button" data-testid="bj-new-hand" disabled={!token || busy} onClick={() => void newHand()} className="col-span-2 h-12 rounded-xl border border-emerald-200/30 font-semibold text-emerald-50 disabled:opacity-40 sm:col-span-4">
+          New hand
+        </button>
       </div>
 
-      {deal.isError || act.isError ? <p className="mt-3 text-sm text-amber-200">The table could not settle that action. Try Deal again.</p> : null}
+      {broke ? (
+        <button
+          type="button"
+          data-testid="bj-refill-chips"
+          disabled={!token || busy}
+          onClick={() => void refillChips()}
+          className="mt-3 h-12 w-full rounded-xl bg-cyan-300 font-black text-black disabled:opacity-40"
+        >
+          Refill 1,000 chips
+        </button>
+      ) : null}
+
+      {stuck ? <p className="mt-3 text-sm text-amber-200">This round stalled. Tap New hand to reset the table.</p> : null}
+      {deal.isError || act.isError || reset.isError ? <p className="mt-3 text-sm text-amber-200">The table could not settle that action. Tap New hand or Deal again.</p> : null}
       {last && !last.success && <p className="mt-3 text-sm text-amber-200">{last.message}</p>}
-      {settled && last?.settlements && (
+      {table?.phase === "settled" && (last?.settlements || table?.settlements) && (
         <div className="mt-4 rounded-2xl border border-white/10 bg-black/30 p-4 text-sm" data-testid="bj-result">
-          <p className="font-semibold text-white">{last.settlements.map((item: any) => item.outcome).join(" · ")} · payout {last.payout} demo chips</p>
-          {last.nearMiss && <p className="mt-1 text-amber-200">{last.nearMiss}</p>}
-          <p className="mt-2 break-all font-mono text-[11px] text-white/45">Hash {last.serverSeedHash}</p>
-          <Link href={`/fair?hash=${last.serverSeedHash ?? ""}`} className="mt-2 inline-block text-cyan-200 underline">Verify this shoe</Link>
+          <p className="font-semibold text-white">{(last?.settlements ?? table.settlements).map((item: any) => item.outcome).join(" · ")} · payout {last?.payout ?? 0} demo chips</p>
+          {last?.nearMiss && <p className="mt-1 text-amber-200">{last.nearMiss}</p>}
+          {last?.serverSeedHash ? <p className="mt-2 break-all font-mono text-[11px] text-white/45">Hash {last.serverSeedHash}</p> : null}
+          <Link href={`/fair?hash=${last?.serverSeedHash ?? ""}`} className="mt-2 inline-block text-cyan-200 underline">Verify this shoe</Link>
         </div>
       )}
       <p className="mt-3 text-center text-xs text-white/40">Balance {chips} demo chips · no cash-out</p>

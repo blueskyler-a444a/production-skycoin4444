@@ -110,7 +110,10 @@ async function startServer() {
   app.use(compression({ level: 6, threshold: 1024 }) as any);
   app.use(isDev ? morgan("dev") : morgan("combined", { skip: (req) => req.path === "/api/health" || req.path === "/api/live" || req.path === "/api/ready" }));
   app.use(globalLimiter);
-  app.use(requestTimeout(30_000));
+  app.use((req, res, next) => {
+    const timeoutMs = req.path === "/api/upload" ? 120_000 : 30_000;
+    return requestTimeout(timeoutMs)(req, res, next);
+  });
 
   app.get("/api/live", (_req: Request, res: Response) => {
     res.set("Cache-Control", PROBE_CACHE_CONTROL);
@@ -290,50 +293,8 @@ async function startServer() {
   registerEmailAuthRoutes(app);
   app.use("/api/upload", uploadLimiter);
   app.post("/api/upload", async (req: Request, res: Response) => {
-    try {
-      const { sdk } = await import("./sdk");
-      await sdk.authenticateRequest(req as any);
-    } catch {
-      res.status(401).json({ error: "Authentication required to upload files." });
-      return;
-    }
-    const { isObjectStorageConfigured, storagePut } = await import("../storage");
-    if (!isObjectStorageConfigured()) {
-      res.status(503).json({ error: "File uploads are disabled until object storage is configured." });
-      return;
-    }
-    const filename = typeof req.body?.filename === "string" ? req.body.filename : "";
-    const contentType = typeof req.body?.contentType === "string" ? req.body.contentType : "application/octet-stream";
-    const data = typeof req.body?.data === "string" ? req.body.data : "";
-    if (!filename || !data) {
-      res.status(400).json({ error: "filename and data are required" });
-      return;
-    }
-    const safeName = filename.replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^\.+/, "").slice(0, 80);
-    if (!safeName || safeName.includes("..")) {
-      res.status(400).json({ error: "Invalid filename" });
-      return;
-    }
-    if (!/^(image\/(png|jpeg|jpg|webp|gif)|application\/pdf|text\/plain|application\/octet-stream)$/.test(contentType)) {
-      res.status(400).json({ error: "Unsupported content type" });
-      return;
-    }
-    try {
-      const buffer = Buffer.from(data, "base64");
-      if (!buffer.length) {
-        res.status(400).json({ error: "Upload payload is empty" });
-        return;
-      }
-      if (buffer.length > 8 * 1024 * 1024) {
-        res.status(413).json({ error: "Upload exceeds the 8 MB limit" });
-        return;
-      }
-      const stored = await storagePut(`uploads/${safeName}`, buffer, contentType);
-      res.json({ success: true, key: stored.key, url: stored.url });
-    } catch (err) {
-      log("error", "upload.failed", { message: err instanceof Error ? err.message : "unknown" });
-      res.status(502).json({ error: "Upload failed" });
-    }
+    const { handleUploadRequest } = await import("./upload-route");
+    await handleUploadRequest(req, res);
   });
 
   app.post("/api/scheduled/sprint", apiLimiter, async (req: Request, res: Response) => {

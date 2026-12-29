@@ -94,11 +94,13 @@ export default function CreateReel() {
         const formData = new FormData();
         formData.append("file", videoFile);
         const res = await fetch("/api/upload", { method: "POST", body: formData, credentials: "include" });
-        if (res.ok) {
-          const data = await res.json();
-          videoUrl = data.url || "";
-          thumbnailUrl = data.thumbnailUrl || "";
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || "Video upload failed. Please try again.");
         }
+        videoUrl = data.url || "";
+        thumbnailUrl = data.thumbnailUrl || "";
+        if (!videoUrl) throw new Error("Video upload did not return a file URL.");
       }
 
       await createReelMutation.mutateAsync({
@@ -109,7 +111,8 @@ export default function CreateReel() {
         hashtags,
         audioTrack: selectedAudio !== "none" ? (AUDIO_TRACKS.find(a => a.id === selectedAudio)?.name || selectedAudio) : undefined,
       });
-    } catch {
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to publish reel");
       setIsUploading(false);
     }
   };

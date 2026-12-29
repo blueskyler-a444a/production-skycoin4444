@@ -362,7 +362,7 @@ describe("cron, CSRF, input sanitization, and storage fail-closed gates", () => 
       expect(traversal.status).toBe(400);
 
       const missing = await fetch(`${base}/manus-storage/does-not-exist.bin`);
-      expect(missing.status).toBe(503);
+      expect(missing.status).toBe(404);
 
       const portrait = await fetch(`${base}/manus-storage/skyler-spillers-profile_06dba1f2.png`);
       expect(portrait.status).toBe(200);

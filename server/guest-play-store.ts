@@ -9,15 +9,19 @@ import {
   guestPlayTicker,
 } from "../drizzle/schema-extended";
 import {
+  GUEST_PLAY_CHIP_CAP,
   GUEST_PLAY_DEFAULT_DAILY_CAP,
   GUEST_PLAY_DEFAULT_SESSION_MINUTES,
   GUEST_PLAY_DISCLAIMER,
   GUEST_PLAY_JACKPOT_SEED,
+  GUEST_PLAY_MAX_WAGER,
   GUEST_PLAY_RESPONSIBLE,
   GUEST_PLAY_STARTING_CHIPS,
   GUEST_PLAY_TTL_MS,
   clampGuestWager,
+  grantGuestChipRefill,
   guestHandleFromNonce,
+  guestNeedsChipRefill,
   guestPayout,
   isGuestPlayGame,
   nearMissNote,
@@ -41,6 +45,7 @@ import {
   doubleBlackjack,
   emptyTable,
   hitBlackjack,
+  playDealer,
   publicBlackjackView,
   settleBlackjackTable,
   shuffleShoe,
@@ -159,6 +164,8 @@ export function publicSession(row: SessionRow, token?: string) {
     clientSeed: row.clientSeed,
     seedNonce: row.seedNonce,
     blackjack: row.blackjackJson ? publicBlackjackView(parseJson<BlackjackTable>(row.blackjackJson, emptyTable())) : publicBlackjackView(emptyTable()),
+    needsRefill: guestNeedsChipRefill(row.chips),
+    dailyCapReached: (row.wagerDay === today ? row.dailyWagered : 0) >= limits.dailyCap,
     disclaimer: GUEST_PLAY_DISCLAIMER,
     responsiblePlay: GUEST_PLAY_RESPONSIBLE,
     cashValue: 0,
@@ -236,17 +243,10 @@ export function shoeEntropy(row: SessionRow) {
 }
 
 export function guardPlay(row: SessionRow, wager: number) {
-  const limits = limitsOf(row);
-  const elapsedMin = Math.max(0, Math.floor((Date.now() - row.sessionStartedAt.getTime()) / 60_000));
-  if (elapsedMin >= limits.sessionMinutes) {
-    return { success: false as const, message: "Session timer reached. Take a break or raise the timer in responsible play." };
+  if (row.chips < 0) row.chips = 0;
+  if (row.chips < wager) {
+    return { success: false as const, message: "Not enough demo chips. Tap Refill 1,000 chips to keep playing." };
   }
-  const today = utcDayStamp();
-  const wagered = row.wagerDay === today ? row.dailyWagered : 0;
-  if (wagered + wager > limits.dailyCap) {
-    return { success: false as const, message: "Daily demo-chip cap reached. Come back after UTC midnight or raise the cap." };
-  }
-  if (row.chips < wager) return { success: false as const, message: "Not enough demo chips. Daily refill lands at UTC midnight." };
   return null;
 }
 
@@ -300,9 +300,20 @@ export async function recordRound(row: SessionRow, round: RoundRow) {
   }
 }
 
+function guestPlayRetryMessage(retryAfterMs?: number) {
+  const seconds = Math.max(1, Math.ceil((retryAfterMs ?? 1000) / 1000));
+  return `Guest play is cooling down. Try again in ${seconds} second${seconds === 1 ? "" : "s"}.`;
+}
+
 function rateLimitGuest(nonce: string) {
   const result = rateLimiter.check(`guest:${nonce}`, "api:guest.play");
-  if (!result.allowed) return { success: false as const, message: "Guest play is cooling down. Try again in a moment." };
+  if (!result.allowed) {
+    return {
+      success: false as const,
+      message: guestPlayRetryMessage(result.retryAfterMs),
+      retryAfterMs: result.retryAfterMs ?? 1000,
+    };
+  }
   return null;
 }
 
@@ -372,13 +383,19 @@ export async function setGuestPlayLimits(token: string, input: { dailyCap?: numb
 export async function requireSession(token: string, rateLimit = true) {
   const verified = verifyGuestToken(token);
   if (!verified) return { success: false as const, message: "Guest session expired. Refresh to keep playing." };
-  if (rateLimit) {
-    const limited = rateLimitGuest(verified.nonce);
-    if (limited) return limited;
-  }
   const row = await loadSession(verified.nonce);
   if (!row || row.expiresAt.getTime() < Date.now()) return { success: false as const, message: "Guest session expired. Refresh to keep playing." };
   applyDailyRefill(row);
+  if (rateLimit) {
+    const limited = rateLimitGuest(verified.nonce);
+    if (limited) {
+      return {
+        ...limited,
+        chips: row.chips,
+        table: publicBlackjackView(readTable(row)),
+      };
+    }
+  }
   return { success: true as const, row };
 }
 
@@ -691,7 +708,7 @@ export async function playGuestGame(input: {
   else resolved = resolveGuestDailyWheel(roll);
   if (input.game === "daily-wheel") {
     const chipsWon = Number((resolved as { demoChips?: number }).demoChips ?? 12);
-    row.chips = Math.min(500, row.chips + chipsWon);
+    row.chips = Math.min(GUEST_PLAY_CHIP_CAP, row.chips + chipsWon);
     row.plays += 1;
     row.wins += 1;
     row.streak += 1;
@@ -806,12 +823,26 @@ export async function dealGuestBlackjack(input: { token: string; wager: number; 
   const state = await requireSession(input.token);
   if (!state.success) return state;
   const row = state.row;
-  const live = readTable(row);
-  if (live.phase === "player") return { success: false as const, message: "Finish the current blackjack hand first.", table: publicBlackjackView(live) };
+  let live = readTable(row);
+  if (live.phase === "dealer") {
+    live = playDealer(live);
+    row.blackjackJson = JSON.stringify(live);
+    await persistSession(row);
+    if (live.phase === "settled") {
+      return finishBlackjack(row, live, {
+        serverSeed: row.serverSeed,
+        serverSeedHash: row.serverSeedHash,
+        clientSeed: row.clientSeed,
+        nonce: row.seedNonce,
+      });
+    }
+    live = readTable(row);
+  }
+  if (live.phase === "player") return { success: false as const, message: "Finish the current blackjack hand first.", table: publicBlackjackView(live), chips: row.chips };
   const wager = clampGuestWager(input.wager);
-  if (wager == null) return { success: false as const, message: "Demo wager must be a whole chip amount between 1 and 50." };
+  if (wager == null) return { success: false as const, message: "Demo wager must be a whole chip amount between 1 and 50.", table: publicBlackjackView(live), chips: row.chips };
   const blocked = guardPlay(row, wager);
-  if (blocked) return blocked;
+  if (blocked) return { ...blocked, table: publicBlackjackView(live), chips: row.chips };
   const seeds = nextDigest(row, input.clientSeed);
   const shoe = shuffleShoe(buildShoe(), shoeEntropy(row));
   const table = dealBlackjack(emptyTable(), shoe, wager);
@@ -841,26 +872,39 @@ export async function actGuestBlackjack(input: { token: string; action: "hit" | 
   if (!state.success) return state;
   const row = state.row;
   let table = readTable(row);
-  if (table.phase !== "player") return { success: false as const, message: "Deal a blackjack hand first.", table: publicBlackjackView(table) };
+  if (table.phase === "dealer") {
+    table = playDealer(table);
+    row.blackjackJson = JSON.stringify(table);
+    await persistSession(row);
+    if (table.phase === "settled") {
+      return finishBlackjack(row, table, {
+        serverSeed: row.serverSeed,
+        serverSeedHash: row.serverSeedHash,
+        clientSeed: row.clientSeed,
+        nonce: row.seedNonce,
+      });
+    }
+  }
+  if (table.phase !== "player") return { success: false as const, message: "Deal a blackjack hand first.", table: publicBlackjackView(table), chips: row.chips };
   try {
     if (input.action === "hit") table = hitBlackjack(table);
     if (input.action === "stand") table = standBlackjack(table);
     if (input.action === "double") {
       const hand = table.hands[table.activeHand];
-      if (!hand || row.chips < hand.wager) return { success: false as const, message: "Not enough demo chips to double." };
+      if (!hand || row.chips < hand.wager) return { success: false as const, message: "Not enough demo chips to double. Tap Refill 1,000 chips if you are broke.", table: publicBlackjackView(table), chips: row.chips };
       row.chips -= hand.wager;
       row.dailyWagered += hand.wager;
       table = doubleBlackjack(table);
     }
     if (input.action === "split") {
       const hand = table.hands[0];
-      if (!hand || row.chips < hand.wager) return { success: false as const, message: "Not enough demo chips to split." };
+      if (!hand || row.chips < hand.wager) return { success: false as const, message: "Not enough demo chips to split. Tap Refill 1,000 chips if you are broke.", table: publicBlackjackView(table), chips: row.chips };
       row.chips -= hand.wager;
       row.dailyWagered += hand.wager;
       table = splitBlackjack(table);
     }
   } catch (error) {
-    return { success: false as const, message: error instanceof Error ? error.message : "That blackjack action is not available." };
+    return { success: false as const, message: error instanceof Error ? error.message : "That blackjack action is not available.", table: publicBlackjackView(readTable(row)), chips: row.chips };
   }
   row.blackjackJson = JSON.stringify(table);
   await persistSession(row);
@@ -873,6 +917,56 @@ export async function actGuestBlackjack(input: { token: string; action: "hit" | 
     });
   }
   return { success: true as const, table: publicBlackjackView(table), chips: row.chips, disclaimer: GUEST_PLAY_DISCLAIMER };
+}
+
+export async function refillGuestPlayChips(token: string) {
+  const state = await requireSession(token);
+  if (!state.success) return state;
+  const granted = grantGuestChipRefill(state.row.chips);
+  if (!granted.refilled) {
+    return { success: false as const, message: `Refill is available when demo chips drop below ${GUEST_PLAY_MAX_WAGER}.`, ...publicSession(state.row, token) };
+  }
+  state.row.chips = granted.chips;
+  await persistSession(state.row);
+  return { success: true as const, refilled: true as const, ...publicSession(state.row, token) };
+}
+
+export async function resetGuestBlackjack(token: string) {
+  const state = await requireSession(token);
+  if (!state.success) return state;
+  const row = state.row;
+  let table = readTable(row);
+  if (table.phase === "player") {
+    try {
+      while (table.phase === "player") table = standBlackjack(table);
+    } catch {
+      table = emptyTable();
+    }
+  } else if (table.phase === "dealer") {
+    try {
+      table = playDealer(table);
+    } catch {
+      table = emptyTable();
+    }
+  }
+  if (table.phase === "settled") {
+    await finishBlackjack(row, table, {
+      serverSeed: row.serverSeed,
+      serverSeedHash: row.serverSeedHash,
+      clientSeed: row.clientSeed,
+      nonce: row.seedNonce,
+    });
+  }
+  row.blackjackJson = JSON.stringify(emptyTable());
+  await persistSession(row);
+  return {
+    success: true as const,
+    table: publicBlackjackView(emptyTable()),
+    chips: row.chips,
+    disclaimer: GUEST_PLAY_DISCLAIMER,
+    cashValue: 0,
+    sky444t: 0,
+  };
 }
 
 export async function listGuestPlayTicker() {
