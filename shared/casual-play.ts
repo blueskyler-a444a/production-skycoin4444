@@ -22,7 +22,6 @@ export const CASUAL_GAME_IDS = [
   "sudoku",
   "cryptohilo",
   "cryptowheel",
-  "cryptoblackjack",
 ] as const;
 
 export type CasualGameId = (typeof CASUAL_GAME_IDS)[number];
@@ -53,7 +52,6 @@ export const CASUAL_GAMES: CasualGameDef[] = [
   { id: "sudoku", title: "Mini Sudoku", blurb: "Solve a compact 4×4 number puzzle with row, column, and box rules.", href: "/play/sudoku", maxScore: 1_000, minDurationMs: 1_500, maxDurationMs: 20 * 60_000, maxScorePerSecond: 1_000, milestone: 600, daily: true },
   { id: "cryptohilo", title: "Bitcoin High–Low", blurb: "Read a simulated crypto chart and predict the next move.", href: "/play/cryptohilo", maxScore: 800, minDurationMs: 1_500, maxDurationMs: 10 * 60_000, maxScorePerSecond: 800, milestone: 500, daily: true },
   { id: "cryptowheel", title: "Crypto Wheel", blurb: "Spin for virtual arcade points. No deposits or cash prizes.", href: "/play/cryptowheel", maxScore: 500, minDurationMs: 1_500, maxDurationMs: 10 * 60_000, maxScorePerSecond: 500, milestone: 300, daily: true },
-  { id: "cryptoblackjack", title: "Crypto Blackjack", blurb: "Practice blackjack against the dealer with virtual points only.", href: "/play/cryptoblackjack", maxScore: 500, minDurationMs: 1_500, maxDurationMs: 10 * 60_000, maxScorePerSecond: 500, milestone: 300, daily: true },
 ];
 
 export const CASUAL_ACHIEVEMENTS = [
