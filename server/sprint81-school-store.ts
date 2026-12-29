@@ -242,7 +242,38 @@ export async function submitLteLesson(input: { userId: number; lessonId: string;
 export async function tutorLteLesson(lessonId: string, message: string) {
   const lesson = getLteLesson(lessonId);
   if (!lesson) return { reply: "That lesson is not published.", fallback: true };
-  return { reply: lteTutorFallback(lesson, message), fallback: true };
+  const prompt = message.trim().slice(0, 1000);
+  if (!prompt) return { reply: "Ask a question about this lesson.", fallback: true };
+  try {
+    const { invokeLLM } = await import("./_core/llm");
+    const resp = await invokeLLM({
+      messages: [
+        {
+          role: "system",
+          content: [
+            "You are HOPE AI Language Tutor for Sky School.",
+            "Teach only from the active lesson. Keep replies under 120 words.",
+            "Never ask for private keys, seed phrases, passwords, or payment.",
+            `Lesson title: ${lesson.title}`,
+            `Summary: ${lesson.summary}`,
+            `Key points: ${lesson.keyPoints.join(" | ")}`,
+          ].join("\n"),
+        },
+        { role: "user", content: prompt },
+      ],
+    });
+    const reply = String(resp.choices?.[0]?.message?.content || "").trim();
+    if (!reply) {
+      const { recordLlmFallback } = await import("./_core/llm-stats");
+      recordLlmFallback();
+      return { reply: lteTutorFallback(lesson, prompt), fallback: true };
+    }
+    return { reply, fallback: false };
+  } catch {
+    const { recordLlmFallback } = await import("./_core/llm-stats");
+    recordLlmFallback();
+    return { reply: lteTutorFallback(lesson, prompt), fallback: true };
+  }
 }
 
 export async function getLteCertificate(hash: string) {

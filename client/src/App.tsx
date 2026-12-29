@@ -27,6 +27,7 @@ import { HawkingSwitchScanner } from "./components/HawkingSwitchScanner";
 import { DwellClickLayer } from "./components/DwellClickLayer";
 import { AreaShortcutBar } from "./components/AreaShortcutBar";
 import { EasterEggHost } from "./components/EasterEggHost";
+import { CelebrationFxLayer } from "./components/CelebrationFxLayer";
 import { RouteMeta } from "./components/RouteMeta";
 import { StreakVaultClaimModal } from "./components/StreakVaultClaimModal";
 
@@ -239,7 +240,7 @@ function Router() {
 const AUTH_FOCUS_PATHS = new Set(["/login", "/signup", "/register", "/pgp-login"]);
 
 function isGamePlayPath(location: string) {
-  return location === "/arcade" || location.startsWith("/game/") || location === "/gaming-for-charity" || location === "/spin";
+  return location === "/arcade" || location.startsWith("/game/") || location === "/gaming-for-charity" || location === "/gaming" || location === "/spin";
 }
 
 function isAuthFocusPath(location: string) {
@@ -901,6 +902,7 @@ function AppCompanions() {
       <RewardToastLayer />
       <StarterQuestWidget />
       <GuestBonusClaimer />
+      <CelebrationFxLayer />
       <EasterEggHost />
       <StreakVaultClaimModal />
     </>

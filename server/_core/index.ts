@@ -280,6 +280,15 @@ async function startServer() {
     }
   });
 
+  app.get("/api/ai/status", apiLimiter, async (req: Request, res: Response) => {
+    if (!(await requireAdmin(req, res))) return;
+    const { resolveLlmConfig } = await import("./llm-config");
+    const { getLlmRuntimeStats } = await import("./llm-stats");
+    const status = getLlmRuntimeStats(resolveLlmConfig());
+    res.set("Cache-Control", "no-store");
+    res.json(status);
+  });
+
   // ─── SSE: AI Code Generation Streaming ──────────────────────────────────────
   app.get("/api/ai/code-stream", apiLimiter, async (req: Request, res: Response) => {
     const { sdk } = await import("./sdk");

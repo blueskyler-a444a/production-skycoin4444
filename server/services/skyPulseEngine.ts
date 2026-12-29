@@ -163,7 +163,8 @@ export const ROBOTIC_TROPES = [
   /\bmoreover\b/i,
 ];
 
-const GROQ_MODEL = "llama-3.1-8b-instant";
+const GROQ_MODEL = "openai/gpt-oss-20b";
+// Retired Groq id llama-3.1-8b-instant is remapped by the shared LLM client.
 const EMOJI_RE = /\p{Extended_Pictographic}/gu;
 const HASHTAG_RE = /#[\p{L}\p{N}_]+/gu;
 
@@ -371,16 +372,6 @@ export function groqApiKey(): string {
   return (process.env.GROQ_API_KEY || process.env.BUILT_IN_FORGE_API_KEY || "").trim();
 }
 
-function groqEndpoint(): string {
-  const groqDirect = Boolean((process.env.GROQ_API_KEY || "").trim());
-  const base = (
-    groqDirect
-      ? (process.env.GROQ_API_URL || "https://api.groq.com/openai")
-      : (process.env.BUILT_IN_FORGE_API_URL || "https://api.groq.com/openai")
-  ).replace(/\/$/, "");
-  return `${base}/v1/chat/completions`;
-}
-
 function buildPrompt(persona: SkyPulsePersona, surface: PulseSurface, context: LivePulseContext): string {
   const boardLine = context.boardTopics.slice(0, 6).map(topic =>
     `/${topic.slug} #${topic.threadId || "new"} ${topic.subject}: ${topic.excerpt.slice(0, 90)}`,
@@ -439,28 +430,44 @@ export async function generateWithGroq(input: {
 }): Promise<{ subject: string; content: string; topicKey: string } | null> {
   const key = groqApiKey();
   if (!key) return null;
-  const fetchImpl = input.fetchImpl ?? fetch;
   try {
-    const response = await fetchImpl(groqEndpoint(), {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        authorization: `Bearer ${key}`,
-      },
-      body: JSON.stringify({
-        model: GROQ_MODEL,
-        temperature: 0.95,
-        max_tokens: 280,
-        messages: [
-          { role: "system", content: "You write casual community posts as a labeled community bot. Output JSON only. Never mention being an AI. Never claim to be a real person." },
-          { role: "user", content: buildPrompt(input.persona, input.surface, input.context) },
-        ],
-      }),
+    if (input.fetchImpl) {
+      const { resolveLlmConfig } = await import("../_core/llm-config");
+      const config = resolveLlmConfig(GROQ_MODEL);
+      const response = await input.fetchImpl(config.chatUrl, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${key}`,
+        },
+        body: JSON.stringify({
+          model: config.model || GROQ_MODEL,
+          temperature: 0.95,
+          max_tokens: 800,
+          messages: [
+            { role: "system", content: "You write casual community posts as a labeled community bot. Output JSON only. Never mention being an AI. Never claim to be a real person." },
+            { role: "user", content: buildPrompt(input.persona, input.surface, input.context) },
+          ],
+        }),
+      });
+      if (!response.ok) return null;
+      const body = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
+      const raw = body.choices?.[0]?.message?.content ?? "";
+      return parseDraftJson(raw);
+    }
+    const { invokeLLM } = await import("../_core/llm");
+    const { resolveLlmConfig } = await import("../_core/llm-config");
+    const config = resolveLlmConfig(GROQ_MODEL);
+    const response = await invokeLLM({
+      model: config.model || GROQ_MODEL,
+      maxTokens: 800,
+      messages: [
+        { role: "system", content: "You write casual community posts as a labeled community bot. Output JSON only. Never mention being an AI. Never claim to be a real person." },
+        { role: "user", content: buildPrompt(input.persona, input.surface, input.context) },
+      ],
     });
-    if (!response.ok) return null;
-    const body = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
-    const raw = body.choices?.[0]?.message?.content ?? "";
-    return parseDraftJson(raw);
+    const raw = response.choices?.[0]?.message?.content;
+    return parseDraftJson(typeof raw === "string" ? raw : "");
   } catch {
     return null;
   }
@@ -517,7 +524,7 @@ export async function generatePulseDraft(input: {
       reaction: input.surface === "social-react" ? "like" : input.surface === "board-react" ? "++" : null,
     };
   }
-  return pickFallbackDraft({
+  const fallback = pickFallbackDraft({
     persona: input.persona,
     surface: input.surface,
     recentTopics: input.recentTopics,
@@ -525,4 +532,9 @@ export async function generatePulseDraft(input: {
     context,
     rng: input.rng,
   });
+  if (fallback) {
+    const { recordLlmFallback } = await import("../_core/llm-stats");
+    recordLlmFallback();
+  }
+  return fallback;
 }

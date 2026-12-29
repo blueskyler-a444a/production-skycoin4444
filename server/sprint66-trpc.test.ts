@@ -55,7 +55,6 @@ const anonymousMutations: Array<{
   { name: "skySchool.getCertificates", call: (caller) => caller.skySchool.getCertificates() },
   { name: "wallet.send", call: (caller) => caller.wallet.send({ to: "sky1", amount: 1 }) },
   { name: "charity.donate", call: (caller) => caller.charity.donate({ campaignId: 1, amount: 1 }) },
-  { name: "hopeAI.chat", call: (caller) => caller.hopeAI.chat({ messageText: "hello" }) },
 ];
 
 const protectedQueries: Array<{
@@ -77,6 +76,13 @@ describe("Sprint 66 anonymous and protected tRPC contracts", () => {
   it.each(protectedQueries)("rejects anonymous callers from $name", async ({ call }) => {
     const caller = appRouter.createCaller(createPublicContext());
     await expect(call(caller)).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  });
+
+  it("allows anonymous HOPE AI chat during the guest trial", async () => {
+    const caller = appRouter.createCaller(createPublicContext());
+    await expect(caller.hopeAI.chat({ messageText: "hello" })).resolves.toMatchObject({
+      message: expect.any(String),
+    });
   });
 
   it("allows the public logout mutation without a session", async () => {
