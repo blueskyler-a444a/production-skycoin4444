@@ -7,6 +7,7 @@ import {
   matchPaperAccount,
   modeledSky444tPrice,
   placePaperOrder,
+  paperPerformanceInsights,
   withHostDisclaimer,
 } from "./trade-room";
 
@@ -44,5 +45,41 @@ describe("paper trading engine", () => {
     expect(modeledSky444tPrice(1_700_000_000_000)).toBeGreaterThan(0.4);
     expect(looksLikePersonalizedAdvice("you should buy BTC now")).toBe(true);
     expect(withHostDisclaimer("Tape is choppy.")).toMatch(/not financial advice/i);
+  });
+});
+
+describe("paper performance insights", () => {
+  it("calculates gross results, averages, best/worst fill, and the current streak", () => {
+    const account = emptyPaperAccount({ token: "tokentokentokentoken", handle: "guest" });
+    account.history = [
+      { id: "a", symbol: "BTC", side: "short", qty: 1, price: 100, pnl: 20, reason: "close", createdAt: 1 },
+      { id: "b", symbol: "ETH", side: "short", qty: 1, price: 100, pnl: -10, reason: "close", createdAt: 2 },
+      { id: "c", symbol: "SOL", side: "short", qty: 1, price: 100, pnl: 30, reason: "take-profit", createdAt: 3 },
+      { id: "d", symbol: "DOGE", side: "short", qty: 1, price: 100, pnl: 10, reason: "stop-loss", createdAt: 4 },
+    ];
+    expect(paperPerformanceInsights(account)).toEqual({
+      grossProfit: 60,
+      grossLoss: 10,
+      profitFactor: 6,
+      averageWin: 20,
+      averageLoss: -10,
+      bestTrade: 30,
+      worstTrade: -10,
+      currentStreak: { kind: "win", count: 2 },
+      sampleSize: 4,
+    });
+  });
+
+  it("does not invent a profit factor or streak when there are no closed results", () => {
+    const account = emptyPaperAccount({ token: "tokentokentokentoken", handle: "guest" });
+    expect(paperPerformanceInsights(account)).toMatchObject({
+      profitFactor: null,
+      averageWin: null,
+      averageLoss: null,
+      bestTrade: null,
+      worstTrade: null,
+      currentStreak: { kind: "none", count: 0 },
+      sampleSize: 0,
+    });
   });
 });
