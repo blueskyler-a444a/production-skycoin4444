@@ -18,6 +18,7 @@ import { GlobalPulse } from "./components/GlobalPulse";
 import { GlobalActivityTicker } from "./components/GlobalActivityTicker";
 import { InstallAppPrompt } from "./components/InstallAppPrompt";
 import { AreaShortcutBar } from "./components/AreaShortcutBar";
+import { CommunityPotBar } from "./components/CommunityPotBar";
 
 const OSShell = lazy(() => import("./shells/os/OSShell").then((mod) => ({ default: mod.OSShell })));
 const AlwaysOnVoice = lazy(() => import("./components/AlwaysOnVoice").then((mod) => ({ default: mod.AlwaysOnVoice })));
@@ -130,6 +131,7 @@ const AIIntelligenceHub = lazy(() => import("./pages/AIIntelligenceHub"));
 const Governance = lazy(() => import("./pages/Governance"));
 const Charity = lazy(() => import("./pages/Charity"));
 const Karma = lazy(() => import("./pages/Karma"));
+const Impact = lazy(() => import("./pages/Impact"));
 const Leaderboards = lazy(() => import("./pages/Leaderboards"));
 const Squads = lazy(() => import("./pages/Squads"));
 const Chests = lazy(() => import("./pages/Chests"));
@@ -275,6 +277,7 @@ function LegacyRouter() {
       ) : (
         <>
           <Navigation />
+          <CommunityPotBar />
           <GlobalActivityTicker />
           <EngagementHud />
           <GlobalPulse />
@@ -409,6 +412,7 @@ function LegacyRouter() {
         <Route path="/governance" component={Governance} />
         <Route path="/charity" component={Charity} />
         <Route path="/karma" component={Karma} />
+        <Route path="/impact" component={Impact} />
         <Route path="/charity-analytics">{() => <Redirect to="/charity" />}</Route>
         <Route path="/leaderboards" component={Leaderboards} />
           <Route path="/leaderboard" component={Leaderboards} />

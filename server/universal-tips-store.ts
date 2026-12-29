@@ -186,6 +186,12 @@ export async function sendUniversalTip(input: {
     // Tips stay available if starter quest tables are not migrated yet.
   }
   try {
+    const circle = await import("./charity-full-circle-store");
+    await circle.noteTipRoundUp(input.senderId, String(row.id), split.amount, true);
+  } catch {
+    // Impact Points stay best-effort after sandbox tips.
+  }
+  try {
     const goals = await import("./tip-goal-store");
     await goals.incrementTipGoal({
       creatorId: input.recipientId,

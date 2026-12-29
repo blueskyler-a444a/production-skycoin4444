@@ -21,6 +21,7 @@ import { TipGoalBar } from "@/components/TipGoalBar";
 import { TipGoalCreator } from "@/components/TipGoalCreator";
 import { ProfileFrameBadges, ProfileFrameRing } from "@/components/ProfileFrameBadges";
 import { KarmaBadge } from "@/components/KarmaBadge";
+import { CharityImpactBadge } from "@/components/CharityImpactBadge";
 import { SeasonTrophyShowcase } from "@/components/SeasonTrophyShowcase";
 
 function timeAgo(date: Date | string) {
@@ -310,6 +311,9 @@ export default function Profile() {
             {profile.bio && <p className="text-sm text-white/70 leading-relaxed mb-3 max-w-xl">{profile.bio}</p>}
             <div className="mb-4 max-w-xl">
               <KarmaBadge userId={profile.id} />
+              <div className="mt-2">
+                <CharityImpactBadge userId={profile.id} />
+              </div>
             </div>
             <SeasonTrophyShowcase userId={profile.id} />
 

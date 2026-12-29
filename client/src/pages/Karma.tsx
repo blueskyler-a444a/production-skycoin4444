@@ -1,5 +1,6 @@
 import { Link } from "wouter";
 import { CharityImpactCalculator } from "@/components/CharityImpactCalculator";
+import { CharityFullCircleHub } from "@/components/CharityFullCircleHub";
 import { CharityKarmaHub } from "@/components/CharityKarmaHub";
 import { GuestBrowseCta } from "@/components/GuestBrowseCta";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -25,6 +26,7 @@ export default function Karma() {
           </p>
         </header>
         <CharityImpactCalculator />
+        <CharityFullCircleHub />
         <CharityKarmaHub />
       </div>
     </div>

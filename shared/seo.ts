@@ -29,6 +29,7 @@ export const PUBLIC_SITEMAP_PATHS = [
   "/game/coinflip",
   "/fair",
   "/charity",
+  "/impact",
   "/leaderboards",
   "/squads",
   "/bounties",

@@ -13,6 +13,7 @@ import { ViralShareCard } from "@/components/ViralShareCard";
 import { burstConfetti, playArcadeTone } from "@/lib/arcadeFx";
 import { celebrate } from "@/lib/celebrationFx";
 import { Link } from "wouter";
+import { GameImpactResult } from "@/components/GameImpactResult";
 
 type ArcadeTab = "crash" | "plinko" | "coinflip" | "trivia";
 
@@ -196,6 +197,7 @@ function SkyCrashPanel({ wager, enabled }: { wager: number; enabled: boolean }) 
         {result && (
           <div className="rounded-xl border border-white/10 p-3 text-xs">
             <p>{result.crashed ? `Crashed at ${Number(result.crashPoint).toFixed(2)}x` : `Cashed ${Number(result.cashoutAt ?? 0).toFixed(2)}x · +${result.payout}`}</p>
+            <GameImpactResult won={!result.crashed && Number(result.payout) > 0} winRef={`skycrash:${result.nonce ?? result.serverSeedHash}`} />
             <p className="mt-1 break-all text-white/45">hash {result.serverSeedHash}</p>
             {result.serverSeed && <p className="break-all text-white/45">seed {result.serverSeed}</p>}
             {!result.crashed && result.cashoutAt >= 2 && (
@@ -277,6 +279,7 @@ function PlinkoPanel({ wager, enabled }: { wager: number; enabled: boolean }) {
         </div>
         {falling && <p className="mt-3 text-center text-sm text-cyan-100">Ball dropping through the pegs…</p>}
         {drop && <p className="mt-3 text-center font-mono text-amber-200">Ball path landed bucket {drop.bucket} · {drop.multiplier}x · +{drop.payout}</p>}
+        {drop && <GameImpactResult won={Number(drop.payout) > wager} winRef={`plinko:${drop.nonce ?? drop.bucket}`} />}
         <div className="mt-3 grid gap-1" style={{ gridTemplateColumns: `repeat(${buckets.length}, minmax(0, 1fr))` }}>
           {buckets.map((multiplier, index) => (
             <div key={`${multiplier}-${index}`} className={`rounded-md px-1 py-2 text-center font-mono text-[10px] ${drop?.bucket === index ? "bg-amber-400 text-black" : "bg-white/5 text-amber-100"}`}>
@@ -338,6 +341,7 @@ function CoinflipPanel({ wager, enabled }: { wager: number; enabled: boolean }) 
         ))}
       </div>
       {flip && <p className="text-sm text-amber-100">{flip.youWon ? "You won" : "Opponent won"} · {flip.side} · winner {flip.split.winner} · charity {flip.split.charity} · platform {flip.split.platform}</p>}
+      {flip && <GameImpactResult won={Boolean(flip.youWon)} winRef={`coinflip:${flip.nonce ?? flip.side}`} />}
     </div>
   );
 }
@@ -403,6 +407,7 @@ function TriviaPanel({ enabled }: { enabled: boolean }) {
         </div>
       ))}
       {result && <p className="text-sm text-emerald-200">Score {result.score} · +{result.payout} SKY444T · charity XP {result.charityXp}</p>}
+      {result && <GameImpactResult won={Number(result.score) > 0} winRef={`trivia:${result.score}`} />}
       <div>
         <h3 className="text-sm font-semibold">Daily high scores</h3>
         {(board.data ?? []).map((row) => (

@@ -21,6 +21,7 @@ import { RoundUpToggle } from "@/components/RoundUpToggle";
 import { MistakeJarQuickButton } from "@/components/MistakeJarQuickButton";
 import { useGuestPlay } from "@/hooks/useGuestPlay";
 import { GuestPlayChrome } from "@/components/guest/GuestPlayChrome";
+import { GameImpactResult } from "@/components/GameImpactResult";
 
 const WAGER_GAMES = [
   { id: "dice", title: "Charity Dice · Dice Roll", pick: "over" },
@@ -283,6 +284,7 @@ export default function GamingForCharity() {
               <p>Revealed seed {lastResult.serverSeed}</p>
               <p>Client seed {lastResult.clientSeed} · nonce {lastResult.nonce}</p>
               <Button size="sm" variant="outline" onClick={() => verifyRound(lastResult)}>Verify this round</Button>
+              <GameImpactResult won={Boolean(lastResult.won)} winRef={`${lastResult.game ?? "charity"}:${lastResult.nonce ?? lastResult.outcome}`} />
             </div>
           )}
         </div>
