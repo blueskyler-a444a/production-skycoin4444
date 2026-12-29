@@ -5,7 +5,7 @@ import { platformRuntimeSettings } from "../drizzle/schema";
 import { DROPSHIP_CATALOG, getDropshipProduct, retailPriceCents } from "@shared/dropship-catalog";
 import { DHGATE_SHOP_IMPORTS } from "@shared/dhgate-shop-imports";
 import { SKYCOIN_ORIGINALS, getSkycoinOriginal } from "@shared/skycoin-originals";
-import { listQuotedBundles, getShopBundle, quoteBundle } from "@shared/shop-bundles";
+import { listQuotedBundles, getShopBundle, isBundleCatalogComplete, quoteBundle } from "@shared/shop-bundles";
 import { DOWNLOAD_LINK_TTL_SECONDS, buildDownloadQuery } from "@shared/download-signing";
 import { previewDhgateImport, getDhgateCredentialStatus } from "./dhgate-importer";
 import { rehostProductImages, type ProductImageSet } from "./product-media";
@@ -435,7 +435,7 @@ export function listBundles() {
 
 export function quoteShopBundle(id: string) {
   const bundle = getShopBundle(id);
-  if (!bundle) return null;
+  if (!bundle || !isBundleCatalogComplete(bundle)) return null;
   return { ...bundle, quote: quoteBundle(bundle) };
 }
 
