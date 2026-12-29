@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
 import { resetSharedPriceCache, setSharedPriceFetch } from "./shared-price-service";
+import { fetchLivePricesWithStatus, resetLivePriceCacheForTests } from "./price-feed";
 import { resetTradeRoomHostForTests } from "./trade-room-host";
 import { resetTradeRoomMemoryForTests } from "./trade-room-store";
 
@@ -17,8 +18,43 @@ afterEach(() => {
   resetTradeRoomMemoryForTests();
   resetTradeRoomHostForTests();
   resetSharedPriceCache();
+  resetLivePriceCacheForTests();
   setSharedPriceFetch(fetch);
   vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+describe("live price feed freshness", () => {
+  it("preserves the original timestamp and marks cached data stale after an upstream failure", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-29T12:00:00.000Z"));
+    const payload = [{
+      id: "bitcoin",
+      symbol: "btc",
+      name: "Bitcoin",
+      current_price: 90000,
+      price_change_percentage_24h: 1,
+      market_cap: 1,
+      total_volume: 2,
+      image: "",
+    }];
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(
+      new Response(JSON.stringify(payload), { status: 200, headers: { "Content-Type": "application/json" } }),
+    ));
+
+    const fresh = await fetchLivePricesWithStatus();
+    expect(fresh.stale).toBe(false);
+    expect(fresh.data).toHaveLength(1);
+    const originalFetchedAt = fresh.fetchedAt;
+
+    vi.setSystemTime(new Date("2026-12-29T12:01:01.000Z"));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(new Response("upstream unavailable", { status: 503 })));
+
+    const fallback = await fetchLivePricesWithStatus();
+    expect(fallback.data).toEqual(payload);
+    expect(fallback.fetchedAt).toBe(originalFetchedAt);
+    expect(fallback.stale).toBe(true);
+  });
 });
 
 describe("sprint 102 trade room", () => {
@@ -54,6 +90,15 @@ describe("sprint 102 trade room", () => {
     const caller = appRouter.createCaller(guestContext());
     const started = await caller.tradeRoom.start();
     expect(started.account.cash).toBe(10000);
+    const modeledCreditOrder = await caller.tradeRoom.order({
+      token: started.token,
+      symbol: "SKY444T",
+      side: "long",
+      type: "market",
+      qty: 1,
+    });
+    expect(modeledCreditOrder.success).toBe(false);
+    if (!modeledCreditOrder.success) expect(modeledCreditOrder.message).toMatch(/fresh paper quote is unavailable/i);
     const placed = await caller.tradeRoom.order({
       token: started.token,
       symbol: "BTC",
@@ -65,7 +110,29 @@ describe("sprint 102 trade room", () => {
     if (placed.success) expect(placed.account.positions[0]?.symbol).toBe("BTC");
     const snap = await caller.tradeRoom.snapshot({ token: started.token });
     expect(snap.board.quotes.some((quote) => quote.symbol === "SKY444T" && quote.modeled)).toBe(true);
+    expect(Number.isFinite(snap.board.fetchedAt)).toBe(true);
+    expect(typeof snap.board.stale).toBe("boolean");
     expect(snap.host.caption).toMatch(/not financial advice/i);
+  });
+
+  it("refuses paper orders when the market quote is unavailable", async () => {
+    const unavailable = async () => new Response("upstream unavailable", { status: 503 });
+    setSharedPriceFetch(unavailable);
+    vi.stubGlobal("fetch", unavailable);
+    resetLivePriceCacheForTests();
+    resetSharedPriceCache();
+    const caller = appRouter.createCaller(guestContext());
+    const started = await caller.tradeRoom.start();
+    resetSharedPriceCache();
+    const result = await caller.tradeRoom.order({
+      token: started.token,
+      symbol: "BTC",
+      side: "long",
+      type: "market",
+      qty: 0.01,
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.message).toMatch(/fresh paper quote is unavailable/i);
   });
 
   it("refuses personalized advice questions", async () => {

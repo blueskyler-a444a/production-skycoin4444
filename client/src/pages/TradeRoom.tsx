@@ -145,6 +145,7 @@ export default function TradeRoom() {
   }, [host, muted]);
 
   const quote = snapshot.data?.board.quotes.find((row) => row.symbol === symbol);
+  const quoteReady = quote?.price != null && !quote.stale && !quote.modeled;
   const account = liveAccount ?? snapshot.data?.account ?? null;
   const closes = (candles.data?.candles ?? []).map((candle) => candle.close);
   const rsiNow = rsi(closes).at(-1);
@@ -262,7 +263,8 @@ export default function TradeRoom() {
         <input value={stopLoss} onChange={(e) => setStopLoss(e.target.value)} placeholder="Stop-loss" className="h-11 rounded-xl border border-white/10 bg-black/40 px-3" />
         <input value={takeProfit} onChange={(e) => setTakeProfit(e.target.value)} placeholder="Take-profit" className="h-11 rounded-xl border border-white/10 bg-black/40 px-3" />
       </div>
-      <button type="button" onClick={submitOrder} className="mt-3 h-12 w-full rounded-xl bg-amber-300 font-black text-black" data-testid="trade-room-submit">Place {SIMULATED_BADGE} {side} on {symbol}</button>
+      <button type="button" onClick={submitOrder} disabled={!token || !quoteReady || order.isPending} className="mt-3 h-12 w-full rounded-xl bg-amber-300 font-black text-black disabled:cursor-not-allowed disabled:opacity-40" data-testid="trade-room-submit">Place {SIMULATED_BADGE} {side} on {symbol}</button>
+      {!quoteReady ? <p className="mt-2 text-xs text-amber-200">Paper orders are paused until this symbol has a fresh, non-modeled market quote.</p> : null}
       {order.data && !order.data.success ? <p className="mt-2 text-sm text-amber-200">{order.data.message}</p> : null}
       <button type="button" onClick={() => token && reset.mutate({ token })} className="mt-2 h-11 w-full rounded-xl border border-white/10 text-sm">Daily reset paper book</button>
       <div className="mt-3 space-y-1">
@@ -397,6 +399,13 @@ export default function TradeRoom() {
     <div className="cyber-shell min-h-screen overflow-x-hidden text-white" data-testid="trade-room">
       <div className="sticky top-0 z-30 border-b border-amber-300/30 bg-amber-400/15 px-3 py-2 text-center text-[11px] font-semibold text-amber-100" data-testid="trade-room-banner">
         {TRADE_ROOM_DISCLAIMER}
+      </div>
+      <div className="mx-auto max-w-6xl px-3 pt-3">
+        <div role="status" aria-live="polite" className="rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-[11px] text-white/65" data-testid="trade-room-data-health">
+          {snapshot.isError ? "Market snapshot unavailable. Refresh to retry." : snapshot.data?.board.fetchedAt ? `Board checked ${new Date(snapshot.data.board.fetchedAt).toLocaleTimeString()} · ${snapshot.data.board.stale ? "one or more providers reported an issue" : "provider check completed"}` : "Waiting for market snapshot…"}
+          {" · "}{symbol}: {quote?.modeled ? "modeled (not a live market)" : quote?.stale ? "stale or unavailable" : quote?.price != null ? "quote available" : "no quote"}
+          {quote?.source ? ` · ${quote.source}` : ""}
+        </div>
       </div>
       <div className="mx-auto max-w-6xl space-y-4 px-3 py-4 pb-36">
         <div className="flex items-start justify-between gap-3">

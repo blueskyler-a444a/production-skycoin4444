@@ -1,7 +1,7 @@
 /**
  * Live Price Feed — CoinGecko API with 60-second server-side cache.
  * SKY444 has no verified market quote. Failed upstream fetches do not
- * invent fallback prices.
+ * no invented fallback prices are published.
  */
 
 interface PriceData {
@@ -23,15 +23,26 @@ interface CacheEntry {
 let cache: CacheEntry | null = null;
 const CACHE_TTL = 60_000; // 60 seconds
 
+/** Clear the module-level quote cache between isolated tests. */
+export function resetLivePriceCacheForTests() {
+  cache = null;
+}
+
 const COIN_IDS = [
   "bitcoin", "ethereum", "solana", "binancecoin", "cardano",
   "polkadot", "chainlink", "uniswap", "avalanche-2", "matic-network"
 ];
 
-export async function fetchLivePrices(): Promise<PriceData[]> {
+export type LivePriceSnapshot = {
+  data: PriceData[];
+  fetchedAt: number | null;
+  stale: boolean;
+};
+
+export async function fetchLivePricesWithStatus(): Promise<LivePriceSnapshot> {
   const now = Date.now();
   if (cache && now - cache.fetchedAt < CACHE_TTL) {
-    return cache.data;
+    return { data: cache.data, fetchedAt: cache.fetchedAt, stale: false };
   }
 
   try {
@@ -44,12 +55,15 @@ export async function fetchLivePrices(): Promise<PriceData[]> {
     if (!response.ok) throw new Error(`CoinGecko HTTP ${response.status}`);
     const data = await response.json() as PriceData[];
     cache = { data, fetchedAt: now };
-    return data;
+    return { data, fetchedAt: cache.fetchedAt, stale: false };
   } catch (err) {
-    console.warn("[PriceFeed] CoinGecko fetch failed; no invented fallback prices are published:", err);
-    if (cache) return cache.data;
-    return [];
+    console.warn("[PriceFeed] CoinGecko fetch failed; cached data, if any, is marked stale:", err);
+    return { data: cache?.data ?? [], fetchedAt: cache?.fetchedAt ?? null, stale: true };
   }
+}
+
+export async function fetchLivePrices(): Promise<PriceData[]> {
+  return (await fetchLivePricesWithStatus()).data;
 }
 
 export async function fetchTokenPrice(coinId: string): Promise<number | null> {
@@ -163,7 +177,7 @@ export const ALL_SUPPORTED_TOKENS = [
   { id: "ethereum",        symbol: "ETH",     name: "Ethereum",        decimals: 18, mineable: false, isNative: false },
   { id: "solana",          symbol: "SOL",     name: "Solana",          decimals: 9,  mineable: false, isNative: false },
   { id: "dogecoin",        symbol: "DOGE",    name: "Dogecoin",        decimals: 8,  mineable: true,  isNative: false },
-  { id: "tether",          symbol: "USDT",    name: "Tether",          decimals: 6,  mineable: false, isNative: false },
+  { id: "tether",          symbol: "USDT",    name: "Tether",           decimals: 6,  mineable: false, isNative: false },
   { id: "monero",          symbol: "XMR",     name: "Monero",          decimals: 12, mineable: true,  isNative: false },
   { id: "trump",           symbol: "TRUMP",   name: "Official Trump",  decimals: 6,  mineable: true,  isNative: false },
   { id: "binancecoin",     symbol: "BNB",     name: "BNB",             decimals: 18, mineable: false, isNative: false },
@@ -387,6 +401,17 @@ export function createPriceAlert(userId: number, coinId: string, targetPrice: nu
   return alert;
 }
 
+export function getUserPriceAlerts(userId: number): PriceAlert[] {
+  return priceAlerts.filter(a => a.userId === userId);
+}
+
+export function deletePriceAlert(alertId: string, userId: number): boolean {
+  const idx = priceAlerts.findIndex(a => a.id === alertId && a.userId === userId);
+  if (idx === -1) return false;
+  priceAlerts.splice(idx, 1);
+  return true;
+}
+
 export async function checkPriceAlerts(): Promise<PriceAlert[]> {
   const prices = await fetchExtendedPrices();
   const priceMap = new Map(prices.map(p => [p.id, p.current_price]));
@@ -399,17 +424,6 @@ export async function checkPriceAlerts(): Promise<PriceAlert[]> {
     if (hit) { alert.triggered = true; alert.triggeredAt = Date.now(); triggered.push(alert); }
   }
   return triggered;
-}
-
-export function getUserPriceAlerts(userId: number): PriceAlert[] {
-  return priceAlerts.filter(a => a.userId === userId);
-}
-
-export function deletePriceAlert(alertId: string, userId: number): boolean {
-  const idx = priceAlerts.findIndex(a => a.id === alertId && a.userId === userId);
-  if (idx === -1) return false;
-  priceAlerts.splice(idx, 1);
-  return true;
 }
 
 // ─── Swap Rate Engine ─────────────────────────────────────────
