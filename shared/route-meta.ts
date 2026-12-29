@@ -142,6 +142,10 @@ const ROUTE_META: Record<string, RouteMeta> = {
     title: "Proof of Charity Map · SKYCOIN4444",
     description: "Public charity receipt explorer for sandbox impact records.",
   },
+  "/impact": {
+    title: "Community Impact · SKYCOIN4444",
+    description: "Public Impact Points ledger, monthly community goals, and company-entered charity receipts.",
+  },
   "/stars": {
     title: "Family Constellation · SKYCOIN4444",
     description: "A private family keepsake sky.",

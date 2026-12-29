@@ -2907,6 +2907,94 @@ export const hopeAiModeEvents = mysqlTable("hope_ai_mode_events", {
   modeIdx: index("hope_ai_mode_events_mode_idx").on(t.assistantMode, t.createdAt),
 }));
 
+export const impactPointLedger = mysqlTable("impact_point_ledger", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  source: varchar("source", { length: 32 }).notNull(),
+  sourceRef: varchar("source_ref", { length: 96 }).notNull(),
+  basePoints: int("base_points").default(0).notNull(),
+  awardedPoints: int("awarded_points").default(0).notNull(),
+  matchHour: boolean("match_hour").default(false).notNull(),
+  wheelMultiplierBps: int("wheel_multiplier_bps").default(10000).notNull(),
+  utcDay: varchar("utc_day", { length: 10 }).notNull(),
+  utcMonth: varchar("utc_month", { length: 7 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  sourceIdx: uniqueIndex("impact_point_ledger_source_uidx").on(t.source, t.sourceRef),
+  userDayIdx: index("impact_point_ledger_user_day_idx").on(t.userId, t.utcDay),
+  monthIdx: index("impact_point_ledger_month_idx").on(t.utcMonth, t.createdAt),
+}));
+
+export const impactProfiles = mysqlTable("impact_profiles", {
+  userId: int("user_id").primaryKey(),
+  lifetimePoints: int("lifetime_points").default(0).notNull(),
+  monthPoints: int("month_points").default(0).notNull(),
+  utcMonth: varchar("utc_month", { length: 7 }).notNull(),
+  streak: int("streak").default(0).notNull(),
+  lastGiveDay: varchar("last_give_day", { length: 10 }),
+  freezeAvailable: boolean("freeze_available").default(false).notNull(),
+  freezeUsedWeek: varchar("freeze_used_week", { length: 10 }),
+  wheelDay: varchar("wheel_day", { length: 10 }),
+  wheelMultiplierBps: int("wheel_multiplier_bps").default(10000).notNull(),
+  handle: varchar("handle", { length: 64 }),
+  teamId: varchar("team_id", { length: 64 }),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const charityMatchHour = mysqlTable("charity_match_hour", {
+  id: int("id").autoincrement().primaryKey(),
+  enabled: boolean("enabled").default(false).notNull(),
+  startedAt: timestamp("started_at"),
+  endsAt: timestamp("ends_at"),
+  updatedBy: int("updated_by"),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const charityMonthVotes = mysqlTable("charity_month_votes", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  utcMonth: varchar("utc_month", { length: 7 }).notNull(),
+  causeId: varchar("cause_id", { length: 64 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userMonthIdx: uniqueIndex("charity_month_votes_user_month_uidx").on(t.userId, t.utcMonth),
+}));
+
+export const charityQuestProgress = mysqlTable("charity_quest_progress", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  utcDay: varchar("utc_day", { length: 10 }).notNull(),
+  questId: varchar("quest_id", { length: 32 }).notNull(),
+  completedAt: timestamp("completed_at").defaultNow().notNull(),
+}, (t) => ({
+  uniq: uniqueIndex("charity_quest_progress_uidx").on(t.userId, t.utcDay, t.questId),
+}));
+
+export const charityRaidMembers = mysqlTable("charity_raid_members", {
+  id: int("id").autoincrement().primaryKey(),
+  weekStamp: varchar("week_stamp", { length: 10 }).notNull(),
+  teamId: varchar("team_id", { length: 64 }).notNull(),
+  userId: int("user_id").notNull(),
+  points: int("points").default(0).notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (t) => ({
+  uniq: uniqueIndex("charity_raid_members_uidx").on(t.weekStamp, t.userId),
+  teamIdx: index("charity_raid_members_team_idx").on(t.weekStamp, t.teamId),
+}));
+
+export const charityCompanyReceipts = mysqlTable("charity_company_receipts", {
+  id: int("id").autoincrement().primaryKey(),
+  title: varchar("title", { length: 200 }).notNull(),
+  destination: varchar("destination", { length: 200 }).notNull(),
+  amountNote: varchar("amount_note", { length: 120 }).notNull(),
+  photoUrl: varchar("photo_url", { length: 1000 }).notNull(),
+  notes: text("notes"),
+  enteredBy: int("entered_by").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  createdIdx: index("charity_company_receipts_created_idx").on(t.createdAt),
+}));
+
 // ─── COMMANDMENT ALIAS EXPORTS ───────────────────────────────────────────────
 // The test suite imports specific names; re-export with those exact names.
 
