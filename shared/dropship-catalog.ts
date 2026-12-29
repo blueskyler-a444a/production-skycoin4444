@@ -1,3 +1,5 @@
+import { DHGATE_SHOP_IMPORTS } from "./dhgate-shop-imports";
+
 export const DROPSHIP_MARKUP_MULTIPLIER = 1.44;
 export const DROPSHIP_MARKUP_PERCENT = 44;
 
@@ -10,6 +12,28 @@ export const DROPSHIP_CATEGORIES = [
   { id: "electronics", label: "Electronics" },
   { id: "glasses", label: "Glasses" },
   { id: "backpacks", label: "Backpacks" },
+  { id: "bags", label: "Bags" },
+  { id: "lights", label: "Lights & Room Glow" },
+  { id: "phone-holders", label: "Phone Holders & Car Mounts" },
+  { id: "chargers", label: "Chargers, Cables & Hubs" },
+  { id: "audio", label: "Earbuds & Speakers" },
+  { id: "desk", label: "Desk Organizers" },
+  { id: "kitchen", label: "Kitchen Gadgets" },
+  { id: "storage", label: "Storage & Organization" },
+  { id: "fitness", label: "Fitness & Yoga" },
+  { id: "pets", label: "Pet Supplies" },
+  { id: "kids", label: "Kids Toys & Crafts" },
+  { id: "decor", label: "Home Decor & Night Lights" },
+  { id: "travel", label: "Travel Accessories" },
+  { id: "car", label: "Car Accessories" },
+  { id: "phone-cases", label: "Phone Cases" },
+  { id: "gaming", label: "Gaming Accessories" },
+  { id: "self-care", label: "Self-Care" },
+  { id: "outdoor-camping", label: "Outdoor & Camping" },
+  { id: "jewelry", label: "Jewelry" },
+  { id: "party-decor", label: "Party & Holiday Decor" },
+  { id: "office-school", label: "Office & School" },
+  { id: "apparel-accessories", label: "Apparel Accessories" },
 ] as const;
 
 export type DropshipCategoryId = (typeof DROPSHIP_CATEGORIES)[number]["id"];
@@ -62,6 +86,17 @@ export type DropshipProduct = {
   accent: string;
   stock: number;
   unbranded: true;
+  listedRetailPriceCents?: number;
+  priceFrom?: boolean;
+  rating?: number | null;
+  reviews?: number | null;
+  sold?: number | null;
+  freeShipping?: boolean;
+  supplierStore?: string;
+  supplierUnit?: string | null;
+  image?: string;
+  gallery?: string[];
+  bestSeller?: boolean;
 };
 
 export function retailPriceCents(supplierCostCents: number): number {
@@ -143,6 +178,31 @@ export const DROPSHIP_CATALOG: DropshipProduct[] = [
   product("DS-BAG-DAY", "20L daypack", "Compact 20-liter daypack with a front pocket. Unbranded nylon shell.", "backpacks", 1700, "unbranded 20L daypack backpack", "DAY", "#818cf8", 29),
   product("DS-BAG-LAPTOP", "Laptop commute backpack", "Padded laptop backpack for commuting. Generic black/gray styling.", "backpacks", 2300, "unbranded laptop commute backpack", "LAP", "#6366f1", 24),
   product("DS-BAG-GYM", "Drawstring gym backpack", "Lightweight drawstring gym bag. No team logos.", "backpacks", 650, "plain drawstring gym backpack", "GYM", "#a5b4fc", 58),
+  ...DHGATE_SHOP_IMPORTS.map((item) => ({
+    sku: item.sku,
+    title: item.title,
+    description: item.description,
+    category: item.category as DropshipCategoryId,
+    supplierCostCents: item.supplierCostCents,
+    retailPriceCents: item.retailPriceCents,
+    listedRetailPriceCents: item.retailPriceCents,
+    supplierUrl: item.supplierUrl,
+    supplierNotes: `Supplier store ${item.supplierStore}. Order from the exact DHgate listing.${item.supplierUnit ? ` Unit: ${item.supplierUnit}.` : ""}`,
+    glyph: item.glyph,
+    accent: item.accent,
+    stock: 25,
+    unbranded: true as const,
+    priceFrom: item.priceFrom,
+    rating: item.rating,
+    reviews: item.reviews,
+    sold: item.sold,
+    freeShipping: item.freeShipping,
+    supplierStore: item.supplierStore,
+    supplierUnit: item.supplierUnit,
+    image: item.image,
+    gallery: item.gallery,
+    bestSeller: Boolean(item.bestSeller),
+  })),
 ];
 
 export function listDropshipCatalog(filter?: { query?: string; category?: string }) {

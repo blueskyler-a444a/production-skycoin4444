@@ -42,6 +42,9 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Rehosted shop media when S3 is unset
+data/shop-media/
+
 # Runtime data
 pids
 *.pid

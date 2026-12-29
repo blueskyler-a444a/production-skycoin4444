@@ -1399,6 +1399,24 @@ export const dropshipProducts = mysqlTable("dropship_products", {
   categoryIdx: index("dropship_products_category_idx").on(t.category),
 }));
 
+export const shopProductMedia = mysqlTable("shop_product_media", {
+  sku: varchar("sku", { length: 64 }).primaryKey(),
+  sourceListingUrl: varchar("source_listing_url", { length: 500 }).notNull(),
+  attribution: text("attribution").notNull(),
+  imagesJson: json("images_json").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const originalsEntitlements = mysqlTable("originals_entitlements", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  sku: varchar("sku", { length: 64 }).notNull(),
+  stripeSessionId: varchar("stripe_session_id", { length: 128 }),
+  grantedAt: timestamp("granted_at").defaultNow().notNull(),
+}, (t) => ({
+  userSkuIdx: uniqueIndex("originals_entitlements_user_sku_uidx").on(t.userId, t.sku),
+}));
+
 export const dropshipOrders = mysqlTable("dropship_orders", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("user_id"),
@@ -1636,6 +1654,8 @@ export const extendedSchema = {
   growthCharityChampions,
   littyLoungePresence,
   dropshipProducts,
+  shopProductMedia,
+  originalsEntitlements,
   dropshipOrders,
   shopCartItems,
   stripeWebhookEvents,

@@ -68,6 +68,10 @@ const CreatorStudio = lazy(() => import("./pages/CreatorStudio"));
 
 // Marketplace & Commerce
 const Marketplace = lazy(() => import("./pages/Marketplace"));
+const ShopItem = lazy(() => import("./pages/ShopItem"));
+const OriginalsCatalogPage = lazy(() => import("./pages/OriginalsCatalog"));
+const OriginalProduct = lazy(() => import("./pages/OriginalProduct"));
+const MyDownloads = lazy(() => import("./pages/MyDownloads"));
 const EscrowShop = lazy(() => import("./pages/EscrowShop"));
 const Payments = lazy(() => import("./pages/Payments"));
 const SkyStore = lazy(() => import("./pages/SkyStore"));
@@ -357,6 +361,10 @@ function LegacyRouter() {
         {/* Marketplace */}
         <Route path="/marketplace" component={Marketplace} />
         <Route path="/escrow">{() => <Redirect to="/marketplace" />}</Route>
+        <Route path="/shop/item/:sku" component={ShopItem} />
+        <Route path="/shop/originals/:sku" component={OriginalProduct} />
+        <Route path="/shop/originals" component={OriginalsCatalogPage} />
+        <Route path="/downloads" component={MyDownloads} />
         <Route path="/shop" component={Marketplace} />
         <Route path="/shop/cart" component={ShopCartPage} />
         <Route path="/shop/checkout" component={ShopCheckout} />

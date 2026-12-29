@@ -3,6 +3,8 @@ import { and, desc, eq } from "drizzle-orm";
 import Stripe from "stripe";
 import { getDb } from "./db";
 import { sendAuthEmail } from "./email-provider";
+import { FOUNDER_ADMIN_PROFILE } from "./_core/admin-pgp";
+import { getShopImport } from "@shared/dhgate-shop-imports";
 import {
   dropshipOrders,
   shopCartItems,
@@ -72,6 +74,8 @@ const memory = {
   reviews: [] as Array<{ id: number; sku: string; userId: number; orderId: number; rating: number; body: string; createdAt: Date }>,
   nextReviewId: 1,
   emails: [] as Array<{ orderId: number; kind: string; toEmail: string }>,
+  disputes: [] as Array<{ id: number; orderId: number; buyerEmail: string; reason: string; status: string; createdAt: string }>,
+  nextDisputeId: 1,
 };
 
 async function withDb<T>(fn: (db: NonNullable<Awaited<ReturnType<typeof getDb>>>) => Promise<T>, fallback: T): Promise<T> {
@@ -233,7 +237,87 @@ async function persistShopOrder(order: ShopOrderRecord) {
     return insertId(result);
   }, 0);
   if (dbId > 0) order.id = dbId;
+  await emailFounderNewOrder(order);
   return order;
+}
+
+async function emailFounderNewOrder(order: ShopOrderRecord) {
+  const lines = order.items.map((item) => {
+    const imported = getShopImport(item.sku);
+    return `- ${item.title}${item.variant ? ` (${item.variant})` : ""} × ${item.quantity} · sale $${(item.retailPriceCents / 100).toFixed(2)} · supplier $${(item.supplierCostCents / 100).toFixed(2)}${imported ? ` · store ${imported.supplierStore} · ${imported.supplierUrl}` : item.supplierUrl ? ` · ${item.supplierUrl}` : ""}`;
+  });
+  await sendAuthEmail({
+    to: FOUNDER_ADMIN_PROFILE.email,
+    subject: `New Super Shop order #${order.id} · ${order.paymentMethod} · ${order.paymentStatus}`,
+    text: [
+      `New Super Shop order #${order.id}`,
+      `Buyer: ${order.buyerHandle}${order.buyerEmail ? ` · ${order.buyerEmail}` : ""}`,
+      `Ship to: ${order.shipping.name}, ${order.shipping.line1}, ${order.shipping.city}, ${order.shipping.region} ${order.shipping.postal}, ${order.shipping.country}`,
+      `Payment: ${order.paymentMethod} · ${order.paymentStatus}`,
+      `Amount: $${((order.retailTotalCents + order.shippingCents + order.taxCents) / 100).toFixed(2)}`,
+      `Supplier cost: $${(order.supplierCostCents / 100).toFixed(2)} · profit $${(order.profitMarginCents / 100).toFixed(2)}`,
+      "",
+      ...lines,
+      "",
+      "Open /admin to fulfill. Stripe stays in TEST mode.",
+    ].join("\n"),
+  });
+}
+
+export async function recordExternalShopOrder(input: {
+  userId: number | null;
+  buyerHandle: string;
+  buyerEmail: string | null;
+  sku: string;
+  title: string;
+  retailPriceCents: number;
+  supplierCostCents: number;
+  supplierUrl: string;
+  paymentMethod: DropshipPaymentMethod;
+  paymentStatus: string;
+  stripeSessionId?: string | null;
+  digital?: boolean;
+  shippingCents?: number;
+}) {
+  const order: ShopOrderRecord = {
+    id: memory.nextOrderId++,
+    userId: input.userId,
+    buyerHandle: input.buyerHandle,
+    buyerEmail: input.buyerEmail,
+    guestAccessToken: null,
+    shipping: input.digital
+      ? { name: input.buyerHandle, line1: "Digital delivery", city: "n/a", region: "n/a", postal: "00000", country: "US" }
+      : { name: input.buyerHandle, line1: "Address collected at Stripe TEST checkout", city: "Pending", region: "Pending", postal: "00000", country: "US" },
+    items: [{
+      sku: input.sku,
+      title: input.title,
+      quantity: 1,
+      retailPriceCents: input.retailPriceCents,
+      supplierCostCents: input.supplierCostCents,
+      supplierUrl: input.supplierUrl,
+    }],
+    paymentMethod: input.paymentMethod,
+    paymentStatus: input.paymentStatus,
+    fulfillmentStatus: "pending",
+    trackingNumber: null,
+    retailTotalCents: input.retailPriceCents,
+    supplierCostCents: input.supplierCostCents,
+    profitMarginCents: input.retailPriceCents - input.supplierCostCents,
+    shippingCents: input.shippingCents ?? 0,
+    taxCents: 0,
+    sky444tAmount: 0,
+    cryptoToken: null,
+    cryptoAmount: null,
+    cryptoTxHash: null,
+    stripeSessionId: input.stripeSessionId ?? null,
+    createdAt: new Date(),
+  };
+  await persistShopOrder(order);
+  return order;
+}
+
+export function listShopOrdersForAdmin() {
+  return [...memory.orders].reverse();
 }
 
 async function updateShopOrder(order: ShopOrderRecord) {
@@ -301,6 +385,43 @@ export async function getShopOrderForViewer(input: { orderId: number; userId?: n
     return publicOrder(order);
   }
   return null;
+}
+
+export async function trackShopOrder(input: { orderId: number; email: string }) {
+  const order = await findShopOrder(input.orderId);
+  if (!order?.buyerEmail || order.buyerEmail.toLowerCase() !== input.email.trim().toLowerCase()) return null;
+  return {
+    id: order.id,
+    paymentStatus: order.paymentStatus,
+    fulfillmentStatus: order.fulfillmentStatus,
+    trackingNumber: order.trackingNumber,
+    items: order.items.map((item) => ({ sku: item.sku, title: item.title, quantity: item.quantity, variant: item.variant })),
+  };
+}
+
+export async function requestShopDispute(input: { orderId: number; email: string; reason: string; userId?: number | null; guestToken?: string | null }) {
+  const order = await findShopOrder(input.orderId);
+  if (!order) return { success: false as const, message: "Order not found." };
+  const emailOk = order.buyerEmail && order.buyerEmail.toLowerCase() === input.email.trim().toLowerCase();
+  const ownerOk = Boolean(input.userId && order.userId === input.userId);
+  const tokenOk = Boolean(input.guestToken && order.guestAccessToken && input.guestToken === order.guestAccessToken);
+  if (!emailOk && !ownerOk && !tokenOk) return { success: false as const, message: "Order email does not match." };
+  const reason = input.reason.trim().slice(0, 1000);
+  if (reason.length < 8) return { success: false as const, message: "Please describe the refund or dispute in a bit more detail." };
+  const dispute = {
+    id: memory.nextDisputeId++,
+    orderId: order.id,
+    buyerEmail: order.buyerEmail || input.email.trim().toLowerCase(),
+    reason,
+    status: "requested",
+    createdAt: new Date().toISOString(),
+  };
+  memory.disputes.push(dispute);
+  return { success: true as const, dispute };
+}
+
+export function listShopDisputes() {
+  return [...memory.disputes].reverse();
 }
 
 export async function listShopOrdersForUser(userId: number) {
@@ -531,6 +652,17 @@ export async function checkoutShopCart(input: {
   };
 }
 
+export async function markShopOrderPaidFromStripeSession(sessionId?: string | null) {
+  if (!sessionId) return { success: false as const };
+  const order = memory.orders.find((row) => row.stripeSessionId === sessionId)
+    ?? (await withDb(async (db) => {
+      const rows = await db.select().from(dropshipOrders).where(eq(dropshipOrders.stripeSessionId, sessionId)).limit(1);
+      return rows[0] ? hydrateDbOrder(rows[0]) : null;
+    }, null));
+  if (!order) return { success: false as const };
+  return markShopOrderPaidFromStripe(order.id, sessionId);
+}
+
 export async function markShopOrderPaidFromStripe(orderId: number, sessionId?: string | null) {
   const order = await findShopOrder(orderId);
   if (!order) return { success: false as const, duplicate: false, message: "Order not found." };
@@ -579,9 +711,10 @@ export async function handleShopStripeEvent(event: { id: string; type: string; d
   if (event.type === "checkout.session.completed") {
     const session = event.data?.object ?? {};
     const metadata = (session.metadata ?? {}) as Record<string, string>;
-    if (metadata.kind === "shop" || metadata.kind === "dropship") {
+    if (metadata.kind === "shop" || metadata.kind === "dropship" || metadata.kind === "originals" || metadata.kind === "bundle") {
       const orderId = Number(metadata.orderId || 0);
       if (orderId > 0) await markShopOrderPaidFromStripe(orderId, String(session.id ?? ""));
+      else await markShopOrderPaidFromStripeSession(String(session.id ?? ""));
     }
   }
   await rememberStripeWebhookEvent(event.id, event.type);

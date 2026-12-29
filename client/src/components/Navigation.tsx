@@ -18,6 +18,14 @@ import { CelebrationMuteToggle } from "@/components/CelebrationMuteToggle";
 import { HeaderAccessibilityButton } from "@/components/VoiceControlBar";
 import { QUICK_GROUPS } from "@/shells/os/QuickLaunchBar";
 import { NotificationBell } from "@/components/NotificationBell";
+import { trpc } from "@/lib/trpc";
+
+function AdminOrderCount() {
+  const queue = trpc.dropship.adminQueue.useQuery(undefined, { refetchInterval: 20_000 });
+  const count = (queue.data?.orders ?? []).filter((order: any) => order.fulfillmentStatus === "pending").length;
+  if (!count) return null;
+  return <span className="rounded-full bg-[#f59e0b] px-1.5 text-[10px] font-bold text-black">{count}</span>;
+}
 import { ExploreAreasDrawer } from "@/components/ExploreAreasDrawer";
 import {
   CLOSE_EXPLORE_EVENT,
@@ -209,6 +217,7 @@ export function Navigation() {
                       >
                         <Shield className="h-3.5 w-3.5" />
                         Admin
+                        <AdminOrderCount />
                       </span>
                     </Link>
                   )}

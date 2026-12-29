@@ -95,7 +95,8 @@ test('growth sprint migration is journaled as 0034 after 0032 and stays MySQL-co
   assert.equal(tags.includes('0044_sprint94_super_shop_checkout'), true);
   assert.equal(tags.includes('0046_sprint96_community_voting'), true);
   assert.equal(tags.includes('0047_sprint97_trump_doge_hub'), true);
-  assert.equal(tags.at(-1), '0052_image_upload_fallback');
+  assert.equal(tags.includes('0052_image_upload_fallback'), true);
+  assert.equal(tags.at(-1), '0051_sprint101_shop_photos_originals');
   assert.ok(tags.indexOf('0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs') < tags.indexOf('0033_sprint82_squads_chests_bounties_impact_map'));
   assert.ok(tags.indexOf('0033_sprint82_squads_chests_bounties_impact_map') < tags.indexOf('0034_referrals_notifications_zaps'));
   assert.ok(tags.indexOf('0034_referrals_notifications_zaps') < tags.indexOf('0035_sprint83_flash_drops_hope_modes_studio'));
@@ -358,6 +359,7 @@ test('sprint 94 super shop checkout migration is journaled as 0044 and stays MyS
   assert.equal(sprint94.when, 1798185600000);
   assert.ok(sprint94.when > sprint98.when);
   assert.equal(tags.includes('0052_image_upload_fallback'), true);
+  assert.equal(tags.at(-1), '0051_sprint101_shop_photos_originals');
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `shop_cart_items`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `stripe_webhook_events`/);
   assert.match(sql, /buyer_email/);
@@ -375,6 +377,8 @@ test('sprint 96 community voting migration is journaled as 0046 and stays MySQL-
   assert.equal(sprint96.when, 1798189200000);
   assert.ok(sprint96.when > sprint94.when);
   assert.equal(tags.includes('0052_image_upload_fallback'), true);
+  assert.equal(tags.at(-1), '0051_sprint101_shop_photos_originals');
+  assert.ok(tags.indexOf('0046_sprint96_community_voting') < tags.indexOf('0051_sprint101_shop_photos_originals'));
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `linked_chain_wallets`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `community_vote_polls`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `community_vote_ballots`/);
@@ -392,6 +396,7 @@ test('sprint 97 trump doge hub migration is journaled as 0047 and stays MySQL-co
   assert.equal(sprint97.when, 1798196400000);
   assert.ok(sprint97.when > sprint96.when);
   assert.equal(tags.includes('0052_image_upload_fallback'), true);
+  assert.equal(tags.at(-1), '0051_sprint101_shop_photos_originals');
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `meme_coin_payments`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `meme_coin_price_alerts`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `meme_coin_shop_orders`/);
@@ -399,12 +404,13 @@ test('sprint 97 trump doge hub migration is journaled as 0047 and stays MySQL-co
   assert.match(sql, /--> statement-breakpoint/);
 });
 
-test('image upload fallback migration is journaled as 0052 and stays last', () => {
+test('image upload fallback migration is journaled as 0052 and stays MySQL-compatible', () => {
   const sql = readFileSync(new URL('../drizzle/0052_image_upload_fallback.sql', import.meta.url), 'utf8');
   const tags = journal.entries.map(entry => entry.tag);
   const entry = journal.entries.find(item => item.tag === '0052_image_upload_fallback');
   assert.equal(tags.includes('0052_image_upload_fallback'), true);
-  assert.equal(tags.at(-1), '0052_image_upload_fallback');
+  assert.equal(tags.at(-1), '0051_sprint101_shop_photos_originals');
+  assert.ok(tags.indexOf('0052_image_upload_fallback') < tags.indexOf('0051_sprint101_shop_photos_originals'));
   assert.equal(entry.when, 1798197300000);
   assert.ok(entry.when > 1798196400000);
   assert.ok(entry.when < 1798198200000);
