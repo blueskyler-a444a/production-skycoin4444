@@ -36,6 +36,9 @@ export const users = mysqlTable("users", {
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
   suspendedAt: timestamp("suspended_at"),
   sessionsRevokedAt: timestamp("sessions_revoked_at"),
+  passwordHash: varchar("password_hash", { length: 255 }),
+  emailNormalized: varchar("email_normalized", { length: 320 }).unique(),
+  emailVerifiedAt: timestamp("email_verified_at"),
   shadowId: varchar("shadowId", { length: 20 }),
   identityMode: mysqlEnum("identityMode", ["shadow", "semi", "social", "public"]).default("social").notNull(),
   behaviorScore: int("behaviorScore").default(50).notNull(),
@@ -2244,3 +2247,24 @@ export const skyPulseTopicLog = mysqlTable("skypulse_topic_log", {
   createdIdx: index("skypulse_topic_created_idx").on(t.createdAt),
   topicIdx: index("skypulse_topic_key_idx").on(t.topicKey),
 }));
+
+export const emailAuthTokens = mysqlTable("email_auth_tokens", {
+  id: varchar("id", { length: 64 }).primaryKey(),
+  userId: int("user_id"),
+  emailNormalized: varchar("email_normalized", { length: 320 }).notNull(),
+  purpose: varchar("purpose", { length: 16 }).notNull(),
+  tokenHash: varchar("token_hash", { length: 64 }).notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+  consumedAt: timestamp("consumed_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  emailIdx: index("email_auth_tokens_email_idx").on(t.emailNormalized, t.purpose),
+  expiresIdx: index("email_auth_tokens_expires_idx").on(t.expiresAt),
+}));
+
+export const emailAuthAttempts = mysqlTable("email_auth_attempts", {
+  accountKey: varchar("account_key", { length: 320 }).primaryKey(),
+  failCount: int("fail_count").default(0).notNull(),
+  windowStartedAt: timestamp("window_started_at").defaultNow().notNull(),
+  lockedUntil: timestamp("locked_until"),
+});

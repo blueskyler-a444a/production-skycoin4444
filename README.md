@@ -25,7 +25,7 @@ SKYCOIN4444 is an evolving application codebase that brings together social expe
 | Social | Feed, groups, profiles, messaging, creator publishing | Reporting, blocking, moderation, privacy controls, spam protection |
 | Language exchange | Partner matching, guided conversation, translation aids | Consent, safety tools, clear translation limitations, report/block |
 | Live | Creator broadcasts, rooms, events, chat, replay | Moderation controls, stream reliability, age/safety policy, rights management |
-| Identity | PGP-based account proof and recovery options | Proof-of-possession registration, browser signing, revocation, recovery, independent review |
+| Identity | Email login and PGP-based account proof | Email/password with optional verification, plus proof-of-possession PGP registration, browser signing, revocation, and independent review |
 | Digital assets | Optional market-data display and wallet connections | Verified market data, custody boundaries, legal review, contract audit, no fabricated prices |
 | Operator console | Health, costs, errors, moderation, backups, release controls | Authenticated role-based access, audit trail, alerts, restore drills |
 
@@ -64,6 +64,8 @@ Run checks in a clean environment and preserve their logs. A command listed here
 - Never commit `.env`, private keys, API credentials, seed phrases, or production configuration.
 - Rotate credentials that appeared in any earlier archive or repository history.
 - Keep `ENABLE_FINANCIAL_FEATURES=false` and `PGP_REGISTRATION_ENABLED=false` in the environment. The server routes fail closed for payments, payouts, transfers, staking, swaps, token sales, token rewards, and public PGP enrollment until the relevant implementation, legal, operational, and independent security reviews are complete.
+- Email login stays fail-closed unless `ENABLE_EMAIL_LOGIN=true`. `/api/auth/status` reports that flag. Passwords are hashed with bcrypt at cost 12. Admin access remains PGP-only through `ADMIN_PGP_FINGERPRINTS`; matching an email address never promotes an account.
+- Optional email verification, password reset, and magic-link or one-time-code sign-in stay fail-closed unless an email provider is configured. Set `EMAIL_FROM` plus either `RESEND_API_KEY` or `SMTP_HOST`, `SMTP_USER`, and `SMTP_PASS`. Never commit a provider key.
 - PGP private keys must remain on the user's device. The current PGP backend is a development foundation; consult `SECURITY_FINDINGS_PGP.md` and `LAUNCH_READINESS.md` before enabling it.
 - Use test payment credentials and isolated demo data for demonstrations.
 

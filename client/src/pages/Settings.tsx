@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { useFileUpload } from "@/hooks/useFileUpload";
 import { PushNotificationSettings } from "@/components/PushNotificationSettings";
+import { AccountLinkingPanel } from "@/components/AccountLinkingPanel";
 
 export default function Settings() {
   const { user } = useAuth();
@@ -303,6 +304,7 @@ export default function Settings() {
 
           {/* Security Tab */}
           <TabsContent value="security" className="space-y-4">
+            <AccountLinkingPanel />
             <Card className="bg-card/50 border-border">
               <CardHeader>
                 <CardTitle>Personal anti-phishing phrase</CardTitle>
