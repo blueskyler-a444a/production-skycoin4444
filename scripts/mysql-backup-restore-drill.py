@@ -32,7 +32,7 @@ def parse_url(value, label):
         or not parsed.hostname
         or not database
         or "/" in database
-        or "\\x00" in database
+        or "\x00" in database
     ):
         raise SystemExit(f"{label} must be a mysql:// URL with a host and one database name")
     return {
