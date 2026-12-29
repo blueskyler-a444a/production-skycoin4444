@@ -150,13 +150,20 @@ export default function PlayGame() {
   }
 
   const GameView = GAME_VIEW[game.id];
-  const handle: CasualGameHandle | null = seed == null ? null : {
+  // Keep game callbacks stable: several games own intervals or animation frames.
+  // Recreating onFinish on every HUD render was restarting those loops continuously.
+  const finishRef = useRef(finish);
+  finishRef.current = finish;
+  const finishGame = useCallback((payload: { score: number; combo: number; moves: number }) => {
+    void finishRef.current(payload);
+  }, []);
+  const handle: CasualGameHandle | null = useMemo(() => seed == null ? null : ({
     seed,
     muted,
     reducedMotion,
     onHud: setHud,
-    onFinish: (payload) => { void finish(payload); },
-  };
+    onFinish: finishGame,
+  }), [finishGame, muted, reducedMotion, seed]);
 
   return (
     <div className="cyber-shell min-h-screen overflow-x-hidden text-white">
