@@ -1,6 +1,6 @@
 # Sprint 106 — SkyTrade market-data foundation
 
-**Status:** Kickoff / audit not yet completed  
+**Status:** Implementation in progress / first market-data reliability change committed  
 **Branch:** `docs/sprint-106-kickoff`  
 **Tracking:** [Issue #64](https://github.com/blueskyler-a444a/production-skycoin4444/issues/64)  
 **Commercial objective:** Improve buyer confidence toward the $100,000 asking-price goal through verified functionality and evidence. This is a target, not an appraised value.
@@ -25,15 +25,32 @@
 
 ## Acceptance checklist
 
-- [ ] Trading-center implementation map completed.
-- [ ] Live / simulated / incomplete capability inventory published.
-- [ ] Market-data provider and supported asset coverage documented.
-- [ ] Provider errors, stale responses, and rate limits handled safely.
+- [x] Initial implementation map completed: `/trade-room` uses `tradeRoomRouter` and `shared-price-service`; `/crypto` is the market hub; `/coins/trump` and `/coins/doge` use the meme-coin snapshot route; `/portfolio` explicitly reports that verified holdings are unavailable.
+- [x] Initial capability inventory recorded below; deeper route-by-route validation remains open.
+- [x] Provider sources and coverage documented from code: CoinMarketCap (optional key) / CoinGecko public for crypto, Coinbase public candles/order book where supported, Finnhub/Twelve Data/Alpha Vantage optional stock providers with Stooq fallback, Frankfurter/ECB FX, gold-api metals, and FRED daily energy series.
+- [x] First UI safeguard added: show board fetch time, provider warning state, selected-symbol quote availability and source; disable paper-order submission for stale or unavailable selected quotes. Server-side stale-order enforcement still needs review.
 - [ ] No provider secrets exposed to client bundles or committed.
 - [ ] Simulated balances and orders are clearly identified as demo data.
 - [ ] Financial feature flags remain fail-closed.
 - [ ] Focused tests, typecheck, lint, build, and applicable release gates pass.
 - [ ] Evidence and remaining limitations recorded.
+
+## Verified implementation inventory
+
+| Area | Current code evidence | Status |
+|---|---|---|
+| Trading room | `client/src/pages/TradeRoom.tsx`, `server/trade-room-router.ts` | Paper-trading UI and API exist; no real order execution |
+| Market data | `server/shared-price-service.ts` | Multiple external public/delayed sources; provider status is aggregated |
+| Portfolio | `client/src/pages/Portfolio.tsx` | Intentionally unavailable until a verified wallet/data integration exists |
+| TRUMP / DOGE snapshots | `client/src/pages/CoinMarket.tsx`, `server/meme-coin-router.ts` | Separate market snapshot and price-alert path |
+| Real-money capability | `server/routers.ts` `financialStatus` | Trading, transfers, staking and rewards reported disabled |
+
+## Sprint 106 implementation update
+
+- Added `data-testid="trade-room-data-health"` to the trading-room UI. It displays the market-board check time, aggregate provider warning, selected quote state, and quote source.
+- The paper-order button is disabled unless a token exists and the selected symbol has a non-stale quote; pending submissions are also disabled.
+- Added regression assertions that the trade-room snapshot returns a numeric `fetchedAt` and boolean `stale` metadata.
+- Changes are committed to `docs/sprint-106-kickoff`; they have not been merged or deployed. CI and full local validation remain pending.
 
 ## Validation commands
 
