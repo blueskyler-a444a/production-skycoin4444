@@ -214,6 +214,12 @@ export default function Home() {
           </div>
 
           <div className="mb-8 flex flex-wrap items-center justify-center gap-3">
+            <Link href="/game/blackjack">
+              <Button size="lg" className="h-11 rounded-xl bg-amber-300 px-6 text-sm font-semibold text-slate-950 hover:bg-amber-200" data-testid="home-blackjack-cta">
+                Play Blackjack
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            </Link>
             <Link href="/explore">
               <Button size="lg" className="h-11 rounded-xl bg-cyan-500 px-6 text-sm font-semibold text-slate-950 hover:bg-cyan-400">
                 Explore

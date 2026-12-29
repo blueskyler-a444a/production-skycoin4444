@@ -11,7 +11,7 @@ Add highly replayable casual skill games that guests can play without signing in
 - `/play` Quick Play hub and `/play/<game>` cabinets: Sky Stack, 2048, Neon Snake, Tap Flyer, Gem Cascade, Sky Dash, Daily Word, and Sky Quiz.
 - Daily challenge seeds, streaks, combos, personal bests, guest leaderboards (daily / weekly / all-time), achievements, share cards, mute, reduced motion, haptics, and one-tap restart.
 - Server-validated scores with sanity bounds, rate limits, and small signed-in sandbox SKY444T / charity XP rewards.
-- PixiJS 8.14.3 (MIT) for canvas cabinets. See `THIRD_PARTY_NOTICES`.
+- PixiJS 8.24.0 (MIT) for canvas cabinets. See `THIRD_PARTY_NOTICES`.
 - Migration `0040_sprint92_casual_play` with journal `when` `1798146000000`.
 
 ## Guardrails

@@ -33,7 +33,7 @@ test("Sprint 92 adds guest-friendly Quick Play skill games without casino routes
   assert.equal(existsSync(new URL("../THIRD_PARTY_NOTICES", import.meta.url)), true);
   assert.match(read("THIRD_PARTY_NOTICES"), /pixi.js/);
   assert.match(read("THIRD_PARTY_NOTICES"), /MIT/);
-  assert.match(read("package.json"), /"pixi.js": "8.14.3"/);
+  assert.match(read("package.json"), /"pixi.js": "8.24.0"/);
   assert.match(read("drizzle/0040_sprint92_casual_play.sql"), /casual_play_scores/);
   assert.match(read("drizzle/meta/_journal.json"), /0040_sprint92_casual_play/);
   assert.match(read("drizzle/meta/_journal.json"), /1798146000000/);
