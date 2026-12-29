@@ -209,8 +209,12 @@ async function startServer() {
         return;
       }
       const session = event.type === "checkout.session.completed" ? event.data.object as any : null;
-      if (session?.metadata?.kind === "shop" || session?.metadata?.kind === "dropship") {
+      if (session?.metadata?.kind === "shop" || session?.metadata?.kind === "dropship" || session?.metadata?.kind === "originals" || session?.metadata?.kind === "bundle") {
         await handleShopStripeEvent(event as any);
+        if (session?.metadata?.kind === "originals") {
+          const { fulfillOriginalsSession } = await import("../sprint101-store");
+          await fulfillOriginalsSession(session);
+        }
       } else {
         if (event.type === "checkout.session.completed") {
           const { handleCheckoutSessionCompleted } = await import("../stripe-skycoin");

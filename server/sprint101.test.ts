@@ -4,6 +4,8 @@ import { parseDhgateListingHtml, parseDhgateProductApi, reviewParsedListing } fr
 import { quoteBundle, getShopBundle } from "@shared/shop-bundles";
 import { signDownloadClaims, verifyDownloadClaims } from "@shared/download-signing";
 import { renderTextPdf, buildStoreZip } from "./pdf-zip";
+import { BAG_IMPORTS, DHGATE_SHOP_IMPORTS, LIGHT_IMPORTS, charmPriceCentsFromCostUsd, listSupplierProfiles } from "@shared/dhgate-shop-imports";
+import { calculateProposedMarketplaceSplit } from "@shared/supplier-catalog-policy";
 
 const SECRET = "sprint101-test-secret-key";
 
@@ -79,6 +81,33 @@ describe("bundle pricing", () => {
     expect(quote.bundlePriceCents).toBe(quote.retailSubtotalCents - quote.discountCents);
     expect(quote.estimatedTotalCents).toBe(quote.bundlePriceCents + quote.shippingEstimateCents);
     expect(quote.items).toHaveLength(4);
+  });
+});
+
+describe("DHgate shop imports", () => {
+  it("prices bags at cost_min times 1.44 rounded to .99 and keeps clean titles", () => {
+    expect(charmPriceCentsFromCostUsd(17.94)).toBe(2599);
+    expect(BAG_IMPORTS).toHaveLength(5);
+    expect(LIGHT_IMPORTS).toHaveLength(7);
+    for (const item of [...BAG_IMPORTS, ...LIGHT_IMPORTS]) {
+      expect(item.title.toLowerCase()).not.toContain("designer");
+      expect(findBlockedBrands(item.title, item.supplierStore).blocked).toBe(false);
+    }
+    expect(LIGHT_IMPORTS.find((item) => item.sku === "DS-LED-NEON")?.retailPriceCents).toBe(1099);
+  });
+
+  it("publishes the later DHgate batches as unbranded imports with supplier profiles", () => {
+    expect(DHGATE_SHOP_IMPORTS.length).toBeGreaterThanOrEqual(120);
+    for (const item of DHGATE_SHOP_IMPORTS) {
+      expect(item.title.toLowerCase()).not.toContain("designer");
+      expect(findBlockedBrands(item.title, item.supplierStore, item.supplierUrl).blocked).toBe(false);
+      expect(item.supplierUrl.startsWith("https://www.dhgate.com/")).toBe(true);
+    }
+    expect(listSupplierProfiles().length).toBeGreaterThan(10);
+    const split = calculateProposedMarketplaceSplit(10000);
+    expect(split.platformCommissionCents).toBe(4400);
+    expect(split.supplierShareCents).toBe(5600);
+    expect(split.status).toBe("proposed_not_settled");
   });
 });
 

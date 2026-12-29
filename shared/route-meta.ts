@@ -98,6 +98,10 @@ const ROUTE_META: Record<string, RouteMeta> = {
     title: "My Downloads · SKYCOIN4444",
     description: "Signed, expiring download links for purchased Skycoin Originals.",
   },
+  "/shop/product": {
+    title: "Product · Super Shop · SKYCOIN4444",
+    description: "Super Shop product page with gallery, variants, and Stripe TEST checkout.",
+  },
   "/shop/checkout": {
     title: "Checkout · Super Shop · SKYCOIN4444",
     description: "One-page Super Shop checkout with shipping, tax estimate, and Stripe TEST mode.",

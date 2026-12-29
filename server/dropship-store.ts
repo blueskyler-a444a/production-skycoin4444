@@ -213,7 +213,7 @@ export async function seedDropshipCatalog() {
         set: {
           title: item.title,
           description: item.description,
-          retailPriceCents: retailPriceCents(item.supplierCostCents),
+          retailPriceCents: item.listedRetailPriceCents ?? retailPriceCents(item.supplierCostCents),
           supplierCostCents: item.supplierCostCents,
         },
       });
@@ -235,12 +235,22 @@ export async function listDropshipProducts(filter?: { query?: string; category?:
         category: row.category as DropshipProduct["category"],
         supplierCostCents: row.supplierCostCents,
         retailPriceCents: row.retailPriceCents,
-        supplierUrl: row.supplierUrl,
+        supplierUrl: getDropshipProduct(row.sku)?.supplierUrl ?? row.supplierUrl,
         supplierNotes: row.supplierNotes,
         glyph: row.glyph,
         accent: row.accent,
         stock: row.stock,
         unbranded: true as const,
+        listedRetailPriceCents: getDropshipProduct(row.sku)?.listedRetailPriceCents,
+        priceFrom: getDropshipProduct(row.sku)?.priceFrom,
+        rating: getDropshipProduct(row.sku)?.rating,
+        reviews: getDropshipProduct(row.sku)?.reviews,
+        sold: getDropshipProduct(row.sku)?.sold,
+        freeShipping: getDropshipProduct(row.sku)?.freeShipping,
+        supplierStore: getDropshipProduct(row.sku)?.supplierStore,
+        supplierUnit: getDropshipProduct(row.sku)?.supplierUnit,
+        image: getDropshipProduct(row.sku)?.image,
+        gallery: getDropshipProduct(row.sku)?.gallery,
       }))
     : memory.products;
   const query = filter?.query?.trim().toLowerCase() ?? "";
@@ -255,7 +265,7 @@ export async function listDropshipProducts(filter?: { query?: string; category?:
     const override = memory.productOverrides.get(item.sku);
     const retail = override?.retailPriceCents && override.retailPriceCents > 0
       ? override.retailPriceCents
-      : retailPriceCents(item.supplierCostCents);
+      : item.listedRetailPriceCents ?? retailPriceCents(item.supplierCostCents);
     return {
       ...item,
       hidden: Boolean(override?.hidden),
@@ -493,7 +503,22 @@ export async function listAdminDropshipOrders() {
     const rows = await db.select().from(dropshipOrders).orderBy(desc(dropshipOrders.createdAt)).limit(200);
     return rows.map(hydrateOrder);
   }, [] as DropshipOrder[]);
-  const orders = dbRows.length > 0 ? dbRows : [...memory.orders].reverse();
+  let orders = dbRows.length > 0 ? dbRows : [...memory.orders].reverse();
+  if (dbRows.length === 0) {
+    try {
+      const { listShopOrdersForAdmin } = await import("./shop-checkout-store");
+      const shopOrders = listShopOrdersForAdmin().map((order) => ({
+        ...order,
+        userId: order.userId ?? 0,
+        receivingWallet: null,
+        trackingNumber: order.trackingNumber,
+      }));
+      const seen = new Set(orders.map((order) => order.id));
+      orders = [...orders, ...shopOrders.filter((order) => !seen.has(order.id))];
+    } catch {
+      // Shop checkout memory is optional when that module is unavailable.
+    }
+  }
   return {
     orders: orders.map((order) => ({
       ...order,

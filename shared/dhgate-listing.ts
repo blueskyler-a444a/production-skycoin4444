@@ -6,6 +6,7 @@ export const DHGATE_IMAGE_HOSTS = [
   "www.dhresource.com",
   "dhresource.com",
   "img.dhresource.com",
+  "img4.dhresource.com",
 ] as const;
 
 export type DhgateImportVariant = {

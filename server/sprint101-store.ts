@@ -3,6 +3,7 @@ import Stripe from "stripe";
 import { getDb } from "./db";
 import { platformRuntimeSettings } from "../drizzle/schema";
 import { DROPSHIP_CATALOG, getDropshipProduct, retailPriceCents } from "@shared/dropship-catalog";
+import { DHGATE_SHOP_IMPORTS } from "@shared/dhgate-shop-imports";
 import { SKYCOIN_ORIGINALS, getSkycoinOriginal } from "@shared/skycoin-originals";
 import { listQuotedBundles, getShopBundle, quoteBundle } from "@shared/shop-bundles";
 import { DOWNLOAD_LINK_TTL_SECONDS, buildDownloadQuery } from "@shared/download-signing";
@@ -66,7 +67,27 @@ async function withDb<T>(fn: (db: NonNullable<Awaited<ReturnType<typeof getDb>>>
   }
 }
 
+function seedImportedMedia() {
+  for (const item of DHGATE_SHOP_IMPORTS) {
+    if (memory.media[item.sku]) continue;
+    memory.media[item.sku] = {
+      sku: item.sku,
+      sourceListingUrl: item.supplierUrl,
+      attribution: `Supplier listing photos from ${item.supplierUrl}. Store ${item.supplierStore}. Rehosted as WebP for this SKU.`,
+      images: [{
+        sourceUrl: item.sourceImageUrl,
+        sm: item.gallery[2] ?? item.image,
+        md: item.gallery[1] ?? item.image,
+        lg: item.gallery[0] ?? item.image,
+      }],
+      updatedAt: new Date().toISOString(),
+    };
+    memory.listingUrls[item.sku] = item.supplierUrl;
+  }
+}
+
 async function loadState() {
+  seedImportedMedia();
   const stored = await withDb(async (db) => {
     const rows = await db.select().from(platformRuntimeSettings).where(eq(platformRuntimeSettings.settingKey, SETTING_KEY)).limit(1);
     if (!rows[0]?.settingValue) return null;
@@ -84,6 +105,7 @@ async function loadState() {
     memory.unpublishedOriginals = stored.unpublishedOriginals ?? [];
     memory.entitlements = stored.entitlements ?? [];
   }
+  seedImportedMedia();
 }
 
 async function saveState() {
@@ -117,12 +139,18 @@ export async function attachMediaToProducts<T extends { sku: string }>(products:
   await loadState();
   return products.map((product) => {
     const media = memory.media[product.sku];
+    const imported = DHGATE_SHOP_IMPORTS.find((item) => item.sku === product.sku);
+    const images = media?.images?.length
+      ? media.images
+      : imported
+        ? [{ sourceUrl: imported.sourceImageUrl, sm: imported.gallery[2], md: imported.gallery[1], lg: imported.gallery[0] }]
+        : [];
     return {
       ...product,
-      sourceListingUrl: memory.listingUrls[product.sku] ?? null,
-      images: media?.images ?? [],
-      imageAttribution: media?.attribution ?? null,
-      heroImage: media?.images[0]?.md ?? null,
+      sourceListingUrl: memory.listingUrls[product.sku] ?? imported?.supplierUrl ?? null,
+      images,
+      imageAttribution: media?.attribution ?? (imported ? `Supplier listing photos for ${imported.sku}` : null),
+      heroImage: images[0]?.md ?? imported?.image ?? null,
     };
   });
 }
@@ -315,7 +343,22 @@ export async function checkoutOriginal(input: {
     }],
     metadata: { userId: String(input.userId), sku: product.sku, kind: "originals" },
   });
-  return { success: true as const, url: session.url, sessionId: session.id, message: "Stripe TEST checkout session created." };
+  const { recordExternalShopOrder } = await import("./shop-checkout-store");
+  await recordExternalShopOrder({
+    userId: input.userId,
+    buyerHandle: `user-${input.userId}`,
+    buyerEmail: null,
+    sku: product.sku,
+    title: product.title,
+    retailPriceCents: product.priceCents,
+    supplierCostCents: 0,
+    supplierUrl: `https://skycoin4444.com/shop/originals/${product.sku}`,
+    paymentMethod: "stripe",
+    paymentStatus: "pending_payment",
+    stripeSessionId: session.id,
+    digital: true,
+  });
+  return { success: true as const, url: session.url, sessionId: session.id, message: "Stripe TEST checkout session created. Order routed to /admin." };
 }
 
 export async function grantOriginalEntitlement(userId: number, sku: string, stripeSessionId?: string) {
@@ -338,6 +381,12 @@ export async function fulfillOriginalsSession(session: { id?: string; metadata?:
   if (!userId || !sku) return { handled: false as const };
   if (session.payment_status && session.payment_status !== "paid") return { handled: true as const, granted: false };
   await grantOriginalEntitlement(userId, sku, session.id);
+  try {
+    const { markShopOrderPaidFromStripeSession } = await import("./shop-checkout-store");
+    await markShopOrderPaidFromStripeSession(session.id);
+  } catch {
+    // Admin queue still receives the pending order created at checkout.
+  }
   return { handled: true as const, granted: true };
 }
 
@@ -426,6 +475,22 @@ export async function checkoutBundle(input: {
       },
     ],
     metadata: { userId: String(input.userId), bundleId: quoted.id, kind: "bundle" },
+  });
+  const { recordExternalShopOrder } = await import("./shop-checkout-store");
+  await recordExternalShopOrder({
+    userId: input.userId,
+    buyerHandle: `user-${input.userId}`,
+    buyerEmail: null,
+    sku: quoted.id,
+    title: quoted.title,
+    retailPriceCents: quoted.quote.bundlePriceCents,
+    supplierCostCents: quoted.quote.supplierCostCents,
+    supplierUrl: "https://skycoin4444.com/admin",
+    paymentMethod: "stripe",
+    paymentStatus: "pending_payment",
+    stripeSessionId: session.id,
+    digital: false,
+    shippingCents: quoted.shippingEstimateCents,
   });
   return {
     success: true as const,
