@@ -10,6 +10,7 @@ import { MistakeJarQuickButton } from "@/components/MistakeJarQuickButton";
 import { HomeLiveHero } from "@/components/HomeLiveHero";
 import { WhileYouWereAwayDigest } from "@/components/WhileYouWereAwayDigest";
 import { StreakVaultCard } from "@/components/StreakVaultClaimModal";
+import { HomeVoteCards } from "@/components/HomeVoteCards";
 
 function useCountUp(target: number, duration = 1500) {
   const [count, setCount] = useState(0);
@@ -142,6 +143,7 @@ export default function Home() {
             </p>
           </div>
           <HomeLiveHero />
+          <HomeVoteCards />
           {/* ═══ LIVE COMMAND SUBMISSION BAR ═══ */}
           <div className="max-w-3xl mx-auto mb-8">
             <form onSubmit={handleHeroSubmit} className="group">

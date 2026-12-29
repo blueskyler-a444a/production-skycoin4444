@@ -129,6 +129,8 @@ const AIIntelligenceHub = lazy(() => import("./pages/AIIntelligenceHub"));
 const Governance = lazy(() => import("./pages/Governance"));
 const Charity = lazy(() => import("./pages/Charity"));
 const Karma = lazy(() => import("./pages/Karma"));
+const Vote = lazy(() => import("./pages/Vote"));
+const VoteFormula = lazy(() => import("./pages/VoteFormula"));
 const Leaderboards = lazy(() => import("./pages/Leaderboards"));
 const Squads = lazy(() => import("./pages/Squads"));
 const Chests = lazy(() => import("./pages/Chests"));
@@ -401,6 +403,8 @@ function LegacyRouter() {
         <Route path="/governance" component={Governance} />
         <Route path="/charity" component={Charity} />
         <Route path="/karma" component={Karma} />
+        <Route path="/vote/formula" component={VoteFormula} />
+        <Route path="/vote" component={Vote} />
         <Route path="/charity-analytics">{() => <Redirect to="/charity" />}</Route>
         <Route path="/leaderboards" component={Leaderboards} />
           <Route path="/leaderboard" component={Leaderboards} />
