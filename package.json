@@ -93,6 +93,7 @@
     "input-otp": "^1.4.2",
     "ioredis": "^5.11.1",
     "jose": "6.1.0",
+    "lightweight-charts": "^5.4.0",
     "lucide-react": "^0.453.0",
     "matter-js": "0.20.0",
     "monaco-editor": "^0.55.1",

@@ -40,6 +40,15 @@ const EXTRA_ROUTES: SearchEntry[] = [
     iconName: "Gamepad2",
   },
   {
+    id: "route-trade-room",
+    kind: "game",
+    label: "Day Trade Room",
+    description: "Paper trading room with a live board and Sky Trader voice host.",
+    href: "/trade-room",
+    keywords: ["trade room", "paper trading", "day trade", "sky trader"],
+    iconName: "BarChart3",
+  },
+  {
     id: "route-arcade",
     kind: "game",
     label: "Arcade",

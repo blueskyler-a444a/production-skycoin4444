@@ -11,7 +11,7 @@ export default function Trading() {
   return (
     <div className="container py-8 max-w-6xl animate-page-in">
       <PageHeader backHref="/dashboard" icon={TrendingUp} title="Trading Terminal" subtitle="Trading interface preview · no live market feed or real-money orders are connected"
-        actions={<Link href="/day-trade"><Button className="btn-primary gap-2"><Zap className="w-4 h-4" />Open Paper Lab</Button></Link>}
+        actions={<Link href="/trade-room"><Button className="btn-primary gap-2"><Zap className="w-4 h-4" />Open Paper Lab</Button></Link>}
       />
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
         <StatCard icon={DollarSign} label="Portfolio Value" value="Not connected" color="primary" />

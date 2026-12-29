@@ -39,6 +39,13 @@ export default function CasinoLobby() {
         {guest.start.isPending && !guest.session ? <p className="text-sm text-white/45">Opening casino lobby…</p> : null}
         {guest.start.isError ? <p className="text-sm text-amber-200">Casino lobby could not start. Refresh to retry.</p> : null}
 
+        <Link href="/crypto" className="block overflow-hidden rounded-[28px] border border-cyan-300/30 bg-[linear-gradient(135deg,rgba(34,211,238,0.18),rgba(0,0,0,0.4))] p-5" data-testid="lobby-trade-room">
+          <p className="font-mono text-[10px] tracking-[0.24em] text-cyan-200">SKY TRADING CENTER</p>
+          <h2 className="mt-2 text-2xl font-black">Crypto hub and paper Trade Room</h2>
+          <p className="mt-2 max-w-xl text-sm text-white/70">Open the Crypto hub, then the paper desk with Sky Trader. Education and fun only — not financial advice.</p>
+          <span className="mt-4 inline-flex h-12 items-center rounded-xl bg-cyan-200 px-5 font-black text-black">Open trading center</span>
+        </Link>
+
         <Link href={featured.href} className="block overflow-hidden rounded-[28px] border border-emerald-300/30 bg-[linear-gradient(135deg,rgba(16,185,129,0.22),rgba(0,0,0,0.4))] p-5 sm:p-7" data-testid="featured-blackjack">
           <p className="font-mono text-[10px] tracking-[0.24em] text-emerald-200">FEATURED TABLE</p>
           <h2 className="mt-2 text-3xl font-black">Blackjack</h2>

@@ -158,6 +158,7 @@ import { creatorsVipRouter, hangoutsRouter, jukeboxRouter, skyReelsRouter } from
 import { sprint83Router } from "./sprint83-router";
 import { casualPlayRouter } from "./casual-play-router";
 import { guestPlayRouter } from "./sprint89-router";
+import { tradeRoomRouter } from "./trade-room-router";
 import { sprint86Router } from "./sprint86-router";
 import { memeCoinsRouter } from "./meme-coin-router";
 import { communityVoteRouter, walletsRouter } from "./community-vote-router";
@@ -210,6 +211,7 @@ export const appRouter = router({
   guest: guestSandboxRouter,
   guestPlay: guestPlayRouter,
   sprint100: sprint100Router,
+  tradeRoom: tradeRoomRouter,
   memeCoins: memeCoinsRouter,
   quests: starterQuestsRouter,
   squads: squadsRouter,

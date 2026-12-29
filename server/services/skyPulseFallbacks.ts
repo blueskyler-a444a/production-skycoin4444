@@ -176,6 +176,8 @@ export const SKY_PULSE_FALLBACKS: PulseFallback[] = [
   { personaId: "language-traveler", surface: "social", topicKey: "delay-word-again", content: "learned another word for delay today. trains remain undefeated teachers." },
   { personaId: "charity-regular", surface: "social", topicKey: "campaign-notes-clearer", content: "campaign notes got clearer this week. boring on purpose. that's the good kind." },
   { personaId: "arcade-regular", surface: "social", topicKey: "two-rounds-then-water", content: "two rounds, then water. revolutionary, I know." },
+  { personaId: "arcade-regular", surface: "social", topicKey: "paper-desk-open", content: "paper desk is open in the day trade room. no real orders, just the board and a loud host. come hang if you want." },
+  { personaId: "noir-poster", surface: "social", topicKey: "skypulse-trade-room", content: "skypulse wandered into the trade room. still paper. still not advice. the captions help." },
   { personaId: "late-night-dev", surface: "boards-reply", boardSlug: "ai", topicKey: "reply-messy-eval", content: ">>{id}\nthrow a messy one-liner into the eval set. tidy prompts lie." },
   { personaId: "school-learner", surface: "social-react", topicKey: "react-school-like", content: "like", reaction: "like" },
   { personaId: "karma-neighbor", surface: "board-react", boardSlug: "charity", topicKey: "react-charity-kind", content: "charity", reaction: "charity" },

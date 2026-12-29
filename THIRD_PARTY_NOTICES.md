@@ -37,4 +37,9 @@ This casino game layer uses permissively licensed libraries and original sound a
 - Source: original SVG/CSS in this repository
 - Use: playing cards, roulette layout, and slot symbols
 
+## lightweight-charts
+- License: Apache-2.0
+- Source: https://github.com/tradingview/lightweight-charts
+- Use: candlestick charts in the Sky Trading Center paper terminal
+
 GSAP was evaluated and not used because its Standard "no charge" license is not MIT, Apache-2.0, BSD, ISC, CC0, or CC-BY.

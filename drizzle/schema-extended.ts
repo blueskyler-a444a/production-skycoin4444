@@ -1932,6 +1932,49 @@ export const guestPlayProgressClaims = mysqlTable("guest_play_progress_claims", 
   nonceIdx: index("guest_play_progress_claims_nonce_idx").on(t.nonce),
 }));
 
+export const tradeRoomAccounts = mysqlTable("trade_room_accounts", {
+  token: varchar("token", { length: 80 }).primaryKey(),
+  userId: int("user_id"),
+  handle: varchar("handle", { length: 64 }).notNull(),
+  stateJson: text("state_json").notNull(),
+  dayPnl: int("day_pnl").default(0).notNull(),
+  weekPnl: int("week_pnl").default(0).notNull(),
+  dayStamp: varchar("day_stamp", { length: 10 }).notNull(),
+  weekStamp: varchar("week_stamp", { length: 10 }).notNull(),
+  badgesJson: text("badges_json"),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  userIdx: index("trade_room_accounts_user_idx").on(t.userId),
+  weekIdx: index("trade_room_accounts_week_idx").on(t.weekStamp, t.weekPnl),
+  dayIdx: index("trade_room_accounts_day_idx").on(t.dayStamp, t.dayPnl),
+}));
+
+export const tradeRoomChat = mysqlTable("trade_room_chat", {
+  id: varchar("id", { length: 24 }).primaryKey(),
+  handle: varchar("handle", { length: 64 }).notNull(),
+  body: varchar("body", { length: 280 }).notNull(),
+  kind: varchar("kind", { length: 16 }).notNull(),
+  tradeId: varchar("trade_id", { length: 80 }),
+  reactionsJson: text("reactions_json"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  createdIdx: index("trade_room_chat_created_idx").on(t.createdAt),
+}));
+
+export const tradeRoomPresence = mysqlTable("trade_room_presence", {
+  visitorId: varchar("visitor_id", { length: 80 }).primaryKey(),
+  handle: varchar("handle", { length: 64 }).notNull(),
+  lastSeen: timestamp("last_seen").defaultNow().notNull(),
+});
+
+export const tradeRoomCharityPicks = mysqlTable("trade_room_charity_picks", {
+  weekStamp: varchar("week_stamp", { length: 10 }).primaryKey(),
+  handle: varchar("handle", { length: 64 }).notNull(),
+  causeId: varchar("cause_id", { length: 64 }).notNull(),
+  causeName: varchar("cause_name", { length: 96 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const pushSubscriptions = mysqlTable("push_subscriptions", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("user_id").notNull(),
