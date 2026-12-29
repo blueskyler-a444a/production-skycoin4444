@@ -230,30 +230,25 @@ export async function listDropshipProducts(filter?: { query?: string; category?:
   await loadDropshipAdminMeta();
   const dbRows = await withDb(async (db) => db.select().from(dropshipProducts), [] as Array<typeof dropshipProducts.$inferSelect>);
   const source: DropshipProduct[] = dbRows.length > 0
-    ? dbRows.map((row) => ({
-        sku: row.sku,
-        title: row.title,
-        description: row.description,
-        category: row.category as DropshipProduct["category"],
-        supplierCostCents: row.supplierCostCents,
-        retailPriceCents: row.retailPriceCents,
-        supplierUrl: getDropshipProduct(row.sku)?.supplierUrl ?? row.supplierUrl,
-        supplierNotes: row.supplierNotes,
-        glyph: row.glyph,
-        accent: row.accent,
-        stock: row.stock,
-        unbranded: true as const,
-        listedRetailPriceCents: getDropshipProduct(row.sku)?.listedRetailPriceCents,
-        priceFrom: getDropshipProduct(row.sku)?.priceFrom,
-        rating: getDropshipProduct(row.sku)?.rating,
-        reviews: getDropshipProduct(row.sku)?.reviews,
-        sold: getDropshipProduct(row.sku)?.sold,
-        freeShipping: getDropshipProduct(row.sku)?.freeShipping,
-        supplierStore: getDropshipProduct(row.sku)?.supplierStore,
-        supplierUnit: getDropshipProduct(row.sku)?.supplierUnit,
-        image: getDropshipProduct(row.sku)?.image,
-        gallery: getDropshipProduct(row.sku)?.gallery,
-      }))
+    ? dbRows.flatMap((row) => {
+        // Legacy database rows are not automatically approved storefront listings.
+        // Only current, explicitly imported catalog SKUs may be exposed, and the
+        // catalog's zero stock remains authoritative until supplier inventory is verified.
+        const imported = getDropshipProduct(row.sku);
+        if (!imported) return [];
+        return [{
+          ...imported,
+          title: row.title,
+          description: row.description,
+          supplierCostCents: row.supplierCostCents,
+          retailPriceCents: row.retailPriceCents,
+          supplierNotes: row.supplierNotes,
+          glyph: row.glyph,
+          accent: row.accent,
+          stock: imported.stock,
+          unbranded: true as const,
+        }];
+      })
     : memory.products;
   const query = filter?.query?.trim().toLowerCase() ?? "";
   const category = filter?.category && filter.category !== "all" ? filter.category : null;
