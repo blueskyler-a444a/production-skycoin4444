@@ -36,11 +36,11 @@ export default function GameCryptoWheel({ seed, onHud, onFinish }: CasualGameHan
           <span className="text-3xl">✦</span><span className="text-[10px] font-bold tracking-widest">SKY WHEEL</span>
         </div>
       </div>
-      <p className="text-sm text-white/60">Five spins · virtual arcade points only</p>
+      <p className="text-sm text-white/60" aria-live="polite">Spin {spins + 1 > 5 ? 5 : spins + 1} of 5 · virtual arcade points only</p>
       <div className="flex justify-center gap-2">{[0, 10, 25, 50, 100].map((value) => <span key={value} className="rounded-full border border-white/10 px-2 py-1 text-xs">{value}</span>)}</div>
-      <button type="button" disabled={spins >= 5} onClick={spin} className="w-full rounded-xl bg-cyan-300 px-5 py-3 font-black text-slate-950 disabled:opacity-40">{spins >= 5 ? "Challenge complete" : "Spin wheel"}</button>
+      <button type="button" disabled={spins >= 5} onClick={spin} aria-label={spins >= 5 ? "Challenge complete" : `Spin wheel, ${5 - spins} spins remaining`} className="w-full rounded-xl bg-cyan-300 px-5 py-3 font-black text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white disabled:opacity-40">{spins >= 5 ? "Challenge complete" : "Spin wheel"}</button>
       <div className="grid grid-cols-2 gap-3 text-sm"><div className="rounded-xl border border-white/10 p-3"><p className="text-xs text-white/45">LAST SPIN</p><p className="text-2xl font-black">{last ?? "—"}</p></div><div className="rounded-xl border border-white/10 p-3"><p className="text-xs text-white/45">TOTAL POINTS</p><p className="text-2xl font-black">{score}</p></div></div>
-      <p className="text-xs text-white/45">No deposits, cash prizes, or transferable token rewards.</p>
+      <p role="status" aria-live="polite" className="text-xs text-white/45">No deposits, cash prizes, or transferable token rewards. {last === null ? "Ready for your first spin." : `Last spin: ${last} virtual points.`}</p>
     </div>
   );
 }
