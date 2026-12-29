@@ -18,7 +18,7 @@ export default function GameBlackjack() {
             <h1 className="mt-1 text-2xl font-black sm:text-4xl">Blackjack</h1>
             <p className="mt-1 hidden max-w-xl text-sm text-white/55 sm:block">Pays 3:2. Guests play immediately with demo chips. Real-money wagering is disabled.</p>
           </div>
-          <Link href="/arcade" className="rounded-full border border-white/10 px-3 py-1.5 text-sm">All games</Link>
+          <Link href="/casino" className="rounded-full border border-white/10 px-3 py-1.5 text-sm">Casino lobby</Link>
         </div>
         {guest.start.isPending && !guest.session ? <p className="text-sm text-white/45">Opening a guest table…</p> : null}
         {guest.start.isError ? <p className="text-sm text-amber-200">Guest table could not start. Refresh to retry.</p> : null}

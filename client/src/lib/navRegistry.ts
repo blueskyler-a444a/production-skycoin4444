@@ -192,6 +192,19 @@ export const NAV_ITEMS: NavItem[] = [
     showInMobileBar: false,
   },
   {
+    id: "casino",
+    label: "Casino Lobby",
+    shortLabel: "Casino",
+    path: "/casino",
+    category: "Play & Give",
+    description: "Casino lobby with blackjack first, table games, tournaments, and demo chips.",
+    badge: "NEW",
+    iconName: "Sparkles",
+    voiceAliases: ["casino", "casino lobby", "go to casino", "open casino"],
+    showInPrimaryNav: false,
+    showInMobileBar: false,
+  },
+  {
     id: "blackjack",
     label: "Blackjack",
     shortLabel: "21",
@@ -401,7 +414,7 @@ export const NAV_ITEMS: NavItem[] = [
     description: "HOPE AI with Wingman, Tutor, Shopper, and Code Coach modes.",
     iconName: "Bot",
     voiceAliases: ["hope ai", "hope", "go to hope ai", "open hope", "open hope ai", "go to ai"],
-    showInPrimaryNav: false,
+    showInPrimaryNav: true,
     showInMobileBar: false,
   },
   {

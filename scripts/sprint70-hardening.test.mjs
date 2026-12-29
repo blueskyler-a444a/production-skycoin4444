@@ -40,7 +40,9 @@ test("Sprint 70 live QA fixes cover Groq URL, dashboard identity, and mobile chr
   const flow = read("client/src/components/PgpAuthFlow.tsx");
   const engagement = read("shared/engagement.ts");
   assert.match(llm, /resolveOpenAiCompatibleUrl/);
-  assert.match(llm, /llama-3.1-8b-instant/);
+  assert.match(llm, /resolveLlmConfig/);
+  assert.match(read("server/_core/llm-config.ts"), /openai\/gpt-oss-20b/);
+  assert.match(read("server/_core/llm-config.ts"), /llama-3.1-8b-instant/);
   assert.doesNotMatch(dashboard, /Platform Founder/);
   assert.doesNotMatch(dashboard, /user\.openId === user\.openId/);
   assert.match(dashboard, /dashboard-identity/);

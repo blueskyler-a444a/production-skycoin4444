@@ -418,9 +418,15 @@ export async function tutorAcademyLesson(lessonId: string, message: string) {
       ],
     });
     const reply = String(resp.choices?.[0]?.message?.content || "").trim();
-    if (!reply) return { reply: studyTutorFallback(lesson, prompt), fallback: true };
+    if (!reply) {
+      const { recordLlmFallback } = await import("./_core/llm-stats");
+      recordLlmFallback();
+      return { reply: studyTutorFallback(lesson, prompt), fallback: true };
+    }
     return { reply, fallback: false };
   } catch {
+    const { recordLlmFallback } = await import("./_core/llm-stats");
+    recordLlmFallback();
     return { reply: studyTutorFallback(lesson, prompt), fallback: true };
   }
 }
