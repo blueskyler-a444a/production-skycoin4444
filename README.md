@@ -1,15 +1,10 @@
 # SKYCOIN4444
 
-**An independent digital community for learning, creating, connecting, and playing.**
+**SKYCOIN4444 is a software and community project founded by Skyler Blue Spillers, exploring AI-assisted learning, language exchange, community tools, and interactive games.**
 
-SKYCOIN4444 is an evolving application codebase that brings together social experiences, bite-sized learning, language exchange, games, live creator experiences, and an AI companion called HOPE. The codebase also contains experimental wallet, token, marketplace, and governance modules; those financial features are not represented as live or production-safe.
+The project is an evolving application codebase focused on learning, creating, connecting, and playing. Its roadmap includes HOPE AI, educational experiences, language practice, community features, and games. Experimental wallet, token, marketplace, and governance modules are separate development work and are not represented as live, audited, or production-safe financial services.
 
 > **Status: development / early-access preparation.** This repository is not a verified production service, audited financial product, official cryptocurrency, government project, or endorsed product of any public figure or company. Feature presence in the code does not mean the feature is integrated, tested, secure, or available to users.
-
-## Project and founder documentation
-
-- [Founder profile](./docs/FOUNDER_PROFILE.md) — founder attribution, professional overview, ecosystem areas, and official links.
-- [Development notes](./docs/DEV_NOTES.md) — engineering documentation changes, accuracy safeguards, and follow-up work.
 
 ## Project and founder documentation
 
