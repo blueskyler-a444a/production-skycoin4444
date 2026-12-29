@@ -33,10 +33,16 @@ const COIN_IDS = [
   "polkadot", "chainlink", "uniswap", "avalanche-2", "matic-network"
 ];
 
-export async function fetchLivePrices(): Promise<PriceData[]> {
+export type LivePriceSnapshot = {
+  data: PriceData[];
+  fetchedAt: number | null;
+  stale: boolean;
+};
+
+export async function fetchLivePricesWithStatus(): Promise<LivePriceSnapshot> {
   const now = Date.now();
   if (cache && now - cache.fetchedAt < CACHE_TTL) {
-    return cache.data;
+    return { data: cache.data, fetchedAt: cache.fetchedAt, stale: false };
   }
 
   try {
@@ -49,12 +55,15 @@ export async function fetchLivePrices(): Promise<PriceData[]> {
     if (!response.ok) throw new Error(`CoinGecko HTTP ${response.status}`);
     const data = await response.json() as PriceData[];
     cache = { data, fetchedAt: now };
-    return data;
+    return { data, fetchedAt: cache.fetchedAt, stale: false };
   } catch (err) {
-    console.warn("[PriceFeed] CoinGecko fetch failed; no invented fallback prices are published:", err);
-    if (cache) return cache.data;
-    return [];
+    console.warn("[PriceFeed] CoinGecko fetch failed; cached data, if any, is marked stale:", err);
+    return { data: cache?.data ?? [], fetchedAt: cache?.fetchedAt ?? null, stale: true };
   }
+}
+
+export async function fetchLivePrices(): Promise<PriceData[]> {
+  return (await fetchLivePricesWithStatus()).data;
 }
 
 export async function fetchTokenPrice(coinId: string): Promise<number | null> {
