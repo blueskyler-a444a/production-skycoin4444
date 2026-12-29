@@ -79,6 +79,8 @@ const DayTradeRoom = lazy(() => import("./pages/DayTradeRoom"));
 
 // GameFi
 const Arcade = lazy(() => import("./pages/Arcade"));
+const CasinoLobby = lazy(() => import("./pages/CasinoLobby"));
+const GameVideoPoker = lazy(() => import("./pages/GameVideoPoker"));
 const Gaming = lazy(() => import("./pages/Gaming"));
 const GameCrash = lazy(() => import("./pages/GameCrash"));
 const GameSlots = lazy(() => import("./pages/GameSlots"));
@@ -87,6 +89,13 @@ const GameDice = lazy(() => import("./pages/GameDice"));
 const GameRoulette = lazy(() => import("./pages/GameRoulette"));
 const GamePlinko = lazy(() => import("./pages/GamePlinko"));
 const GameCoinflip = lazy(() => import("./pages/GameCoinflip"));
+const GameMines = lazy(() => import("./pages/GameOriginal"));
+const GameLimbo = lazy(() => import("./pages/GameOriginal").then((mod) => ({ default: mod.GameLimbo })));
+const GameHilo = lazy(() => import("./pages/GameOriginal").then((mod) => ({ default: mod.GameHilo })));
+const GameKeno = lazy(() => import("./pages/GameOriginal").then((mod) => ({ default: mod.GameKeno })));
+const GameTowers = lazy(() => import("./pages/GameOriginal").then((mod) => ({ default: mod.GameTowers })));
+const GameWheel = lazy(() => import("./pages/GameOriginal").then((mod) => ({ default: mod.GameWheel })));
+const GameDiamonds = lazy(() => import("./pages/GameOriginal").then((mod) => ({ default: mod.GameDiamonds })));
 const FairVerify = lazy(() => import("./pages/FairVerify"));
 const TrumpMining = lazy(() => import("./pages/TrumpMining"));
 const HopeAI = lazy(() => import("./pages/HopeAI"));
@@ -334,15 +343,24 @@ function LegacyRouter() {
 
         {/* GameFi */}
         <Route path="/arcade" component={Arcade} />
+        <Route path="/casino" component={CasinoLobby} />
         <Route path="/gaming" component={GamingHub} />
         <Route path="/games" component={GamingHub} />
         <Route path="/game/crash" component={GameCrash} />
         <Route path="/game/slots" component={GameSlots} />
         <Route path="/game/blackjack" component={GameBlackjack} />
+        <Route path="/game/video-poker" component={GameVideoPoker} />
         <Route path="/game/dice" component={GameDice} />
         <Route path="/game/roulette" component={GameRoulette} />
         <Route path="/game/plinko" component={GamePlinko} />
         <Route path="/game/coinflip" component={GameCoinflip} />
+        <Route path="/game/mines" component={GameMines} />
+        <Route path="/game/limbo" component={GameLimbo} />
+        <Route path="/game/hilo" component={GameHilo} />
+        <Route path="/game/keno" component={GameKeno} />
+        <Route path="/game/towers" component={GameTowers} />
+        <Route path="/game/wheel" component={GameWheel} />
+        <Route path="/game/diamonds" component={GameDiamonds} />
         <Route path="/fair" component={FairVerify} />
         <Route path="/trump-mining" component={TrumpMining} />
         <Route path="/hope-ai" component={HopeAI} />
