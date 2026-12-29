@@ -31,7 +31,7 @@ test("Sprint 86 wires streak vault, weekly seasons, return digest, and guest-saf
   assert.equal(journal.entries.find((entry) => entry.tag === "0048_sprint98_charity_full_circle")?.when, 1798182000000);
   assert.equal(journal.entries.some((entry) => entry.tag === "0044_sprint94_super_shop_checkout"), true);
   assert.equal(journal.entries.at(-1).tag, "0050_sprint100_living_feed_charity_bot");
-  assert.equal(journal.entries.at(-1).when, 1798189200000);
+  assert.equal(journal.entries.at(-1).when, 1798192800000);
   assert.equal(journal.entries.at(-2).tag, "0044_sprint94_super_shop_checkout");
   assert.match(read(".env.example"), /ENABLE_FINANCIAL_FEATURES=false/);
   assert.match(read("server/_core/oauth.ts"), /status\(410\)/);
