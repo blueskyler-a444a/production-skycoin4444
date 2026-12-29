@@ -7,6 +7,7 @@ import { FirstTimePgpOnboarding } from "@/components/FirstTimePgpOnboarding";
 import { AntiPhishingPrompt } from "@/components/AntiPhishingPrompt";
 import { CharityBossGoalCard } from "@/components/CharityBossGoalCard";
 import { MistakeJarQuickButton } from "@/components/MistakeJarQuickButton";
+import { HomeLiveHero } from "@/components/HomeLiveHero";
 
 function useCountUp(target: number, duration = 1500) {
   const [count, setCount] = useState(0);
@@ -104,7 +105,7 @@ export default function Home() {
       {/* ═══════════════════════════════════════════════════════════════
           HERO: LEARN. CREATE. CONNECT. PLAY.
           ═══════════════════════════════════════════════════════════════ */}
-      <section className="relative overflow-hidden py-8 md:py-12">
+      <section className="relative overflow-hidden py-5 sm:py-8 md:py-10">
         <div className="absolute inset-0 cyber-grid opacity-10" />
         <div className="absolute top-1/2 left-1/2 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan-400 opacity-[0.04] blur-[140px]" />
 
@@ -118,7 +119,7 @@ export default function Home() {
             </div>
           </div>
 
-          <h1 className="mb-3 text-4xl font-semibold tracking-tight text-white md:text-6xl">
+          <h1 className="mb-3 text-[2rem] font-semibold tracking-tight text-white sm:text-4xl md:text-6xl">
             SKYCOIN4444
           </h1>
 
@@ -138,6 +139,7 @@ export default function Home() {
               Payments, token functions, and AI actions stay disabled until they are tested and clearly explained.
             </p>
           </div>
+          <HomeLiveHero />
           {/* ═══ LIVE COMMAND SUBMISSION BAR ═══ */}
           <div className="max-w-3xl mx-auto mb-8">
             <form onSubmit={handleHeroSubmit} className="group">

@@ -296,6 +296,10 @@ export const appRouter = router({
         connections: sseManager.getConnectionCount(),
       };
     }),
+    homePulse: publicProcedure.query(async () => {
+      const { getHomePulse } = await import("./home-pulse");
+      return getHomePulse();
+    }),
   }),
 
   // ===============================================================
