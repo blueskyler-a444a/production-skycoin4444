@@ -30,6 +30,7 @@ import { EasterEggHost } from "./components/EasterEggHost";
 import { CelebrationFxLayer } from "./components/CelebrationFxLayer";
 import { RouteMeta } from "./components/RouteMeta";
 import { StreakVaultClaimModal } from "./components/StreakVaultClaimModal";
+import { CommunityPotBar } from "./components/CommunityPotBar";
 
 // Lazy-loaded pages — each becomes its own chunk, preventing OOM at build time
 // Core
@@ -120,6 +121,7 @@ const AIIntelligenceHub = lazy(() => import("./pages/AIIntelligenceHub"));
 const Governance = lazy(() => import("./pages/Governance"));
 const Charity = lazy(() => import("./pages/Charity"));
 const Karma = lazy(() => import("./pages/Karma"));
+const Impact = lazy(() => import("./pages/Impact"));
 const Leaderboards = lazy(() => import("./pages/Leaderboards"));
 const Squads = lazy(() => import("./pages/Squads"));
 const Chests = lazy(() => import("./pages/Chests"));
@@ -259,6 +261,7 @@ function LegacyRouter() {
       ) : (
         <>
           <Navigation />
+          <CommunityPotBar />
           <GlobalActivityTicker />
           <EngagementHud />
           <GlobalPulse />
@@ -383,6 +386,7 @@ function LegacyRouter() {
         <Route path="/governance" component={Governance} />
         <Route path="/charity" component={Charity} />
         <Route path="/karma" component={Karma} />
+        <Route path="/impact" component={Impact} />
         <Route path="/charity-analytics">{() => <Redirect to="/charity" />}</Route>
         <Route path="/leaderboards" component={Leaderboards} />
           <Route path="/leaderboard" component={Leaderboards} />
