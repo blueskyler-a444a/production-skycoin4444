@@ -112,6 +112,14 @@ const ROUTE_META: Record<string, RouteMeta> = {
     title: "Charity & Mistake Jar · SKYCOIN4444",
     description: "Campaigns, impact stats, community causes, and the Mistake Jar.",
   },
+  "/vote": {
+    title: "Community Voting · SKYCOIN4444",
+    description: "Non-binding community polls for features, charity picks, games, and events.",
+  },
+  "/vote/formula": {
+    title: "Voting Power · SKYCOIN4444",
+    description: "How non-binding community voting power is calculated from verification, tokens, and reputation.",
+  },
   "/leaderboards": {
     title: "Leaderboards · SKYCOIN4444",
     description: "Weekly leagues, XP ranks, and community boss goals.",

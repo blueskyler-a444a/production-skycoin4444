@@ -2956,6 +2956,121 @@ export const hopeAiModeEvents = mysqlTable("hope_ai_mode_events", {
   modeIdx: index("hope_ai_mode_events_mode_idx").on(t.assistantMode, t.createdAt),
 }));
 
+// ─── SPRINT 96: SIGNED WALLET LINKS + COMMUNITY VOTING ────────────────────────
+
+export const linkedChainWallets = mysqlTable("linked_chain_wallets", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  chain: varchar("chain", { length: 16 }).notNull(),
+  address: varchar("address", { length: 128 }).notNull(),
+  method: varchar("method", { length: 24 }).notNull(),
+  verifiedAt: timestamp("verified_at").defaultNow().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userChainUidx: uniqueIndex("linked_chain_wallets_user_chain_uidx").on(t.userId, t.chain),
+  chainAddressUidx: uniqueIndex("linked_chain_wallets_chain_address_uidx").on(t.chain, t.address),
+}));
+
+export const walletLinkChallenges = mysqlTable("wallet_link_challenges", {
+  id: varchar("id", { length: 64 }).primaryKey(),
+  userId: int("user_id").notNull(),
+  chain: varchar("chain", { length: 16 }).notNull(),
+  address: varchar("address", { length: 128 }).notNull(),
+  nonce: varchar("nonce", { length: 64 }).notNull(),
+  message: text("message").notNull(),
+  method: varchar("method", { length: 24 }).notNull(),
+  challengeAmount: varchar("challenge_amount", { length: 32 }),
+  expiresAt: timestamp("expires_at").notNull(),
+  consumedAt: timestamp("consumed_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userIdx: index("wallet_link_challenges_user_idx").on(t.userId, t.createdAt),
+}));
+
+export const walletBalanceCache = mysqlTable("wallet_balance_cache", {
+  userId: int("user_id").primaryKey(),
+  payload: json("payload").notNull(),
+  fetchedAt: timestamp("fetched_at").defaultNow().notNull(),
+});
+
+export const communityVoteSettings = mysqlTable("community_vote_settings", {
+  id: int("id").primaryKey(),
+  capShareBps: int("cap_share_bps").default(1000).notNull(),
+  proposalReputation: int("proposal_reputation").default(25).notNull(),
+  weightSky444t: decimal("weight_sky444t", { precision: 18, scale: 8 }).default("1").notNull(),
+  weightDoge: decimal("weight_doge", { precision: 18, scale: 8 }).default("1").notNull(),
+  weightTrump: decimal("weight_trump", { precision: 18, scale: 8 }).default("1").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const communityVotePolls = mysqlTable("community_vote_polls", {
+  id: int("id").autoincrement().primaryKey(),
+  title: varchar("title", { length: 180 }).notNull(),
+  description: text("description").notNull(),
+  category: varchar("category", { length: 24 }).notNull(),
+  status: varchar("status", { length: 24 }).notNull(),
+  startsAt: timestamp("starts_at").notNull(),
+  endsAt: timestamp("ends_at").notNull(),
+  createdBy: int("created_by").notNull(),
+  proposalId: int("proposal_id"),
+  closedAt: timestamp("closed_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  statusIdx: index("community_vote_polls_status_idx").on(t.status, t.endsAt),
+  categoryIdx: index("community_vote_polls_category_idx").on(t.category, t.status),
+}));
+
+export const communityVoteOptions = mysqlTable("community_vote_options", {
+  id: int("id").autoincrement().primaryKey(),
+  pollId: int("poll_id").notNull(),
+  label: varchar("label", { length: 160 }).notNull(),
+  sortOrder: int("sort_order").default(0).notNull(),
+}, (t) => ({
+  pollIdx: index("community_vote_options_poll_idx").on(t.pollId, t.sortOrder),
+}));
+
+export const communityVoteBallots = mysqlTable("community_vote_ballots", {
+  id: int("id").autoincrement().primaryKey(),
+  pollId: int("poll_id").notNull(),
+  userId: int("user_id").notNull(),
+  optionId: int("option_id").notNull(),
+  snapshotJson: json("snapshot_json").notNull(),
+  uncappedWeight: decimal("uncapped_weight", { precision: 18, scale: 8 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  pollUserUidx: uniqueIndex("community_vote_ballots_poll_user_uidx").on(t.pollId, t.userId),
+  pollIdx: index("community_vote_ballots_poll_idx").on(t.pollId, t.optionId),
+}));
+
+export const communityVoteProposals = mysqlTable("community_vote_proposals", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  title: varchar("title", { length: 180 }).notNull(),
+  description: text("description").notNull(),
+  category: varchar("category", { length: 24 }).notNull(),
+  optionsJson: json("options_json").notNull(),
+  startsAt: timestamp("starts_at").notNull(),
+  endsAt: timestamp("ends_at").notNull(),
+  status: varchar("status", { length: 24 }).default("pending").notNull(),
+  reviewedBy: int("reviewed_by"),
+  reviewNote: text("review_note"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  statusIdx: index("community_vote_proposals_status_idx").on(t.status, t.createdAt),
+}));
+
+export const communityVotePulseCards = mysqlTable("community_vote_pulse_cards", {
+  id: int("id").autoincrement().primaryKey(),
+  pollId: int("poll_id").notNull(),
+  title: varchar("title", { length: 180 }).notNull(),
+  body: text("body").notNull(),
+  href: varchar("href", { length: 180 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  pollUidx: uniqueIndex("community_vote_pulse_cards_poll_uidx").on(t.pollId),
+}));
+
 export const impactPointLedger = mysqlTable("impact_point_ledger", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("user_id").notNull(),

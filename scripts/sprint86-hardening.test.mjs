@@ -31,6 +31,8 @@ test("Sprint 86 wires streak vault, weekly seasons, return digest, and guest-saf
   assert.equal(journal.entries.find((entry) => entry.tag === "0048_sprint98_charity_full_circle")?.when, 1798182000000);
   assert.equal(journal.entries.some((entry) => entry.tag === "0044_sprint94_super_shop_checkout"), true);
   assert.equal(journal.entries.find((entry) => entry.tag === "0044_sprint94_super_shop_checkout")?.when, 1798185600000);
+  assert.equal(journal.entries.some((entry) => entry.tag === "0046_sprint96_community_voting"), true);
+  assert.equal(journal.entries.find((entry) => entry.tag === "0046_sprint96_community_voting")?.when, 1798189200000);
   assert.ok(journal.entries.findIndex((entry) => entry.tag === "0038_sprint86_comeback_seasons_digest") < journal.entries.findIndex((entry) => entry.tag === "0040_sprint92_casual_play"));
   assert.equal(journal.entries.at(-1).tag, "0040_sprint92_casual_play");
   assert.equal(journal.entries.at(-1).when, 1798200000000);
