@@ -146,6 +146,13 @@ export default function TradeRoom() {
 
   const quote = snapshot.data?.board.quotes.find((row) => row.symbol === symbol);
   const quoteReady = quote?.price != null && !quote.stale && !quote.modeled;
+  const marketHealth = snapshot.isError
+    ? { label: "Feed unavailable", detail: "Latest market snapshot could not be loaded.", tone: "border-rose-300/40 bg-rose-300/10 text-rose-100" }
+    : quote?.modeled
+      ? { label: "Modeled data", detail: "This symbol is using modeled data; paper orders are paused.", tone: "border-amber-300/40 bg-amber-300/10 text-amber-100" }
+      : quote?.stale || quote?.price == null
+        ? { label: "Quote unavailable", detail: "Waiting for a fresh provider quote; paper orders are paused.", tone: "border-amber-300/40 bg-amber-300/10 text-amber-100" }
+        : { label: "Quote available", detail: "Fresh provider quote received. Paper trading only.", tone: "border-emerald-300/40 bg-emerald-300/10 text-emerald-100" };
   const account = liveAccount ?? snapshot.data?.account ?? null;
   const closes = (candles.data?.candles ?? []).map((candle) => candle.close);
   const rsiNow = rsi(closes).at(-1);
@@ -401,10 +408,20 @@ export default function TradeRoom() {
         {TRADE_ROOM_DISCLAIMER}
       </div>
       <div className="mx-auto max-w-6xl px-3 pt-3">
-        <div role="status" aria-live="polite" className="rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-[11px] text-white/65" data-testid="trade-room-data-health">
-          {snapshot.isError ? "Market snapshot unavailable. Refresh to retry." : snapshot.data?.board.fetchedAt ? `Board checked ${new Date(snapshot.data.board.fetchedAt).toLocaleTimeString()} · ${snapshot.data.board.stale ? "one or more providers reported an issue" : "provider check completed"}` : "Waiting for market snapshot…"}
-          {" · "}{symbol}: {quote?.modeled ? "modeled (not a live market)" : quote?.stale ? "stale or unavailable" : quote?.price != null ? "quote available" : "no quote"}
-          {quote?.source ? ` · ${quote.source}` : ""}
+        <div role="status" aria-live="polite" className={`rounded-2xl border px-3 py-3 ${marketHealth.tone}`} data-testid="trade-room-data-health">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-current" />
+              <p className="text-xs font-bold">{symbol} · {marketHealth.label}</p>
+            </div>
+            <span className="text-[10px] font-semibold uppercase tracking-wide">Paper trading only</span>
+          </div>
+          <p className="mt-1 text-[11px] opacity-80">{marketHealth.detail}</p>
+          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] opacity-70">
+            <span>{quote?.source ? `Source: ${quote.source}` : "Source: not reported"}</span>
+            <span>{snapshot.data?.board.fetchedAt ? `Last board check: ${new Date(snapshot.data.board.fetchedAt).toLocaleTimeString()}` : "Last board check: waiting"}</span>
+            <span>{snapshot.data?.board.stale ? "Provider warning reported" : "Provider check status shown above"}</span>
+          </div>
         </div>
       </div>
       <div className="mx-auto max-w-6xl space-y-4 px-3 py-4 pb-36">
@@ -444,11 +461,11 @@ export default function TradeRoom() {
           ))}
         </div>
 
-        <div className="grid grid-cols-4 gap-1 rounded-2xl bg-white/5 p-1 text-xs font-semibold lg:hidden">
+        <nav aria-label="Trading panels" className="sticky top-10 z-20 -mx-3 flex gap-1 overflow-x-auto border-y border-white/10 bg-slate-950/95 px-3 py-2 text-xs font-semibold backdrop-blur lg:hidden" data-testid="trade-room-mobile-tabs">
           {PANELS.map((id) => (
-            <button key={id} type="button" onClick={() => setTab(id)} className={`h-10 rounded-xl capitalize ${tab === id ? "bg-white text-black" : "text-white/70"}`}>{id}</button>
+            <button key={id} type="button" onClick={() => setTab(id)} aria-pressed={tab === id} className={`min-h-11 shrink-0 rounded-xl px-4 capitalize focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 ${tab === id ? "bg-white text-black" : "border border-white/10 text-white/75"}`}>{id}</button>
           ))}
-        </div>
+        </nav>
 
         <div className="lg:hidden">{panelMap[tab]}</div>
         <div className="hidden gap-3 lg:grid lg:grid-cols-2">
