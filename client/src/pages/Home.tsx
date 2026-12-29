@@ -8,6 +8,7 @@ import { AntiPhishingPrompt } from "@/components/AntiPhishingPrompt";
 import { CharityBossGoalCard } from "@/components/CharityBossGoalCard";
 import { MistakeJarQuickButton } from "@/components/MistakeJarQuickButton";
 import { HomeLiveHero } from "@/components/HomeLiveHero";
+import { MemeCoinTicker } from "@/components/MemeCoinTicker";
 import { CommunityPotBar } from "@/components/CommunityPotBar";
 import { WhileYouWereAwayDigest } from "@/components/WhileYouWereAwayDigest";
 import { StreakVaultCard } from "@/components/StreakVaultClaimModal";
@@ -144,6 +145,7 @@ export default function Home() {
             </p>
           </div>
           <HomeLiveHero />
+          <MemeCoinTicker />
           <HomeVoteCards />
           <div className="mx-auto mb-6 max-w-5xl space-y-2">
             <CommunityPotBar compact />

@@ -714,6 +714,41 @@ export async function generateAndPublishPulse(input: {
   return publishDraft(draft, input.actorUserId ?? null);
 }
 
+export async function publishMemeCoinReaction(input: {
+  coin: string;
+  change24h: number;
+  priceUsd: number;
+}) {
+  const runtime = await getSkyPulseRuntime();
+  if (!runtime.enabled || !runtime.socialPosts) {
+    return { success: false as const, error: "SkyPulse autopost is idle." };
+  }
+  const direction = input.change24h >= 0 ? "up" : "down";
+  const topicKey = `meme-move:${input.coin.toLowerCase()}:${direction}:${new Date().toISOString().slice(0, 13)}`;
+  const recent = await listRecentTopics(40);
+  if (recent.includes(topicKey)) {
+    return { success: false as const, error: "That meme-coin move was already posted." };
+  }
+  const persona = personaById("late-night-dev") ?? SKY_PULSE_PERSONAS[0];
+  if (!persona) return { success: false as const, error: "No SkyPulse persona." };
+  const signed = `${input.change24h >= 0 ? "+" : ""}${input.change24h.toFixed(1)}%`;
+  const content = `${input.coin} moved ${signed} over 24h on public market data (about $${input.priceUsd.toFixed(4)}). Community bot note only. Volatile meme coins are not investments and this is not a buy or sell signal.`;
+  return publishSocialPost({
+    personaId: persona.id,
+    surface: "social",
+    boardSlug: null,
+    subject: `${input.coin} move`,
+    content,
+    topicKey,
+    source: "fallback",
+    quotePostId: null,
+    threadId: null,
+    targetSocialPostId: null,
+    targetReelId: null,
+    reaction: null,
+  }, null);
+}
+
 export async function generateAndPublishBurst(input: {
   count?: number;
   actorUserId?: number | null;

@@ -63,6 +63,7 @@ export const PROFILE_FRAME_BADGES = [
   { id: "diamond", label: "Diamond", summary: "Reached the Diamond weekly league." },
   { id: "top-tipper", label: "Top Tipper", summary: "Led the weekly Biggest Spoils & Tippers board." },
   { id: "charity-champion", label: "Charity Champion", summary: "Led the weekly Top Charity Donors board." },
+  { id: "meme-coin", label: "Meme Coin", summary: "Sent a confirmed DOGE or TRUMP community tip." },
 ] as const;
 
 export type ProfileFrameBadgeId = (typeof PROFILE_FRAME_BADGES)[number]["id"];

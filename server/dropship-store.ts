@@ -44,6 +44,8 @@ import {
   isFinancialSandboxEnabled,
   usdCentsForSky444t,
 } from "@shared/sky444t-treasury";
+import { memePaymentOptions } from "./meme-coin-store";
+import { memeReceiveAddress } from "./wallets";
 import {
   creditSandboxAmount,
   debitSky444t,
@@ -303,6 +305,7 @@ export async function getDropshipCatalogMeta() {
     markupPercent: 44,
     receivingWallet: DROPSHIP_RECEIVING_WALLET,
     tokens: CRYPTO_PAYMENT_TOKENS,
+    memePayments: memePaymentOptions(),
     financialSandboxEnabled: isFinancialSandboxEnabled(),
     stripeReady: Boolean(process.env.STRIPE_SECRET_KEY),
     products: await listDropshipProducts(),
@@ -429,6 +432,36 @@ export async function checkoutDropshipOrder(input: {
   } else if (input.paymentMethod === "crypto") {
     const token = input.cryptoToken ?? "USDC";
     if (!CRYPTO_PAYMENT_TOKENS.includes(token)) return { success: false as const, message: "Unsupported crypto token." };
+    if (token === "DOGE" || token === "TRUMP") {
+      const coin = token === "DOGE" ? "doge" : "trump";
+      const receiveAddress = memeReceiveAddress(coin);
+      if (!receiveAddress) {
+        return { success: false as const, message: `${token} checkout is hidden until ${token === "DOGE" ? "DOGE_RECEIVE_ADDRESS" : "TRUMP_SOL_RECEIVE_ADDRESS"} is set.` };
+      }
+      order.cryptoToken = token;
+      order.receivingWallet = receiveAddress;
+      order.paymentStatus = "pending_payment";
+      await persistOrder(order);
+      const { createMemePayment } = await import("./meme-coin-store");
+      const payment = await createMemePayment({
+        userId: input.userId,
+        coin,
+        usdCents: retailTotalCents,
+        purpose: "dropship",
+        purposeRef: String(order.id),
+      });
+      if (!payment.success) return payment;
+      order.cryptoAmount = payment.payment.quotedAmount;
+      return {
+        success: true as const,
+        orderId: order.id,
+        paymentStatus: order.paymentStatus,
+        fulfillmentStatus: order.fulfillmentStatus,
+        retailTotalCents,
+        memePayment: payment.payment,
+        message: `${token} quote locked for 15 minutes. Send the exact amount to the receive address.`,
+      };
+    }
     if (!input.cryptoTxHash || !/^0x[a-fA-F0-9]{64}$/.test(input.cryptoTxHash)) {
       return { success: false as const, message: "Submit a 0x transaction hash for admin verification." };
     }

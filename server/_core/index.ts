@@ -454,6 +454,11 @@ async function startServer() {
     }).catch((error) => {
       log("error", "skypulse.scheduler_boot_failed", { message: error instanceof Error ? error.message : String(error) });
     });
+    void import("../meme-coin-scheduler").then(({ startMemeCoinScheduler }) => {
+      startMemeCoinScheduler();
+    }).catch((error) => {
+      log("error", "meme_coin.scheduler_boot_failed", { message: error instanceof Error ? error.message : String(error) });
+    });
   };
   if (process.env.NODE_ENV === "production") {
     server.listen(preferredPort, "0.0.0.0", () => {
