@@ -136,6 +136,7 @@ function publicOrder(order: ShopOrderRecord, includeSupplier = false) {
 async function resolveLine(line: ShopCartLine) {
   const product = getShopSellable(line.sku);
   if (!product) return null;
+  if (product.kind === "dropship" && (!Number.isSafeInteger(product.stock) || product.stock <= 0)) return null;
   if (product.kind === "dropship") {
     const listed = (await listDropshipProducts({ includeHidden: true })).find((item) => item.sku === line.sku);
     if (listed && "hidden" in listed && listed.hidden) return null;
