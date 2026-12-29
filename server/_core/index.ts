@@ -214,6 +214,11 @@ async function startServer() {
       const session = event.type === "checkout.session.completed" ? event.data.object as any : null;
       if (session?.metadata?.kind === "shop" || session?.metadata?.kind === "dropship") {
         await handleShopStripeEvent(event as any);
+      } else if (session?.metadata?.kind === "sky-plus" || event.type.startsWith("customer.subscription.")) {
+        const { applySkyPlusStripeEvent } = await import("../sky-plus-store");
+        await applySkyPlusStripeEvent(event as any);
+        const { rememberStripeWebhookEvent } = await import("../shop-checkout-store");
+        await rememberStripeWebhookEvent(event.id, event.type);
       } else {
         if (event.type === "checkout.session.completed") {
           const { handleCheckoutSessionCompleted } = await import("../stripe-skycoin");
@@ -383,6 +388,9 @@ async function startServer() {
     const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
     clients.forEach(c => { if (!c.writableEnded) c.write(payload); });
   };
+
+  const { registerDeveloperApiRoutes } = await import("../developer-api");
+  registerDeveloperApiRoutes(app);
 
   app.use("/api/trpc", apiLimiter, createExpressMiddleware({
     router: appRouter,

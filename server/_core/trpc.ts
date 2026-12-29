@@ -50,6 +50,11 @@ const PUBLIC_MUTATIONS = new Set([
   "translation.batchTranslate",
   "translation.translateWithMetrics",
   "hopeAI.chat",
+  "sprint105.hubChat",
+  "sprint105.hubSetPrefs",
+  "sprint105.hubDeleteHistory",
+  "sprint105.hubConfirmCart",
+  "sprint105.onboardingSave",
   "easterEggs.unlock",
   "shopCheckout.checkout",
 ]);

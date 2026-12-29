@@ -105,6 +105,11 @@ const GameDiamonds = lazy(() => import("./pages/GameOriginal").then((mod) => ({ 
 const FairVerify = lazy(() => import("./pages/FairVerify"));
 const TrumpMining = lazy(() => import("./pages/TrumpMining"));
 const HopeAI = lazy(() => import("./pages/HopeAI"));
+const HopeHub = lazy(() => import("./pages/HopeHub"));
+const Investors = lazy(() => import("./pages/Investors"));
+const SkyPlus = lazy(() => import("./pages/SkyPlus"));
+const Developers = lazy(() => import("./pages/Developers"));
+const DeveloperDocs = lazy(() => import("./pages/DeveloperDocs"));
 const MissionControl = lazy(() => import("./pages/MissionControl"));
 const GlobalOperationsCenter = lazy(() => import("./pages/GlobalOperationsCenter"));
 const AIToolsHub = lazy(() => import("./pages/AIToolsHub"));
@@ -398,6 +403,7 @@ function LegacyRouter() {
         <Route path="/fair" component={FairVerify} />
         <Route path="/trump-mining" component={TrumpMining} />
         <Route path="/hope-ai" component={HopeAI} />
+        <Route path="/hope" component={HopeHub} />
         <Route path="/mission-control" component={MissionControl} />
         <Route path="/command-center">{() => <Redirect to="/mission-control" />}</Route>
         <Route path="/global-ops" component={GlobalOperationsCenter} />
@@ -450,6 +456,10 @@ function LegacyRouter() {
         <Route path="/analytics" component={Analytics} />
         <Route path="/investor" component={InvestorPortal} />
         <Route path="/investor-portal" component={InvestorPortal} />
+        <Route path="/investors" component={Investors} />
+        <Route path="/plus" component={SkyPlus} />
+        <Route path="/developers/docs" component={DeveloperDocs} />
+        <Route path="/developers" component={Developers} />
         <Route path="/ai-market-agents" component={AIMarketAgents} />
         <Route path="/ai-agents-market" component={AIMarketAgents} />
         <Route path="/ecosystem" component={Ecosystem} />

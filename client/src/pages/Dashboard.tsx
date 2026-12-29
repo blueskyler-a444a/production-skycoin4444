@@ -16,6 +16,7 @@ import { KarmaBadge } from "@/components/KarmaBadge";
 import { RoundUpToggle } from "@/components/RoundUpToggle";
 import { MistakeJarQuickButton } from "@/components/MistakeJarQuickButton";
 import { trpc } from "@/lib/trpc";
+import { suggestOnboardingActivity } from "@shared/onboarding-journey";
 
 const QUICK_LINKS = [
   { icon: Bot, name: "HOPE AI", href: "/hope-ai", color: "text-teal-400", bg: "bg-teal-500/10" },
@@ -33,6 +34,9 @@ export default function Dashboard() {
   const { user, loading: isLoading } = useAuth();
   const hud = trpc.engagement.hud.useQuery(undefined, { enabled: Boolean(user) });
   const hopeReady = trpc.dropship.aiCredits.useQuery(undefined, { enabled: Boolean(user) });
+  const onboarding = trpc.sprint105.onboardingGet.useQuery();
+  const inbox = trpc.growthLoop.notifications.useQuery({ limit: 5 }, { enabled: Boolean(user) });
+  const plus = trpc.sprint105.plusStatus.useQuery(undefined, { enabled: Boolean(user) });
 
   if (isLoading) {
     return (
@@ -42,18 +46,28 @@ export default function Dashboard() {
     );
   }
 
+  const interests = onboarding.data?.interests ?? [];
+  const nextActivity = suggestOnboardingActivity(interests);
+
   if (!user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#0a0a0f] px-4">
-        <div className="max-w-md text-center">
-          <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-500 to-emerald-600">
-            <Zap className="h-10 w-10 text-white" />
+      <div className="min-h-screen overflow-x-hidden bg-[#0a0a0f] px-4 py-8 pb-32 text-white" data-testid="dashboard-guest">
+        <div className="mx-auto max-w-xl space-y-4">
+          <h1 className="text-3xl font-black">Guest dashboard</h1>
+          <p className="text-slate-400">Progress is saved on this device. Sign up to keep it across sessions.</p>
+          <div className="rounded-2xl border border-slate-800 p-4">
+            <p className="text-sm text-slate-400">Interests</p>
+            <p className="mt-1">{interests.length ? interests.join(", ") : "None yet"}</p>
           </div>
-          <h1 className="mb-3 text-3xl font-black text-white">Welcome to SkyCoin4444</h1>
-          <p className="mb-8 text-slate-400">An independent community for learning, games, creators, language practice, and HOPE AI.</p>
-          <a href={getLoginUrl()} className="inline-flex items-center gap-2 rounded-2xl bg-[#00ff9d] px-8 py-4 text-lg font-bold text-[#07090d] hover:opacity-90">
-            <Zap className="h-5 w-5" /> Sign in with PGP
-          </a>
+          <div className="rounded-2xl border border-slate-800 p-4">
+            <p className="text-sm text-slate-400">Next step</p>
+            <Link href={nextActivity.href} className="mt-1 inline-flex text-[#00ff9d]">{nextActivity.title}</Link>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/onboarding"><Button>Resume onboarding</Button></Link>
+            <Link href="/hope"><Button variant="outline">Ask HOPE</Button></Link>
+            <a href={getLoginUrl()} className="inline-flex items-center gap-2 rounded-2xl bg-[#00ff9d] px-4 py-2 text-sm font-bold text-[#07090d]">Save progress</a>
+          </div>
         </div>
       </div>
     );
@@ -88,6 +102,27 @@ export default function Dashboard() {
       <div className="mx-auto max-w-7xl space-y-6 px-4 py-6">
         <AntiPhishingPrompt />
 
+        <div className="grid gap-3 md:grid-cols-3" data-testid="dashboard-next-steps">
+          <div className="rounded-2xl border border-slate-800/60 p-4">
+            <p className="text-xs text-slate-500">Progress</p>
+            <p className="mt-1 text-lg font-bold">{onboarding.data?.completed ? "Onboarding complete" : "Onboarding in progress"}</p>
+            <Link href="/onboarding" className="text-xs text-cyan-300">Resume journey</Link>
+          </div>
+          <div className="rounded-2xl border border-slate-800/60 p-4">
+            <p className="text-xs text-slate-500">Notifications</p>
+            <p className="mt-1 text-lg font-bold">{inbox.data?.unread ?? 0} unread</p>
+            <Link href="/notifications" className="text-xs text-cyan-300">Open inbox</Link>
+          </div>
+          <div className="rounded-2xl border border-slate-800/60 p-4">
+            <p className="text-xs text-slate-500">Streak and next step</p>
+            <p className="mt-1 text-lg font-bold">{hud.data?.streak ?? 0} day streak</p>
+            <Link href={nextActivity.href} className="text-xs text-cyan-300">{nextActivity.title}</Link>
+          </div>
+        </div>
+        {plus.data?.active && (
+          <p className="rounded-xl border border-cyan-400/20 bg-cyan-400/10 px-3 py-2 text-xs text-cyan-100">Sky Plus badge · higher HOPE budget active</p>
+        )}
+
         <div className="overflow-hidden rounded-2xl border border-slate-800/60 bg-gradient-to-br from-slate-900/80 to-slate-950/80 p-5" data-testid="dashboard-identity">
           <div className="flex flex-wrap items-center gap-4">
             {user.avatar ? (
@@ -108,7 +143,7 @@ export default function Dashboard() {
               <Link href="/profile">
                 <Button size="sm" variant="outline" className="border-slate-700 text-xs text-slate-300 hover:bg-slate-800">Edit Profile</Button>
               </Link>
-              <Link href="/hope-ai">
+              <Link href="/hope">
                 <Button size="sm" className="border-0 bg-[#00ff9d] text-xs text-[#07090d]">Ask HOPE</Button>
               </Link>
             </div>

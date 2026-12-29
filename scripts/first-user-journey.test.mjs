@@ -7,6 +7,7 @@ const onboarding = readFileSync(new URL('../client/src/pages/Onboarding.tsx', im
 const login = readFileSync(new URL('../client/src/pages/PgpLogin.tsx', import.meta.url), 'utf8');
 const hub = readFileSync(new URL('../client/src/components/LoginHub.tsx', import.meta.url), 'utf8');
 const flow = readFileSync(new URL('../client/src/components/PgpAuthFlow.tsx', import.meta.url), 'utf8');
+const dashboard = readFileSync(new URL('../client/src/pages/Dashboard.tsx', import.meta.url), 'utf8');
 
 test('signup routes account creation through email and PGP options', () => {
   assert.match(signup, /LoginHub/);
@@ -34,15 +35,20 @@ test('login page exposes email and PGP signed-challenge', () => {
   assert.doesNotMatch(flow, /Google|GitHub|Manus|OAuth/i);
 });
 
-test('onboarding explore action navigates to the selected real feature route', () => {
-  assert.match(onboarding, /if \(step\.action\) navigate\(step\.action\)/);
-  for (const route of ['/hope-ai', '/school', '/arcade', '/community', '/charity']) {
-    assert.ok(onboarding.includes(`action: "${route}"`), `missing onboarding route ${route}`);
+test('onboarding covers signup, HOPE, interests, first activity, and dashboard', () => {
+  for (const phrase of ['Create an account', 'Meet HOPE', 'Choose interests', 'Complete a first activity', 'Your dashboard']) {
+    assert.ok(onboarding.includes(phrase) || readFileSync(new URL('../shared/onboarding-journey.ts', import.meta.url), 'utf8').includes(phrase), `missing onboarding phrase ${phrase}`);
   }
+  assert.match(onboarding, /Continue as guest/);
+  assert.match(onboarding, /Skip/);
+  assert.match(onboarding, /navigate\("\/dashboard"\)/);
+  assert.match(onboarding, /\/signup/);
+  assert.match(onboarding, /\/hope/);
 });
 
-test('onboarding completion marks the final step and reaches dashboard', () => {
-  assert.match(onboarding, /setCompleted\(prev => prev\.includes\(currentStep\) \? prev : \[\.\.\.prev, currentStep\]\)/);
-  assert.match(onboarding, /else navigate\("\/dashboard"\)/);
-  assert.match(onboarding, /Finish tour/);
+test('dashboard supports guests and signed-in next steps', () => {
+  assert.match(dashboard, /dashboard-guest/);
+  assert.match(dashboard, /Save progress/);
+  assert.match(dashboard, /dashboard-next-steps/);
+  assert.match(dashboard, /streak/);
 });

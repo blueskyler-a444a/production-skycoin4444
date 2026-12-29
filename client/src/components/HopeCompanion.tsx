@@ -4,6 +4,7 @@
  */
 
 import { useState, useEffect, useRef, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { Heart, X, Minimize2, Maximize2, Send, Sparkles, Brain } from "lucide-react";
 import { useModalOpen } from "@/lib/modalLock";
@@ -131,7 +132,7 @@ export function HopeCompanion() {
   const failedTextRef = useRef("");
   const viewport = useVisualViewportBox(isOpen && isMobile);
 
-  const chatMutation = trpc.hopeAI.chat.useMutation();
+  const chatMutation = trpc.sprint105.hubChat.useMutation();
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -196,19 +197,18 @@ export function HopeCompanion() {
       const result = await chatMutation.mutateAsync({
         messageText: trimmed,
         conversationHistory: history,
-        assistantMode,
       });
 
-      setCurrentEmotion(result.emotionalState || "neutral");
-      const content = result.message || getDefaultResponse(result.emotionalState);
+      setCurrentEmotion("hope");
+      const content = result.message || getDefaultResponse("hope");
       const hopeMsg: HopeMessage = {
         id: `hope-${Date.now()}`,
         role: "hope",
         content,
         timestamp: new Date(),
-        emotion: result.emotionalState,
-        supportType: result.tone,
-        followUps: finalizeHopeFollowUps(result.followUpPrompts || [], content, assistantMode),
+        emotion: "hope",
+        supportType: result.feature,
+        followUps: finalizeHopeFollowUps(result.followUpPrompts || [], content, assistantMode).slice(0, 3),
       };
       setRevealId(hopeMsg.id);
       setMessages((prev) => [...prev, hopeMsg]);
@@ -431,7 +431,7 @@ export function HopeCompanion() {
 
               <div className="px-3 pb-3 flex items-center justify-center gap-1">
                 <Sparkles className="w-3 h-3 text-[#00ff9d]/50" />
-                <span className="text-[10px] text-gray-600">Hope AI · Emotional Intelligence Engine</span>
+                <Link href="/hope" className="text-[10px] text-[#00ff9d]/80 underline">Open HOPE hub</Link>
               </div>
             </>
           )}
