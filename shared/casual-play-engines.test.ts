@@ -20,11 +20,12 @@ describe("casual game mechanics", () => {
     expect(next.body).toHaveLength(4);
   });
 
-  it("still rejects a Snake reversal into its own body", () => {
+  it("ignores a Snake direction reversal", () => {
     const state = createSnake(7);
     const next = stepSnake(state, "left");
-    expect(next.alive).toBe(false);
-    expect(next.body).toEqual(state.body);
+    expect(next.alive).toBe(true);
+    expect(next.dir).toBe("right");
+    expect(next.body[0]).toEqual({ x: 5, y: 8 });
   });
 
   it("does not spawn a new 2048 tile when a move changes nothing", () => {
