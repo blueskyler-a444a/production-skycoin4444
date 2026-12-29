@@ -20,7 +20,7 @@ export function GameEngineShell({
   const guest = useGuestPlay();
   return (
     <div className="cyber-shell min-h-screen overflow-x-hidden text-white">
-      <div className="container mx-auto max-w-4xl space-y-4 px-4 py-6 pb-28">
+      <div className="container mx-auto max-w-4xl space-y-4 px-4 py-6 pb-40">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="font-mono text-[10px] tracking-[0.28em] text-amber-300">{eyebrow}</p>

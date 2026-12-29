@@ -30,7 +30,7 @@ export default function CasinoLobby() {
 
   return (
     <div className="cyber-shell min-h-screen overflow-x-hidden text-white">
-      <div className="container mx-auto max-w-6xl space-y-5 px-4 py-8 pb-28">
+      <div className="container mx-auto max-w-6xl space-y-5 px-4 py-8 pb-40">
         <div>
           <p className="font-mono text-[10px] tracking-[0.28em] text-amber-300">CASINO LOBBY · GUEST DEMO CHIPS</p>
           <h1 className="mt-2 text-3xl font-black sm:text-5xl">Blackjack first. Then the casino floor.</h1>
@@ -38,7 +38,6 @@ export default function CasinoLobby() {
         </div>
         {guest.start.isPending && !guest.session ? <p className="text-sm text-white/45">Opening casino lobby…</p> : null}
         {guest.start.isError ? <p className="text-sm text-amber-200">Casino lobby could not start. Refresh to retry.</p> : null}
-        <GuestPlayChrome chips={guest.session?.chips ?? 0} handle={guest.session?.handle ?? "Guest"} streak={guest.session?.streak ?? 0} token={guest.token} onLimitsSaved={() => guest.refresh()} />
 
         <Link href={featured.href} className="block overflow-hidden rounded-[28px] border border-emerald-300/30 bg-[linear-gradient(135deg,rgba(16,185,129,0.22),rgba(0,0,0,0.4))] p-5 sm:p-7" data-testid="featured-blackjack">
           <p className="font-mono text-[10px] tracking-[0.24em] text-emerald-200">FEATURED TABLE</p>
@@ -53,6 +52,8 @@ export default function CasinoLobby() {
           <p className="mt-2 max-w-xl text-sm text-white/70">{roulette.blurb} Hot and cold numbers, spin history, and a full chip board.</p>
           <span className="mt-4 inline-flex h-12 items-center rounded-xl bg-amber-300 px-5 font-black text-black">Open the wheel</span>
         </Link>
+
+        <GuestPlayChrome chips={guest.session?.chips ?? 0} handle={guest.session?.handle ?? "Guest"} streak={guest.session?.streak ?? 0} token={guest.token} onLimitsSaved={() => guest.refresh()} />
 
         <div className="grid gap-3 md:grid-cols-3">
           <div className="rounded-2xl border border-white/10 p-4" data-testid="lobby-recent-wins">

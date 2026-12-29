@@ -7,6 +7,16 @@ import { TOWER_LAYOUT, WHEEL_SEGMENTS, type TowerDifficulty, type WheelRisk } fr
 
 type OriginalId = "mines" | "limbo" | "hilo" | "keno" | "towers" | "wheel" | "diamonds";
 
+const GEM_COLORS: Record<string, string> = {
+  red: "#fb7185",
+  blue: "#60a5fa",
+  green: "#34d399",
+  yellow: "#fbbf24",
+  purple: "#c084fc",
+  cyan: "#22d3ee",
+  orange: "#fb923c",
+};
+
 export function OriginalsGame({ game, token, chips, onSettled }: { game: OriginalId; token: string | null; chips: number; onSettled?: () => void }) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [wager, setWager] = useState(5);
@@ -179,9 +189,27 @@ export function OriginalsGame({ game, token, chips, onSettled }: { game: Origina
               <button key={item} type="button" onClick={() => setRisk(item)} className={`rounded-full px-3 py-2 text-xs ${risk === item ? "bg-amber-300 text-black" : "border border-white/10"}`}>{item}</button>
             ))}
           </div>
+          <div className="relative mx-auto mt-4 h-56 w-56">
+            <div
+              className="h-full w-full rounded-full border-8 border-amber-300/40"
+              style={{
+                background: `conic-gradient(${WHEEL_SEGMENTS[risk].map((segment, index) => {
+                  const start = (index / WHEEL_SEGMENTS[risk].length) * 360;
+                  const end = ((index + 1) / WHEEL_SEGMENTS[risk].length) * 360;
+                  const color = last?.index === index ? "#fbbf24" : segment > 0 ? "#155e75" : "#1f2937";
+                  return `${color} ${start}deg ${end}deg`;
+                }).join(", ")})`,
+                transform: last?.index != null ? `rotate(${-last.index * (360 / WHEEL_SEGMENTS[risk].length)}deg)` : undefined,
+                transition: "transform 0.8s ease-out",
+              }}
+            />
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="rounded-full bg-black/70 px-3 py-2 text-sm font-black">{last?.payoutMultiplier ?? last?.segments?.[last?.index] ?? "Spin"}x</div>
+            </div>
+          </div>
           <div className="mt-3 grid grid-cols-5 gap-2">
             {WHEEL_SEGMENTS[risk].map((segment, index) => (
-              <div key={`${segment}-${index}`} className={`rounded-xl p-3 text-center text-sm ${last?.index === index ? "bg-amber-300 text-black" : "bg-white/10"}`}>{segment}x</div>
+              <div key={`${segment}-${index}`} className={`rounded-xl p-2 text-center text-xs ${last?.index === index ? "bg-amber-300 text-black" : "bg-white/10"}`}>{segment}x</div>
             ))}
           </div>
         </div>
@@ -191,29 +219,34 @@ export function OriginalsGame({ game, token, chips, onSettled }: { game: Origina
         <Celebration show={Boolean(last?.gems)}>
           <div className="mt-4 grid grid-cols-5 gap-2">
             {(last?.gems ?? ["?", "?", "?", "?", "?"]).map((gem: string, index: number) => (
-              <div key={`${gem}-${index}`} className="flex h-16 items-center justify-center rounded-xl bg-white/10 text-xs uppercase">{gem}</div>
+              <div key={`${gem}-${index}`} className="flex h-16 flex-col items-center justify-center rounded-xl text-xs uppercase" style={{ background: GEM_COLORS[gem] ?? "rgba(255,255,255,0.08)", color: gem === "?" ? "white" : "#111827" }}>
+                <span className="text-lg">◆</span>
+                {gem}
+              </div>
             ))}
           </div>
         </Celebration>
       )}
 
-      <div className="sticky bottom-20 z-10 mt-4 grid grid-cols-2 gap-2 sm:static">
+      <div className={`sticky bottom-24 z-10 mt-4 grid gap-2 sm:static ${game === "mines" || game === "hilo" || game === "towers" ? "grid-cols-2" : "grid-cols-1"}`}>
         <button type="button" data-testid={`play-${game}`} disabled={!token || autoRunning} onClick={() => void run()} className="h-12 rounded-xl bg-amber-300 font-black text-black disabled:opacity-40">
           {game === "mines" || game === "hilo" || game === "towers" ? "Start round" : "Play"}
         </button>
-        <button
-          type="button"
-          disabled={!token || !(table?.canCashout)}
-          onClick={() => {
-            if (!token) return;
-            if (game === "mines") void cashoutMines.mutateAsync({ token }).then(apply);
-            if (game === "hilo") void cashoutHilo.mutateAsync({ token }).then(apply);
-            if (game === "towers") void cashoutTowers.mutateAsync({ token }).then(apply);
-          }}
-          className="h-12 rounded-xl bg-white/10 font-semibold disabled:opacity-40"
-        >
-          Cash out
-        </button>
+        {game === "mines" || game === "hilo" || game === "towers" ? (
+          <button
+            type="button"
+            disabled={!token || !(table?.canCashout)}
+            onClick={() => {
+              if (!token) return;
+              if (game === "mines") void cashoutMines.mutateAsync({ token }).then(apply);
+              if (game === "hilo") void cashoutHilo.mutateAsync({ token }).then(apply);
+              if (game === "towers") void cashoutTowers.mutateAsync({ token }).then(apply);
+            }}
+            className="h-12 rounded-xl bg-white/10 font-semibold disabled:opacity-40"
+          >
+            Cash out
+          </button>
+        ) : null}
       </div>
 
       <div className="mt-4">

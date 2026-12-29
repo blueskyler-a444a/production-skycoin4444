@@ -347,7 +347,7 @@ h1, h2, h3, .font-mono, code, kbd, samp {
   animation: bj-deal 0.38s ease-out both;
 }
 
-.bj-card-face { background: #f8fafc; }
+.bj-card-face { background: #f8fafc; color: #111827; }
 .bj-card-back { background: linear-gradient(135deg, #1d4ed8, #0f172a); color: white; }
 .bj-card-still { animation: none; }
 
