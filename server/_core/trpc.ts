@@ -51,6 +51,7 @@ const PUBLIC_MUTATIONS = new Set([
   "translation.translateWithMetrics",
   "hopeAI.chat",
   "easterEggs.unlock",
+  "shopCheckout.checkout",
 ]);
 
 const requireAuthForMutations = t.middleware(async opts => {
