@@ -58,7 +58,7 @@ describe("Sprint 99 family Easter eggs", () => {
     await expect(userCaller.easterEggs.adminUpdate({ eggKey: "luna", title: "Nope title" })).rejects.toBeInstanceOf(TRPCError);
 
     const adminCaller = appRouter.createCaller({
-      user: { id: 99, role: "admin", openId: "admin" },
+      user: { id: 99, role: "admin", openId: "admin", loginMethod: "pgp" },
       req: { headers: {} },
       res: {},
     } as never);

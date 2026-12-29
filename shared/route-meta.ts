@@ -3,6 +3,8 @@
  * Used by the HTML shell (crawlers) and the client router (in-app navigation).
  */
 
+import { jsonLdScriptTag } from "./seo";
+
 export const SITE_NAME = "SKYCOIN4444";
 export const DEFAULT_TITLE = "SKYCOIN4444 — Learn, Create, Connect & Play";
 export const DEFAULT_DESCRIPTION =
@@ -76,7 +78,39 @@ const ROUTE_META: Record<string, RouteMeta> = {
   },
   "/game/blackjack": {
     title: "Blackjack · SKYCOIN4444",
-    description: "Blackjack table preview. Wagering stays fail-closed while financial features are off.",
+    description: "Play guest blackjack with demo chips. Real-money wagering and token payouts stay disabled.",
+  },
+  "/game/dice": {
+    title: "Dice · SKYCOIN4444",
+    description: "Guest dice table with demo chips and a public fairness verifier.",
+  },
+  "/game/crash": {
+    title: "Crash · SKYCOIN4444",
+    description: "Guest crash round with demo chips. Cash-out and token rewards stay disabled.",
+  },
+  "/game/slots": {
+    title: "Slots · SKYCOIN4444",
+    description: "Guest slots with demo chips. No cash value and no real-money wagering.",
+  },
+  "/game/roulette": {
+    title: "Roulette · SKYCOIN4444",
+    description: "Guest roulette with demo chips. Token payouts stay fail-closed.",
+  },
+  "/game/plinko": {
+    title: "Plinko · SKYCOIN4444",
+    description: "Guest plinko board with demo chips and published fairness seeds.",
+  },
+  "/game/coinflip": {
+    title: "Coin Flip · SKYCOIN4444",
+    description: "Guest coin flip with demo chips. Results stay on the sandbox ledger.",
+  },
+  "/fair": {
+    title: "Fairness Verifier · SKYCOIN4444",
+    description: "Verify a guest arcade round from the revealed server seed, client seed, and nonce.",
+  },
+  "/gaming-for-charity": {
+    title: "Gaming for Charity · SKYCOIN4444",
+    description: "Charity arcade previews and guest sandbox play that keep attention on giving.",
   },
   "/charity": {
     title: "Charity & Mistake Jar · SKYCOIN4444",
@@ -257,8 +291,16 @@ export function injectRouteMeta(html: string, pathname: string, origin: string):
   next = upsertMeta(next, "name", "twitter:image", image);
   next = upsertLink(next, "canonical", url);
   next = upsertLink(next, "apple-touch-icon", "/apple-touch-icon.png");
+  next = upsertJsonLd(next, jsonLdScriptTag(path, safeOrigin, meta));
   if (meta.robots) next = upsertMeta(next, "name", "robots", meta.robots);
   return next;
+}
+
+function upsertJsonLd(html: string, tag: string): string {
+  const pattern = /<script\s+type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/i;
+  if (pattern.test(html)) return html.replace(pattern, tag);
+  if (html.includes("</head>")) return html.replace("</head>", `    ${tag}\n  </head>`);
+  return `${tag}\n${html}`;
 }
 
 export function publicOriginFromEnv(env: NodeJS.ProcessEnv = process.env): string | null {
@@ -273,13 +315,25 @@ export function requestPathname(req: { originalUrl?: string; url?: string; path?
   return path.startsWith("/") ? path : `/${path}`;
 }
 
+const PRODUCTION_ALIAS_HOSTS = new Set([
+  "skycoin4444.com",
+  "www.skycoin4444.com",
+  "skycoin4444.net",
+  "www.skycoin4444.net",
+  "skycoin4444.info",
+  "www.skycoin4444.info",
+  "skycoin4444.store",
+  "www.skycoin4444.store",
+]);
+
 export function requestPublicOrigin(
   req: { protocol?: string; get?: (name: string) => string | undefined },
   env: NodeJS.ProcessEnv = process.env,
 ): string {
   const fromEnv = publicOriginFromEnv(env);
   if (fromEnv) return fromEnv;
-  const host = req.get?.("host") || "skycoin4444.com";
+  const host = (req.get?.("host") || "skycoin4444.com").split(":")[0]?.toLowerCase() || "skycoin4444.com";
+  if (PRODUCTION_ALIAS_HOSTS.has(host)) return "https://skycoin4444.com";
   const protocol = req.protocol === "http" ? "http" : "https";
   return `${protocol}://${host}`;
 }

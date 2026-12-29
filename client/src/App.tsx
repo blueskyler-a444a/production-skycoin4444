@@ -10,28 +10,29 @@ import { Route, Switch, Redirect, useLocation } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { useAppStore } from "./shared/state/appStore";
-import { OSShell } from "./shells/os/OSShell";
-import { AlwaysOnVoice } from "./components/AlwaysOnVoice";
-import { HopeCompanion } from "./components/HopeCompanion";
+import { VoiceAccessibilityProvider } from "./contexts/VoiceAccessibilityContext";
+import { RouteMeta } from "./components/RouteMeta";
 import { AchievementToastContainer } from "./components/AchievementToast";
 import { EngagementHud } from "./components/EngagementHud";
 import { GlobalPulse } from "./components/GlobalPulse";
-import { RewardToastLayer } from "./components/RewardToastLayer";
 import { GlobalActivityTicker } from "./components/GlobalActivityTicker";
 import { InstallAppPrompt } from "./components/InstallAppPrompt";
-import { StarterQuestWidget } from "./components/StarterQuestWidget";
-import { GuestBonusClaimer } from "./components/GuestBonusClaimer";
-import { VoiceAccessibilityProvider } from "./contexts/VoiceAccessibilityContext";
-import { VoiceControlBar } from "./components/VoiceControlBar";
-import { HawkingSwitchScanner } from "./components/HawkingSwitchScanner";
-import { DwellClickLayer } from "./components/DwellClickLayer";
 import { AreaShortcutBar } from "./components/AreaShortcutBar";
-import { EasterEggHost } from "./components/EasterEggHost";
-import { CelebrationFxLayer } from "./components/CelebrationFxLayer";
-import { RouteMeta } from "./components/RouteMeta";
-import { StreakVaultClaimModal } from "./components/StreakVaultClaimModal";
-import { ShopCartSync } from "./components/ShopCartSync";
 import { CommunityPotBar } from "./components/CommunityPotBar";
+
+const OSShell = lazy(() => import("./shells/os/OSShell").then((mod) => ({ default: mod.OSShell })));
+const AlwaysOnVoice = lazy(() => import("./components/AlwaysOnVoice").then((mod) => ({ default: mod.AlwaysOnVoice })));
+const HopeCompanion = lazy(() => import("./components/HopeCompanion").then((mod) => ({ default: mod.HopeCompanion })));
+const RewardToastLayer = lazy(() => import("./components/RewardToastLayer").then((mod) => ({ default: mod.RewardToastLayer })));
+const StarterQuestWidget = lazy(() => import("./components/StarterQuestWidget").then((mod) => ({ default: mod.StarterQuestWidget })));
+const GuestBonusClaimer = lazy(() => import("./components/GuestBonusClaimer").then((mod) => ({ default: mod.GuestBonusClaimer })));
+const VoiceControlBar = lazy(() => import("./components/VoiceControlBar").then((mod) => ({ default: mod.VoiceControlBar })));
+const HawkingSwitchScanner = lazy(() => import("./components/HawkingSwitchScanner").then((mod) => ({ default: mod.HawkingSwitchScanner })));
+const DwellClickLayer = lazy(() => import("./components/DwellClickLayer").then((mod) => ({ default: mod.DwellClickLayer })));
+const EasterEggHost = lazy(() => import("./components/EasterEggHost").then((mod) => ({ default: mod.EasterEggHost })));
+const StreakVaultClaimModal = lazy(() => import("./components/StreakVaultClaimModal").then((mod) => ({ default: mod.StreakVaultClaimModal })));
+const CelebrationFxLayer = lazy(() => import("./components/CelebrationFxLayer").then((mod) => ({ default: mod.CelebrationFxLayer })));
+const ShopCartSync = lazy(() => import("./components/ShopCartSync").then((mod) => ({ default: mod.ShopCartSync })));
 
 // Lazy-loaded pages — each becomes its own chunk, preventing OOM at build time
 // Core
@@ -258,7 +259,13 @@ const OS_HOME_PATHS = new Set(["/", "/discover", "/execute", "/identity"]);
 function Router() {
   const { shell } = useAppStore();
   const [location] = useLocation();
-  if (shell === "os" && OS_HOME_PATHS.has(location)) return <OSShell />;
+  if (shell === "os" && OS_HOME_PATHS.has(location)) {
+    return (
+      <Suspense fallback={<PageLoader />}>
+        <OSShell />
+      </Suspense>
+    );
+  }
   return <LegacyRouter />;
 }
 const AUTH_FOCUS_PATHS = new Set(["/login", "/signup", "/register", "/pgp-login"]);
@@ -942,7 +949,7 @@ function AppCompanions() {
   const [location] = useLocation();
   if (isAuthFocusPath(location)) return <AchievementToastContainer />;
   return (
-    <>
+    <Suspense fallback={null}>
       <AlwaysOnVoice />
       {!isGamePlayPath(location) && <VoiceControlBar />}
       <HawkingSwitchScanner />
@@ -956,7 +963,7 @@ function AppCompanions() {
       <EasterEggHost />
       <StreakVaultClaimModal />
       <ShopCartSync />
-    </>
+    </Suspense>
   );
 }
 

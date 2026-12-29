@@ -56,6 +56,7 @@ import {
   type HopeAssistantMode,
 } from "@shared/hope-ai-modes";
 import { isFinancialSandboxEnabled } from "@shared/sky444t-treasury";
+import { isAllowedOrigin, isLocalHostname } from "./_core/canonical-origin";
 import { creditSky444t, debitSky444t, getUserSky444tBalance } from "./ecosystem-pillars-store";
 import { invokeLLM } from "./_core/llm";
 
@@ -153,8 +154,22 @@ function insertId(result: unknown): number {
 }
 
 function stripeClient() {
-  if (!process.env.STRIPE_SECRET_KEY) return null;
-  return new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: "2026-05-27.dahlia" as any });
+  const key = process.env.STRIPE_SECRET_KEY || "";
+  if (!key || key.startsWith("sk_live_")) return null;
+  return new Stripe(key, { apiVersion: "2026-05-27.dahlia" as any });
+}
+
+function safeCheckoutOrigin(origin?: string) {
+  const fallback = (process.env.CANONICAL_ORIGIN || process.env.PUBLIC_URL || "http://localhost:3000").replace(/\/$/, "");
+  if (!origin) return fallback;
+  try {
+    const url = new URL(origin);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return fallback;
+    if (isAllowedOrigin(url.origin) || isLocalHostname(url.hostname)) return url.origin;
+  } catch {
+    return fallback;
+  }
+  return fallback;
 }
 
 function llmConfigured() {
@@ -300,10 +315,11 @@ export async function checkoutFlashDrop(input: {
   if (!drop) return { success: false as const, message: "Unknown flash drop." };
   if (!isFlashDropLive(drop)) return { success: false as const, message: "This flash drop is closed or sold out." };
 
+  if (!isFinancialSandboxEnabled()) {
+    return { success: false as const, message: "Flash-drop checkout is fail-closed while ENABLE_FINANCIAL_FEATURES is false. No funds were moved." };
+  }
+
   if (input.paymentMethod === "sky444t") {
-    if (!isFinancialSandboxEnabled()) {
-      return { success: false as const, message: "SKY444T flash-drop checkout is fail-closed while ENABLE_FINANCIAL_FEATURES is false. No funds were moved." };
-    }
     const debit = await debitSky444t(input.userId, drop.sky444tPrice, "flashDropCheckout", drop.slug);
     if (!debit.success) return debit;
   }
@@ -316,10 +332,11 @@ export async function checkoutFlashDrop(input: {
     if (!stripe) {
       return { success: false as const, message: "Stripe test checkout is unavailable because STRIPE_SECRET_KEY is unset. No charge was created." };
     }
+    const origin = safeCheckoutOrigin(input.origin);
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
-      success_url: `${input.origin || "http://localhost:3000"}/shop?flash=success`,
-      cancel_url: `${input.origin || "http://localhost:3000"}/shop?flash=cancel`,
+      success_url: `${origin}/shop?flash=success`,
+      cancel_url: `${origin}/shop?flash=cancel`,
       line_items: [{
         quantity: 1,
         price_data: {
