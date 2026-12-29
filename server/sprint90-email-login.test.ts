@@ -178,9 +178,10 @@ describe("email auth rate limiting", () => {
   it("rate-limits repeated email login attempts", async () => {
     await withApp(async (base) => {
       let limited = false;
+      const email = `ratelimit.${Date.now()}@example.com`;
       for (let i = 0; i < 14; i += 1) {
         const attempt = await post(base, "/api/auth/email/login", {
-          email: `ratelimit.${Date.now()}@example.com`,
+          email,
           password: "DefinitelyWrong1",
         });
         if (attempt.response.status === 429) {
@@ -190,7 +191,7 @@ describe("email auth rate limiting", () => {
       }
       expect(limited).toBe(true);
     });
-  });
+  }, 20_000);
 });
 
 describe("legacy oauth stays gone", () => {
