@@ -130,6 +130,10 @@ export type TradeQuote = {
   delayLabel: string;
   assetClass: string;
   stale: boolean;
+  /** Unix timestamp in milliseconds when this individual quote was obtained. */
+  fetchedAt?: number;
+  /** Human-readable explanation when no usable price is available. */
+  unavailableReason?: string | null;
 };
 
 export type TradeCandle = {
