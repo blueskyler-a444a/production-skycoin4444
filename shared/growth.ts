@@ -39,7 +39,8 @@ export type NotificationKind =
   | "shopOrder"
   | "directMessage"
   | "missedCall"
-  | "conversationRequest";
+  | "conversationRequest"
+  | "friendRequest";
 
 export function shortFingerprint(fingerprint: string | null | undefined): string | null {
   if (!fingerprint) return null;

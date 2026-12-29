@@ -295,6 +295,13 @@
       "when": 1798203600000,
       "tag": "0045_sprint95_messaging_calling",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "5",
+      "when": 1798240000000,
+      "tag": "0053_sprint95_friends_chat_calls",
+      "breakpoints": true
     }
   ]
 }

@@ -43,6 +43,7 @@ const Settings = lazy(() => import("./pages/Settings"));
 const Notifications = lazy(() => import("./pages/Notifications"));
 const NotificationsHub = lazy(() => import("./pages/NotificationsHub"));
 const Messages = lazy(() => import("./pages/Messages"));
+const Friends = lazy(() => import("./pages/Friends"));
 const Onboarding = lazy(() => import("./pages/Onboarding"));
 const SignUp = lazy(() => import("./pages/SignUp"));
 const PgpLogin = lazy(() => import("./pages/PgpLogin"));
@@ -308,6 +309,7 @@ function LegacyRouter() {
         <Route path="/activity" component={Activity} />
         <Route path="/notifications-hub">{() => <Redirect to="/notifications" />}</Route>
         <Route path="/messages" component={Messages} />
+        <Route path="/friends" component={Friends} />
         <Route path="/dm" component={Messages} />
         <Route path="/onboarding" component={Onboarding} />
         <Route path="/signup" component={SignUp} />

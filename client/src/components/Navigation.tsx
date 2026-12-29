@@ -185,6 +185,7 @@ export function Navigation() {
               </button>
               <ThemeSwitcher compact />
               <NotificationBell />
+              <Link href="/friends" aria-label="Open friends" className="rounded-lg border border-white/10 bg-black/40 px-2 py-2 text-xs text-white/80 hover:bg-white/10">Friends</Link>
               <Link href="/messages" aria-label="Open messages" className="relative rounded-lg border border-[#00ff9d]/25 bg-black/40 p-2 text-[#00ff9d] hover:bg-[#00ff9d]/10">
                 <MessageSquare className="h-4 w-4" />
                 <MessagesUnreadBadge className="absolute -right-1 -top-1" />

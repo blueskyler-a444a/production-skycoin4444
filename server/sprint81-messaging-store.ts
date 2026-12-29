@@ -12,14 +12,14 @@ import {
   msg2Typing,
 } from "../drizzle/schema-extended";
 import { MSG2_REACTIONS } from "@shared/sprint81-fair";
-import { isSprint95Reaction, SPRINT95_REACTIONS } from "@shared/sprint95";
+import { extractFirstHttpUrl, isSprint95Reaction, SPRINT95_PARTY_MAX, SPRINT95_REACTIONS } from "@shared/sprint95";
 import { sendInboxMessage } from "./private-inbox-store";
 import { checkMessagingRate, guardOutboundText, messagingBlocked } from "./sprint95-safety";
 import { broadcastMessagingEvent } from "./sprint95-realtime";
 import { sanitizeMessageText } from "@shared/sprint95";
 
 type RoomRow = { id: number; name: string; inviteCode: string; createdBy: number; vanishSeconds: number; createdAt: Date };
-type MemberRow = { id: number; roomId: number; userId: number; role: string; muted?: boolean; lastReadAt?: Date | null; joinedAt: Date };
+type MemberRow = { id: number; roomId: number; userId: number; role: string; muted?: boolean; pinned?: boolean; archived?: boolean; lastReadAt?: Date | null; joinedAt: Date };
 type GroupMessageRow = {
   id: number;
   roomId: number;
@@ -35,6 +35,10 @@ type GroupMessageRow = {
   attachmentUrl?: string | null;
   attachmentMime?: string | null;
   attachmentName?: string | null;
+  editedAt?: Date | null;
+  deletedAt?: Date | null;
+  linkPreviewUrl?: string | null;
+  linkPreviewTitle?: string | null;
   createdAt: Date;
 };
 type ReactionRow = { id: number; scope: string; messageId: number; userId: number; emoji: string; createdAt: Date };
@@ -55,6 +59,7 @@ const memory = {
   typing: [] as TypingRow[],
   calls: [] as PartyCallRow[],
   signals: [] as PartySignalRow[],
+  partyMembers: [] as Array<{ callId: string; userId: number }>,
 };
 
 function readInsertId(result: unknown) {
@@ -184,6 +189,8 @@ export async function listGroupRooms(userId: number) {
       memberCount: (await listGroupMembers(room.id)).length,
       unreadCount,
       muted: Boolean(membership?.muted),
+      pinned: Boolean(membership?.pinned),
+      archived: Boolean(membership?.archived),
     });
   }
   return listed;
@@ -222,9 +229,10 @@ export async function listGroupMessages(userId: number, roomId: number) {
     const reply = message.replyToId ? visible.find((item) => item.id === message.replyToId) : null;
     withReactions.push({
       ...message,
+      content: message.deletedAt ? "Message deleted" : message.content,
       senderName: await displayName(message.senderId),
       reactions: await listReactions("group", message.id),
-      replyPreview: reply ? { id: reply.id, senderId: reply.senderId, content: reply.content.slice(0, 140) } : null,
+      replyPreview: reply ? { id: reply.id, senderId: reply.senderId, content: reply.deletedAt ? "Message deleted" : reply.content.slice(0, 140) } : null,
     });
   }
   return withReactions;
@@ -263,7 +271,7 @@ export async function sendGroupMessage(input: {
     roomId: room.id,
     senderId: input.userId,
     kind,
-    content: kind === "voice" ? (content || "Voice note") : kind === "image" ? (content || "Photo") : content.slice(0, 4000),
+    content: kind === "voice" ? (content || "Voice note") : kind === "image" ? (content || (input.attachmentMime === "image/gif" ? "GIF" : "Photo")) : content.slice(0, 4000),
     voicePayload: input.voicePayload ?? null,
     durationMs: input.durationMs ?? null,
     vanishSeconds: room.vanishSeconds,
@@ -273,6 +281,10 @@ export async function sendGroupMessage(input: {
     attachmentUrl: input.attachmentUrl ?? null,
     attachmentMime: input.attachmentMime ?? null,
     attachmentName: input.attachmentName ?? null,
+    editedAt: null,
+    deletedAt: null,
+    linkPreviewUrl: kind === "text" ? extractFirstHttpUrl(content) : null,
+    linkPreviewTitle: kind === "text" ? extractFirstHttpUrl(content) : null,
     createdAt: new Date(),
   };
   memory.messages.push(row);
@@ -289,6 +301,8 @@ export async function sendGroupMessage(input: {
       attachmentUrl: row.attachmentUrl,
       attachmentMime: row.attachmentMime,
       attachmentName: row.attachmentName,
+      linkPreviewUrl: row.linkPreviewUrl,
+      linkPreviewTitle: row.linkPreviewTitle,
     });
     return readInsertId(inserted) || row.id;
   }, row.id);
@@ -407,6 +421,26 @@ export async function listTyping(scope: "dm" | "group", scopeId: number, viewerI
   return named;
 }
 
+async function listPartyMemberIds(callId: string) {
+  const { msg95PartyMembers } = await import("../drizzle/schema-extended");
+  const dbRows = await withDb(async (db) => db.select().from(msg95PartyMembers).where(eq(msg95PartyMembers.callId, callId)), [] as Array<{ userId: number }>);
+  const ids = dbRows.length > 0 ? dbRows.map((row) => row.userId) : memory.partyMembers.filter((row) => row.callId === callId).map((row) => row.userId);
+  return [...new Set(ids)];
+}
+
+async function addPartyMember(callId: string, userId: number) {
+  const members = await listPartyMemberIds(callId);
+  if (members.includes(userId)) return { success: true as const, members };
+  if (members.length >= SPRINT95_PARTY_MAX) return { success: false as const, message: "Group voice is limited to 4 people.", members };
+  memory.partyMembers.push({ callId, userId });
+  const { msg95PartyMembers } = await import("../drizzle/schema-extended");
+  await withDb(async (db) => {
+    await db.insert(msg95PartyMembers).values({ callId, userId });
+    return true;
+  }, true);
+  return { success: true as const, members: [...members, userId] };
+}
+
 export async function startPartyCall(input: { userId: number; roomId: number; media: "audio" | "video" }) {
   if (!(await memberOf(input.roomId, input.userId))) return { success: false as const, message: "Join the group to start a party call." };
   const live = memory.calls.find((call) => call.roomId === input.roomId && call.status === "live")
@@ -414,14 +448,30 @@ export async function startPartyCall(input: { userId: number; roomId: number; me
       const [row] = await db.select().from(msg2PartyCalls).where(and(eq(msg2PartyCalls.roomId, input.roomId), eq(msg2PartyCalls.status, "live"))).limit(1);
       return row ?? null;
     }, null as PartyCallRow | null);
-  if (live) return { success: true as const, call: live, reused: true };
+  if (live) {
+    const joined = await addPartyMember(live.id, input.userId);
+    if (!joined.success) return joined;
+    return { success: true as const, call: live, reused: true, members: joined.members };
+  }
   const call: PartyCallRow = { id: nanoid(16), roomId: input.roomId, hostId: input.userId, media: input.media, status: "live", startedAt: new Date(), endedAt: null };
   memory.calls.push(call);
   await withDb(async (db) => {
     await db.insert(msg2PartyCalls).values({ id: call.id, roomId: call.roomId, hostId: call.hostId, media: call.media, status: "live" });
     return true;
   }, true);
-  return { success: true as const, call, reused: false };
+  const joined = await addPartyMember(call.id, input.userId);
+  return { success: true as const, call, reused: false, members: joined.success ? joined.members : [input.userId] };
+}
+
+export async function listPartyMembers(userId: number, callId: string) {
+  const call = memory.calls.find((item) => item.id === callId)
+    ?? await withDb(async (db) => {
+      const [row] = await db.select().from(msg2PartyCalls).where(eq(msg2PartyCalls.id, callId)).limit(1);
+      return row ?? null;
+    }, null as PartyCallRow | null);
+  if (!call) return { success: false as const, message: "Call not found.", members: [] as number[] };
+  if (!(await memberOf(call.roomId, userId))) return { success: false as const, message: "Not a participant.", members: [] as number[] };
+  return { success: true as const, members: await listPartyMemberIds(callId), call };
 }
 
 export async function endPartyCall(userId: number, callId: string) {
@@ -519,6 +569,78 @@ export async function searchGroupMessages(userId: number, query: string) {
   return hits.slice(0, 40);
 }
 
+export async function setGroupPinned(userId: number, roomId: number, pinned: boolean) {
+  if (!(await memberOf(roomId, userId))) return { success: false as const, message: "Join the group to pin it." };
+  const member = memory.members.find((row) => row.roomId === roomId && row.userId === userId);
+  if (member) member.pinned = pinned;
+  await withDb(async (db) => {
+    await db.update(msg2GroupMembers).set({ pinned }).where(and(eq(msg2GroupMembers.roomId, roomId), eq(msg2GroupMembers.userId, userId)));
+    return true;
+  }, true);
+  return { success: true as const, pinned };
+}
+
+export async function setGroupArchived(userId: number, roomId: number, archived: boolean) {
+  if (!(await memberOf(roomId, userId))) return { success: false as const, message: "Join the group to archive it." };
+  const member = memory.members.find((row) => row.roomId === roomId && row.userId === userId);
+  if (member) member.archived = archived;
+  await withDb(async (db) => {
+    await db.update(msg2GroupMembers).set({ archived }).where(and(eq(msg2GroupMembers.roomId, roomId), eq(msg2GroupMembers.userId, userId)));
+    return true;
+  }, true);
+  return { success: true as const, archived };
+}
+
+export async function editGroupMessage(userId: number, messageId: number, content: string) {
+  const rate = checkMessagingRate(userId, "api:dm.edit");
+  if (!rate.allowed) return { success: false as const, message: "Edit rate limit exceeded." };
+  const text = sanitizeMessageText(content);
+  if (!text) return { success: false as const, message: "Message cannot be empty." };
+  const dbRow = await withDb(async (db) => {
+    const [row] = await db.select().from(msg2GroupMessages).where(eq(msg2GroupMessages.id, messageId)).limit(1);
+    return row ?? null;
+  }, null as GroupMessageRow | null);
+  const row = dbRow ?? memory.messages.find((item) => item.id === messageId) ?? null;
+  if (!row || row.senderId !== userId) return { success: false as const, message: "You can only edit your own messages." };
+  if (row.deletedAt || row.kind !== "text") return { success: false as const, message: "This message cannot be edited." };
+  if (!(await memberOf(row.roomId, userId))) return { success: false as const, message: "Join the group to edit messages." };
+  row.content = text;
+  row.editedAt = new Date();
+  row.linkPreviewUrl = extractFirstHttpUrl(text);
+  row.linkPreviewTitle = row.linkPreviewUrl;
+  const mem = memory.messages.find((item) => item.id === messageId);
+  if (mem) Object.assign(mem, row);
+  await withDb(async (db) => {
+    await db.update(msg2GroupMessages).set({
+      content: text,
+      editedAt: row.editedAt,
+      linkPreviewUrl: row.linkPreviewUrl,
+      linkPreviewTitle: row.linkPreviewTitle,
+    }).where(eq(msg2GroupMessages.id, messageId));
+    return true;
+  }, true);
+  return { success: true as const, message: row };
+}
+
+export async function deleteGroupMessage(userId: number, messageId: number) {
+  const dbRow = await withDb(async (db) => {
+    const [row] = await db.select().from(msg2GroupMessages).where(eq(msg2GroupMessages.id, messageId)).limit(1);
+    return row ?? null;
+  }, null as GroupMessageRow | null);
+  const row = dbRow ?? memory.messages.find((item) => item.id === messageId) ?? null;
+  if (!row || row.senderId !== userId) return { success: false as const, message: "You can only delete your own messages." };
+  row.deletedAt = new Date();
+  row.content = "Message deleted";
+  row.attachmentUrl = null;
+  const mem = memory.messages.find((item) => item.id === messageId);
+  if (mem) Object.assign(mem, row);
+  await withDb(async (db) => {
+    await db.update(msg2GroupMessages).set({ deletedAt: row.deletedAt, content: "Message deleted", attachmentUrl: null }).where(eq(msg2GroupMessages.id, messageId));
+    return true;
+  }, true);
+  return { success: true as const };
+}
+
 export function resetMessaging2MemoryForTests() {
   memory.nextRoomId = 1;
   memory.nextMemberId = 1;
@@ -532,4 +654,5 @@ export function resetMessaging2MemoryForTests() {
   memory.typing = [];
   memory.calls = [];
   memory.signals = [];
+  memory.partyMembers = [];
 }

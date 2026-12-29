@@ -154,6 +154,18 @@ export const NAV_ITEMS: NavItem[] = [
     showInMobileBar: false,
   },
   {
+    id: "friends",
+    label: "Friends",
+    shortLabel: "Friends",
+    path: "/friends",
+    category: "Social & Fun",
+    description: "Friend requests, suggestions, invites, and presence.",
+    iconName: "Users",
+    voiceAliases: ["friends", "friend requests", "open friends"],
+    showInPrimaryNav: false,
+    showInMobileBar: false,
+  },
+  {
     id: "languages",
     label: "Language Exchange",
     shortLabel: "Languages",

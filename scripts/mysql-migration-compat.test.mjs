@@ -93,7 +93,7 @@ test('growth sprint migration is journaled as 0034 after 0032 and stays MySQL-co
   assert.equal(tags.includes('0049_sprint99_family_easter_eggs'), true);
   assert.equal(tags.includes('0048_sprint98_charity_full_circle'), true);
   assert.equal(tags.includes('0044_sprint94_super_shop_checkout'), true);
-  assert.equal(tags.at(-1), '0045_sprint95_messaging_calling');
+  assert.equal(tags.at(-1), '0053_sprint95_friends_chat_calls');
   assert.ok(tags.indexOf('0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs') < tags.indexOf('0033_sprint82_squads_chests_bounties_impact_map'));
   assert.ok(tags.indexOf('0033_sprint82_squads_chests_bounties_impact_map') < tags.indexOf('0034_referrals_notifications_zaps'));
   assert.ok(tags.indexOf('0034_referrals_notifications_zaps') < tags.indexOf('0035_sprint83_flash_drops_hope_modes_studio'));
@@ -372,10 +372,24 @@ test('sprint 95 messaging calling migration is journaled as 0045 and stays MySQL
   const sprint94 = journal.entries.find(entry => entry.tag === '0044_sprint94_super_shop_checkout');
   assert.equal(sprint95.when, 1798203600000);
   assert.ok(sprint95.when > sprint94.when);
-  assert.equal(sprint95.when, Math.max(...journal.entries.map(entry => entry.when)));
+  assert.ok(sprint95.when < Math.max(...journal.entries.map(entry => entry.when)));
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `msg95_thread_prefs`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `msg95_reports`/);
   assert.match(sql, /information_schema.COLUMNS/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+
+test('sprint 95 friends chat calls migration is journaled as 0053 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0053_sprint95_friends_chat_calls.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0053_sprint95_friends_chat_calls'), true);
+  assert.equal(tags.at(-1), '0053_sprint95_friends_chat_calls');
+  const followup = journal.entries.find(entry => entry.tag === '0053_sprint95_friends_chat_calls');
+  assert.equal(followup.when, 1798240000000);
+  assert.equal(followup.when, Math.max(...journal.entries.map(entry => entry.when)));
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `friend_requests`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `friendships`/);
   assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
   assert.match(sql, /--> statement-breakpoint/);
 });

@@ -76,3 +76,28 @@ export function iceServersFromEnv(env: Record<string, string | undefined> = proc
 export function missedCallCopy(media: string) {
   return media === "video" ? "Missed video call" : "Missed voice call";
 }
+
+export const SPRINT95_PARTY_MAX = 4;
+export const SPRINT95_ONLINE_WINDOW_MS = 90_000;
+
+export function extractFirstHttpUrl(content: string) {
+  const match = content.match(/https?:\/\/[^\s<>"']+/i);
+  return match?.[0]?.replace(/[),.]+$/, "") ?? null;
+}
+
+export function isPublicHttpUrl(value: string) {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return false;
+    const host = url.hostname.toLowerCase();
+    if (host === "localhost" || host.endsWith(".local") || host === "127.0.0.1" || host === "::1") return false;
+    if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[0-1])\.|169\.254\.)/.test(host)) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function friendInvitePath(token: string) {
+  return `/friends?invite=${encodeURIComponent(token)}`;
+}
