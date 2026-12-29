@@ -12,6 +12,7 @@ import {
   formatPct,
   formatUsd,
   paperPerformanceReport,
+  paperPerformanceInsights,
   type TradeInterval,
 } from "@shared/trade-room";
 import { macd, rsi } from "@/lib/tradeIndicators";
@@ -175,6 +176,7 @@ export default function TradeRoom() {
   const macdNow = macd(closes);
   const speechSupported = typeof window !== "undefined" && Boolean((window as Window & { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown }).SpeechRecognition || (window as Window & { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition);
   const report = account?.report ?? (account ? paperPerformanceReport(account) : null);
+  const performanceInsights = account ? paperPerformanceInsights(account) : null;
   const desktop = typeof window !== "undefined" && window.innerWidth >= 900;
 
   const watchQuotes = useMemo(() => {
@@ -432,6 +434,21 @@ export default function TradeRoom() {
         <p className="text-sm font-semibold">Performance · {SIMULATED_BADGE}</p>
         <p className="mt-1 text-xs text-white/55">Win rate {report?.winRate ?? 0}% · P&L {formatUsd(report?.realizedPnl)} · Drawdown {formatUsd(report?.maxDrawdown)}</p>
         <button type="button" className="mt-2 text-xs text-cyan-200 underline" onClick={() => explain.mutate({ visitorId, topic: "Write a short educational performance report for this paper book. Do not promise profits." })}>Ask HOPE for an educational report</button>
+      </div>
+      <div className="rounded-3xl border border-white/10 p-3" data-testid="trade-room-performance-insights">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-semibold">Performance breakdown</p>
+          <span className="text-[10px] text-white/45">{SIMULATED_BADGE}</span>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
+          <div><p className="text-white/45">Closed fills</p><p className="mt-1 text-base font-bold">{performanceInsights?.sampleSize ?? 0}</p></div>
+          <div><p className="text-white/45">Gross profit</p><p className="mt-1 text-base font-bold text-emerald-200">{formatUsd(performanceInsights?.grossProfit)}</p></div>
+          <div><p className="text-white/45">Gross loss</p><p className="mt-1 text-base font-bold text-rose-200">{formatUsd(performanceInsights?.grossLoss)}</p></div>
+          <div><p className="text-white/45">Profit factor</p><p className="mt-1 text-base font-bold">{performanceInsights?.profitFactor == null ? "N/A" : performanceInsights.profitFactor.toFixed(2)}</p></div>
+          <div><p className="text-white/45">Average win / loss</p><p className="mt-1 font-bold">{formatUsd(performanceInsights?.averageWin)} / {formatUsd(performanceInsights?.averageLoss)}</p></div>
+          <div><p className="text-white/45">Best / worst fill</p><p className="mt-1 font-bold">{formatUsd(performanceInsights?.bestTrade)} / {formatUsd(performanceInsights?.worstTrade)}</p></div>
+        </div>
+        <p className="mt-3 text-xs text-white/55">Current streak: {performanceInsights?.currentStreak.count ?? 0} {performanceInsights?.currentStreak.kind ?? "none"}{(performanceInsights?.currentStreak.count ?? 0) === 1 ? "" : "s"}. Based on up to the 80 most recent recorded fills; historical sample limits apply.</p>
       </div>
       <div className="rounded-3xl border border-white/10 p-3">
         <p className="text-sm font-semibold">Daily paper P&L</p>
