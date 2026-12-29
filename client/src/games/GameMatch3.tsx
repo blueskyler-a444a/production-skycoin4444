@@ -15,6 +15,7 @@ export default function GameMatch3({ seed, muted, onHud, onFinish }: CasualGameH
   const [state, setState] = useState<MatchState>(() => createMatch3(seed, SIZE));
   const selected = useRef<number | null>(null);
   const moves = useRef(0);
+  const finished = useRef(false);
   const wrap = useRef<HTMLDivElement>(null);
   const latestState = useRef(state);
   latestState.current = state;
@@ -24,6 +25,8 @@ export default function GameMatch3({ seed, muted, onHud, onFinish }: CasualGameH
   // The round clock is one-shot; score updates must not reset the 60-second timer.
   useEffect(() => {
     const timer = window.setTimeout(() => {
+      if (finished.current) return;
+      finished.current = true;
       const finalState = latestState.current;
       finishRef.current({
         score: finalState.score,
@@ -58,6 +61,7 @@ export default function GameMatch3({ seed, muted, onHud, onFinish }: CasualGameH
   }, [appRef, state]);
 
   const tapIndex = (index: number) => {
+    if (finished.current || index < 0 || index >= SIZE * SIZE) return;
     if (selected.current == null) {
       selected.current = index;
       return;
