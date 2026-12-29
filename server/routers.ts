@@ -156,6 +156,7 @@ import { sprint83Router } from "./sprint83-router";
 import { guestPlayRouter } from "./sprint89-router";
 import { sprint86Router } from "./sprint86-router";
 import { communityVoteRouter, walletsRouter } from "./community-vote-router";
+import { charityFullCircleRouter } from "./charity-full-circle-router";
 import { translationRouter } from "./translation-router";
 import { teachingRouter } from "./teaching-router";
 import { stripeRouter } from "./stripe-router";
@@ -221,6 +222,7 @@ export const appRouter = router({
   sprint86: sprint86Router,
   wallets: walletsRouter,
   communityVote: communityVoteRouter,
+  charityFullCircle: charityFullCircleRouter,
   translation: translationRouter,
   teaching: teachingRouter,
   stripe: stripeRouter,
@@ -459,6 +461,12 @@ export const appRouter = router({
           await starter.noteStarterEngagement(ctx.user.id, "socialPost");
         } catch {
           // Social posting stays available if starter quests are not migrated yet.
+        }
+        try {
+          const circle = await import("./charity-full-circle-store");
+          await circle.notePulsePost(ctx.user.id, result.id);
+        } catch {
+          // Impact Points stay best-effort after a published post.
         }
         // Broadcast new post to feed subscribers
         if (result.id) {

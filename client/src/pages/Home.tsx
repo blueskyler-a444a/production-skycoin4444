@@ -8,6 +8,7 @@ import { AntiPhishingPrompt } from "@/components/AntiPhishingPrompt";
 import { CharityBossGoalCard } from "@/components/CharityBossGoalCard";
 import { MistakeJarQuickButton } from "@/components/MistakeJarQuickButton";
 import { HomeLiveHero } from "@/components/HomeLiveHero";
+import { CommunityPotBar } from "@/components/CommunityPotBar";
 import { WhileYouWereAwayDigest } from "@/components/WhileYouWereAwayDigest";
 import { StreakVaultCard } from "@/components/StreakVaultClaimModal";
 import { HomeVoteCards } from "@/components/HomeVoteCards";
@@ -144,6 +145,10 @@ export default function Home() {
           </div>
           <HomeLiveHero />
           <HomeVoteCards />
+          <div className="mx-auto mb-6 max-w-5xl space-y-2">
+            <CommunityPotBar compact />
+            <p className="text-center text-[11px] text-slate-400">Impact Points are community recognition. Actual donations are made by the company. Not tax-deductible.</p>
+          </div>
           {/* ═══ LIVE COMMAND SUBMISSION BAR ═══ */}
           <div className="max-w-3xl mx-auto mb-8">
             <form onSubmit={handleHeroSubmit} className="group">
