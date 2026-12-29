@@ -218,6 +218,7 @@ export async function seedDropshipCatalog() {
           description: item.description,
           retailPriceCents: item.listedRetailPriceCents ?? retailPriceCents(item.supplierCostCents),
           supplierCostCents: item.supplierCostCents,
+          category: item.category,
         },
       });
     }
@@ -254,6 +255,7 @@ export async function listDropshipProducts(filter?: { query?: string; category?:
         supplierUnit: getDropshipProduct(row.sku)?.supplierUnit,
         image: getDropshipProduct(row.sku)?.image,
         gallery: getDropshipProduct(row.sku)?.gallery,
+        bestSeller: getDropshipProduct(row.sku)?.bestSeller,
       }))
     : memory.products;
   const query = filter?.query?.trim().toLowerCase() ?? "";

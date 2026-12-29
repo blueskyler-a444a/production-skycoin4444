@@ -1,4 +1,5 @@
 import { findBlockedBrands } from "./brand-blocklist";
+import { DHGATE_BESTSELLER_IMPORTS } from "./dhgate-bestsellers";
 
 export type ShopImportProduct = {
   sku: string;
@@ -25,6 +26,7 @@ export type ShopImportProduct = {
   freeShipping: boolean;
   glyph: string;
   accent: string;
+  bestSeller?: boolean;
 };
 
 export function charmPriceCentsFromCostUsd(costUsd: number): number {
@@ -3730,12 +3732,6 @@ const RAW: ShopImportProduct[] = [
   }
 ];
 
-for (const item of RAW) {
-  const blocked = findBlockedBrands(item.title, item.supplierStore, item.supplierUrl);
-  if (blocked.blocked) throw new Error(`Blocked branded import ${item.itemCode}: ${blocked.matches.join(", ")}`);
-  if (/designer/i.test(item.title)) throw new Error(`Title still says designer: ${item.sku}`);
-}
-
 export const UNPUBLISHED_SHOP_SKUS = [
   "DS-BAG-BROWN",
   "DS-BAG-PINK",
@@ -3749,7 +3745,16 @@ export const UNPUBLISHED_SHOP_SKUS = [
   "DS-SELFCARE-1124586836",
   "DS-SELFCARE-1062179969",
 ] as const;
-export const DHGATE_SHOP_IMPORTS: ShopImportProduct[] = RAW.filter((item) => !UNPUBLISHED_SHOP_SKUS.includes(item.sku as typeof UNPUBLISHED_SHOP_SKUS[number]));
+const COMBINED: ShopImportProduct[] = [...RAW, ...DHGATE_BESTSELLER_IMPORTS];
+for (const item of COMBINED) {
+  if ((UNPUBLISHED_SHOP_SKUS as readonly string[]).includes(item.sku)) continue;
+  const blocked = findBlockedBrands(item.title, item.description, item.supplierStore, item.supplierUrl);
+  if (blocked.blocked) throw new Error(`Blocked branded import ${item.itemCode}: ${blocked.matches.join(", ")}`);
+  if (/designer/i.test(item.title)) throw new Error(`Title still says designer: ${item.sku}`);
+}
+
+export const DHGATE_SHOP_IMPORTS: ShopImportProduct[] = COMBINED.filter((item) => !UNPUBLISHED_SHOP_SKUS.includes(item.sku as typeof UNPUBLISHED_SHOP_SKUS[number]));
+export const BESTSELLER_IMPORTS = DHGATE_SHOP_IMPORTS.filter((item) => item.bestSeller);
 export const BAG_IMPORTS = DHGATE_SHOP_IMPORTS.filter((item) => item.category === "bags");
 export const LIGHT_IMPORTS = DHGATE_SHOP_IMPORTS.filter((item) => item.category === "lights");
 

@@ -4,7 +4,9 @@ import { parseDhgateListingHtml, parseDhgateProductApi, reviewParsedListing } fr
 import { quoteBundle, getShopBundle } from "@shared/shop-bundles";
 import { signDownloadClaims, verifyDownloadClaims } from "@shared/download-signing";
 import { renderTextPdf, buildStoreZip } from "./pdf-zip";
-import { BAG_IMPORTS, DHGATE_SHOP_IMPORTS, LIGHT_IMPORTS, charmPriceCentsFromCostUsd, listSupplierProfiles } from "@shared/dhgate-shop-imports";
+import { BAG_IMPORTS, BESTSELLER_IMPORTS, DHGATE_SHOP_IMPORTS, LIGHT_IMPORTS, charmPriceCentsFromCostUsd, listSupplierProfiles } from "@shared/dhgate-shop-imports";
+import { UNPUBLISHED_BESTSELLER_ITEM_CODES } from "@shared/dhgate-bestsellers";
+import { DROPSHIP_CATALOG, DROPSHIP_CATEGORIES } from "@shared/dropship-catalog";
 import { calculateProposedMarketplaceSplit } from "@shared/supplier-catalog-policy";
 
 const SECRET = "sprint101-test-secret-key";
@@ -106,6 +108,12 @@ describe("DHgate shop imports", () => {
       expect(findBlockedBrands(item.title, item.supplierStore, item.supplierUrl).blocked).toBe(false);
       expect(item.supplierUrl.startsWith("https://www.dhgate.com/")).toBe(true);
     }
+    expect(BESTSELLER_IMPORTS.length).toBe(137);
+    expect(BESTSELLER_IMPORTS.every((item) => item.bestSeller && item.retailPriceCents === charmPriceCentsFromCostUsd(item.supplierCostCents / 100))).toBe(true);
+    expect(BESTSELLER_IMPORTS.every((item) => item.retailPriceCents % 100 === 99)).toBe(true);
+    expect(UNPUBLISHED_BESTSELLER_ITEM_CODES.every((code) => !DHGATE_SHOP_IMPORTS.some((item) => item.itemCode === code))).toBe(true);
+    expect(DROPSHIP_CATEGORIES.some((item) => item.id === "jewelry")).toBe(true);
+    expect(DROPSHIP_CATALOG.filter((item) => item.bestSeller).length).toBe(BESTSELLER_IMPORTS.length);
     expect(listSupplierProfiles().length).toBeGreaterThan(10);
     const split = calculateProposedMarketplaceSplit(10000);
     expect(split.platformCommissionCents).toBe(4400);

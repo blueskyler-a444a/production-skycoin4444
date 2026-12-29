@@ -12,6 +12,7 @@ type SortId = "popular" | "price_asc" | "price_desc" | "newest";
 
 const CHIPS = [
   { id: "all", label: "All" },
+  { id: "bestsellers", label: "Best Sellers" },
   { id: "bags", label: "Bags" },
   { id: "lights", label: "Lights & Room Glow" },
   { id: "bundles", label: "Bundles" },
@@ -19,12 +20,29 @@ const CHIPS = [
   ...DROPSHIP_CATEGORIES.filter((item) => item.id !== "bags" && item.id !== "lights").map((item) => ({ id: item.id, label: item.label })),
 ];
 
+function ProductCard({ product }: { product: any }) {
+  return (
+    <Link href={`/shop/product/${product.sku}`} className="rounded-2xl border border-white/10 bg-[#0b1016] p-2">
+      <ShopProductImage src={product.heroImage || product.image || shopProductImage(product.sku)} alt={product.title} width={320} height={320} className="aspect-square w-full rounded-xl object-cover" />
+      <h3 className="mt-2 line-clamp-2 text-sm font-semibold">{product.title}</h3>
+      <p className="mt-1 font-mono text-sm text-cyan-300">{product.priceFrom ? "from " : ""}{formatUsd(product.retailPriceCents)}</p>
+      <div className="mt-1 flex flex-wrap gap-1">
+        {product.bestSeller ? <span className="rounded-full bg-cyan-400/15 px-2 py-0.5 text-[10px] text-cyan-200">Best Seller</span> : null}
+        {product.rating ? <span className="rounded-full bg-amber-400/10 px-2 py-0.5 text-[10px] text-amber-200">{product.rating}★{product.reviews ? ` · ${product.reviews}` : ""}</span> : null}
+        {product.sold ? <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] text-zinc-300">{product.sold} sold</span> : null}
+        {product.freeShipping ? <span className="rounded-full bg-emerald-400/10 px-2 py-0.5 text-[10px] text-emerald-200">Free shipping</span> : null}
+      </div>
+    </Link>
+  );
+}
+
 export function ShopStorefront() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [sort, setSort] = useState<SortId>("popular");
-  const [maxPrice, setMaxPrice] = useState(10000);
-  const catalog = trpc.dropship.catalog.useQuery({ query, category: category === "all" || category === "bundles" || category === "originals" ? "all" : category });
+  const [maxPrice, setMaxPrice] = useState(20000);
+  const catalogCategory = category === "all" || category === "bundles" || category === "originals" || category === "bestsellers" ? "all" : category;
+  const catalog = trpc.dropship.catalog.useQuery({ query, category: catalogCategory });
 
   useEffect(() => {
     const next = new URLSearchParams(window.location.search).get("dept");
@@ -33,15 +51,24 @@ export function ShopStorefront() {
 
   const products = useMemo(() => {
     const rows = [...(catalog.data?.products ?? [])] as any[];
-    const filtered = rows.filter((item) => item.retailPriceCents <= maxPrice);
+    const filtered = rows.filter((item) => item.retailPriceCents <= maxPrice && (category !== "bestsellers" || item.bestSeller));
     filtered.sort((a, b) => {
+      if (category === "bestsellers") return (b.sold ?? 0) - (a.sold ?? 0);
       if (sort === "price_asc") return a.retailPriceCents - b.retailPriceCents;
       if (sort === "price_desc") return b.retailPriceCents - a.retailPriceCents;
       if (sort === "newest") return String(b.sku).localeCompare(String(a.sku));
       return (b.sold ?? b.stock ?? 0) - (a.sold ?? a.stock ?? 0);
     });
     return filtered;
-  }, [catalog.data?.products, maxPrice, sort]);
+  }, [catalog.data?.products, maxPrice, sort, category]);
+
+  const bestSellers = useMemo(() => {
+    return [...(catalog.data?.products ?? [])]
+      .filter((item: any) => item.bestSeller && item.retailPriceCents <= maxPrice)
+      .sort((a: any, b: any) => (b.sold ?? 0) - (a.sold ?? 0));
+  }, [catalog.data?.products, maxPrice]);
+
+  const showBestSellerRail = category === "all" && !query.trim() && bestSellers.length > 0;
 
   return (
     <section className="space-y-4 overflow-x-hidden" data-testid="shop-storefront">
@@ -59,7 +86,7 @@ export function ShopStorefront() {
           </select>
           <label className="text-xs text-zinc-400">
             Max price {formatUsd(maxPrice)}
-            <input type="range" min={500} max={10000} step={100} value={maxPrice} onChange={(event) => setMaxPrice(Number(event.target.value))} className="mt-1 w-full" />
+            <input type="range" min={500} max={20000} step={100} value={maxPrice} onChange={(event) => setMaxPrice(Number(event.target.value))} className="mt-1 w-full" />
           </label>
         </div>
         <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
@@ -74,23 +101,35 @@ export function ShopStorefront() {
       {category === "originals" ? <OriginalsCatalog /> : null}
       {category === "bundles" ? <BundleCatalog /> : null}
 
+      {showBestSellerRail ? (
+        <section className="space-y-3" data-testid="shop-best-sellers">
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <p className="font-mono text-[11px] tracking-[0.25em] text-cyan-400">BEST SELLERS</p>
+              <h3 className="text-lg font-black">Sorted by DHgate sold count</h3>
+            </div>
+            <button type="button" onClick={() => setCategory("bestsellers")} className="font-mono text-xs text-cyan-300">See all</button>
+          </div>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+            {bestSellers.slice(0, 8).map((product: any) => <ProductCard key={`best-${product.sku}`} product={product} />)}
+          </div>
+        </section>
+      ) : null}
+
       {category !== "originals" && category !== "bundles" && (
         catalog.isLoading ? (
           <div className="grid grid-cols-2 gap-3">{[0, 1, 2, 3].map((i) => <div key={i} className="h-56 animate-pulse rounded-2xl bg-white/5" />)}</div>
         ) : (
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3" data-testid="shop-product-grid">
-            {products.map((product) => (
-              <Link key={product.sku} href={`/shop/product/${product.sku}`} className="rounded-2xl border border-white/10 bg-[#0b1016] p-2">
-                <ShopProductImage src={product.heroImage || product.image || shopProductImage(product.sku)} alt={product.title} width={320} height={320} className="aspect-square w-full rounded-xl object-cover" />
-                <h3 className="mt-2 line-clamp-2 text-sm font-semibold">{product.title}</h3>
-                <p className="mt-1 font-mono text-sm text-cyan-300">{product.priceFrom ? "from " : ""}{formatUsd(product.retailPriceCents)}</p>
-                <div className="mt-1 flex flex-wrap gap-1">
-                  {product.rating ? <span className="rounded-full bg-amber-400/10 px-2 py-0.5 text-[10px] text-amber-200">{product.rating}★{product.reviews ? ` · ${product.reviews}` : ""}</span> : null}
-                  {product.sold ? <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] text-zinc-300">{product.sold} sold</span> : null}
-                  {product.freeShipping ? <span className="rounded-full bg-emerald-400/10 px-2 py-0.5 text-[10px] text-emerald-200">Free shipping</span> : null}
-                </div>
-              </Link>
-            ))}
+          <div className="space-y-3">
+            {category === "bestsellers" ? (
+              <div data-testid="shop-best-sellers">
+                <p className="font-mono text-[11px] tracking-[0.25em] text-cyan-400">BEST SELLERS</p>
+                <h3 className="text-lg font-black">Sorted by DHgate sold count</h3>
+              </div>
+            ) : null}
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3" data-testid="shop-product-grid">
+              {products.map((product) => <ProductCard key={product.sku} product={product} />)}
+            </div>
           </div>
         )
       )}

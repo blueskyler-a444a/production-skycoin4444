@@ -78,6 +78,12 @@ export const BLOCKED_BRAND_TERMS = [
   "beats headphones",
   "samsung galaxy",
   "google pixel",
+  "acne studios",
+  "human made",
+  "converse",
+  "freddy krueger",
+  "mercedes",
+  "beats",
 ] as const;
 
 export type BrandBlockMatch = {
