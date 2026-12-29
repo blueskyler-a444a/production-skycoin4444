@@ -28,7 +28,7 @@
 - [x] Initial implementation map completed: `/trade-room` uses `tradeRoomRouter` and `shared-price-service`; `/crypto` is the market hub; `/coins/trump` and `/coins/doge` use the meme-coin snapshot route; `/portfolio` explicitly reports that verified holdings are unavailable.
 - [x] Initial capability inventory recorded below; deeper route-by-route validation remains open.
 - [x] Provider sources and coverage documented from code: CoinMarketCap (optional key) / CoinGecko public for crypto, Coinbase public candles/order book where supported, Finnhub/Twelve Data/Alpha Vantage optional stock providers with Stooq fallback, Frankfurter/ECB FX, gold-api metals, and FRED daily energy series.
-- [x] Freshness safeguard added in both UI and API: show board fetch time, provider warning state, selected-symbol quote availability/source; disable the paper-order button and reject server requests when a selected quote is stale or unavailable.
+- [x] Freshness safeguard added in both UI and API: show board fetch time, provider warning state, selected-symbol quote availability/source; disable the paper-order button and reject server requests when a selected quote is stale, unavailable, or modeled.
 - [ ] No provider secrets exposed to client bundles or committed.
 - [ ] Simulated balances and orders are clearly identified as demo data.
 - [ ] Financial feature flags remain fail-closed.
@@ -49,8 +49,9 @@
 
 - Added `data-testid="trade-room-data-health"` to the trading-room UI. It displays the market-board check time, aggregate provider warning, selected quote state, and quote source.
 - The paper-order button is disabled unless a token exists and the selected symbol has a non-stale quote; pending submissions are also disabled.
-- The server now independently rejects paper orders when the selected market quote is missing or marked stale, so bypassing the UI does not bypass this guard.
-- Extended trade-room tests to assert snapshot freshness metadata and reject orders when market-data providers are unavailable.
+- The server now independently rejects paper orders when the selected market quote is missing, stale, or modeled, so bypassing the UI does not bypass this guard.
+- SKY444T is explicitly identified as a modeled testnet utility credit, not a live market asset; both UI and API block it from paper orders.
+- Extended trade-room tests to assert snapshot freshness metadata, reject orders when market-data providers are unavailable, and reject modeled SKY444T orders.
 - Changes are committed to `docs/sprint-106-kickoff`; they have not been merged or deployed. GitHub Actions CI and full validation remain pending.
 
 ## Validation commands
