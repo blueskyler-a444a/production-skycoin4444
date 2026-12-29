@@ -29,8 +29,15 @@ export function GameEngineShell({
           </div>
           <Link href="/casino" className="rounded-full border border-white/10 px-3 py-1.5 text-sm">Casino lobby</Link>
         </div>
-        {guest.start.isPending && !guest.session ? <p className="text-sm text-white/45">Opening guest table…</p> : null}
-        {guest.start.isError ? <p className="text-sm text-amber-200">Guest play could not start. Refresh to retry.</p> : null}
+        {guest.start.isPending && !guest.session ? <p role="status" className="rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-white/70">Opening your demo game session…</p> : null}
+        {guest.start.isError ? (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300/30 bg-amber-300/10 p-3">
+            <p className="text-sm text-amber-100">Guest table could not start. Your game is paused until a demo session is ready.</p>
+            <button type="button" onClick={guest.retry} disabled={guest.start.isPending} className="rounded-full bg-amber-300 px-4 py-2 text-sm font-bold text-black disabled:opacity-50">
+              {guest.start.isPending ? "Retrying…" : "Retry game setup"}
+            </button>
+          </div>
+        ) : null}
         <GuestPlayChrome chips={guest.session?.chips ?? 0} handle={guest.session?.handle ?? "Guest"} streak={guest.session?.streak ?? 0} token={guest.token} onLimitsSaved={() => guest.refresh()} />
         {children({ token: guest.token, chips: guest.session?.chips ?? 0, refresh: () => guest.refresh() })}
       </div>
