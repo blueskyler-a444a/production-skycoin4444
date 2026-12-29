@@ -60,7 +60,7 @@ test('storage proxy keeps traversal protection and local founder fallbacks', () 
   assert.match(proxy, /Invalid storage key/);
   assert.match(proxy, /skyler-tesla_b5964549\.png/);
   assert.match(proxy, /media\/founder-2-archway\.jpg/);
-  assert.match(proxy, /Storage proxy not configured/);
+  assert.match(proxy, /Object not found/);
 });
 
 test('core routes keep honest disabled or empty states', () => {
@@ -136,7 +136,7 @@ test('live media endpoints serve bundled placeholders without 503s', { skip: !ba
   assert.equal(fallbackBytes[1], 0xd8);
 
   const unknown = await fetch(`${base}/manus-storage/not-a-public-asset.png`);
-  assert.equal(unknown.status, 503);
+  assert.equal(unknown.status, 404);
 
   const traversal = await fetch(`${base}/manus-storage/%2e%2e%2fetc/passwd`);
   assert.equal(traversal.status, 400);
