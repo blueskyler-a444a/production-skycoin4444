@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
 import { resetSharedPriceCache, setSharedPriceFetch } from "./shared-price-service";
+import { resetLivePriceCacheForTests } from "./price-feed";
 import { resetTradeRoomHostForTests } from "./trade-room-host";
 import { resetTradeRoomMemoryForTests } from "./trade-room-store";
 
@@ -17,6 +18,7 @@ afterEach(() => {
   resetTradeRoomMemoryForTests();
   resetTradeRoomHostForTests();
   resetSharedPriceCache();
+  resetLivePriceCacheForTests();
   setSharedPriceFetch(fetch);
   vi.unstubAllGlobals();
 });
@@ -83,8 +85,11 @@ describe("sprint 102 trade room", () => {
     const unavailable = async () => new Response("upstream unavailable", { status: 503 });
     setSharedPriceFetch(unavailable);
     vi.stubGlobal("fetch", unavailable);
+    resetLivePriceCacheForTests();
+    resetSharedPriceCache();
     const caller = appRouter.createCaller(guestContext());
     const started = await caller.tradeRoom.start();
+    resetSharedPriceCache();
     const result = await caller.tradeRoom.order({
       token: started.token,
       symbol: "BTC",
