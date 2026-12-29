@@ -136,6 +136,8 @@ const AIIntelligenceHub = lazy(() => import("./pages/AIIntelligenceHub"));
 const Governance = lazy(() => import("./pages/Governance"));
 const Charity = lazy(() => import("./pages/Charity"));
 const Karma = lazy(() => import("./pages/Karma"));
+const Vote = lazy(() => import("./pages/Vote"));
+const VoteFormula = lazy(() => import("./pages/VoteFormula"));
 const Impact = lazy(() => import("./pages/Impact"));
 const Leaderboards = lazy(() => import("./pages/Leaderboards"));
 const Squads = lazy(() => import("./pages/Squads"));
@@ -433,6 +435,8 @@ function LegacyRouter() {
         <Route path="/governance" component={Governance} />
         <Route path="/charity" component={Charity} />
         <Route path="/karma" component={Karma} />
+        <Route path="/vote/formula" component={VoteFormula} />
+        <Route path="/vote" component={Vote} />
         <Route path="/impact" component={Impact} />
         <Route path="/charity-analytics">{() => <Redirect to="/charity" />}</Route>
         <Route path="/leaderboards" component={Leaderboards} />
@@ -705,7 +709,12 @@ function LegacyRouter() {
         <Route path="/legal/token-sale-agreement">{() => <Redirect to="/privacy" />}</Route>
         <Route path="/legal/risk-disclosures">{() => <Redirect to="/privacy" />}</Route>
         <Route path="/legal/kyc-aml-policy">{() => <Redirect to="/privacy" />}</Route>
-        <Route path="/study-groups">{() => <Redirect to="/school" />}</Route>
+        <Route path="/study-groups">{() => <Redirect to="/sky-school" />}</Route>
+        <Route path="/creator-economy">{() => <Redirect to="/creator" />}</Route>
+        <Route path="/security-dashboard">{() => <Redirect to="/security" />}</Route>
+        <Route path="/communities">{() => <Redirect to="/community" />}</Route>
+        <Route path="/shadowchat">{() => <Redirect to="/messages" />}</Route>
+        <Route path="/education">{() => <Redirect to="/sky-school" />}</Route>
         <Route path="/creator-gifting">{() => <Redirect to="/creator" />}</Route>
         <Route path="/creator-profile">{() => <Redirect to="/creator" />}</Route>
           <Route path="/the-chosen-one" component={BookPage} />

@@ -11,6 +11,7 @@ import { HomeLiveHero } from "@/components/HomeLiveHero";
 import { CommunityPotBar } from "@/components/CommunityPotBar";
 import { WhileYouWereAwayDigest } from "@/components/WhileYouWereAwayDigest";
 import { StreakVaultCard } from "@/components/StreakVaultClaimModal";
+import { HomeVoteCards } from "@/components/HomeVoteCards";
 
 function useCountUp(target: number, duration = 1500) {
   const [count, setCount] = useState(0);
@@ -143,6 +144,7 @@ export default function Home() {
             </p>
           </div>
           <HomeLiveHero />
+          <HomeVoteCards />
           <div className="mx-auto mb-6 max-w-5xl space-y-2">
             <CommunityPotBar compact />
             <p className="text-center text-[11px] text-slate-400">Impact Points are community recognition. Actual donations are made by the company. Not tax-deductible.</p>
@@ -525,7 +527,7 @@ export default function Home() {
               { icon: Heart, title: "AI-Powered Dating", desc: "Compatibility engine with relationship graph visualization, energy lines, and AI icebreakers — not just swipe cards.", href: "/match-space" },
               { icon: Mic, title: "Voice Navigation", desc: "Explore voice navigation where supported. Commands and device compatibility are still being tested.", href: "/voice-commands" },
               { icon: Shield, title: "Trust & Safety", desc: "The product roadmap prioritizes reporting, blocking, moderation, abuse prevention, and transparent account controls.", href: "/trust-system" },
-              { icon: BarChart3, title: "Creator Tools", desc: "A developing toolkit for publishing, community building, and understanding audience engagement. Paid features are not enabled by default.", href: "/creator-economy" },
+              { icon: BarChart3, title: "Creator Tools", desc: "A developing toolkit for publishing, community building, and understanding audience engagement. Paid features are not enabled by default.", href: "/creator" },
             ].map(feat => (
               <Link key={feat.title} href={feat.href}>
                 <div className="stat-card group hover:border-[#00ff9d]/50 transition-all duration-300 cursor-pointer">

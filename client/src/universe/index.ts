@@ -70,7 +70,7 @@ export const MODULE_REGISTRY: Record<UniverseModule, ModuleMeta> = {
   ai:            { id: "ai",            label: "AI Agents",     route: "/ai-agents",     tier: 3, monetized: true,  description: "Agent market — pay-per-use AI workers" },
   simulation:    { id: "simulation",    label: "World Brain",   route: "/world-brain",   tier: 3, monetized: false, description: "Simulation engine — rule-based world loop" },
   streaming:     { id: "streaming",     label: "Streaming",     route: "/streaming",     tier: 3, monetized: true,  description: "Live streams — VOD, clips, gifting" },
-  communities:   { id: "communities",   label: "Communities",   route: "/communities",   tier: 3, monetized: false, description: "Group layer — channels, DAOs, forums" },
+  communities:   { id: "communities",   label: "Communities",   route: "/community",   tier: 3, monetized: false, description: "Group layer — channels, DAOs, forums" },
   staking:       { id: "staking",       label: "Staking",       route: "/staking",       tier: 3, monetized: true,  description: "DeFi layer — SKY444 yield, governance" },
   tournaments:   { id: "tournaments",   label: "Tournaments",   route: "/tournaments",   tier: 3, monetized: true,  description: "Competition layer — prizes, leaderboards" },
   charity:       { id: "charity",       label: "Charity",       route: "/charity",       tier: 3, monetized: false, description: "Impact layer — verified campaigns, donors" },

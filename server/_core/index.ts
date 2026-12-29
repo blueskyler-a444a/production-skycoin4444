@@ -475,7 +475,7 @@ async function startServer() {
       if (typeof server.closeAllConnections === "function") server.closeAllConnections();
       log("error", "server.forced_shutdown");
       process.exit(1);
-    }, 10_000);
+    }, 20_000);
   };
   process.on("SIGTERM", () => shutdown("SIGTERM"));
   process.on("SIGINT", () => shutdown("SIGINT"));

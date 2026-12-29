@@ -160,7 +160,7 @@ export default function Settings() {
                       className="mt-1"
                       disabled
                     />
-                    <p className="text-xs text-muted-foreground mt-1">Account access uses a PGP signed challenge. Email is optional profile data.</p>
+                    <p className="text-xs text-muted-foreground mt-1">Sign in with email or PGP. Email can be used for login when it is linked to this account.</p>
                   </div>
                 </div>
 

@@ -9,6 +9,7 @@ import { Lock } from "lucide-react";
 import { UnifiedProfitCard } from "@/components/UnifiedProfitCard";
 import { AdminEasterEggs, AdminWishlistQueue } from "@/components/AdminSprint80Panels";
 import { AdminSprint101Panels } from "@/components/AdminSprint101Panels";
+import { AdminVotePanel } from "@/components/AdminVotePanel";
 import { AdminCharityFullCircle } from "@/components/AdminCharityFullCircle";
 import { AdminOrdersQueue } from "@/components/AdminOrdersQueue";
 
@@ -397,6 +398,8 @@ export default function Admin() {
             <p>Fallback rate: {aiStatus.data ? `${Math.round((aiStatus.data.fallbackRate ?? 0) * 100)}%` : "—"}</p>
           </div>
         </section>
+
+        <AdminVotePanel />
 
         <section className="cyber-card space-y-4 p-5" data-testid="skypulse-admin-panel">
           <h2 className="font-mono text-sm text-[#00ff9d]">SkyPulse Engine</h2>

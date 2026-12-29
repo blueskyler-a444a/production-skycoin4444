@@ -157,6 +157,7 @@ import { creatorsVipRouter, hangoutsRouter, jukeboxRouter, skyReelsRouter } from
 import { sprint83Router } from "./sprint83-router";
 import { guestPlayRouter } from "./sprint89-router";
 import { sprint86Router } from "./sprint86-router";
+import { communityVoteRouter, walletsRouter } from "./community-vote-router";
 import { charityFullCircleRouter } from "./charity-full-circle-router";
 import { translationRouter } from "./translation-router";
 import { teachingRouter } from "./teaching-router";
@@ -223,6 +224,8 @@ export const appRouter = router({
   viralShare: viralShareRouter,
   sprint83: sprint83Router,
   sprint86: sprint86Router,
+  wallets: walletsRouter,
+  communityVote: communityVoteRouter,
   charityFullCircle: charityFullCircleRouter,
   translation: translationRouter,
   teaching: teachingRouter,
