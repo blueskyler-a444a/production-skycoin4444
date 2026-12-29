@@ -9,6 +9,9 @@ import { registerServiceWorker } from "./lib/pwa";
 import { installChunkReloadHandlers } from "./lib/chunkReload";
 import "./index.css";
 import "./styles/cyber-noir.css";
+import { initLowPower } from "./lib/lowPower";
+
+initLowPower();
 
 void initClientSentry();
 void registerServiceWorker();

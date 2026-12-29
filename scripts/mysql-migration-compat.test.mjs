@@ -95,7 +95,8 @@ test('growth sprint migration is journaled as 0034 after 0032 and stays MySQL-co
   assert.equal(tags.includes('0044_sprint94_super_shop_checkout'), true);
   assert.equal(tags.includes('0046_sprint96_community_voting'), true);
   assert.equal(tags.includes('0047_sprint97_trump_doge_hub'), true);
-  assert.equal(tags.at(-1), '0052_image_upload_fallback');
+  assert.equal(tags.includes('0052_image_upload_fallback'), true);
+  assert.equal(tags.at(-1), '0054_sprint103_ecosystem');
   assert.ok(tags.indexOf('0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs') < tags.indexOf('0033_sprint82_squads_chests_bounties_impact_map'));
   assert.ok(tags.indexOf('0033_sprint82_squads_chests_bounties_impact_map') < tags.indexOf('0034_referrals_notifications_zaps'));
   assert.ok(tags.indexOf('0034_referrals_notifications_zaps') < tags.indexOf('0035_sprint83_flash_drops_hope_modes_studio'));
@@ -358,6 +359,9 @@ test('sprint 94 super shop checkout migration is journaled as 0044 and stays MyS
   assert.equal(sprint94.when, 1798185600000);
   assert.ok(sprint94.when > sprint98.when);
   assert.equal(tags.includes('0052_image_upload_fallback'), true);
+  assert.equal(tags.includes('0054_sprint103_ecosystem'), true);
+  assert.ok(tags.indexOf('0052_image_upload_fallback') < tags.indexOf('0054_sprint103_ecosystem'));
+  assert.equal(tags.at(-1), '0054_sprint103_ecosystem');
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `shop_cart_items`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `stripe_webhook_events`/);
   assert.match(sql, /buyer_email/);

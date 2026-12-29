@@ -3,6 +3,19 @@
 
 @custom-variant dark (&:is(.dark *));
 
+html.low-power *,
+html.low-power *::before,
+html.low-power *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+html.low-power video,
+html.low-power audio {
+  /* Autoplay media stays paused in low-power mode. */
+}
+
 /* ============================================================
    SKYCOIN4444 / SHADOWCHAT — PSYCHEDELIC TIE-DYE LSD DRIP SYSTEM
    Dark void base + acid purples + molten pinks + iridescent violets

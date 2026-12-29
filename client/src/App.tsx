@@ -37,6 +37,15 @@ const ShopCartSync = lazy(() => import("./components/ShopCartSync").then((mod) =
 // Lazy-loaded pages — each becomes its own chunk, preventing OOM at build time
 // Core
 const Home = lazy(() => import("./pages/Home"));
+const MarketHub = lazy(() => import("./pages/MarketHub"));
+const LearnHub = lazy(() => import("./pages/LearnHub"));
+const CommunityHub = lazy(() => import("./pages/CommunityHub"));
+const GamesHub = lazy(() => import("./pages/GamesHub"));
+const Originals = lazy(() => import("./pages/Originals"));
+const Privacy = lazy(() => import("./pages/Privacy"));
+const Terms = lazy(() => import("./pages/Terms"));
+const ProductionScorecard = lazy(() => import("./pages/ProductionScorecard"));
+const AdminFinance = lazy(() => import("./pages/AdminFinance"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Profile = lazy(() => import("./pages/Profile"));
 const Settings = lazy(() => import("./pages/Settings"));
@@ -339,7 +348,8 @@ function LegacyRouter() {
         <Route path="/boards" component={Boards} />
         <Route path="/feed" component={SocialMedia} />
         <Route path="/social-media">{() => <Redirect to="/social" />}</Route>
-        <Route path="/community" component={Community} />
+        <Route path="/community" component={CommunityHub} />
+        <Route path="/communities" component={Community} />
         <Route path="/guilds" component={Guilds} />
         <Route path="/stories" component={Stories} />
         <Route path="/explore" component={Explore} />
@@ -355,6 +365,8 @@ function LegacyRouter() {
         <Route path="/creator-studio" component={CreatorStudio} />
 
         {/* Marketplace */}
+        <Route path="/market" component={MarketHub} />
+        <Route path="/originals" component={Originals} />
         <Route path="/marketplace" component={Marketplace} />
         <Route path="/escrow">{() => <Redirect to="/marketplace" />}</Route>
         <Route path="/shop" component={Marketplace} />
@@ -387,7 +399,7 @@ function LegacyRouter() {
         <Route path="/arcade" component={Arcade} />
         <Route path="/casino" component={CasinoLobby} />
         <Route path="/gaming" component={GamingHub} />
-        <Route path="/games" component={GamingHub} />
+        <Route path="/games" component={GamesHub} />
         <Route path="/game/crash" component={GameCrash} />
         <Route path="/game/slots" component={GameSlots} />
         <Route path="/game/blackjack" component={GameBlackjack} />
@@ -452,7 +464,8 @@ function LegacyRouter() {
         <Route path="/bounties" component={Bounties} />
         <Route path="/impact-map" component={ImpactMap} />
           <Route path="/referrals" component={Referrals} />
-          <Route path="/status" component={PlatformStatus} />
+          <Route path="/status" component={ProductionScorecard} />
+          <Route path="/scorecard" component={ProductionScorecard} />
           <Route path="/platform-status">{() => <Redirect to="/status" />}</Route>
           <Route path="/security" component={SecurityDashboard} />
           <Route path="/security-panel" component={Security} />
@@ -492,6 +505,7 @@ function LegacyRouter() {
 
         {/* Admin & Dev */}
         <Route path="/admin" component={Admin} />
+        <Route path="/admin/finance" component={AdminFinance} />
         <Route path="/admin-dashboard">{() => <Redirect to="/admin" />}</Route>
         <Route path="/admin-panel">{() => <Redirect to="/admin" />}</Route>
         <Route path="/admin/moderation" component={AIModerationQueue} />
@@ -506,6 +520,7 @@ function LegacyRouter() {
         <Route path="/gallery" component={GeneratedGallery} />
 
         {/* Education & Features */}
+        <Route path="/learn" component={LearnHub} />
         <Route path="/school">{() => <Redirect to="/sky-school" />}</Route>
         <Route path="/academy" component={SkySchoolAcademy} />
         <Route path="/academy/track/:id" component={SkySchoolAcademyTrack} />
@@ -665,7 +680,9 @@ function LegacyRouter() {
           <Route path="/trust-system" component={TrustSystem} />
           <Route path="/dhgate">{() => <Redirect to="/marketplace" />}</Route>
           <Route path="/dhgate-shop">{() => <Redirect to="/marketplace" />}</Route>
-          <Route path="/privacy" component={PrivacyVault} />
+          <Route path="/privacy" component={Privacy} />
+          <Route path="/privacy-policy">{() => <Redirect to="/privacy" />}</Route>
+          <Route path="/terms" component={Terms} />
           <Route path="/privacy-vault" component={PrivacyVault} />
           <Route path="/ghost-mode" component={GhostMode} />
           <Route path="/shadow-relay" component={ShadowRelay} />

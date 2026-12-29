@@ -41,14 +41,14 @@ describe("navRegistry", () => {
     expect(new Set(paths).size).toBe(paths.length);
   });
 
-  it("covers the four ecosystem categories and required destinations", () => {
-    expect(NAV_CATEGORIES).toEqual(["Social & Fun", "Play & Give", "Shop & Economy", "Learn & Account"]);
+  it("covers the eight ecosystem hubs and required destinations", () => {
+    expect(NAV_CATEGORIES).toEqual(["Home", "HOPE AI", "Market", "Crypto", "Learn", "Community", "Games", "Wallet"]);
     const paths = NAV_ITEMS.map((item) => item.path);
     for (const path of [
       "/", "/social", "/reels", "/live", "/hangouts", "/boards", "/boards/litty", "/dating",
       "/messages", "/languages", "/gaming", "/charity", "/karma", "/leaderboards", "/quests", "/shop",
       "/token-store", "/economy", "/referrals", "/studio", "/ai", "/school", "/activity",
-      "/dashboard", "/about", "/admin",
+      "/dashboard", "/about", "/admin", "/market", "/crypto", "/learn", "/community", "/games", "/wallet",
     ]) {
       expect(paths).toContain(path);
     }
@@ -98,10 +98,11 @@ describe("navRegistry", () => {
     expect(groupedNavItems(false).every((group) => group.items.every((item) => !item.requiresAdmin))).toBe(true);
   });
 
-  it("keeps primary and mobile bars compact", () => {
-    expect(primaryNavItems().length).toBeLessThanOrEqual(7);
-    expect(primaryNavItems().some((item) => item.id === "hope-ai")).toBe(true);
-    expect(mobileBarNavItems()).toHaveLength(4);
+  it("uses the eight hubs on desktop and mobile bars", () => {
+    expect(primaryNavItems().map((item) => item.label)).toEqual([
+      "Home", "HOPE AI", "Market", "Crypto", "Learn", "Community", "Games", "Wallet",
+    ]);
+    expect(mobileBarNavItems()).toHaveLength(8);
     expect(mobileBarNavItems().every((item) => item.showInMobileBar)).toBe(true);
   });
 });
@@ -116,7 +117,7 @@ describe("desktop and mobile nav chrome", () => {
     expect(DRAWER_SOURCE).toContain("Filter all areas");
     expect(DRAWER_SOURCE).toContain("bottom-[9.25rem]");
     expect(DRAWER_SOURCE).toContain("z-[45]");
-    expect(MOBILE_SOURCE).toContain("More / All");
+    expect(MOBILE_SOURCE).toContain("More");
     expect(MOBILE_SOURCE).toContain('data-testid="mobile-bottom-nav"');
     expect(MOBILE_SOURCE).toContain("z-40");
     expect(VOICE_BAR_SOURCE).toContain("z-[46]");
