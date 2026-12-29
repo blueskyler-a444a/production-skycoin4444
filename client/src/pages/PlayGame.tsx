@@ -17,6 +17,8 @@ const GameMatch3 = lazy(() => import("@/games/GameMatch3"));
 const GameRunner = lazy(() => import("@/games/GameRunner"));
 const GameWord = lazy(() => import("@/games/GameWord"));
 const GameTrivia = lazy(() => import("@/games/GameTrivia"));
+const GameMemory = lazy(() => import("@/games/GameMemory"));
+const GameSudoku = lazy(() => import("@/games/GameSudoku"));
 
 const GAME_VIEW = {
   "2048": Game2048,
@@ -27,6 +29,8 @@ const GAME_VIEW = {
   runner: GameRunner,
   word: GameWord,
   trivia: GameTrivia,
+  memory: GameMemory,
+  sudoku: GameSudoku,
 } as const;
 
 export default function PlayGame() {
