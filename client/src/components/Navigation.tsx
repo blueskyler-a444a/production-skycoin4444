@@ -2,7 +2,7 @@
  * Navigation — SKYCOIN4444
  * Compact production header with primary destinations and an Explore All Areas drawer.
  */
-import { useState, useEffect, useRef, useCallback } from "react";
+import { Suspense, lazy, useState, useEffect, useRef, useCallback } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import {
   Zap, Search, Command, ChevronDown, Menu, X,
   Compass, LogIn, UserCircle2, Shield, MessageSquare, Moon,
 } from "lucide-react";
-import { CommandPalette } from "@/components/CommandPalette";
+const CommandPalette = lazy(() => import("@/components/CommandPalette").then((mod) => ({ default: mod.CommandPalette })));
 import { getLoginUrl } from "@/const";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { VoiceMuteButton } from "@/components/AlwaysOnVoice";
@@ -87,7 +87,11 @@ export function Navigation() {
 
   return (
     <>
-      <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} />
+      {commandOpen ? (
+        <Suspense fallback={null}>
+          <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} />
+        </Suspense>
+      ) : null}
       <ExploreAreasDrawer open={exploreOpen} onClose={closeExplore} variant="desktop" />
       <ExploreAreasDrawer open={exploreOpen} onClose={closeExplore} variant="mobile" />
 

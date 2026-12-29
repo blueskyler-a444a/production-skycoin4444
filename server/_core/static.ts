@@ -2,6 +2,7 @@ import express, { type Express } from "express";
 import fs from "fs";
 import path from "path";
 import { injectRouteMeta, requestPathname, requestPublicOrigin } from "../../shared/route-meta";
+import { robotsTxt, sitemapXml } from "../../shared/seo";
 import { injectRuntimeSentryMeta } from "../../shared/sentry";
 import { runtimeSentryDsnForHtml } from "./runtime-config";
 
@@ -29,7 +30,36 @@ export function serveStatic(app: Express) {
     );
   }
 
-  app.use(express.static(distPath, { index: false }));
+  app.get("/robots.txt", (req, res) => {
+    res
+      .status(200)
+      .set({ "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" })
+      .send(robotsTxt(requestPublicOrigin(req)));
+  });
+
+  app.get("/sitemap.xml", (req, res) => {
+    res
+      .status(200)
+      .set({ "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" })
+      .send(sitemapXml(requestPublicOrigin(req)));
+  });
+
+  app.use(express.static(distPath, {
+    index: false,
+    setHeaders(res, filePath) {
+      if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+        res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        return;
+      }
+      if (/\.(?:png|jpe?g|webp|svg|ico|woff2?|webmanifest)$/i.test(filePath)) {
+        res.setHeader("Cache-Control", "public, max-age=86400");
+        return;
+      }
+      if (filePath.endsWith(`${path.sep}sw.js`) || filePath.endsWith("sw.js")) {
+        res.setHeader("Cache-Control", "no-cache");
+      }
+    },
+  }));
 
   app.use("*", (req, res) => {
     try {

@@ -95,6 +95,10 @@ export const adminProcedure = t.procedure.use(
       throw new TRPCError({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
     }
 
+    if ((ctx.user.loginMethod ?? "") !== "pgp") {
+      throw new TRPCError({ code: "FORBIDDEN", message: "Admin access is PGP-only." });
+    }
+
     return next({
       ctx: {
         ...ctx,

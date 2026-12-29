@@ -15,7 +15,8 @@ import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic } from "./static";
 import { log } from "./structured-log";
-import { securityHeaders } from "./security-headers";
+import { permissionsPolicyHeader, securityHeaders } from "./security-headers";
+import { csrfOriginGuard } from "./csrf-origin";
 import { canonicalHostRedirect, corsAllowlist } from "./canonical-origin";
 import { liveProbeBody, readyFailureBody, readySuccessBody, PROBE_CACHE_CONTROL } from "./health-probes";
 import { publicRuntimeConfig } from "./runtime-config";
@@ -104,8 +105,10 @@ async function startServer() {
   const isDev = process.env.NODE_ENV === "development";
 
   app.use(securityHeaders());
+  app.use(permissionsPolicyHeader());
   app.use(canonicalHostRedirect);
   app.use(corsAllowlist);
+  app.use(csrfOriginGuard);
   app.use(compression({ level: 6, threshold: 1024 }) as any);
   app.use(isDev ? morgan("dev") : morgan("combined", { skip: (req) => req.path === "/api/health" || req.path === "/api/live" || req.path === "/api/ready" }));
   app.use(globalLimiter);

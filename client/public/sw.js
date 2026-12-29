@@ -1,4 +1,4 @@
-const CACHE_NAME = "skycoin4444-shell-v88";
+const CACHE_NAME = "skycoin4444-shell-v93";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png", "/apple-touch-icon.png", "/og-image.png"];
 
 self.addEventListener("install", (event) => {
@@ -33,6 +33,17 @@ self.addEventListener("fetch", (event) => {
           return response;
         })
         .catch(() => caches.match("/index.html").then((cached) => cached || caches.match("/"))),
+    );
+    return;
+  }
+
+  if (url.pathname.startsWith("/assets/")) {
+    event.respondWith(
+      caches.match(request).then((cached) => cached || fetch(request).then((response) => {
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+        return response;
+      })),
     );
     return;
   }
