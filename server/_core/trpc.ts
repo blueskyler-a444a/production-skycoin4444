@@ -53,6 +53,9 @@ const PUBLIC_MUTATIONS = new Set([
   "translation.translateWithMetrics",
   "hopeAI.chat",
   "easterEggs.unlock",
+  "casualPlay.startGuest",
+  "casualPlay.startRun",
+  "casualPlay.submitScore",
   "shopCheckout.checkout",
 ]);
 

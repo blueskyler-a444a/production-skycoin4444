@@ -96,7 +96,6 @@ test('growth sprint migration is journaled as 0034 after 0032 and stays MySQL-co
   assert.equal(tags.includes('0046_sprint96_community_voting'), true);
   assert.equal(tags.includes('0047_sprint97_trump_doge_hub'), true);
   assert.equal(tags.includes('0052_image_upload_fallback'), true);
-  assert.equal(tags.at(-1), '0050_sprint100_living_feed_charity_bot');
   assert.ok(tags.indexOf('0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs') < tags.indexOf('0033_sprint82_squads_chests_bounties_impact_map'));
   assert.ok(tags.indexOf('0033_sprint82_squads_chests_bounties_impact_map') < tags.indexOf('0034_referrals_notifications_zaps'));
   assert.ok(tags.indexOf('0034_referrals_notifications_zaps') < tags.indexOf('0035_sprint83_flash_drops_hope_modes_studio'));
@@ -426,9 +425,25 @@ test('sprint 100 living feed migration is journaled as 0050 and stays MySQL-comp
   const upload = journal.entries.find(entry => entry.tag === '0052_image_upload_fallback');
   assert.ok(sprint100.when > upload.when);
   assert.equal(sprint100.when, 1798198200000);
-  assert.equal(tags.at(-1), '0050_sprint100_living_feed_charity_bot');
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `charity_bot_hands`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `skypulse_persona_memory`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+
+test('sprint 92 casual play migration is journaled as 0040 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0040_sprint92_casual_play.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0040_sprint92_casual_play'), true);
+  assert.ok(tags.indexOf('0038_sprint86_comeback_seasons_digest') < tags.indexOf('0040_sprint92_casual_play'));
+  assert.ok(tags.indexOf('0050_sprint100_living_feed_charity_bot') < tags.indexOf('0040_sprint92_casual_play'));
+  const sprint92 = journal.entries.find(entry => entry.tag === '0040_sprint92_casual_play');
+  assert.equal(sprint92.when, 1798200000000);
+  assert.ok(sprint92.when > 1798198200000);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `casual_play_runs`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `casual_play_scores`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `casual_play_profiles`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `casual_play_rewards`/);
   assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
   assert.match(sql, /--> statement-breakpoint/);
 });

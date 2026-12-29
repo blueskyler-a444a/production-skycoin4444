@@ -2872,6 +2872,76 @@ export const creatorStudioSettings = mysqlTable("creator_studio_settings", {
   updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
 });
 
+export const casualPlayRuns = mysqlTable("casual_play_runs", {
+  id: varchar("id", { length: 64 }).primaryKey(),
+  gameId: varchar("game_id", { length: 24 }).notNull(),
+  userId: int("user_id"),
+  guestId: varchar("guest_id", { length: 64 }),
+  displayName: varchar("display_name", { length: 80 }).notNull(),
+  seed: int("seed").notNull(),
+  daily: boolean("daily").default(false).notNull(),
+  dayStamp: varchar("day_stamp", { length: 10 }).notNull(),
+  startedAt: timestamp("started_at").defaultNow().notNull(),
+  submittedAt: timestamp("submitted_at"),
+  score: int("score"),
+  durationMs: int("duration_ms"),
+  combo: int("combo"),
+  moves: int("moves"),
+}, (t) => ({
+  gameDayIdx: index("casual_play_runs_game_day_idx").on(t.gameId, t.dayStamp),
+  userIdx: index("casual_play_runs_user_idx").on(t.userId, t.startedAt),
+  guestIdx: index("casual_play_runs_guest_idx").on(t.guestId, t.startedAt),
+}));
+
+export const casualPlayScores = mysqlTable("casual_play_scores", {
+  id: int("id").autoincrement().primaryKey(),
+  runId: varchar("run_id", { length: 64 }).notNull(),
+  gameId: varchar("game_id", { length: 24 }).notNull(),
+  userId: int("user_id"),
+  guestId: varchar("guest_id", { length: 64 }),
+  displayName: varchar("display_name", { length: 80 }).notNull(),
+  score: int("score").notNull(),
+  combo: int("combo").default(0).notNull(),
+  daily: boolean("daily").default(false).notNull(),
+  dayStamp: varchar("day_stamp", { length: 10 }).notNull(),
+  weekStamp: varchar("week_stamp", { length: 10 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  runUidx: uniqueIndex("casual_play_scores_run_uidx").on(t.runId),
+  boardIdx: index("casual_play_scores_board_idx").on(t.gameId, t.dayStamp, t.score),
+  weekIdx: index("casual_play_scores_week_idx").on(t.gameId, t.weekStamp, t.score),
+}));
+
+export const casualPlayProfiles = mysqlTable("casual_play_profiles", {
+  identityKey: varchar("identity_key", { length: 80 }).primaryKey(),
+  userId: int("user_id"),
+  guestId: varchar("guest_id", { length: 64 }),
+  displayName: varchar("display_name", { length: 80 }).notNull(),
+  currentStreak: int("current_streak").default(0).notNull(),
+  bestStreak: int("best_streak").default(0).notNull(),
+  lastPlayDay: varchar("last_play_day", { length: 10 }),
+  bestsJson: text("bests_json").notNull(),
+  achievementsJson: text("achievements_json").notNull(),
+  gamesPlayedJson: text("games_played_json").notNull(),
+  charityXp: int("charity_xp").default(0).notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  userIdx: index("casual_play_profiles_user_idx").on(t.userId),
+}));
+
+export const casualPlayRewards = mysqlTable("casual_play_rewards", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  runId: varchar("run_id", { length: 64 }).notNull(),
+  dayStamp: varchar("day_stamp", { length: 10 }).notNull(),
+  sky444t: int("sky444t").default(0).notNull(),
+  charityXp: int("charity_xp").default(0).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  runUidx: uniqueIndex("casual_play_rewards_run_uidx").on(t.runId),
+  userDayIdx: index("casual_play_rewards_user_day_idx").on(t.userId, t.dayStamp),
+}));
+
 export const hopeAiModeEvents = mysqlTable("hope_ai_mode_events", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("user_id"),

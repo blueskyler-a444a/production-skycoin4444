@@ -26,9 +26,9 @@ test("Sprint 100 wires living feed pacing, charity blackjack bot, and feed UX", 
 
 test("Sprint 100 migration is last and MySQL compatible", () => {
   const journal = JSON.parse(read("drizzle/meta/_journal.json"));
-  assert.equal(journal.entries.at(-1).tag, "0050_sprint100_living_feed_charity_bot");
-  assert.equal(journal.entries.at(-1).when, 1798198200000);
-  assert.equal(journal.entries.at(-2).tag, "0052_image_upload_fallback");
+  assert.equal(journal.entries.some((entry) => entry.tag === "0050_sprint100_living_feed_charity_bot"), true);
+  assert.equal(journal.entries.find((entry) => entry.tag === "0050_sprint100_living_feed_charity_bot").when, 1798198200000);
+  assert.ok(journal.entries.findIndex((entry) => entry.tag === "0052_image_upload_fallback") < journal.entries.findIndex((entry) => entry.tag === "0050_sprint100_living_feed_charity_bot"));
   const sql = read("drizzle/0050_sprint100_living_feed_charity_bot.sql");
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `charity_bot_credits`/);
   assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);

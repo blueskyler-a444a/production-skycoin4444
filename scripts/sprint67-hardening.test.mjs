@@ -77,6 +77,7 @@ test('journaled migrations 0015 through 0024 stay sequential and MySQL-compatibl
     '0047_sprint97_trump_doge_hub',
     '0052_image_upload_fallback',
     '0050_sprint100_living_feed_charity_bot',
+    '0040_sprint92_casual_play',
   ]);
   for (const tag of journal.entries.slice(15).map((entry) => entry.tag)) {
     const sql = read(`drizzle/${tag}.sql`);

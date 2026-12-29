@@ -230,5 +230,6 @@ describe("anti-phishing phrase, dead-drop, modlog, and admin RBAC", () => {
     const settings = await admin.operator.settings();
     expect(typeof settings.registrationOpen).toBe("boolean");
     expect(settings.dailyRewardCap).toBeGreaterThanOrEqual(0);
+    await expect(admin.operator.settings()).resolves.toMatchObject({ dailyRewardCap: 250 });
   });
 });
