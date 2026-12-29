@@ -47,3 +47,12 @@
 - Keep the initial commercial focus on a verified onboarding → learning/language practice → bounded HOPE AI journey.
 - Treat credential rotation, the live financial-feature flag, MySQL backups/restore, PGP review, payment operations, and staging parity as explicit release gates.
 - Pricing, customer counts, revenue, retention, and valuation figures are hypotheses until supported by measured evidence.
+
+
+## Cash economics and unit-economics controls
+
+- Canonical proposed cash model: [docs/business/CASH_ECONOMICS_MODEL.md](./business/CASH_ECONOMICS_MODEL.md).
+- Keep fiat accounting separate from SKY444T test-unit activity; never assign a USD value to the $0-value Sepolia token.
+- Distinguish GMV, settled platform revenue, vendor/creator payables, charity payables, processor fees, refunds, contribution margin, and operating profit.
+- Treat subscription prices and marketplace take rates as hypotheses until validated with customers, vendors, actual provider fees, and accounting/legal review.
+- Do not count wagers, raffles, token sinks, burns, or simulated allocations as cash revenue.
