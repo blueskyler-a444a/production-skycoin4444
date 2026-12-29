@@ -90,9 +90,11 @@ describe("bundle pricing", () => {
 describe("DHgate shop imports", () => {
   it("prices bags at cost_min times 1.44 rounded to .99 and keeps clean titles", () => {
     expect(charmPriceCentsFromCostUsd(17.94)).toBe(2599);
-    expect(BAG_IMPORTS).toHaveLength(0);
+    expect(BAG_IMPORTS).toHaveLength(6);
+    expect(BAG_IMPORTS.every((item) => item.sku.startsWith("DS-BEST-"))).toBe(true);
     expect(findBlockedBrands("Coach shoulder bag").blocked).toBe(true);
-    expect(LIGHT_IMPORTS).toHaveLength(7);
+    expect(LIGHT_IMPORTS.length).toBeGreaterThanOrEqual(7);
+    expect(LIGHT_IMPORTS.filter((item) => item.sku.startsWith("DS-LED-"))).toHaveLength(7);
     for (const item of [...BAG_IMPORTS, ...LIGHT_IMPORTS]) {
       expect(item.title.toLowerCase()).not.toContain("designer");
       expect(findBlockedBrands(item.title, item.supplierStore).blocked).toBe(false);

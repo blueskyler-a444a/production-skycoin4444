@@ -3772,11 +3772,11 @@ export function importedShopImage(sku: string, size: "sm" | "md" | "lg" = "md"):
 export function listSupplierProfiles() {
   const stores = new Map<string, { storeId: string; storeName: string; feedbackPercent: number | null; productCount: number }>();
   for (const item of DHGATE_SHOP_IMPORTS) {
-    const key = item.supplierStoreId || item.supplierStore;
-    const current = stores.get(key) ?? { storeId: key, storeName: item.supplierStore, feedbackPercent: item.sellerFeedbackPercent, productCount: 0 };
+    const key = item.supplierStoreId || item.supplierStore || item.sku;
+    const current = stores.get(key) ?? { storeId: key, storeName: item.supplierStore || "DHgate supplier", feedbackPercent: item.sellerFeedbackPercent, productCount: 0 };
     current.productCount += 1;
     if (item.sellerFeedbackPercent != null) current.feedbackPercent = item.sellerFeedbackPercent;
     stores.set(key, current);
   }
-  return [...stores.values()].sort((a, b) => a.storeName.localeCompare(b.storeName));
+  return [...stores.values()].sort((a, b) => String(a.storeName).localeCompare(String(b.storeName)));
 }
