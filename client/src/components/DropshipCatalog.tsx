@@ -126,6 +126,7 @@ export function DropshipCatalog() {
             <p className="text-sm text-zinc-400">{selected.description}</p>
             <p className="font-mono text-cyan-300">{formatUsd(selected.retailPriceCents)} · {selected.sky444tPrice} SKY444T at $0.44 utility value</p>
             <p className="font-mono text-[11px] text-amber-200">Includes +{DROPSHIP_MARKUP_PERCENT}% markup. Supplier cost stays hidden. Availability and final supplier price must be confirmed before fulfillment.</p>
+            <a href={selected.supplierUrl} target="_blank" rel="noreferrer" className="inline-flex text-sm text-cyan-300 underline">Check exact DHgate supplier listing</a>
             <div className="grid gap-2 sm:grid-cols-2">
               {([
                 ["name", "Full name"],
