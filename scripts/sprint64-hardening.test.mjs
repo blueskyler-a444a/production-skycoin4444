@@ -102,6 +102,9 @@ test('journaled migrations 0000-0019 remain present', () => {
   assert.equal(journal.entries[52].tag, '0057_sprint106_token_features');
   assert.equal(journal.entries[50].tag, '0056_sprint105_hope_onboarding');
   assert.equal(journal.entries[51].tag, '0054_sprint103_ecosystem');
+  assert.equal(journal.entries[52].tag, '0057_sprint106_token_features');
+  assert.equal(journal.entries[50].tag, '0056_sprint105_hope_onboarding');
+  assert.equal(journal.entries[51].tag, '0054_sprint103_ecosystem');
   assert.equal(journal.entries[50].tag, '0056_sprint105_hope_onboarding');
   for (const entry of journal.entries) {
     assert.equal(existsSync(new URL(`../drizzle/${entry.tag}.sql`, import.meta.url)), true, entry.tag);
