@@ -153,6 +153,7 @@ import { charityArcadeRouter, messaging2Router, skySchoolLteRouter, viralShareRo
 import { charityKarmaRouter } from "./sprint77-router";
 import { creatorsVipRouter, hangoutsRouter, jukeboxRouter, skyReelsRouter } from "./sprint79-router";
 import { sprint83Router } from "./sprint83-router";
+import { guestPlayRouter } from "./sprint89-router";
 import { translationRouter } from "./translation-router";
 import { teachingRouter } from "./teaching-router";
 import { stripeRouter } from "./stripe-router";
@@ -196,6 +197,7 @@ export const appRouter = router({
   rewards: rewardsRouter,
   leaderboards: leaderboardsRouter,
   guest: guestSandboxRouter,
+  guestPlay: guestPlayRouter,
   quests: starterQuestsRouter,
   squads: squadsRouter,
   chests: chestsRouter,

@@ -86,6 +86,8 @@ const GameBlackjack = lazy(() => import("./pages/GameBlackjack"));
 const GameDice = lazy(() => import("./pages/GameDice"));
 const GameRoulette = lazy(() => import("./pages/GameRoulette"));
 const GamePlinko = lazy(() => import("./pages/GamePlinko"));
+const GameCoinflip = lazy(() => import("./pages/GameCoinflip"));
+const FairVerify = lazy(() => import("./pages/FairVerify"));
 const TrumpMining = lazy(() => import("./pages/TrumpMining"));
 const HopeAI = lazy(() => import("./pages/HopeAI"));
 const MissionControl = lazy(() => import("./pages/MissionControl"));
@@ -340,6 +342,8 @@ function LegacyRouter() {
         <Route path="/game/dice" component={GameDice} />
         <Route path="/game/roulette" component={GameRoulette} />
         <Route path="/game/plinko" component={GamePlinko} />
+        <Route path="/game/coinflip" component={GameCoinflip} />
+        <Route path="/fair" component={FairVerify} />
         <Route path="/trump-mining" component={TrumpMining} />
         <Route path="/hope-ai" component={HopeAI} />
         <Route path="/mission-control" component={MissionControl} />

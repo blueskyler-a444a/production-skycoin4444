@@ -1,16 +1,30 @@
-import { HonestPreviewPage } from "@/components/HonestPreviewPage";
+import { Link } from "wouter";
+import { BlackjackTable } from "@/components/guest/BlackjackTable";
+import { GuestPlayChrome } from "@/components/guest/GuestPlayChrome";
+import { useGuestPlay } from "@/hooks/useGuestPlay";
 
 export default function GameBlackjack() {
+  const guest = useGuestPlay();
+  const chips = guest.session?.chips ?? 0;
+  const handle = guest.session?.handle ?? "Guest";
+  const streak = guest.session?.streak ?? 0;
+
   return (
-    <HonestPreviewPage
-      feature="Blackjack"
-      title="Blackjack wagering is disabled"
-      description="This page does not invent SKY444 chips, bets, or hand payouts."
-      details="Arcade wagering stays disabled while financial features are off. Open Arcade for the disabled-game list."
-      primaryHref="/arcade"
-      primaryLabel="Open Arcade"
-      secondaryHref="/gaming"
-      secondaryLabel="Gaming status"
-    />
+    <div className="cyber-shell min-h-screen overflow-x-hidden text-white">
+      <div className="container mx-auto max-w-3xl space-y-4 px-4 py-6 pb-28">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="font-mono text-[10px] tracking-[0.28em] text-amber-300">FEATURED TABLE</p>
+            <h1 className="mt-1 text-3xl font-black sm:text-4xl">Blackjack</h1>
+            <p className="mt-2 max-w-xl text-sm text-white/55">Casino-style demo table. Blackjack pays 3:2. Guests play immediately with demo chips. Real-money wagering is disabled.</p>
+          </div>
+          <Link href="/arcade" className="rounded-full border border-white/10 px-3 py-1.5 text-sm">All games</Link>
+        </div>
+        {guest.start.isPending && !guest.session ? <p className="text-sm text-white/45">Opening a guest table…</p> : null}
+        {guest.start.isError ? <p className="text-sm text-amber-200">Guest table could not start. Refresh to retry.</p> : null}
+        <GuestPlayChrome chips={chips} handle={handle} streak={streak} token={guest.token} onLimitsSaved={() => guest.refresh()} />
+        <BlackjackTable token={guest.token} chips={chips} onSettled={() => guest.refresh()} />
+      </div>
+    </div>
   );
 }
