@@ -131,9 +131,11 @@ export function stepSnake(state: SnakeState, nextDir?: Dir): SnakeState {
   const nx = head.x + delta.x;
   const ny = head.y + delta.y;
   const hitWall = nx < 0 || ny < 0 || nx >= state.cols || ny >= state.rows;
-  const hitSelf = state.body.some((part) => part.x === nx && part.y === ny);
-  if (hitWall || hitSelf) return { ...state, dir, alive: false, combo: 0 };
   const ate = nx === state.food.x && ny === state.food.y;
+  // The tail moves away on a normal step, so entering its current cell is legal.
+  const occupied = ate ? state.body : state.body.slice(0, -1);
+  const hitSelf = occupied.some((part) => part.x === nx && part.y === ny);
+  if (hitWall || hitSelf) return { ...state, dir, alive: false, combo: 0 };
   const body = [{ x: nx, y: ny }, ...state.body];
   if (!ate) body.pop();
   const next: SnakeState = {
@@ -176,7 +178,8 @@ export type StackState = {
 };
 
 function rotateCells(cells: Array<[number, number]>): Array<[number, number]> {
-  return cells.map(([x, y]) => [2 - y, x] as [number, number]);
+  const maxY = Math.max(...cells.map(([, y]) => y));
+  return cells.map(([x, y]) => [maxY - y, x] as [number, number]);
 }
 
 function fits(grid: number[][], cells: Array<[number, number]>, ox: number, oy: number) {
@@ -239,10 +242,16 @@ export function moveStack(state: StackState, dx: number, dy: number): StackState
 }
 
 export function rotateStack(state: StackState): StackState {
-  if (state.over) return state;
+  if (state.over || state.piece.id === 2) return state;
   const cells = rotateCells(state.piece.cells);
-  if (!fits(state.grid, cells, state.x, state.y)) return state;
-  return { ...state, piece: { ...state.piece, cells } };
+  // Small wall kicks keep rotations usable near the sides and on uneven stacks.
+  const offsets: Array<[number, number]> = [[0, 0], [-1, 0], [1, 0], [-2, 0], [2, 0], [0, -1]];
+  for (const [dx, dy] of offsets) {
+    if (fits(state.grid, cells, state.x + dx, state.y + dy)) {
+      return { ...state, piece: { ...state.piece, cells }, x: state.x + dx, y: state.y + dy };
+    }
+  }
+  return state;
 }
 
 export function dropStack(state: StackState): StackState {
