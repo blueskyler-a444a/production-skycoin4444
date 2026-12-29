@@ -29,7 +29,20 @@ export function serveStatic(app: Express) {
     );
   }
 
-  app.use(express.static(distPath, { index: false }));
+  app.use("/assets", express.static(path.join(distPath, "assets"), {
+    index: false,
+    immutable: true,
+    maxAge: "365d",
+    setHeaders(res) {
+      res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    },
+  }));
+  app.use(express.static(distPath, {
+    index: false,
+    setHeaders(res, filePath) {
+      if (filePath.endsWith(".html")) res.setHeader("Cache-Control", "no-cache");
+    },
+  }));
 
   app.use("*", (req, res) => {
     try {

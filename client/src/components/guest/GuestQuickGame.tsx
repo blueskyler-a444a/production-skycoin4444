@@ -32,15 +32,22 @@ export function GuestQuickGame({
 
   const run = async () => {
     if (!guest.token) return;
-    const next = await play.mutateAsync({
-      token: guest.token,
-      game,
-      wager: game === "daily-wheel" ? 0 : wager,
-      pick: pick || undefined,
-      risk,
-      cashoutAt,
-      clientSeed: `guest-${game}`,
-    });
+    let next;
+    try {
+      next = await play.mutateAsync({
+        token: guest.token,
+        game,
+        wager: game === "daily-wheel" ? 0 : wager,
+        pick: pick || undefined,
+        risk,
+        cashoutAt,
+        clientSeed: `guest-${game}`,
+      });
+    } catch (error) {
+      const { friendlyGuestPlayError } = await import("@/lib/guestPlayError");
+      setResult({ success: false, message: friendlyGuestPlayError(error) });
+      return;
+    }
     setResult(next);
     if (next.success) {
       playArcadeTone(next.won ? "win" : "lose", !readMutePreference());

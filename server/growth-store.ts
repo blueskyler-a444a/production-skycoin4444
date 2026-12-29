@@ -35,6 +35,7 @@ import {
   type QualifyingReferralAction,
   type ZapTargetType,
 } from "@shared/growth";
+import { sanitizePublicTickerItems } from "@shared/public-ticker";
 import { SKY444T_TOKEN, isFinancialSandboxEnabled } from "@shared/sky444t-treasury";
 import { creditSandboxAmount, debitSky444t, getImpactSummary, getUserSky444tBalance, recordCharityImpact } from "./ecosystem-pillars-store";
 
@@ -593,10 +594,14 @@ export async function markAllNotificationsRead(userId: number) {
 
 export async function listGlobalPulse(limit = 16) {
   const dbRows = await withDb(async (db) => {
-    const rows = await db.select().from(growthPulseEvents).orderBy(desc(growthPulseEvents.createdAt)).limit(limit);
+    const rows = await db.select().from(growthPulseEvents).orderBy(desc(growthPulseEvents.createdAt)).limit(Math.max(limit * 3, 24));
     return rows.map((row) => ({ id: row.id, kind: row.kind, handle: row.handle, message: row.message, createdAt: row.createdAt }));
   }, [] as PulseRow[]);
-  const items = dbRows.length > 0 ? dbRows : memory.pulse.slice(0, limit);
+  const items = sanitizePublicTickerItems(dbRows.length > 0 ? dbRows : memory.pulse.slice(0, Math.max(limit * 3, 24)), (item) => ({
+    handle: item.handle,
+    text: item.message,
+    dedupe: `${item.handle}|${item.message}`,
+  })).slice(0, limit);
   return { items, disclaimer: GROWTH_DISCLAIMER };
 }
 

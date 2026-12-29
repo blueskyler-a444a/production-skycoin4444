@@ -34,6 +34,7 @@ import {
   resolveGuestWheel,
   type GuestPlayGame,
 } from "@shared/guest-play";
+import { sanitizePublicTickerItems } from "@shared/public-ticker";
 import {
   buildShoe,
   dealBlackjack,
@@ -872,11 +873,15 @@ export async function actGuestBlackjack(input: { token: string; action: "hit" | 
 
 export async function listGuestPlayTicker() {
   const dbRows = await withDb(async (db) => {
-    const rows = await db.select().from(guestPlayTicker).orderBy(desc(guestPlayTicker.createdAt)).limit(12);
+    const rows = await db.select().from(guestPlayTicker).orderBy(desc(guestPlayTicker.createdAt)).limit(36);
     return rows as TickerRow[];
   }, [] as TickerRow[]);
-  const rows = dbRows.length > 0 ? dbRows : [...memory.ticker].slice(-12).reverse();
-  return rows.map((row) => ({ handle: row.handle, game: row.game, headline: row.headline, payout: row.payout, createdAt: row.createdAt }));
+  const rows = dbRows.length > 0 ? dbRows : [...memory.ticker].slice(-36).reverse();
+  return sanitizePublicTickerItems(rows, (row) => ({
+    handle: row.handle,
+    text: row.headline,
+    dedupe: `${row.handle}|${row.headline}`,
+  })).slice(0, 12).map((row) => ({ handle: row.handle, game: row.game, headline: row.headline, payout: row.payout, createdAt: row.createdAt }));
 }
 
 export async function listGuestPlayLeaderboard() {
