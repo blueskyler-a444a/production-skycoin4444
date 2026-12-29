@@ -14,6 +14,9 @@ import {
   type SearchEntry,
 } from "@/lib/searchCatalog";
 import { trpc } from "@/lib/trpc";
+import { EASTER_EGG_KEYS, paletteLabelForEgg, type EasterEggKey } from "@shared/sprint80";
+import { listFoundEasterEggs, subscribeFoundEasterEggs } from "@/lib/easterEggFound";
+import { notifyEasterOpen } from "@/components/EasterEggHost";
 
 const KIND_LABEL: Record<SearchEntry["kind"], string> = {
   route: "Route",
@@ -33,6 +36,7 @@ interface CommandPaletteProps {
 export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(0);
+  const [foundEggs, setFoundEggs] = useState<EasterEggKey[]>(() => listFoundEasterEggs());
   const [, navigate] = useLocation();
   const inputRef = useRef<HTMLInputElement>(null);
   const { user } = useAuth();
@@ -41,18 +45,42 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const squads = trpc.squads.list.useQuery(undefined, { enabled: open, retry: false });
   const bounties = trpc.bounties.list.useQuery(undefined, { enabled: open, retry: false });
 
+  useEffect(() => subscribeFoundEasterEggs(() => setFoundEggs(listFoundEasterEggs())), []);
+
   const catalog = useMemo(() => {
     const live = liveSearchEntries({
       squads: squads.data?.entries,
       bounties: bounties.data?.bounties,
     });
-    return [...staticSearchCatalog(), ...live];
-  }, [squads.data?.entries, bounties.data?.bounties]);
+    const eggs: SearchEntry[] = foundEggs.map((eggKey) => ({
+      id: `easter-${eggKey}`,
+      kind: "route",
+      label: paletteLabelForEgg(eggKey),
+      description: "A found family keepsake.",
+      href: `#easter-${eggKey}`,
+      keywords: [eggKey, "keepsake", "easter", paletteLabelForEgg(eggKey)],
+      iconName: "Sparkles",
+    }));
+    if (foundEggs.length > 0) {
+      eggs.push({
+        id: "easter-constellation",
+        kind: "route",
+        label: "Family Constellation",
+        description: "A secret sky of found keepsakes.",
+        href: "/stars",
+        keywords: ["stars", "constellation", "family"],
+        iconName: "Sparkles",
+      });
+    }
+    return [...staticSearchCatalog(), ...live, ...eggs];
+  }, [squads.data?.entries, bounties.data?.bounties, foundEggs]);
 
-  const filtered = useMemo(
-    () => filterSearchCatalog(query, catalog, isAdmin),
-    [query, catalog, isAdmin],
-  );
+  const filtered = useMemo(() => {
+    const base = filterSearchCatalog(query, catalog, isAdmin);
+    if (query.trim() || foundEggs.length === 0) return base;
+    const eggs = catalog.filter((entry) => entry.id.startsWith("easter-"));
+    return [...eggs, ...base.filter((entry) => !entry.id.startsWith("easter-"))].slice(0, 16);
+  }, [query, catalog, isAdmin, foundEggs.length]);
 
   useEffect(() => {
     if (open) {
@@ -67,6 +95,12 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   }, [query]);
 
   const execute = useCallback((entry: SearchEntry) => {
+    if (entry.id.startsWith("easter-") && entry.id !== "easter-constellation") {
+      const eggKey = entry.id.replace("easter-", "") as EasterEggKey;
+      if ((EASTER_EGG_KEYS as readonly string[]).includes(eggKey)) notifyEasterOpen(eggKey);
+      onClose();
+      return;
+    }
     navigate(entry.href);
     onClose();
   }, [navigate, onClose]);
