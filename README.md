@@ -11,6 +11,11 @@ SKYCOIN4444 is an evolving application codebase that brings together social expe
 - [Founder profile](./docs/FOUNDER_PROFILE.md) — founder attribution, professional overview, ecosystem areas, and official links.
 - [Development notes](./docs/DEV_NOTES.md) — engineering documentation changes, accuracy safeguards, and follow-up work.
 
+## Project and founder documentation
+
+- [Founder profile](./docs/FOUNDER_PROFILE.md) — founder attribution, professional overview, ecosystem areas, and official links.
+- [Development notes](./docs/DEV_NOTES.md) — engineering documentation changes, accuracy safeguards, and follow-up work.
+
 ## Product principles
 
 1. **Useful without a wallet.** Learning, games, language practice, creator tools, and community features should be valuable without buying a token.
