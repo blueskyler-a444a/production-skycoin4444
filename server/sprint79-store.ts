@@ -1016,3 +1016,35 @@ export async function listVipClubs() {
   await ensureSprint79Seed();
   return memory.clubs;
 }
+
+function utcMidnight(now = new Date()) {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+}
+
+export async function summarizeTipsToday(now = new Date()) {
+  await ensureSprint79Seed();
+  const start = utcMidnight(now);
+  const dbTotals = await withDb(async (db) => {
+    const hangoutRows = await db.select().from(hangoutRoomTips);
+    const reelRows = await db.select().from(skyReelTips);
+    const hangoutToday = hangoutRows.filter((row) => row.createdAt >= start);
+    const reelToday = reelRows.filter((row) => row.createdAt >= start);
+    return {
+      count: hangoutToday.length + reelToday.length,
+      amountSky444t:
+        hangoutToday.reduce((sum, row) => sum + row.amount, 0) +
+        reelToday.reduce((sum, row) => sum + row.amount, 0),
+    };
+  }, null as { count: number; amountSky444t: number } | null);
+
+  if (dbTotals) return dbTotals;
+
+  const hangoutToday = memory.roomTips.filter((tip) => tip.createdAt >= start);
+  const reelToday = memory.reelTips.filter((tip) => tip.createdAt >= start);
+  return {
+    count: hangoutToday.length + reelToday.length,
+    amountSky444t:
+      hangoutToday.reduce((sum, tip) => sum + tip.amount, 0) +
+      reelToday.reduce((sum, tip) => sum + tip.amount, 0),
+  };
+}

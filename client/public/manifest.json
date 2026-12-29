@@ -3,8 +3,23 @@
   "short_name": "SKYCOIN4444",
   "description": "Early-access community for learning, games, language exchange, creators, stored video rooms, and HOPE AI.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#050308",
-  "theme_color": "#7c3aed",
-  "lang": "en"
+  "background_color": "#07090d",
+  "theme_color": "#07090d",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }

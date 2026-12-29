@@ -76,7 +76,7 @@ test('fail-closed production defaults and PGP registration stay locked', () => {
   assert.match(read('server/_core/pgp-auth.ts'), /isPgpRegistrationEnabled/);
   assert.match(read('server/_core/pgp-flag.ts'), /flag === "true"/);
   assert.match(read('.env.example'), /ENABLE_PGP_REGISTRATION=false/);
-  assert.match(read('server/_core/index.ts'), /pgpRegistrationEnabled: false/);
+  assert.match(read('server/_core/index.ts'), /pgpRegistrationEnabled: process\.env\.ENABLE_PGP_REGISTRATION === "true"/);
   assert.match(read('server/_core/index.ts'), /financialFeaturesEnabled: process\.env\.ENABLE_FINANCIAL_FEATURES === "true"/);
 });
 

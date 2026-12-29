@@ -27,6 +27,7 @@ import { HawkingSwitchScanner } from "./components/HawkingSwitchScanner";
 import { DwellClickLayer } from "./components/DwellClickLayer";
 import { AreaShortcutBar } from "./components/AreaShortcutBar";
 import { EasterEggHost } from "./components/EasterEggHost";
+import { RouteMeta } from "./components/RouteMeta";
 
 // Lazy-loaded pages — each becomes its own chunk, preventing OOM at build time
 // Core
@@ -242,6 +243,7 @@ function LegacyRouter() {
   const authFocus = isAuthFocusPath(location);
   return (
     <div className={`min-h-screen ${authFocus ? "bg-[#07090d]" : "bg-background"}`}>
+      <RouteMeta />
       {authFocus ? (
         <AuthFocusBar />
       ) : (
