@@ -17,6 +17,10 @@ test('email login is flagged, hashed, and reported without replacing PGP', () =>
   assert.match(read('client/src/components/LoginHub.tsx'), /Play games without signing in/);
   assert.match(read('client/src/components/EmailAuthFlow.tsx'), /data-testid="email-auth-form"/);
   assert.match(read('client/src/components/EmailAuthFlow.tsx'), /type="submit"/);
+  assert.match(read('client/src/components/EmailAuthFlow.tsx'), /autoComplete="email"/);
+  assert.match(read('client/src/components/EmailAuthFlow.tsx'), /new-password/);
+  assert.match(read('client/src/components/EmailAuthFlow.tsx'), /current-password/);
+  assert.match(read('client/src/components/EmailAuthFlow.tsx'), /email-password-policy/);
   assert.match(read('client/src/App.tsx'), /path="\/register"/);
   assert.match(read('server/routers.ts'), /passwordHash: _passwordHash/);
   assert.match(read('server/_core/canonical-origin.ts'), /skycoin4444\.net/);

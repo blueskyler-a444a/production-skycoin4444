@@ -139,6 +139,9 @@ export function EmailAuthFlow({ initialMode }: { initialMode: "login" | "registe
   };
 
   const needsPassword = mode === "signin" || mode === "signup" || (mode === "reset" && Boolean(token));
+  const livePolicyError = (mode === "signup" || (mode === "reset" && Boolean(token))) && password
+    ? clientPasswordPolicyError(password)
+    : null;
   const submitDisabled = busy || !enabled || !email || (needsPassword && !password) || ((mode === "reset" || mode === "magic") && Boolean(token) && token.length < 6);
 
   return (
@@ -178,7 +181,12 @@ export function EmailAuthFlow({ initialMode }: { initialMode: "login" | "registe
             <Input data-testid="email-token" name="token" value={token} onChange={(event) => setToken(event.target.value)} className="bg-black/50 font-mono" />
           </label>
         )}
-        {(mode === "signup" || (mode === "reset" && token)) && <p className="text-xs text-zinc-400">{PASSWORD_HINT}</p>}
+        {(mode === "signup" || (mode === "reset" && token)) && (
+          <p className="text-xs text-zinc-400" data-testid="email-password-hint">{PASSWORD_HINT}</p>
+        )}
+        {livePolicyError && (
+          <p className="text-sm text-[#f59e0b]" data-testid="email-password-policy">{livePolicyError}</p>
+        )}
         <Button type="submit" className="min-h-12 w-full" disabled={submitDisabled} data-testid="email-submit">
           {busy ? "Working…" : mode === "signup" ? "Create account" : mode === "reset" ? (token ? "Set new password" : "Send reset email") : mode === "magic" ? (token ? "Verify code" : "Send sign-in code") : "Sign in"}
         </Button>

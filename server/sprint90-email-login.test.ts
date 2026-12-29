@@ -216,7 +216,7 @@ describe("email sign-up, sign-in, and generic errors", () => {
       expect(failed.response.status).toBe(401);
       expect(failed.body.error).toBe("Unable to sign in with those credentials.");
       const missing = await post(base, "/api/auth/email/login", {
-        email: "nobody@example.com",
+        email: `nobody.${suffix}@example.com`,
         password: "DefinitelyWrong1",
       });
       expect(missing.response.status).toBe(401);
@@ -235,6 +235,14 @@ describe("email sign-up, sign-in, and generic errors", () => {
         const user = await findUserByEmail(FOUNDER_ADMIN_PROFILE.email.toLowerCase());
         expect(user?.role).toBe("user");
         expect(user?.loginMethod).toBe("email");
+        const db = await getDb();
+        if (db && user?.loginMethod === "email") {
+          try {
+            await db.delete(users).where(eq(users.id, user.id));
+          } catch {
+            // Founder bootstrap still proceeds if this email row cannot be removed.
+          }
+        }
       } else {
         expect(created.response.status).toBe(400);
         const db = await getDb();
@@ -308,16 +316,21 @@ describe("email sign-up, sign-in, and generic errors", () => {
           "https://skycoin4444.store",
         ]) {
           const attempt = await post(base, "/api/auth/email/login", {
-            email: "nobody@example.com",
+            email: `csrf.${Date.now()}.${Math.floor(Math.random() * 1000)}@example.com`,
             password: "DefinitelyWrong1",
           }, undefined, origin);
           expect(attempt.response.status, origin).toBe(401);
         }
         const blocked = await post(base, "/api/auth/email/login", {
-          email: "nobody@example.com",
+          email: `csrf.blocked.${Date.now()}@example.com`,
           password: "DefinitelyWrong1",
         }, undefined, "https://evil.example");
         expect(blocked.response.status).toBe(403);
+        const missingOrigin = await post(base, "/api/auth/email/login", {
+          email: `csrf.missing.${Date.now()}@example.com`,
+          password: "DefinitelyWrong1",
+        });
+        expect(missingOrigin.response.status).toBe(401);
       });
     } finally {
       if (originalCanonical === undefined) delete process.env.CANONICAL_ORIGIN;
