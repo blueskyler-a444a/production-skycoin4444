@@ -55,11 +55,13 @@ test('HOPE AI chat stays bounded and moderation stays admin-only', () => {
 
 test('gaming rewards stay fail-closed unless financial features are enabled', () => {
   const gaming = read('server/skyschool-gaming-router.ts');
-  assert.match(gaming, /ENABLE_FINANCIAL_FEATURES === "true"/);
+  assert.match(gaming, /isTokenRewardsEnabled/);
   assert.match(gaming, /submitScore: protectedProcedure/);
   assert.match(gaming, /score: z\.number\(\)\.min\(0\)/);
   assert.match(gaming, /executeMysql/);
-  assert.match(gaming, /ach\.reward > 0 && process\.env\.ENABLE_FINANCIAL_FEATURES === "true"/);
+  assert.match(gaming, /ach\.reward > 0 && isTokenRewardsEnabled\(\)/);
+  assert.match(read('shared/token-features.ts'), /ENABLE_TOKEN_REWARDS/);
+  assert.match(read('.env.example'), /ENABLE_TOKEN_REWARDS=false/);
 });
 
 test('messaging authorization checks blocks before private DMs', () => {

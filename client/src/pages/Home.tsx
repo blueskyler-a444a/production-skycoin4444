@@ -94,6 +94,7 @@ export default function Home() {
             <Link href="/about" className="text-sm text-[#f59e0b] underline">About</Link>
             <Link href="/system-status" className="text-sm text-slate-300 underline">System Status</Link>
             <Link href="/status" className="text-sm text-slate-300 underline">Scorecard</Link>
+            <a href="https://github.com/blueskyler-a444a/production-skycoin4444" target="_blank" rel="noopener noreferrer" className="text-sm text-slate-300 underline">Source repository</a>
             <MistakeJarQuickButton />
           </div>
           <p className="mb-8 text-center text-xs text-slate-500">No purchase required · No promised token rewards</p>
