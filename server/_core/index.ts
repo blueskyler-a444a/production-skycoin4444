@@ -201,6 +201,8 @@ async function startServer() {
         const session = event.data.object as any;
         const { handleCheckoutSessionCompleted } = await import("../stripe-skycoin");
         await handleCheckoutSessionCompleted(session);
+        const { fulfillOriginalsSession } = await import("../sprint101-store");
+        await fulfillOriginalsSession(session);
       }
       res.json({ received: true });
     } catch (err: any) {
@@ -212,6 +214,50 @@ async function startServer() {
   app.use(express.json({ limit: "10mb" }));
   app.use(express.urlencoded({ limit: "10mb", extended: true }));
   registerStorageProxy(app);
+  app.get("/shop-media/*", async (req: Request, res: Response) => {
+    const key = (req.params as Record<string, string>)[0];
+    if (!key || key.includes("..") || key.startsWith("/") || key.includes("\\") || key.includes("\0")) {
+      res.status(400).send("Invalid media key");
+      return;
+    }
+    try {
+      const { readLocalMedia } = await import("../product-media");
+      const body = await readLocalMedia(key);
+      res.set("Cache-Control", "public, max-age=86400");
+      res.set("Content-Type", key.endsWith(".webp") ? "image/webp" : "application/octet-stream");
+      res.send(body);
+    } catch {
+      res.status(404).send("Media not found");
+    }
+  });
+  app.get("/api/downloads", async (req: Request, res: Response) => {
+    try {
+      const { verifyDownloadClaims } = await import("@shared/download-signing");
+      const { userOwnsOriginal } = await import("../sprint101-store");
+      const { buildOriginalFile } = await import("../originals-files");
+      const sku = String(req.query.sku || "");
+      const file = String(req.query.file || "");
+      const userId = Number(req.query.uid);
+      const exp = Number(req.query.exp);
+      const sig = String(req.query.sig || "");
+      const verdict = verifyDownloadClaims({ sku, userId, file, exp }, sig);
+      if (!verdict.ok) {
+        res.status(verdict.reason === "expired" ? 410 : 403).json({ error: "Download link is invalid or expired." });
+        return;
+      }
+      if (!(await userOwnsOriginal(userId, sku))) {
+        res.status(403).json({ error: "This account does not own that Original." });
+        return;
+      }
+      const built = await buildOriginalFile(sku, file);
+      res.set("Content-Type", built.mime);
+      res.set("Content-Disposition", `attachment; filename="${file.replace(/"/g, "")}"`);
+      res.set("Cache-Control", "private, no-store");
+      res.send(built.body);
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : "Download failed" });
+    }
+  });
   app.use("/api/oauth", authLimiter);
   registerOAuthRoutes(app);
   app.use("/api/auth/pgp", authLimiter);

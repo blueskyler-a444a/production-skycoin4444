@@ -8,6 +8,7 @@ import { getLoginUrl } from "@/const";
 import { Lock } from "lucide-react";
 import { UnifiedProfitCard } from "@/components/UnifiedProfitCard";
 import { AdminEasterEggs, AdminWishlistQueue } from "@/components/AdminSprint80Panels";
+import { AdminSprint101Panels } from "@/components/AdminSprint101Panels";
 
 function AdminBossGoal() {
   const { user } = useAuth();
@@ -163,6 +164,7 @@ export default function Admin() {
         <AdminTipMargin />
         <AdminWishlistQueue />
         <AdminEasterEggs />
+        <AdminSprint101Panels />
         <AdminBossGoal />
 
         <section className="cyber-card space-y-3 p-5" data-testid="admin-users-roles">

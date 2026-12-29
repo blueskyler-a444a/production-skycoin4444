@@ -17,6 +17,7 @@ import { GuestBrowseCta } from "@/components/GuestBrowseCta";
 import { WishlistPanel } from "@/components/WishlistPanel";
 import { RoundUpToggle } from "@/components/RoundUpToggle";
 import { FlashDropsGroupBuyPanel } from "@/components/FlashDropsGroupBuyPanel";
+import { BundleCatalog, OriginalsCatalog } from "@/components/OriginalsAndBundles";
 
 export default function Marketplace() {
   const { isAuthenticated, user } = useAuth();
@@ -246,6 +247,10 @@ export default function Marketplace() {
             </div>
           </div>
         ) : null}
+
+        <OriginalsCatalog compact />
+
+        <BundleCatalog />
 
         <DropshipCatalog />
 
