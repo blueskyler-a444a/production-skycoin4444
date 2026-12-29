@@ -1,7 +1,7 @@
 /**
  * Live Price Feed — CoinGecko API with 60-second server-side cache.
  * SKY444 has no verified market quote. Failed upstream fetches do not
- * invent fallback prices.
+ * no invented fallback prices are published.
  */
 
 interface PriceData {
