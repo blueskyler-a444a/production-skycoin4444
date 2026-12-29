@@ -49,14 +49,15 @@ test('remaining live leftover mocks now present honest unpublished or disabled s
   assert.doesNotMatch(read('client/src/pages/Ecosystem.tsx'), /\$2M–\$5M\+|Every feature is live and connected/);
   assert.match(read('client/src/pages/KnowledgeBase.tsx'), /No ICO, presale, whitelist, or public token offering is open/);
   assert.match(read('client/src/pages/Mining.tsx'), /Rewards disabled/);
-  assert.match(read('client/src/pages/TwoFactorSetup.tsx'), /Authenticator enrollment is unpublished/);
+  assert.match(read('client/src/pages/TwoFactorSetup.tsx'), /authenticator app/);
+  assert.match(read('client/src/pages/TwoFactorSetup.tsx'), /private keys stay in the browser/);
   assert.doesNotMatch(read('client/src/pages/TwoFactorSetup.tsx'), /JBSWY3DPEHPK3PXP|2FA code verified|2FA Enabled/);
   assert.match(read('client/src/pages/AIMarketAgents.tsx'), /Market signals are unpublished/);
   assert.doesNotMatch(read('client/src/pages/AIMarketAgents.tsx'), /5 AGENTS ACTIVE|Live Signals|Live market intelligence/);
   assert.match(read('client/src/pages/BlockchainCustody.tsx'), /On-chain custody is disabled/);
   assert.match(read('client/src/pages/TournamentBracket.tsx'), /Tournament prizes are unpublished/);
   assert.doesNotMatch(read('client/src/pages/TournamentBracket.tsx'), /Compete & Win SKY444/);
-  assert.match(read('client/src/pages/Settings.tsx'), /Authenticator enrollment is unpublished/);
+  assert.match(read('client/src/pages/Settings.tsx'), /Email accounts can enable an authenticator app/);
   assert.doesNotMatch(read('client/src/pages/Settings.tsx'), /Chrome on macOS|0x\$\{user\.id/);
   assert.match(read('client/src/pages/CharityLeaderboard.tsx'), /Browse campaigns/);
   assert.doesNotMatch(read('client/src/pages/CharityLeaderboard.tsx'), /Start donating/);

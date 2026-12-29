@@ -164,7 +164,7 @@ function PostCard({ post, onLike, onComment, onBookmark, showNSFW }: {
                     <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-1.5 py-0.5 text-[10px] font-mono text-emerald-300">PGP</span>
                   )}
                   {(post.isPulseHost || post.authorBadge) && (
-                    <span className="rounded-full border border-white/15 px-1.5 py-0.5 text-[10px] font-mono text-zinc-400" data-testid="ai-host-badge">{post.authorBadge && post.authorBadge !== "AI Host" ? post.authorBadge : "community bot"}</span>
+                    <span className="rounded-full border border-white/15 px-1.5 py-0.5 text-[10px] font-mono text-zinc-400" data-testid="ai-host-badge">AI Host · community bot</span>
                   )}
                 </div>
                 <div className="flex items-center gap-1.5 text-xs text-white/40">
@@ -297,7 +297,7 @@ function PostCard({ post, onLike, onComment, onBookmark, showNSFW }: {
                 <div className="flex-1 bg-white/5 rounded-xl px-3 py-2">
                   <span className="text-xs font-semibold text-white/70 mr-2">{c.author?.displayName || c.author?.name}</span>
                   {c.author?.loginMethod === "skypulse-host" && (
-                    <span className="mr-2 rounded-full border border-white/15 px-1.5 py-0.5 text-[10px] font-mono text-zinc-400" data-testid="ai-host-badge">community bot</span>
+                    <span className="mr-2 rounded-full border border-white/15 px-1.5 py-0.5 text-[10px] font-mono text-zinc-400" data-testid="ai-host-badge">AI Host · community bot</span>
                   )}
                   <span className="text-xs text-white/60">{c.content}</span>
                   <InlineTranslateButton text={c.content} surface="social-comment" contentId={c.id} />

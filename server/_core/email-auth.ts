@@ -31,6 +31,7 @@ import {
 import { issueDecryptChallenge, verifyDecryptChallenge } from "../pgp-decrypt-store";
 import { fingerprintOf, readArmoredPublicKey } from "./pgp-crypto";
 import { ensureAdminRoleForFingerprint } from "../founder-admin-bootstrap";
+import { consumeTotpChallenge, createTotpChallenge, isTotpEnabled } from "../ecosystem-store";
 
 const sessionTtlMs = 8 * 60 * 60 * 1000;
 const GENERIC_SIGNIN = "Unable to sign in with those credentials.";
@@ -198,6 +199,24 @@ export function registerEmailAuthRoutes(app: Express) {
     }
     if (user.suspendedAt) return fail(res, 403, "This account is suspended.");
     await clearAccountFailures(accountKey);
+    if (await isTotpEnabled(user.id)) {
+      const challengeId = await createTotpChallenge(user.id);
+      return res.json({ success: false, requiresTotp: true, challengeId });
+    }
+    await touchLastSignedIn(user.id);
+    await issueSession(req, res, user);
+  });
+
+  app.post("/api/auth/email/totp", limiter, async (req: Request, res: Response) => {
+    if (csrfRejected(req)) return fail(res, 403, "Request origin is not allowed.");
+    if (!requireEmailLogin(res)) return;
+    const challengeId = String(req.body?.challengeId ?? "");
+    const code = String(req.body?.code ?? "");
+    if (!challengeId || !/^\d{6}$/.test(code)) return fail(res, 401, "Enter the 6-digit authenticator code.");
+    const userId = await consumeTotpChallenge(challengeId, code);
+    if (!userId) return fail(res, 401, "That authenticator code is not valid.");
+    const user = await findUserById(userId);
+    if (!user || user.suspendedAt) return fail(res, 401, GENERIC_SIGNIN);
     await touchLastSignedIn(user.id);
     await issueSession(req, res, user);
   });
@@ -310,6 +329,10 @@ export function registerEmailAuthRoutes(app: Express) {
     const user = await findUserById(consumed.userId);
     if (!user || user.suspendedAt) return fail(res, 401, GENERIC_SIGNIN);
     if (user.role === "admin") return fail(res, 403, ADMIN_PGP_ONLY);
+    if (await isTotpEnabled(user.id)) {
+      const challengeId = await createTotpChallenge(user.id);
+      return res.json({ success: false, requiresTotp: true, challengeId });
+    }
     await touchLastSignedIn(user.id);
     await issueSession(req, res, user);
   });

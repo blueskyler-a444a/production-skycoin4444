@@ -302,6 +302,13 @@
       "when": 1798196400000,
       "tag": "0047_sprint97_trump_doge_hub",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "5",
+      "when": 1798218000000,
+      "tag": "0054_sprint103_ecosystem",
+      "breakpoints": true
     }
   ]
 }

@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { useFileUpload } from "@/hooks/useFileUpload";
 import { PushNotificationSettings } from "@/components/PushNotificationSettings";
 import { AccountLinkingPanel } from "@/components/AccountLinkingPanel";
+import { Link } from "wouter";
 
 export default function Settings() {
   const { user } = useAuth();
@@ -326,9 +327,9 @@ export default function Settings() {
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <Label>Two-Factor Authentication</Label>
-                    <p className="text-xs text-muted-foreground">Authenticator enrollment is unpublished. This page does not enable 2FA.</p>
+                    <p className="text-xs text-muted-foreground">Email accounts can enable an authenticator app. PGP private keys stay in the browser.</p>
                   </div>
-                  <Badge variant="outline">Unpublished</Badge>
+                  <Link href="/2fa" className="text-sm text-cyan-300 underline">Set up 2FA</Link>
                 </div>
                 <Separator />
                 <div>

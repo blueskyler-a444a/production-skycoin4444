@@ -46,7 +46,7 @@ class ErrorBoundary extends Component<Props, State> {
               </div>
             ) : (
               <p className="text-sm text-muted-foreground mb-6">
-                Reload the page to try again. If the problem continues, contact support with the time of the error.
+                Reload the page to try again. If it keeps failing, go Home or open Help and include the time of the error.
               </p>
             )}
 
