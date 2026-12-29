@@ -11,6 +11,7 @@ import { SKY444T_UTILITY_CREDIT_USD } from "@shared/sky444t-treasury";
 import { useModalLock } from "@/lib/modalLock";
 import { useShopCart } from "@/hooks/useShopCart";
 import { shopProductImage } from "@shared/shop-checkout";
+import { ShopProductImage } from "@/components/ShopProductImage";
 
 const METHOD_COPY = {
   sky444t: { label: "SKY444T", detail: "Spend in-app utility credits at $0.44 each. $0 cash-out." },
@@ -88,12 +89,11 @@ export function DropshipCatalog() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {products.map((product) => (
             <button key={product.sku} onClick={() => setSku(product.sku)} className="rounded-2xl border border-white/10 bg-black/30 p-4 text-left hover:border-cyan-400/40">
-              <img
+              <ShopProductImage
                 src={(product as any).heroImage || shopProductImage(product.sku)}
                 alt={product.title}
                 width={320}
                 height={320}
-                loading="lazy"
                 className="mb-3 aspect-square w-full rounded-xl object-cover"
               />
               <Link href={`/shop/product/${product.sku}`} className="mb-2 inline-block text-[11px] text-cyan-300 underline" onClick={(event) => event.stopPropagation()}>Open listing photos</Link>

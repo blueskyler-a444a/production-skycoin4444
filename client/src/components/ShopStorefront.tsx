@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { formatUsd } from "@shared/super-shop-catalog";
 import { DROPSHIP_CATEGORIES } from "@shared/dropship-catalog";
 import { shopProductImage } from "@shared/shop-checkout";
+import { ShopProductImage } from "@/components/ShopProductImage";
 import { BundleCatalog, OriginalsCatalog } from "@/components/OriginalsAndBundles";
 
 type SortId = "popular" | "price_asc" | "price_desc" | "newest";
@@ -80,7 +81,7 @@ export function ShopStorefront() {
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-3" data-testid="shop-product-grid">
             {products.map((product) => (
               <Link key={product.sku} href={`/shop/product/${product.sku}`} className="rounded-2xl border border-white/10 bg-[#0b1016] p-2">
-                <img src={product.heroImage || product.image || shopProductImage(product.sku)} alt={product.title} width={320} height={320} loading="lazy" className="aspect-square w-full rounded-xl object-cover" />
+                <ShopProductImage src={product.heroImage || product.image || shopProductImage(product.sku)} alt={product.title} width={320} height={320} className="aspect-square w-full rounded-xl object-cover" />
                 <h3 className="mt-2 line-clamp-2 text-sm font-semibold">{product.title}</h3>
                 <p className="mt-1 font-mono text-sm text-cyan-300">{product.priceFrom ? "from " : ""}{formatUsd(product.retailPriceCents)}</p>
                 <div className="mt-1 flex flex-wrap gap-1">

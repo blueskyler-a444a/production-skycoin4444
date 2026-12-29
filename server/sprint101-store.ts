@@ -210,18 +210,19 @@ export async function publishImportedListing(input: {
   return media;
 }
 
-export async function uploadManualImages(input: { sku: string; sourceUrl: string; uploads: Buffer[] }) {
+export async function uploadManualImages(input: { sku: string; sourceUrl?: string; uploads: Buffer[] }) {
   const product = getDropshipProduct(input.sku);
   if (!product) throw new Error("Unknown dropship SKU");
+  const sourceUrl = input.sourceUrl?.trim() || product.supplierUrl;
   const media = await rehostProductImages({
     sku: input.sku,
-    sourceListingUrl: input.sourceUrl,
-    attribution: `Admin-uploaded supplier photos for ${input.sku}, sourced from ${input.sourceUrl}.`,
+    sourceListingUrl: sourceUrl,
+    attribution: `Admin re-hosted photos for ${input.sku}, sourced from ${sourceUrl}.`,
     uploads: input.uploads,
   });
   await loadState();
   memory.media[input.sku] = media;
-  memory.listingUrls[input.sku] = input.sourceUrl;
+  memory.listingUrls[input.sku] = sourceUrl;
   await saveState();
   return media;
 }

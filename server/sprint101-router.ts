@@ -17,7 +17,7 @@ export const sprint101Router = router({
   uploadManualImages: adminProcedure
     .input(z.object({
       sku: z.string().min(1).max(64),
-      url: z.string().url().max(500),
+      url: z.string().url().max(500).optional(),
       imagesBase64: z.array(z.string().min(20).max(8_000_000)).min(1).max(8),
     }))
     .mutation(({ input }) => store.uploadManualImages({

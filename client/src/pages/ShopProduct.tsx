@@ -11,6 +11,7 @@ import { Shield, Truck, RotateCcw, Lock } from "lucide-react";
 import { getShopImport, upgradeDhresourceImage } from "@shared/dhgate-shop-imports";
 import { readRecentlyViewed, rememberViewed, toggleLocalWishlist, readLocalWishlist } from "@/lib/shopLocal";
 import { shopProductImage } from "@shared/shop-checkout";
+import { ShopProductImage } from "@/components/ShopProductImage";
 
 export default function ShopProduct() {
   const [, params] = useRoute("/shop/product/:sku");
@@ -72,22 +73,17 @@ export default function ShopProduct() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <div className="container mx-auto grid gap-6 px-4 py-6 lg:grid-cols-2">
         <div>
-          <img
+          <ShopProductImage
             src={gallery[active] ?? data.image}
             alt={data.title}
             width={640}
             height={640}
-            loading="lazy"
             className="aspect-square w-full rounded-2xl border border-white/10 object-cover"
-            onError={(event) => {
-              const img = event.currentTarget;
-              if (imported && img.src !== imported.image) img.src = imported.image;
-            }}
           />
           <div className="mt-3 flex gap-2 overflow-x-auto">
             {gallery.map((src, index) => (
               <button key={`${src}-${index}`} type="button" onClick={() => setActive(index)} className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border ${active === index ? "border-cyan-400" : "border-white/10"}`}>
-                <img src={src} alt="" width={64} height={64} loading="lazy" className="h-full w-full object-cover" />
+                <ShopProductImage src={src} alt="" width={64} height={64} className="h-full w-full object-cover" />
               </button>
             ))}
           </div>
@@ -144,7 +140,7 @@ export default function ShopProduct() {
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {related.map((item) => (
               <Link key={item.sku} href={`/shop/product/${item.sku}`} className="rounded-2xl border border-white/10 bg-[#0b1016] p-3">
-                <img src={item.image} alt={item.title} width={320} height={320} loading="lazy" className="mb-2 aspect-square w-full rounded-xl object-cover" />
+                <ShopProductImage src={item.image} alt={item.title} width={320} height={320} className="mb-2 aspect-square w-full rounded-xl object-cover" />
                 <div className="text-sm font-medium">{item.title}</div>
                 <div className="font-mono text-xs text-cyan-300">{formatUsd(item.retailPriceCents)}</div>
               </Link>
@@ -168,7 +164,7 @@ export default function ShopProduct() {
             <div className="flex gap-2 overflow-x-auto">
               {recent.map((item) => (
                 <Link key={item} href={`/shop/product/${item}`} className="w-24 shrink-0">
-                  <img src={shopProductImage(item)} alt="" width={96} height={96} loading="lazy" className="aspect-square w-full rounded-xl object-cover" />
+                  <ShopProductImage src={shopProductImage(item)} alt="" width={96} height={96} className="aspect-square w-full rounded-xl object-cover" />
                 </Link>
               ))}
             </div>

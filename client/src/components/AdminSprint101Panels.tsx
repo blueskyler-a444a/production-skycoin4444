@@ -91,8 +91,8 @@ export function AdminSprint101Panels() {
             }}
           />
         </label>
-        <Button size="sm" variant="outline" disabled={files.length === 0 || !url} onClick={() => upload.mutate({ sku, url, imagesBase64: files })}>
-          Upload supplier photos
+        <Button size="sm" variant="outline" disabled={files.length === 0} onClick={() => upload.mutate({ sku, url: url || undefined, imagesBase64: files })}>
+          Re-host image
         </Button>
       </section>
 

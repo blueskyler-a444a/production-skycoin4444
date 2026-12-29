@@ -4,6 +4,7 @@ import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { formatUsd } from "@shared/super-shop-catalog";
 import { SHOP_FREE_SHIPPING_CENTS } from "@shared/shop-checkout";
+import { ShopProductImage } from "@/components/ShopProductImage";
 
 export function ShopCartDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { lines, setQuantity, count } = useShopCart();
@@ -28,7 +29,7 @@ export function ShopCartDrawer({ open, onClose }: { open: boolean; onClose: () =
         <div className="flex-1 space-y-2 overflow-y-auto">
           {(quote.data?.lines ?? []).map((line) => (
             <div key={`${line.sku}-${line.variant ?? ""}`} className="flex items-center gap-2 rounded-xl border border-white/10 p-2">
-              <img src={line.image} alt="" width={48} height={48} loading="lazy" className="h-12 w-12 rounded-lg object-cover" />
+              <ShopProductImage src={line.image} alt="" width={48} height={48} className="h-12 w-12 rounded-lg object-cover" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm">{line.title}</p>
                 <p className="font-mono text-xs text-zinc-500">{line.variant || "Standard"} · {formatUsd(line.retailPriceCents)}</p>

@@ -256,6 +256,7 @@ export async function listDropshipProducts(filter?: { query?: string; category?:
   const query = filter?.query?.trim().toLowerCase() ?? "";
   const category = filter?.category && filter.category !== "all" ? filter.category : null;
   return source.filter((item) => {
+    if (item.sku === "DS-BAG-BROWN") return false;
     const override = memory.productOverrides.get(item.sku);
     if (!filter?.includeHidden && override?.hidden) return false;
     if (category && item.category !== category) return false;

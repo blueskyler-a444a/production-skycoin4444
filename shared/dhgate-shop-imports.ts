@@ -489,36 +489,6 @@ const RAW: ShopImportProduct[] = [
     "accent": "#22d3ee"
   },
   {
-    "sku": "DS-BAG-BROWN",
-    "itemCode": "1138604753",
-    "title": "Classic Brown Leather Shoulder & Crossbody Handbag",
-    "category": "bags",
-    "categoryLabel": "Bags",
-    "supplierCostCents": 1794,
-    "retailPriceCents": 2599,
-    "priceFrom": true,
-    "supplierUrl": "https://www.dhgate.com/product/designer-bag-shoulder-crossbody-bag-makeup/1138604753.html",
-    "supplierStore": "qyuiblessed",
-    "supplierStoreId": "qyuiblessed",
-    "sellerFeedbackPercent": null,
-    "supplierUnit": null,
-    "sourceImageUrl": "https://img4.dhresource.com/webp/m/0x0/f3/albu/bw/n/03/f713f228-a7a2-4e0a-945c-9218d525eb98.jpg",
-    "rating": 5,
-    "reviews": 34,
-    "sold": null,
-    "freeShipping": false,
-    "compatibility": null,
-    "description": "Classic Brown Leather Shoulder & Crossbody Handbag. Unbranded listing with supplier photos.",
-    "image": "/shop/imported/DS-BAG-BROWN-md.webp",
-    "gallery": [
-      "/shop/imported/DS-BAG-BROWN-lg.webp",
-      "/shop/imported/DS-BAG-BROWN-md.webp",
-      "/shop/imported/DS-BAG-BROWN-sm.webp"
-    ],
-    "glyph": "BAG",
-    "accent": "#f472b6"
-  },
-  {
     "sku": "DS-BAG-PINK",
     "itemCode": "1142081147",
     "title": "Pink Chain Shoulder Bag",
@@ -3766,9 +3736,10 @@ for (const item of RAW) {
   if (/designer/i.test(item.title)) throw new Error(`Title still says designer: ${item.sku}`);
 }
 
-export const DHGATE_SHOP_IMPORTS: ShopImportProduct[] = RAW;
-export const BAG_IMPORTS = RAW.filter((item) => item.category === "bags");
-export const LIGHT_IMPORTS = RAW.filter((item) => item.category === "lights");
+export const UNPUBLISHED_SHOP_SKUS = ["DS-BAG-BROWN"] as const;
+export const DHGATE_SHOP_IMPORTS: ShopImportProduct[] = RAW.filter((item) => !UNPUBLISHED_SHOP_SKUS.includes(item.sku as typeof UNPUBLISHED_SHOP_SKUS[number]));
+export const BAG_IMPORTS = DHGATE_SHOP_IMPORTS.filter((item) => item.category === "bags");
+export const LIGHT_IMPORTS = DHGATE_SHOP_IMPORTS.filter((item) => item.category === "lights");
 
 export function getShopImport(sku: string): ShopImportProduct | null {
   return DHGATE_SHOP_IMPORTS.find((item) => item.sku === sku) ?? null;

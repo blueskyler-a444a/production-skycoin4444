@@ -23,6 +23,7 @@ import { ShopStorefront } from "@/components/ShopStorefront";
 import { ShopCartDrawer } from "@/components/ShopCartDrawer";
 import { useShopCart } from "@/hooks/useShopCart";
 import { shopProductImage } from "@shared/shop-checkout";
+import { ShopProductImage } from "@/components/ShopProductImage";
 
 export default function Marketplace() {
   const { isAuthenticated, user } = useAuth();
@@ -185,7 +186,7 @@ export default function Marketplace() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {products.map((product) => (
               <button key={product.sku} onClick={() => setSelected(product)} className="rounded-2xl border border-white/10 bg-[#0b1016] p-4 text-left hover:border-cyan-400/40">
-                <img src={shopProductImage(product.sku)} alt={product.title} width={320} height={320} loading="lazy" className="mb-3 aspect-square w-full rounded-xl object-cover" />
+                <ShopProductImage src={shopProductImage(product.sku)} alt={product.title} width={320} height={320} className="mb-3 aspect-square w-full rounded-xl object-cover" />
                 <div className="mb-3 flex items-center justify-between font-mono text-[10px] text-cyan-400">
                   <span>{product.sku}</span>
                   <span className="text-emerald-300">{product.glyph}</span>

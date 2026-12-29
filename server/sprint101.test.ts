@@ -16,6 +16,7 @@ describe("brand blocklist", () => {
     expect(findBlockedBrands("Apple AirPods case").blocked).toBe(true);
     expect(findBlockedBrands("Disney princess backpack").blocked).toBe(true);
     expect(findBlockedBrands("NFL team hoodie").blocked).toBe(true);
+    expect(findBlockedBrands("Miu Miu shoulder bag").blocked).toBe(true);
   });
 
   it("allows unbranded generic goods", () => {
@@ -87,7 +88,8 @@ describe("bundle pricing", () => {
 describe("DHgate shop imports", () => {
   it("prices bags at cost_min times 1.44 rounded to .99 and keeps clean titles", () => {
     expect(charmPriceCentsFromCostUsd(17.94)).toBe(2599);
-    expect(BAG_IMPORTS).toHaveLength(5);
+    expect(BAG_IMPORTS).toHaveLength(4);
+    expect(BAG_IMPORTS.some((item) => item.sku === "DS-BAG-BROWN")).toBe(false);
     expect(LIGHT_IMPORTS).toHaveLength(7);
     for (const item of [...BAG_IMPORTS, ...LIGHT_IMPORTS]) {
       expect(item.title.toLowerCase()).not.toContain("designer");

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { formatUsd } from "@shared/super-shop-catalog";
 import { useShopCart } from "@/hooks/useShopCart";
 import { SHOP_GUEST_ORDER_TOKENS_KEY } from "@shared/shop-checkout";
+import { ShopProductImage } from "@/components/ShopProductImage";
 
 const METHOD_COPY = {
   stripe: { label: "Stripe TEST", detail: "Card checkout in Stripe test mode. Live keys are blocked." },
@@ -119,7 +120,7 @@ export default function ShopCheckout() {
             <div className="mt-3 space-y-3">
               {summary.map((line) => (
                 <div key={`${line.sku}-${line.variant ?? ""}`} className="flex items-center gap-3">
-                  <img src={line.image} alt="" width={48} height={48} loading="lazy" className="h-12 w-12 rounded-lg object-cover" />
+                  <ShopProductImage src={line.image} alt="" width={48} height={48} className="h-12 w-12 rounded-lg object-cover" />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm">{line.title}</div>
                     <div className="font-mono text-[11px] text-zinc-500">{line.variant || "Standard"} · {formatUsd(line.retailPriceCents)}</div>

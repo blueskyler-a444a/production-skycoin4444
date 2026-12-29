@@ -8,6 +8,8 @@ export const BLOCKED_BRAND_TERMS = [
   "nike",
   "adidas",
   "gucci",
+  "miu miu",
+  "miumiu",
   "louis vuitton",
   "louisvuitton",
   "lv monogram",
