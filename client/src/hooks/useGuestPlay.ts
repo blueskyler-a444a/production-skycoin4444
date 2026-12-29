@@ -10,7 +10,7 @@ export function useGuestPlay() {
     { enabled: Boolean(token), refetchOnWindowFocus: false },
   );
 
-  useEffect(() => {
+  const openGuestTable = () => {
     const cached = readGuestPlayCache();
     start.mutate(
       { token: cached?.token },
@@ -26,7 +26,11 @@ export function useGuestPlay() {
         },
       },
     );
-    // Start once on mount so guests can play immediately.
+  };
+
+  useEffect(() => {
+    openGuestTable();
+    // Start once on mount; retry is exposed to the player if startup fails.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -47,5 +51,6 @@ export function useGuestPlay() {
     session: state.data && "chips" in state.data ? state.data : start.data ?? null,
     ready: Boolean(token && (state.data || start.data)),
     refresh: () => state.refetch(),
+    retry: openGuestTable,
   };
 }
