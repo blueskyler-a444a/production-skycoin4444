@@ -26,7 +26,7 @@ import {
   type TradeQuote,
   type TradeSymbol,
 } from "@shared/trade-room";
-import { fetchLivePrices, fetchOHLCV } from "./price-feed";
+import { fetchLivePricesWithStatus, fetchOHLCV } from "./price-feed";
 
 type CacheEntry<T> = { data: T; fetchedAt: number; stale: boolean };
 
@@ -251,8 +251,8 @@ async function quotesFromCoinGecko(ids: string[]): Promise<TradeQuote[]> {
 
 async function quotesFromExistingFeed(): Promise<TradeQuote[]> {
   try {
-    const rows = await fetchLivePrices();
-    return rows.map((row) => {
+    const snapshot = await fetchLivePricesWithStatus();
+    return snapshot.data.map((row) => {
       const featured = FEATURED_CRYPTO.find((asset) => asset.geckoId === row.id);
       return quote({
         symbol: featured?.symbol ?? row.symbol.toUpperCase(),
@@ -262,9 +262,9 @@ async function quotesFromExistingFeed(): Promise<TradeQuote[]> {
         volume: row.total_volume,
         source: "price-feed",
         quoteLabel: "Shared CoinGecko price feed",
-        delayLabel: "Public crypto quote",
+        delayLabel: snapshot.stale ? "Cached quote — refresh failed" : "Public crypto quote",
         assetClass: "crypto",
-        stale: false,
+        stale: snapshot.stale,
       });
     });
   } catch {
