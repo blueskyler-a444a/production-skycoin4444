@@ -51,7 +51,7 @@ def mysql_command(binary, config, database=None):
 
 def query(binary, config, sql, database=None):
     return subprocess.check_output(
-        mysql_command(binary, config) + ["--batch", "--skip-column-names", "--execute", sql],
+        mysql_command(binary, config, database) + ["--batch", "--skip-column-names", "--execute", sql],
         env=client_env(config), text=True, stderr=subprocess.STDOUT,
     ).strip()
 
