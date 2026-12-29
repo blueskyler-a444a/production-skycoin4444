@@ -100,6 +100,7 @@ export default function GamingHub() {
 
         <div className="flex flex-wrap gap-3">
           <Link href="/gaming-for-charity" className="rounded-full bg-amber-400/15 px-4 py-2 text-sm text-amber-200">Open play-to-impact hub</Link>
+          <Link href="/casino" className="rounded-full border border-white/10 px-4 py-2 text-sm">Open casino lobby</Link>
           <Link href="/arcade" className="rounded-full border border-white/10 px-4 py-2 text-sm">Open guest arcade</Link>
           <Link href="/game/blackjack" className="rounded-full bg-emerald-400/15 px-4 py-2 text-sm text-emerald-100">Play Blackjack</Link>
         </div>
