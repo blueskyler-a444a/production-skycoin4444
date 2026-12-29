@@ -9,6 +9,7 @@ import {
   type NavItem,
 } from "@/lib/navRegistry";
 import { navIcon } from "@/lib/navIcons";
+import { unpublishedConcretePaths, unpublishedRouteLabel } from "@shared/unpublished-routes";
 
 type ExploreAreasDrawerProps = {
   open: boolean;
@@ -64,6 +65,13 @@ export function ExploreAreasDrawer({ open, onClose, variant }: ExploreAreasDrawe
       items: filtered.filter((item) => item.category === category),
     })).filter((group) => group.items.length > 0);
   }, [filtered, isAdmin, query]);
+  const betaRoutes = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return unpublishedConcretePaths().filter((path) => {
+      if (!needle) return true;
+      return path.includes(needle) || unpublishedRouteLabel(path).toLowerCase().includes(needle);
+    });
+  }, [query]);
 
   if (!open) return null;
 
@@ -120,7 +128,7 @@ export function ExploreAreasDrawer({ open, onClose, variant }: ExploreAreasDrawe
           </label>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-          {groups.length === 0 ? (
+          {groups.length === 0 && betaRoutes.length === 0 ? (
             <p className="py-8 text-center text-sm text-slate-500">No areas match that filter.</p>
           ) : (
             <div className={`grid gap-4 ${isMobile ? "grid-cols-1" : "md:grid-cols-2"}`}>
@@ -152,6 +160,26 @@ export function ExploreAreasDrawer({ open, onClose, variant }: ExploreAreasDrawe
                   </div>
                 </section>
               ))}
+              {betaRoutes.length > 0 ? (
+                <section className={`rounded-2xl border border-amber-400/20 bg-amber-400/5 p-3 ${isMobile ? "" : "md:col-span-2"}`}>
+                  <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-200">
+                    Beta &amp; Coming Soon
+                  </h2>
+                  <div className="space-y-1">
+                    {betaRoutes.map((path) => (
+                      <Link key={path} href={path} onClick={onClose}>
+                        <div className="flex items-center justify-between gap-3 rounded-xl px-2 py-2 hover:bg-white/5">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium text-white">{unpublishedRouteLabel(path)}</p>
+                            <p className="truncate text-[11px] text-slate-400">{path}</p>
+                          </div>
+                          <span className="shrink-0 rounded-full border border-amber-400/40 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">Coming soon</span>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </section>
+              ) : null}
             </div>
           )}
         </div>

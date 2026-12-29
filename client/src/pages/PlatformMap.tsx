@@ -15,7 +15,7 @@ import {
   GitBranch, Webhook, Database, Package, Settings, Mic, CalendarDays,
   Flame, Scissors, UserCircle2, ArrowRight,
 } from "lucide-react";
-import { isUnpublishedPath } from "@shared/unpublished-routes";
+import { isUnpublishedPath, unpublishedConcretePaths, unpublishedRouteLabel } from "@shared/unpublished-routes";
 
 type Rarity = "legendary" | "epic" | "rare" | "uncommon" | "common";
 
@@ -254,11 +254,47 @@ const PLATFORM_GROUPS: FeatureGroup[] = [
   },
 ];
 
-const ALL_FEATURES = PLATFORM_GROUPS.flatMap(g =>
-  g.features
-    .filter((f) => !isUnpublishedPath(f.href))
-    .map(f => ({ ...f, group: g.label, groupId: g.id, accentText: g.accentText }))
-);
+const BETA_GROUP_ID = "beta-coming-soon";
+
+const mappedHrefs = new Set(PLATFORM_GROUPS.flatMap((group) => group.features.map((feature) => feature.href)));
+
+const BETA_FEATURES: Feature[] = (() => {
+  const seen = new Set<string>();
+  const features: Feature[] = [];
+  for (const feature of [
+    ...PLATFORM_GROUPS.flatMap((group) => group.features.filter((item) => isUnpublishedPath(item.href))),
+    ...unpublishedConcretePaths()
+      .filter((path) => !mappedHrefs.has(path))
+      .map((path) => ({
+        label: unpublishedRouteLabel(path),
+        href: path,
+        icon: Sparkles,
+        desc: "Beta preview. This area is reachable and still coming soon.",
+        value: 4,
+        rarity: "common" as const,
+        live: false,
+      })),
+  ]) {
+    if (seen.has(feature.href)) continue;
+    seen.add(feature.href);
+    features.push(feature);
+  }
+  return features;
+})();
+
+const ALL_FEATURES = [
+  ...PLATFORM_GROUPS.flatMap(g =>
+    g.features
+      .filter((f) => !isUnpublishedPath(f.href))
+      .map(f => ({ ...f, group: g.label, groupId: g.id, accentText: g.accentText }))
+  ),
+  ...BETA_FEATURES.map((feature) => ({
+    ...feature,
+    group: "Beta & Coming Soon",
+    groupId: BETA_GROUP_ID,
+    accentText: "text-amber-300",
+  })),
+];
 
 export default function PlatformMap() {
   const [search, setSearch] = useState("");
@@ -300,7 +336,7 @@ export default function PlatformMap() {
             {[
               { label: "Total Features", value: totalFeatures, color: "text-cyan-400" },
               { label: "Marked available", value: liveFeatures,  color: "text-green-400" },
-              { label: "Groups",          value: PLATFORM_GROUPS.length, color: "text-purple-400" },
+              { label: "Groups",          value: PLATFORM_GROUPS.length + 1, color: "text-purple-400" },
               { label: "Legendary",       value: legendaryCount, color: "text-amber-400" },
             ].map(stat => (
               <div key={stat.label} className="bg-slate-800/50 border border-slate-700/50 rounded-xl px-4 py-3">
@@ -387,6 +423,17 @@ export default function PlatformMap() {
               </button>
             );
           })}
+          <button
+            onClick={() => setActiveGroup(activeGroup === BETA_GROUP_ID ? null : BETA_GROUP_ID)}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
+              activeGroup === BETA_GROUP_ID
+                ? "bg-amber-500 text-slate-950"
+                : "bg-slate-800/60 text-amber-200 hover:text-white border border-amber-500/30"
+            }`}
+          >
+            <Sparkles className="w-3 h-3" />
+            Beta &amp; Coming Soon
+          </button>
         </div>
 
         {/* Results count */}
@@ -405,6 +452,8 @@ export default function PlatformMap() {
           <div className="space-y-10">
             {PLATFORM_GROUPS.map(group => {
               const Icon = group.icon;
+              const features = group.features.filter((f) => !isUnpublishedPath(f.href));
+              if (features.length === 0) return null;
               return (
                 <div key={group.id}>
                   {/* Group header */}
@@ -413,17 +462,32 @@ export default function PlatformMap() {
                       <Icon className="w-4 h-4 text-white" />
                     </div>
                     <h2 className="text-base font-bold text-white">{group.label}</h2>
-                    <span className="text-xs text-slate-600">{group.features.length} features</span>
+                    <span className="text-xs text-slate-600">{features.length} features</span>
                     <div className="flex-1 h-px bg-slate-800/60" />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-                    {group.features.filter((f) => !isUnpublishedPath(f.href)).map(f => (
+                    {features.map(f => (
                       <FeatureCard key={f.href} feature={f} accentText={group.accentText} />
                     ))}
                   </div>
                 </div>
               );
             })}
+            <div>
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center">
+                  <Sparkles className="w-4 h-4 text-white" />
+                </div>
+                <h2 className="text-base font-bold text-white">Beta &amp; Coming Soon</h2>
+                <span className="text-xs text-slate-600">{BETA_FEATURES.length} features</span>
+                <div className="flex-1 h-px bg-slate-800/60" />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                {BETA_FEATURES.map(f => (
+                  <FeatureCard key={f.href} feature={f} accentText="text-amber-300" />
+                ))}
+              </div>
+            </div>
           </div>
         )}
       </div>
@@ -448,7 +512,9 @@ function FeatureCard({ feature, accentText }: { feature: Feature; accentText: st
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5 mb-0.5">
               <p className="text-xs font-semibold text-white truncate group-hover:text-white">{feature.label}</p>
-              {feature.live ? (
+              {isUnpublishedPath(feature.href) ? (
+                <span className="text-[8px] font-bold px-1 py-0.5 rounded bg-amber-500/20 text-amber-200 shrink-0">COMING SOON</span>
+              ) : feature.live ? (
                 <span className="text-[8px] font-bold px-1 py-0.5 rounded bg-green-500/20 text-green-400 shrink-0">ROUTED</span>
               ) : (
                 <span className="text-[8px] font-bold px-1 py-0.5 rounded bg-slate-700/60 text-slate-500 shrink-0">PREVIEW</span>

@@ -7,7 +7,7 @@ import { SUPER_SHOP_CATEGORIES } from "@shared/super-shop-catalog";
 import { SKY_SCHOOL_TRACKS } from "@shared/sky-school-catalog";
 import { BOUNTY_CATEGORIES } from "@shared/sprint82";
 import { NAV_ITEMS, type NavItem } from "@/lib/navRegistry";
-import { isUnpublishedPath } from "@shared/unpublished-routes";
+import { isUnpublishedPath, unpublishedConcretePaths, unpublishedRouteLabel } from "@shared/unpublished-routes";
 
 export type SearchKind =
   | "route"
@@ -141,13 +141,26 @@ function navToEntry(item: NavItem): SearchEntry {
     href: item.path,
     keywords: [item.shortLabel, item.path, item.category, ...item.voiceAliases],
     iconName: item.iconName,
-    badge: item.badge,
+    badge: isUnpublishedPath(item.path) ? "Coming soon" : item.badge,
     requiresAdmin: item.requiresAdmin,
   };
 }
 
 export function staticSearchCatalog(): SearchEntry[] {
   const routes = NAV_ITEMS.map(navToEntry);
+  const navPaths = new Set(NAV_ITEMS.map((item) => item.path));
+  const beta = unpublishedConcretePaths()
+    .filter((path) => !navPaths.has(path))
+    .map((path) => ({
+      id: `beta-${path}`,
+      kind: "route" as const,
+      label: unpublishedRouteLabel(path),
+      description: "Beta and coming soon preview. Reachable, and kept out of the top navigation.",
+      href: path,
+      keywords: [path, unpublishedRouteLabel(path), "beta", "coming soon"],
+      iconName: "Sparkles",
+      badge: "Coming soon",
+    }));
   const games = IMPACT_GAMES.map((game) => ({
     id: `game-${game.id}`,
     kind: "game" as const,
@@ -197,7 +210,7 @@ export function staticSearchCatalog(): SearchEntry[] {
 
   const seen = new Set<string>();
   const merged: SearchEntry[] = [];
-  for (const entry of [...EXTRA_ROUTES, ...routes, ...games, ...courses, ...shop, ...bountyCategories, ...causes]) {
+  for (const entry of [...EXTRA_ROUTES, ...routes, ...beta, ...games, ...courses, ...shop, ...bountyCategories, ...causes]) {
     if (seen.has(entry.id)) continue;
     seen.add(entry.id);
     merged.push(entry);
@@ -241,7 +254,7 @@ export function filterSearchCatalog(
   entries: SearchEntry[],
   isAdmin = false,
 ): SearchEntry[] {
-  const visible = entries.filter((entry) => (!entry.requiresAdmin || isAdmin) && !isUnpublishedPath(entry.href.split("?")[0] ?? entry.href));
+  const visible = entries.filter((entry) => !entry.requiresAdmin || isAdmin);
   const needle = query.trim().toLowerCase();
   if (!needle) {
     const featured = [

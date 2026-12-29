@@ -1,4 +1,13 @@
-/** Unpublished and simulated-preview routes stay reachable, but are hidden from nav, search, and the sitemap. */
+/** Unpublished and simulated-preview routes stay reachable. They stay out of the top nav and sitemap. */
+
+export function unpublishedRouteLabel(path: string): string {
+  const slug = path.split("/").filter(Boolean).join(" ");
+  return slug.replace(/-/g, " ").replace(/\b\w/g, (char) => char.toUpperCase()) || path;
+}
+
+export function unpublishedConcretePaths(): string[] {
+  return UNPUBLISHED_ROUTE_PATHS.filter((path) => !path.includes(":"));
+}
 
 export const UNPUBLISHED_ROUTE_PATHS = [
   "/discover",

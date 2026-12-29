@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sitemapXml } from "../shared/seo";
 import { routeMetaForPath } from "../shared/route-meta";
-import { isUnpublishedPath, UNPUBLISHED_ROUTE_PATHS } from "../shared/unpublished-routes";
+import { isUnpublishedPath, unpublishedConcretePaths, unpublishedRouteLabel, UNPUBLISHED_ROUTE_PATHS } from "../shared/unpublished-routes";
 
 describe("unpublished routes", () => {
   it("covers the simulated preview catalog and keeps live pages indexable", () => {
@@ -20,5 +20,11 @@ describe("unpublished routes", () => {
     expect(xml).toContain("https://skycoin4444.com/shop");
     expect(xml).not.toContain("https://skycoin4444.com/quests");
     expect(xml).not.toContain("/creator-studio");
+  });
+
+  it("keeps concrete unpublished paths listable for Explore and the platform map", () => {
+    expect(unpublishedConcretePaths()).toContain("/quests");
+    expect(unpublishedConcretePaths().some((path) => path.includes(":"))).toBe(false);
+    expect(unpublishedRouteLabel("/creator-studio")).toBe("Creator Studio");
   });
 });
