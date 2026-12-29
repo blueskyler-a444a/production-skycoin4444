@@ -1,51 +1,55 @@
 # SKYCOIN4444 — Launch Readiness & Operator Guide
 
+**Last reconciled:** 29 December 2026. This file previously conflicted with later CI and deploy evidence. Current PASS/FAIL detail is in `docs/audit/release-status-2026-12-29.md`.
+
 ## Important status
 
-This repository is a substantial application codebase, not a verified live business or audited financial product. The previous deployment notes and README contain unsupported claims (for example, uptime, latency, test coverage, valuation, token yields, and “44 autonomous agents”). Treat those as unverified marketing statements, not measured results. This package does not certify the application as production-safe.
+This repository is a substantial application codebase, not a verified live business or audited financial product. Unsupported marketing claims (uptime, valuation, token yields, “44 autonomous agents”) remain unverified.
 
-**Credential incident:** the supplied archive contained database credentials, an OpenAI key, and Stripe test credentials in `.project-config.json` and `PRODUCTION_DEPLOYMENT.md`. Those values have been removed from this cleaned package. Revoke/rotate every exposed credential in its provider dashboard before doing anything else. Also rotate any connected Git/AWS credentials that were included in the original project configuration. Do not reuse the exposed values.
+**Credential incident:** the supplied archive contained database credentials, an OpenAI key, and Stripe test credentials in `.project-config.json` and `PRODUCTION_DEPLOYMENT.md`. Those values have been removed from this cleaned package. A Resend key was later pasted in chat. Revoke and rotate every exposed credential before doing anything else. Follow `docs/ops/credential-rotation-checklist.md`. Do not reuse the exposed values. Do not paste replacement secrets into git or chat.
 
-## What was prepared
+## What is true on 29 December 2026
 
-- Container build for the Node 22 application.
-- Docker Compose stack for the app, MySQL 8.4, and Redis 7.
-- `.env.example` with placeholders only.
-- Startup preflight script.
-- A cleaned deployment guide with no embedded credentials.
+- Staging and production are deployed on Railway with MySQL 9, not Postgres.
+- GitHub CI `verify` passed on `7096bd6` ([run 52461127350](https://github.com/blueskyler-a444a/production-skycoin4444/actions/runs/52461127350)).
+- Login is email and/or PGP. Legacy Manus OAuth login routes return HTTP 410.
+- Production HTML no longer inlines the Manus runtime.
+- Live `/api/health` currently reports `financialFeaturesEnabled: true` on both hosts. That contradicts the required safe default. The owner should set `ENABLE_FINANCIAL_FEATURES=false` until legal and security review.
+- Wallet, token, staking, and swap features stay experimental even if a flag is on.
+- Railway MySQL volume backups were not configured (0 backups, no schedule).
 
 ## What still blocks a public launch
 
-1. **Authentication:** the current login flow is Manus OAuth-specific (`/api/oauth/callback`, Manus SDK endpoints). You must have a valid Manus app registration and production OAuth configuration. This package does not replace it with independent email/Google auth.
-2. **Database:** create a fresh database and set a new `DATABASE_URL`; review and apply the included Drizzle migrations to that database.
-3. **AI:** set a new provider API key if you want live AI responses. Provider usage is billed separately and can vary with traffic/model.
-4. **Payments:** leave Stripe disabled until a business account, product/prices, webhook endpoint, and webhook secret are configured and tested. Start in test mode; do not collect real funds before legal and operational review.
-5. **Crypto/token functionality:** wallet custody, token issuance, staking/yield, swaps, and financial claims require independent smart-contract/security audits and jurisdiction-specific legal review. Do not accept deposits or promise returns based on this code alone.
-6. **External services:** media storage, maps, voice, analytics, OAuth and other platform-specific integrations may require credentials not included here.
-7. **Quality gates:** install/build/typecheck/tests must run in CI and pass. This execution environment could not download dependencies, so no successful build or test result is claimed for this package.
+1. **Credential rotation:** owner action, checklist linked above.
+2. **Financial flag:** live hosts currently enable financial features. Keep them disabled until review.
+3. **PGP:** signed-challenge registration and login exist, and recovery via email token is implemented on the foundation branch. Independent review is still required. Private keys must stay in the browser.
+4. **Backups:** schedule logical dumps to the existing S3 bucket and test restore. Do not treat an untested dump as a backup.
+5. **Payments:** Super Shop uses Stripe TEST mode. Live keys stay blocked. Do not collect real funds before legal and operational review.
+6. **Crypto/token functionality:** custody, issuance, staking/yield, swaps, and financial claims require independent audits and legal review.
+7. **Staging parity:** staging email login and S3 storage are behind production.
 
 ## Local / VPS launch path
 
 1. Install Docker Engine and Docker Compose v2.
-2. Copy `.env.example` to `.env` and set fresh credentials. Generate a secret with `openssl rand -hex 32` for `JWT_SECRET`. Set `DB_PASSWORD` and `DB_ROOT_PASSWORD` to long random values in `.env` as well; they are used by `docker-compose.yml`.
-3. Fill the Manus OAuth values from your own app registration. The frontend values `VITE_APP_ID` and `VITE_OAUTH_PORTAL_URL` are baked into the frontend at build time, so rebuild after changing them.
+2. Copy `.env.example` to `.env` and set fresh credentials. Generate `JWT_SECRET` with `openssl rand -hex 32`.
+3. Do **not** fill Manus OAuth values for login. `VITE_APP_ID` may remain a non-secret app label.
 4. Run `node scripts/preflight.mjs`.
 5. Run `docker compose build app` and `docker compose up -d db redis`.
-6. Apply migrations from the project root with your configured environment: `pnpm install --frozen-lockfile` then `pnpm exec drizzle-kit migrate`.
-7. Run `docker compose up -d app` and verify `https://YOUR_DOMAIN/api/health` through your HTTPS reverse proxy.
+6. Apply migrations: `pnpm install --frozen-lockfile` then `pnpm db:migrate`.
+7. Run `docker compose up -d app` and verify `/api/health`, `/api/ready`, and `/healthz`.
 
-The Compose file exposes port 3000; put it behind a managed TLS reverse proxy/load balancer and restrict direct public access to the database and Redis. Back up MySQL and test restore before onboarding users.
+The Compose file exposes port 3000; put it behind TLS and restrict database and Redis. Back up MySQL and test restore before onboarding users.
 
 ## Cost model
 
-There is no single “energy” fee. Expect separate bills for compute/hosting, managed database or disk backups, AI API tokens, object storage/bandwidth, email/SMS if enabled, domain/DNS, payment processing, and monitoring. Crypto network fees apply only to on-chain operations. Start with low provider spend limits and usage alerts. Do not fund a production wallet or treasury as a substitute for an audited custody design.
+Expect separate bills for compute/hosting, database disk, AI tokens, object storage, email, domain/DNS, payment processing, and monitoring. Do not fund a production wallet as a substitute for audited custody.
 
 ## Release gate
 
-Do not call the service launch-ready until: exposed credentials are rotated; OAuth works on the production domain; migrations and backup/restore are verified; build/typecheck/tests pass in CI; payment webhooks are verified in Stripe test mode; security review and penetration testing are complete; privacy/terms/refund/support processes are published; and all crypto contracts/custody flows are independently audited or disabled.
+Do not call the service launch-ready until: exposed credentials are rotated; live financial features are disabled or independently approved; migrations and backup/restore are verified on Railway; CI stays green; payment webhooks are verified in Stripe test mode; security review is complete; privacy/terms/support processes are published; and crypto custody flows are independently audited or disabled.
 
-## Additional PGP authentication gate
+## PGP authentication gate
 
-The repository contains a PGP authentication backend foundation, but it is **not production-ready**. `PGP_REGISTRATION_ENABLED=false` is the default and must remain false until the enrollment flow is complete. In particular, the current registration endpoint does not require proof that the registrant controls the submitted private key, and no complete browser-side signing interface is present. Do not enable public PGP registration until the findings and tests in `SECURITY_FINDINGS_PGP.md` are resolved and independently reviewed.
+Signed-challenge registration and login are implemented. Production currently has registration enabled. Treat that as an owner decision, not as independent certification. Private keys must never be sent to the server. See `SECURITY_FINDINGS_PGP.md`.
 
-For a controlled presentation, use the demo guidance in `DEMO_READINESS.md` and `DEMO_RUN_OF_SHOW.md`. Clearly label development features and disable all real-money and token flows.
+For a controlled presentation, use `DEMO_READINESS.md` and `DEMO_RUN_OF_SHOW.md`. Label development features and disable real-money and token flows.

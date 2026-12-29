@@ -1024,61 +1024,47 @@ export async function voteForCharity(campaignId: number, userId: number, amount:
 // ═══════════════════════════════════════════════════════════════
 
 export async function getUserNotifications(userId: number, limit = 20) {
+  const { listNotifications } = await import("./notification-service");
+  const rows = await listNotifications(userId, { limit });
   const db = await getDb();
-  if (!db) return [];
+  if (!db) return rows;
   const blockedByViewer = db.select({ id: userBlocks.blockedId }).from(userBlocks).where(eq(userBlocks.blockerId, userId));
   const blockedViewer = db.select({ id: userBlocks.blockerId }).from(userBlocks).where(eq(userBlocks.blockedId, userId));
-  return db.select().from(notifications).where(and(eq(notifications.userId, userId), or(isNull(notifications.actorId), and(notInArray(notifications.actorId, blockedByViewer), notInArray(notifications.actorId, blockedViewer))))).orderBy(desc(notifications.createdAt)).limit(limit);
+  const blocked = await db.select().from(notifications).where(and(eq(notifications.userId, userId), or(isNull(notifications.actorId), and(notInArray(notifications.actorId, blockedByViewer), notInArray(notifications.actorId, blockedViewer))))).orderBy(desc(notifications.createdAt)).limit(limit);
+  const allowed = new Set(blocked.map((row) => row.id));
+  return rows.filter((row) => allowed.has(row.id));
 }
 
 export async function markNotificationRead(notificationId: number, userId?: number) {
-  const db = await getDb();
-  if (!db) return;
-  const condition = userId
-    ? and(eq(notifications.id, notificationId), eq(notifications.userId, userId))
-    : eq(notifications.id, notificationId);
-  await db.update(notifications).set({ isRead: true }).where(condition!);
+  if (!userId) {
+    throw new Error("markNotificationRead requires the owning user id.");
+  }
+  const { markNotificationRead: markCanonical } = await import("./notification-service");
+  await markCanonical(userId, notificationId);
 }
 export async function getNotifications(userId: number, limit = 20, offset = 0): Promise<any[]> {
-  const db = await getDb();
-  if (!db) return [];
-  try {
-    return db.select().from(notifications)
-      .where(eq(notifications.userId, userId))
-      .orderBy(desc(notifications.createdAt))
-      .limit(limit).offset(offset);
-  } catch { return []; }
+  const { listNotifications } = await import("./notification-service");
+  return listNotifications(userId, { limit, offset });
 }
 export async function getUnreadNotificationCount(userId: number): Promise<number> {
-  const db = await getDb();
-  if (!db) return 0;
-  try {
-    const [result] = await db.select({ count: sql<number>`COUNT(*)` })
-      .from(notifications)
-      .where(and(eq(notifications.userId, userId), eq(notifications.isRead, false)));
-    return Number(result?.count) || 0;
-  } catch { return 0; }
+  const { unreadNotificationCount } = await import("./notification-service");
+  return unreadNotificationCount(userId);
 }
 export async function markAllNotificationsRead(userId: number): Promise<void> {
-  const db = await getDb();
-  if (!db) return;
-  try {
-    await db.update(notifications)
-      .set({ isRead: true })
-      .where(and(eq(notifications.userId, userId), eq(notifications.isRead, false)));
-  } catch { /* ignore */ }
+  const { markAllNotificationsRead: markAll } = await import("./notification-service");
+  await markAll(userId);
 }
 
 export async function createNotification(data: { userId: number; type: string; title: string; message: string; actionUrl?: string }) {
-  const db = await getDb();
-  if (!db) return null;
-  const [result] = await db.insert(notifications).values({
+  const { createNotification: createCanonical } = await import("./notification-service");
+  const row = await createCanonical({
     userId: data.userId,
-    type: data.type as any,
+    type: data.type,
     title: data.title,
     message: data.message,
-  }).$returningId();
-  return result;
+    href: data.actionUrl,
+  });
+  return { id: row.id };
 }
 
 // ═══════════════════════════════════════════════════════════════

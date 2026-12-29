@@ -155,7 +155,7 @@ function requestHostname(req: Request): string {
 }
 
 export function canonicalHostRedirect(req: Request, res: Response, next: NextFunction) {
-  if (req.path === "/api/health" || req.path === "/api/live" || req.path === "/api/ready") {
+  if (req.path === "/api/health" || req.path === "/api/live" || req.path === "/api/ready" || req.path === "/healthz") {
     next();
     return;
   }

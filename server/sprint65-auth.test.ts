@@ -182,7 +182,7 @@ describe("PGP HTTP validation and fail-closed registration", () => {
           body: JSON.stringify({ fingerprint }),
         });
         expect(response.status).toBe(400);
-        expect(await response.json()).toEqual({ error: "Invalid PGP fingerprint." });
+        expect(await response.json()).toEqual({ error: "Invalid PGP fingerprint.", code: "BAD_REQUEST" });
       });
     },
   );
@@ -201,7 +201,7 @@ describe("PGP HTTP validation and fail-closed registration", () => {
         body: JSON.stringify(payload),
       });
       expect(response.status).toBe(400);
-      expect(await response.json()).toEqual({ error: "Invalid challenge or signature." });
+      expect(await response.json()).toEqual({ error: "Invalid challenge or signature.", code: "BAD_REQUEST" });
     });
   });
 
@@ -220,7 +220,7 @@ describe("PGP HTTP validation and fail-closed registration", () => {
     await withApp(registerPgpAuthRoutes, async (base) => {
       const response = await fetch(`${base}/api/auth/pgp/revoke`, { method: "POST" });
       expect(response.status).toBe(401);
-      expect(await response.json()).toEqual({ error: "Authentication required to revoke this key." });
+      expect(await response.json()).toEqual({ error: "Authentication required to revoke this key.", code: "UNAUTHORIZED" });
     });
   });
 

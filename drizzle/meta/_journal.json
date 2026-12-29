@@ -344,6 +344,13 @@
       "when": 1798214400000,
       "tag": "0053_sprint102_trade_room",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "5",
+      "when": 1798221600000,
+      "tag": "0055_sprint104_foundation",
+      "breakpoints": true
     }
   ]
 }

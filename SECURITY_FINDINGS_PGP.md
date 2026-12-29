@@ -7,7 +7,7 @@ The repository now issues short-lived registration and login challenges, verifie
 ## Remaining findings
 
 1. **Registration is gated, not independently reviewed.** `/api/auth/pgp/register/challenge` and `/api/auth/pgp/register` require `ENABLE_PGP_REGISTRATION=true` or `PGP_REGISTRATION_ENABLED=true`. Production templates keep both flags false. Staging may enable the flag after operator review.
-2. **Recovery and key rotation are incomplete.** A lost private key must not be recoverable by support staff. Multi-key rotation is still required before production recovery claims.
+2. **Recovery and key rotation are incomplete.** A lost private key must not be recoverable by support staff. Email-token recovery can enroll a new browser-generated key; it cannot restore the old private key. Multi-key rotation is still required before production recovery claims.
 3. **Concurrency semantics need live verification.** Challenge consumption uses a conditional update. Concurrent verification should still be proven against the deployed MySQL instance.
 4. **Operational controls need testing.** CSRF/origin protections, session cookie attributes, proxy configuration, rate limits across multiple app instances, challenge cleanup, audit logging, and alerting still need a live review.
 

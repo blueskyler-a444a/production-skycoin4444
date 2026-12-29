@@ -486,3 +486,16 @@ test('sprint 102 trade room migration is journaled as 0053 and stays MySQL-compa
   assert.match(sql, /--> statement-breakpoint/);
 });
 
+test('sprint 104 foundation migration is journaled as 0055 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0055_sprint104_foundation.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0055_sprint104_foundation'), true);
+  assert.ok(tags.indexOf('0053_sprint102_trade_room') < tags.indexOf('0055_sprint104_foundation'));
+  const sprint104 = journal.entries.find(entry => entry.tag === '0055_sprint104_foundation');
+  assert.equal(sprint104.when, 1798221600000);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `notification_preferences`/);
+  assert.match(sql, /information_schema.COLUMNS/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+

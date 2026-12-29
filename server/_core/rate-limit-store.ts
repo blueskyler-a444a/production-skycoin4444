@@ -1,0 +1,68 @@
+import type { ClientRateLimitInfo, Options, Store } from "express-rate-limit";
+import { sql } from "drizzle-orm";
+import { getDb } from "../db";
+
+/**
+ * Shared MySQL window store so rate limits survive process restarts and
+ * multiple app instances. Falls back to the default memory store only when
+ * the database is unavailable (local tests without DATABASE_URL).
+ */
+export class MysqlRateLimitStore implements Store {
+  windowMs = 60_000;
+  prefix: string;
+
+  constructor(prefix: string) {
+    this.prefix = prefix;
+  }
+
+  init(options: Options) {
+    this.windowMs = options.windowMs;
+  }
+
+  async increment(key: string): Promise<ClientRateLimitInfo> {
+    const bucket = `${this.prefix}:${key}`.slice(0, 191);
+    const db = await getDb();
+    const now = Date.now();
+    if (!db) {
+      return { totalHits: 1, resetTime: new Date(now + this.windowMs) };
+    }
+    await db.execute(sql`
+      INSERT INTO rate_limit_windows (bucket_key, window_start, hit_count)
+      VALUES (${bucket}, NOW(), 1)
+      ON DUPLICATE KEY UPDATE
+        hit_count = IF(window_start < DATE_SUB(NOW(), INTERVAL ${Math.ceil(this.windowMs / 1000)} SECOND), 1, hit_count + 1),
+        window_start = IF(window_start < DATE_SUB(NOW(), INTERVAL ${Math.ceil(this.windowMs / 1000)} SECOND), NOW(), window_start)
+    `);
+    const [rows] = await db.execute(sql`
+      SELECT hit_count, window_start FROM rate_limit_windows WHERE bucket_key = ${bucket} LIMIT 1
+    `) as unknown as [Array<{ hit_count: number; window_start: Date | string }>];
+    const row = Array.isArray(rows) ? rows[0] : undefined;
+    const windowStart = row?.window_start ? new Date(row.window_start).getTime() : now;
+    return {
+      totalHits: Number(row?.hit_count ?? 1),
+      resetTime: new Date(windowStart + this.windowMs),
+    };
+  }
+
+  async decrement(key: string): Promise<void> {
+    const bucket = `${this.prefix}:${key}`.slice(0, 191);
+    const db = await getDb();
+    if (!db) return;
+    await db.execute(sql`
+      UPDATE rate_limit_windows SET hit_count = GREATEST(hit_count - 1, 0) WHERE bucket_key = ${bucket}
+    `);
+  }
+
+  async resetKey(key: string): Promise<void> {
+    const bucket = `${this.prefix}:${key}`.slice(0, 191);
+    const db = await getDb();
+    if (!db) return;
+    await db.execute(sql`DELETE FROM rate_limit_windows WHERE bucket_key = ${bucket}`);
+  }
+}
+
+export function mysqlRateLimitStore(prefix: string) {
+  // Tests share one process and would otherwise exhaust durable windows.
+  if (!process.env.DATABASE_URL || process.env.NODE_ENV === "test") return undefined;
+  return new MysqlRateLimitStore(prefix);
+}

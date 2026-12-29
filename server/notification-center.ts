@@ -372,16 +372,13 @@ export class NotificationCenter {
         return { notificationId, channel, status: "delivered", deliveredAt: new Date() };
 
       case "push":
-        // In production, this would call a push notification service (FCM, APNs)
-        return { notificationId, channel, status: "delivered", deliveredAt: new Date() };
+        return { notificationId, channel, status: "queued", failureReason: "Push is recorded separately by the web-push store." };
 
       case "email":
-        // In production, this would call an email service (SendGrid, SES)
-        return { notificationId, channel, status: "delivered", deliveredAt: new Date() };
+        return { notificationId, channel, status: "queued", failureReason: "Email delivery is handled by the canonical notification service." };
 
       case "sms":
-        // In production, this would call an SMS service (Twilio)
-        return { notificationId, channel, status: "delivered", deliveredAt: new Date() };
+        return { notificationId, channel, status: "failed", failureReason: "SMS delivery is not configured." };
 
       default:
         return { notificationId, channel, status: "failed", failureReason: "Unknown channel" };
@@ -392,21 +389,15 @@ export class NotificationCenter {
    * Persist notification to database
    */
   private async persistNotification(payload: NotificationPayload): Promise<void> {
-    const db = await getDb();
-    if (!db) return;
-
-    try {
-      await db.insert(schema.notifications).values({
-        userId: payload.userId,
-        type: payload.type as "follow" | "like" | "comment" | "mention" | "repost" | "donation" | "achievement" | "stream_live" | "tournament" | "system",
-        title: payload.title,
-        message: payload.body,
-        isRead: false,
-        createdAt: new Date(),
-      });
-    } catch {
-      // Log but don't throw
-    }
+    const { createNotification } = await import("./notification-service");
+    await createNotification({
+      userId: payload.userId,
+      type: payload.type,
+      title: payload.title,
+      message: payload.body,
+      href: payload.actionUrl,
+      dedupeKey: payload.groupKey ? `${payload.userId}:${payload.groupKey}:${payload.type}` : undefined,
+    });
   }
 
   /**
@@ -418,77 +409,36 @@ export class NotificationCenter {
     unreadOnly?: boolean;
     category?: NotificationCategory;
   }) {
-    const db = await getDb();
-    if (!db) return [];
-
-    const limit = options?.limit || 50;
-    const offset = options?.offset || 0;
-
-    const conditions = [eq(schema.notifications.userId, userId)];
-    if (options?.unreadOnly) {
-      conditions.push(eq(schema.notifications.isRead, false));
-    }
-
-    const results = await db
-      .select()
-      .from(schema.notifications)
-      .where(and(...conditions))
-      .orderBy(desc(schema.notifications.createdAt))
-      .limit(limit)
-      .offset(offset);
-
-    return results;
+    const { listNotifications } = await import("./notification-service");
+    return listNotifications(userId, {
+      limit: options?.limit || 50,
+      offset: options?.offset || 0,
+      unreadOnly: options?.unreadOnly,
+    });
   }
 
   /**
    * Mark notifications as read
    */
   async markAsRead(userId: number, notificationIds?: number[]): Promise<number> {
-    const db = await getDb();
-    if (!db) return 0;
-
+    const { markNotificationRead, markAllNotificationsRead } = await import("./notification-service");
     if (notificationIds && notificationIds.length > 0) {
-      // Mark specific notifications
       let updated = 0;
       for (const id of notificationIds) {
-      const result = await db
-        .update(schema.notifications)
-        .set({ isRead: true })
-        .where(and(
-            eq(schema.notifications.id, id),
-            eq(schema.notifications.userId, userId)
-          ));
-        if (result[0] && "affectedRows" in result[0]) {
-          updated += (result[0] as { affectedRows: number }).affectedRows;
-        }
+        const row = await markNotificationRead(userId, id);
+        if (row) updated += 1;
       }
       return updated;
-    } else {
-      // Mark all as read
-      const result = await db
-        .update(schema.notifications)
-        .set({ isRead: true })
-        .where(eq(schema.notifications.userId, userId));
-      return (result[0] as { affectedRows?: number })?.affectedRows || 0;
     }
+    return markAllNotificationsRead(userId);
   }
 
   /**
    * Get unread count
    */
   async getUnreadCount(userId: number): Promise<number> {
-    const db = await getDb();
-    if (!db) return 0;
-
-    const result = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(schema.notifications)
-      .where(and(
-        eq(schema.notifications.userId, userId),
-        eq(schema.notifications.isRead, false)
-      ));
-
-    return result[0]?.count || 0;
+    const { unreadNotificationCount } = await import("./notification-service");
+    return unreadNotificationCount(userId);
   }
 
   /**

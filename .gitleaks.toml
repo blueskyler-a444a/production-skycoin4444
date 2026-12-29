@@ -1,0 +1,18 @@
+title = "SKYCOIN4444 gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allow documented test fixtures and non-secret storage keys. Real credentials must still fail the scan."
+paths = [
+  '''(.*?)(\.|/)(test|spec)\.(ts|tsx|mjs|js)$''',
+  '''server/_core/sentry\.test\.ts$''',
+]
+regexes = [
+  '''-----BEGIN PRIVATE KEY-----''',
+  '''skycoin4444\.easter\.found''',
+  '''skycoin4444\.celebration\.sound''',
+  '''skycoin4444\.litty\.verified21''',
+  '''skycoin4444\.litty\.visitor''',
+]

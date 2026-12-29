@@ -306,7 +306,7 @@ export async function clearAccountFailures(accountKey: string): Promise<void> {
 export async function issueEmailToken(options: {
   userId: number | null;
   emailNormalized: string;
-  purpose: "verify" | "reset" | "magic" | "otp";
+  purpose: "verify" | "reset" | "magic" | "otp" | "pgp-recover";
   ttlMs: number;
   numeric?: boolean;
 }): Promise<string> {
@@ -339,7 +339,7 @@ export async function issueEmailToken(options: {
 
 export async function consumeEmailToken(options: {
   emailNormalized: string;
-  purpose: "verify" | "reset" | "magic" | "otp";
+  purpose: "verify" | "reset" | "magic" | "otp" | "pgp-recover";
   token: string;
 }): Promise<TokenRecord | null> {
   const now = new Date();

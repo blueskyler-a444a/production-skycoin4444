@@ -26,6 +26,10 @@ test('CI refuses lockfile drift and runs tests, typecheck, and production build'
   assert.match(workflow, /pnpm lint/);
   assert.match(workflow, /pnpm build/);
   assert.match(workflow, /pnpm bundle:budget/);
+  assert.match(workflow, /gitleaks detect --source \. --redact --no-banner --config \.gitleaks\.toml/);
+  assert.match(workflow, /fetch-depth: 0/);
+  assert.match(workflow, /pnpm test:e2e:smoke/);
+  assert.match(workflow, /pnpm test:db/);
 });
 
 test('CI provisions MariaDB, a generated session secret, and migrations before application tests', () => {

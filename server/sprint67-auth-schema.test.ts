@@ -88,6 +88,7 @@ describe("Sprint 67 PGP login, fail-closed registration, and schema 0015-0019", 
       "0045_sprint95_messaging_calling",
       "0051_sprint101_shop_photos_originals",
       "0053_sprint102_trade_room",
+      "0055_sprint104_foundation",
   ]);
   });
 

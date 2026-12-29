@@ -23,13 +23,19 @@ import {
 import { issueDecryptChallenge, verifyDecryptChallenge } from "../pgp-decrypt-store";
 import { getAntiPhishingPhrase, getRuntimeSettings } from "../trust-store";
 import { ensureAdminRoleForFingerprint } from "../founder-admin-bootstrap";
+import { mysqlRateLimitStore } from "./rate-limit-store";
+import { isEmailLoginEnabled, isEmailProviderConfigured } from "./email-flag";
+import { consumeEmailToken, findUserByEmail, issueEmailToken } from "../email-auth-store";
+import { sendAuthEmail } from "../email-provider";
+import { normalizeEmail } from "./password";
 
 const challengeLifetimeMs = 5 * 60 * 1000;
 const usernamePattern = /^[a-zA-Z0-9_]{3,32}$/;
 const sessionTtlMs = 8 * 60 * 60 * 1000;
 
 function fail(res: Response, status: number, error: string) {
-  res.status(status).json({ error });
+  const code = status === 400 ? "BAD_REQUEST" : status === 401 ? "UNAUTHORIZED" : status === 403 ? "FORBIDDEN" : status === 409 ? "CONFLICT" : status === 429 ? "RATE_LIMITED" : status === 503 ? "UNAVAILABLE" : "INTERNAL";
+  res.status(status).json({ error, code });
 }
 
 function affectedRows(result: unknown): number {
@@ -60,6 +66,7 @@ export function registerPgpAuthRoutes(app: Express) {
     limit: 12,
     standardHeaders: true,
     legacyHeaders: false,
+    store: mysqlRateLimitStore("pgp"),
   });
 
   app.get("/api/auth/pgp/status", async (_req: Request, res: Response) => {
@@ -309,7 +316,7 @@ export function registerPgpAuthRoutes(app: Express) {
         "Private keys must stay on the user's device. The server stores only public keys.",
         "Registration stays off unless ENABLE_PGP_REGISTRATION=true. Production defaults keep it disabled.",
       ],
-      recovery: "There is no server-side private-key recovery. If you lose your private key, you must revoke the identity while still authenticated and register a new key later. Keep offline backups of your private key under your control.",
+      recovery: "There is no server-side private-key recovery. Private keys are never stored by the server. If the account has a verified email, request /api/auth/pgp/recover/request, then enroll a new browser-generated key with the emailed token and a signed challenge. Keep offline backups of your private key.",
       rotation: "To rotate: authenticate, call /api/auth/pgp/revoke, then (once registration is enabled) enroll a new key. Old challenges become invalid after revocation.",
       session: "Successful verification issues an 8-hour session cookie. Log out to clear it immediately.",
       registrationEnabled: isPgpRegistrationEnabled(),
@@ -416,6 +423,111 @@ export function registerPgpAuthRoutes(app: Express) {
     } catch (error) {
       const status = typeof (error as { status?: number }).status === "number" ? (error as { status: number }).status : 401;
       fail(res, status, error instanceof Error ? error.message : "Could not verify the decrypted code.");
+    }
+  });
+
+  app.post("/api/auth/pgp/recover/request", limiter, async (req: Request, res: Response) => {
+    const generic = { success: true, message: "If that email can receive mail, a recovery message is on the way." };
+    try {
+      if (!isEmailLoginEnabled() || !(isEmailProviderConfigured() || process.env.EMAIL_TEST_CAPTURE === "1" || process.env.NODE_ENV === "test")) {
+        return fail(res, 503, "PGP recovery needs email login and a configured email provider.");
+      }
+      const email = normalizeEmail(req.body?.email);
+      if (!email) return res.json(generic);
+      const user = await findUserByEmail(email);
+      if (!user) return res.json(generic);
+      const token = await issueEmailToken({
+        userId: user.id,
+        emailNormalized: email,
+        purpose: "pgp-recover",
+        ttlMs: 30 * 60 * 1000,
+      });
+      await sendAuthEmail({
+        to: email,
+        subject: "SKYCOIN4444 PGP recovery",
+        text: `Use this recovery token to enroll a new PGP key generated on your device: ${token}\nThe previous private key cannot be recovered. This token expires in 30 minutes.`,
+      });
+      res.json(generic);
+    } catch (error) {
+      fail(res, 400, error instanceof Error ? error.message : "Could not start PGP recovery.");
+    }
+  });
+
+  app.post("/api/auth/pgp/recover/challenge", limiter, async (req: Request, res: Response) => {
+    try {
+      const publicKey = String(req.body?.publicKey ?? "");
+      const key = await readArmoredPublicKey(publicKey);
+      const fingerprint = fingerprintOf(key);
+      const challenge = `SKYCOIN4444 RECOVER\nFingerprint: ${fingerprint}\nNonce: ${randomBytes(32).toString("hex")}\nIssued: ${new Date().toISOString()}\nPurpose: Enroll a replacement key after email recovery.`;
+      const id = randomUUID();
+      const expiresAt = new Date(Date.now() + challengeLifetimeMs);
+      const db = await getDb();
+      if (!db) return fail(res, 503, "Identity database unavailable.");
+      await db.insert(pgpRegistrationChallenges).values({
+        id,
+        username: `recover_${fingerprint.slice(0, 12).toLowerCase()}`,
+        fingerprint,
+        publicKey,
+        challenge,
+        expiresAt,
+      });
+      res.json({ challengeId: id, challenge, fingerprint, expiresAt: expiresAt.toISOString() });
+    } catch (error) {
+      fail(res, 400, error instanceof Error ? error.message : "Could not start recovery challenge.");
+    }
+  });
+
+  app.post("/api/auth/pgp/recover/complete", limiter, async (req: Request, res: Response) => {
+    try {
+      const email = normalizeEmail(req.body?.email);
+      const token = String(req.body?.token ?? "");
+      const challengeId = String(req.body?.challengeId ?? "");
+      const signatureArmored = String(req.body?.signature ?? "");
+      if (!email || token.length < 8) return fail(res, 400, "Recovery requires the account email and token.");
+      const consumed = await consumeEmailToken({ emailNormalized: email, purpose: "pgp-recover", token });
+      if (!consumed?.userId) return fail(res, 401, "Recovery token is invalid or expired.");
+      const db = await getDb();
+      if (!db) return fail(res, 503, "Identity database unavailable.");
+      const now = new Date();
+      const [pending] = await db.select().from(pgpRegistrationChallenges).where(and(
+        eq(pgpRegistrationChallenges.id, challengeId),
+        isNull(pgpRegistrationChallenges.consumedAt),
+        gt(pgpRegistrationChallenges.expiresAt, now),
+      )).limit(1);
+      if (!pending) return fail(res, 401, "Recovery challenge expired or already used.");
+      const verified = await verifySignedChallenge({
+        publicKeyArmored: pending.publicKey,
+        challenge: pending.challenge,
+        proof: signatureArmored,
+      });
+      if (!verified) return fail(res, 401, "Signature verification failed.");
+      const consumedAt = new Date();
+      const consumedChallenge = await db.update(pgpRegistrationChallenges).set({ consumedAt }).where(and(
+        eq(pgpRegistrationChallenges.id, challengeId),
+        isNull(pgpRegistrationChallenges.consumedAt),
+      ));
+      if (affectedRows(consumedChallenge) !== 1) return fail(res, 401, "Challenge was already consumed.");
+      const [taken] = await db.select().from(pgpIdentities).where(eq(pgpIdentities.fingerprint, pending.fingerprint)).limit(1);
+      if (taken && taken.userId !== consumed.userId) return fail(res, 409, "This PGP fingerprint is already registered.");
+      const [existing] = await db.select().from(pgpIdentities).where(eq(pgpIdentities.userId, consumed.userId)).limit(1);
+      if (existing) {
+        await db.update(pgpIdentities).set({
+          fingerprint: pending.fingerprint,
+          publicKey: pending.publicKey,
+          revokedAt: null,
+        }).where(eq(pgpIdentities.userId, consumed.userId));
+      } else {
+        await db.insert(pgpIdentities).values({
+          userId: consumed.userId,
+          fingerprint: pending.fingerprint,
+          publicKey: pending.publicKey,
+        });
+      }
+      const [user] = await db.select().from(users).where(eq(users.id, consumed.userId)).limit(1);
+      if (!user) return fail(res, 401, "Account unavailable.");
+      await issueSession(req, res, user, pending.fingerprint);
+    } catch (error) {
+      fail(res, 401, error instanceof Error ? error.message : "Could not complete PGP recovery.");
     }
   });
 }
