@@ -228,6 +228,11 @@ export const operatorRouter = router({
         actorUserId: ctx.user.id,
       });
     }),
+  aiStatus: adminProcedure.query(async () => {
+    const { resolveLlmConfig } = await import("./_core/llm-config");
+    const { getLlmRuntimeStats } = await import("./_core/llm-stats");
+    return getLlmRuntimeStats(resolveLlmConfig());
+  }),
   skyPulseBurst: adminProcedure
     .input(z.object({
       count: z.number().int().min(1).max(8).default(4),

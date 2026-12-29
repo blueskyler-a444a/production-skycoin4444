@@ -99,7 +99,8 @@ describe("navRegistry", () => {
   });
 
   it("keeps primary and mobile bars compact", () => {
-    expect(primaryNavItems().length).toBeLessThanOrEqual(6);
+    expect(primaryNavItems().length).toBeLessThanOrEqual(7);
+    expect(primaryNavItems().some((item) => item.id === "hope-ai")).toBe(true);
     expect(mobileBarNavItems()).toHaveLength(4);
     expect(mobileBarNavItems().every((item) => item.showInMobileBar)).toBe(true);
   });
