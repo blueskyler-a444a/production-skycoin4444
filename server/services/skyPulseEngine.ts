@@ -29,6 +29,7 @@ export type LivePulseContext = {
   socialPosts: Array<{ id: number; authorId: number; excerpt: string; isPulseHost: boolean }>;
   reelIds: Array<{ id: string; caption: string }>;
   liveHooks?: string[];
+  communityPolls?: string[];
 };
 
 export type PulseDraft = {
@@ -349,6 +350,7 @@ export function defaultLiveContext(): LivePulseContext {
     socialPosts: [],
     reelIds: [],
     liveHooks: [],
+    communityPolls: [],
   };
 }
 
@@ -450,6 +452,7 @@ function buildPrompt(persona: SkyPulsePersona, surface: PulseSurface, context: L
     `Feed: ${socialLine || "quiet"}`,
     `Reels: ${reelLine || "quiet"}`,
     `Live hooks: ${hookLine || "none right now"}`,
+    `Community polls: ${(context.communityPolls ?? []).join(", ") || "none"}`,
     surface === "boards-reply" || surface === "litty-reply" ? "If a real post id is listed, you may quote it as >>id." : "Do not invent >>id quotes unless a real id is listed.",
     'Return JSON only: {"subject":"optional short subject","content":"the post","topicKey":"short-kebab-topic"}',
   ].join("\n");

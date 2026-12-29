@@ -321,6 +321,7 @@ export async function loadLivePulseContext(): Promise<LivePulseContext> {
       })),
       reelIds: fallback.reelIds,
       liveHooks: await loadLiveHooks(),
+      communityPolls: await loadOpenPollTitles(),
     } satisfies LivePulseContext;
   });
 
@@ -353,6 +354,7 @@ export async function loadLivePulseContext(): Promise<LivePulseContext> {
     })),
     reelIds: reels,
     liveHooks: await loadLiveHooks(),
+    communityPolls: await loadOpenPollTitles(),
   };
 }
 
@@ -411,6 +413,15 @@ async function loadLiveHooks(): Promise<string[]> {
     // Sprint 98 meter is optional if the module shape changes.
   }
   return hooks.slice(0, 8);
+}
+
+async function loadOpenPollTitles(): Promise<string[]> {
+  try {
+    const votes = await import("../community-vote-store");
+    return votes.listOpenPollTitles();
+  } catch {
+    return [];
+  }
 }
 
 async function loadReelTargets(): Promise<LivePulseContext["reelIds"]> {

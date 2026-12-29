@@ -1,17 +1,32 @@
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { GUEST_PLAY_GAMES } from "@shared/guest-play";
 import { ROULETTE_BET_TYPES } from "@shared/guest-roulette";
 import * as guestPlay from "./guest-play-store";
+import { rateLimiter } from "./scaling-config";
 import * as guestCasino from "./guest-casino-store";
 import * as guestOriginals from "./guest-originals-store";
 
 const tokenSchema = z.string().min(20).max(512);
+const clientSeedSchema = z.string().max(64).regex(/^[A-Za-z0-9._:-]+$/, "Client seed contains unsupported characters.");
+
+function guestStartKey(req: { ip?: string; headers?: Record<string, unknown> }) {
+  const forwarded = req.headers?.["x-forwarded-for"];
+  const raw = typeof forwarded === "string" ? forwarded.split(",")[0]?.trim() : "";
+  return raw || req.ip || "unknown";
+}
 
 export const guestPlayRouter = router({
   start: publicProcedure
-    .input(z.object({ token: tokenSchema.optional(), clientSeed: z.string().max(64).optional() }).optional())
-    .mutation(async ({ input }) => guestPlay.startGuestPlay(input?.token, input?.clientSeed)),
+    .input(z.object({ token: tokenSchema.optional(), clientSeed: clientSeedSchema.optional() }).optional())
+    .mutation(async ({ ctx, input }) => {
+      const limited = rateLimiter.check(`guest-start:${guestStartKey(ctx.req)}`, "api:guest.start");
+      if (!limited.allowed) {
+        throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Guest play is cooling down. Try again in a moment." });
+      }
+      return guestPlay.startGuestPlay(input?.token, input?.clientSeed);
+    }),
   state: publicProcedure
     .input(z.object({ token: tokenSchema }))
     .query(async ({ input }) => guestPlay.getGuestPlayState(input.token)),
@@ -31,7 +46,7 @@ export const guestPlayRouter = router({
       risk: z.string().max(16).optional(),
       rows: z.number().int().min(8).max(16).optional(),
       cashoutAt: z.number().min(1.01).max(100).optional(),
-      clientSeed: z.string().max(64).optional(),
+      clientSeed: clientSeedSchema.optional(),
     }))
     .mutation(async ({ input }) => guestPlay.playGuestGame(input)),
   startCrash: publicProcedure
@@ -39,7 +54,7 @@ export const guestPlayRouter = router({
       token: tokenSchema,
       wager: z.number().int().min(1).max(50),
       autoCashout: z.number().min(1.01).max(100).optional(),
-      clientSeed: z.string().max(64).optional(),
+      clientSeed: clientSeedSchema.optional(),
     }))
     .mutation(async ({ input }) => guestPlay.startGuestCrash(input)),
   cashOutCrash: publicProcedure
@@ -52,7 +67,7 @@ export const guestPlayRouter = router({
     .input(z.object({
       token: tokenSchema,
       wager: z.number().int().min(1).max(50),
-      clientSeed: z.string().max(64).optional(),
+      clientSeed: clientSeedSchema.optional(),
     }))
     .mutation(async ({ input }) => guestPlay.dealGuestBlackjack(input)),
   actBlackjack: publicProcedure
@@ -86,7 +101,7 @@ export const guestPlayRouter = router({
     .input(z.object({
       token: tokenSchema,
       wager: z.number().int().min(1).max(50),
-      clientSeed: z.string().max(64).optional(),
+      clientSeed: clientSeedSchema.optional(),
     }))
     .mutation(async ({ input }) => guestCasino.dealGuestVideoPoker(input)),
   drawVideoPoker: publicProcedure
@@ -107,7 +122,7 @@ export const guestPlayRouter = router({
   spinRoulette: publicProcedure
     .input(z.object({
       token: tokenSchema,
-      clientSeed: z.string().max(64).optional(),
+      clientSeed: clientSeedSchema.optional(),
       bets: z.array(z.object({
         type: z.enum(ROULETTE_BET_TYPES),
         amount: z.number().int().min(1).max(50),
@@ -122,7 +137,7 @@ export const guestPlayRouter = router({
       wager: z.number().int().min(1).max(50),
       reels: z.union([z.literal(3), z.literal(5)]).optional(),
       skin: z.string().max(32).optional(),
-      clientSeed: z.string().max(64).optional(),
+      clientSeed: clientSeedSchema.optional(),
     }))
     .mutation(async ({ input }) => guestCasino.spinGuestSlots(input)),
   joinTournament: publicProcedure
@@ -132,7 +147,7 @@ export const guestPlayRouter = router({
     .input(z.object({ token: tokenSchema.optional() }).optional())
     .query(async ({ input }) => guestCasino.getGuestTournament(input?.token)),
   startMines: publicProcedure
-    .input(z.object({ token: tokenSchema, wager: z.number().int().min(1).max(50), mineCount: z.number().int().min(1).max(24), clientSeed: z.string().max(64).optional() }))
+    .input(z.object({ token: tokenSchema, wager: z.number().int().min(1).max(50), mineCount: z.number().int().min(1).max(24), clientSeed: clientSeedSchema.optional() }))
     .mutation(async ({ input }) => guestOriginals.startGuestMines(input)),
   revealMine: publicProcedure
     .input(z.object({ token: tokenSchema, tile: z.number().int().min(0).max(24) }))
@@ -141,10 +156,10 @@ export const guestPlayRouter = router({
     .input(z.object({ token: tokenSchema }))
     .mutation(async ({ input }) => guestOriginals.cashoutGuestMines(input)),
   playLimbo: publicProcedure
-    .input(z.object({ token: tokenSchema, wager: z.number().int().min(1).max(50), target: z.number().min(1.01).max(1000), clientSeed: z.string().max(64).optional() }))
+    .input(z.object({ token: tokenSchema, wager: z.number().int().min(1).max(50), target: z.number().min(1.01).max(1000), clientSeed: clientSeedSchema.optional() }))
     .mutation(async ({ input }) => guestOriginals.playGuestLimbo(input)),
   startHilo: publicProcedure
-    .input(z.object({ token: tokenSchema, wager: z.number().int().min(1).max(50), clientSeed: z.string().max(64).optional() }))
+    .input(z.object({ token: tokenSchema, wager: z.number().int().min(1).max(50), clientSeed: clientSeedSchema.optional() }))
     .mutation(async ({ input }) => guestOriginals.startGuestHiLo(input)),
   guessHilo: publicProcedure
     .input(z.object({ token: tokenSchema, guess: z.enum(["higher", "lower"]) }))
@@ -153,10 +168,10 @@ export const guestPlayRouter = router({
     .input(z.object({ token: tokenSchema }))
     .mutation(async ({ input }) => guestOriginals.cashoutGuestHiLo(input)),
   playKeno: publicProcedure
-    .input(z.object({ token: tokenSchema, wager: z.number().int().min(1).max(50), picks: z.array(z.number().int().min(1).max(40)).min(1).max(10), clientSeed: z.string().max(64).optional() }))
+    .input(z.object({ token: tokenSchema, wager: z.number().int().min(1).max(50), picks: z.array(z.number().int().min(1).max(40)).min(1).max(10), clientSeed: clientSeedSchema.optional() }))
     .mutation(async ({ input }) => guestOriginals.playGuestKeno(input)),
   startTowers: publicProcedure
-    .input(z.object({ token: tokenSchema, wager: z.number().int().min(1).max(50), difficulty: z.enum(["easy", "medium", "hard"]).optional(), clientSeed: z.string().max(64).optional() }))
+    .input(z.object({ token: tokenSchema, wager: z.number().int().min(1).max(50), difficulty: z.enum(["easy", "medium", "hard"]).optional(), clientSeed: clientSeedSchema.optional() }))
     .mutation(async ({ input }) => guestOriginals.startGuestTowers(input)),
   climbTowers: publicProcedure
     .input(z.object({ token: tokenSchema, tile: z.number().int().min(0).max(3) }))
@@ -165,9 +180,9 @@ export const guestPlayRouter = router({
     .input(z.object({ token: tokenSchema }))
     .mutation(async ({ input }) => guestOriginals.cashoutGuestTowers(input)),
   playWheel: publicProcedure
-    .input(z.object({ token: tokenSchema, wager: z.number().int().min(1).max(50), risk: z.enum(["low", "medium", "high"]).optional(), clientSeed: z.string().max(64).optional() }))
+    .input(z.object({ token: tokenSchema, wager: z.number().int().min(1).max(50), risk: z.enum(["low", "medium", "high"]).optional(), clientSeed: clientSeedSchema.optional() }))
     .mutation(async ({ input }) => guestOriginals.playGuestWheel(input)),
   playDiamonds: publicProcedure
-    .input(z.object({ token: tokenSchema, wager: z.number().int().min(1).max(50), clientSeed: z.string().max(64).optional() }))
+    .input(z.object({ token: tokenSchema, wager: z.number().int().min(1).max(50), clientSeed: clientSeedSchema.optional() }))
     .mutation(async ({ input }) => guestOriginals.playGuestDiamonds(input)),
 });
