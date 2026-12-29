@@ -55,6 +55,12 @@ export function getShopBundle(id: string) {
   return SHOP_BUNDLES.find((bundle) => bundle.id === id) ?? null;
 }
 
+// Only quote bundles whose complete SKU set exists in the current catalog.
+// Missing supplier items must never break the public bundle-list endpoint.
+export function isBundleCatalogComplete(bundle: ShopBundle) {
+  return bundle.skus.every((sku) => getDropshipProduct(sku) !== null);
+}
+
 export function quoteBundle(bundle: ShopBundle) {
   const items = bundle.skus.map((sku) => {
     const product = getDropshipProduct(sku);
@@ -84,5 +90,7 @@ export function quoteBundle(bundle: ShopBundle) {
 }
 
 export function listQuotedBundles() {
-  return SHOP_BUNDLES.map((bundle) => ({ ...bundle, quote: quoteBundle(bundle) }));
+  return SHOP_BUNDLES
+    .filter(isBundleCatalogComplete)
+    .map((bundle) => ({ ...bundle, quote: quoteBundle(bundle) }));
 }

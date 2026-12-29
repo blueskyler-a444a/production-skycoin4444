@@ -132,7 +132,7 @@ describe("meme payment env-missing behavior", () => {
       userId: null,
       buyerHandle: "guest",
       buyerEmail: "doge-guest@example.com",
-      lines: [{ sku: "DS-SHIRT-TEE", quantity: 1 }],
+      lines: [{ sku: "SS-FIDO2-OBSIDIAN", quantity: 1 }],
       shipping: { name: "Guest", line1: "1 Market", city: "Austin", region: "TX", postal: "78701", country: "US" },
       paymentMethod: "crypto",
       cryptoToken: "DOGE",
