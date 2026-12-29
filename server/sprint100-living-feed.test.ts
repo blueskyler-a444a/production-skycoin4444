@@ -11,6 +11,7 @@ import {
 } from "@shared/living-feed";
 import {
   CHARITY_BOT_DAILY_POINT_CAP,
+  CHARITY_BOT_HANDS_PER_HOUR,
   CHARITY_BOT_HOURLY_POINT_CAP,
   clampCharityCredit,
   clampTipImpact,
@@ -93,11 +94,27 @@ describe("duplicate post guard", () => {
 describe("charity blackjack bot integrity and credit caps", () => {
   it("plays the existing shoe and reveals seeds only after settle", async () => {
     await setCharityBotEnabled(true);
-    const started = await startCharityBotHand(() => 0.2);
+    let started = await startCharityBotHand(() => 0.2);
     expect(started.success).toBe(true);
-    const live = await getCharityBotLive();
+    let live = await getCharityBotLive();
     expect(live.persona.badge).toBe("community bot");
     expect(live.disclaimer).toMatch(/not a user wager/i);
+    // Naturals settle on the deal and correctly reveal the seed. Keep dealing
+    // until a live hand remains so the hidden-seed check is exercised.
+    let dealAttempts = 1;
+    while (live.phase === "settled" && dealAttempts < CHARITY_BOT_HANDS_PER_HOUR) {
+      expect(live.seeds?.revealedServerSeed).toBeTruthy();
+      if (live.handId) {
+        const verifiedNatural = verifyCharityBotHand(live.handId);
+        expect(verifiedNatural.success).toBe(true);
+        if (verifiedNatural.success) expect(verifiedNatural.hashMatches).toBe(true);
+      }
+      started = await startCharityBotHand(() => 0.2);
+      expect(started.success).toBe(true);
+      live = await getCharityBotLive();
+      dealAttempts += 1;
+    }
+    expect(live.phase).not.toBe("settled");
     expect(live.seeds?.revealedServerSeed).toBeNull();
     if (live.phase !== "settled") {
       await advanceCharityBot(() => 0.1);
@@ -113,6 +130,8 @@ describe("charity blackjack bot integrity and credit caps", () => {
       guard += 1;
     }
     const settled = await getCharityBotLive();
+    expect(settled.phase).toBe("settled");
+    expect(settled.seeds?.revealedServerSeed).toBeTruthy();
     if (settled.handId && settled.phase === "settled") {
       const verified = verifyCharityBotHand(settled.handId);
       expect(verified.success).toBe(true);
