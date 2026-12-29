@@ -17,9 +17,12 @@ import { GuestBrowseCta } from "@/components/GuestBrowseCta";
 import { WishlistPanel } from "@/components/WishlistPanel";
 import { RoundUpToggle } from "@/components/RoundUpToggle";
 import { FlashDropsGroupBuyPanel } from "@/components/FlashDropsGroupBuyPanel";
+import { useShopCart } from "@/hooks/useShopCart";
+import { shopProductImage } from "@shared/shop-checkout";
 
 export default function Marketplace() {
   const { isAuthenticated, user } = useAuth();
+  const shopCart = useShopCart();
   const addWishlist = trpc.wishlist.add.useMutation({
     onSuccess: (result) => {
       if (!result.success) toast.error(result.message);
@@ -106,13 +109,19 @@ export default function Marketplace() {
           <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Cyber-noir catalog</h1>
           <div className="mt-4"><GuestBrowseCta surface="shop" /></div>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">
-            Lawful privacy hardware, creator editions, and charity supporter bundles. Visual language is terminal-noir; every listing is an ethical product. Fiat checkout remains Unpublished.
+            Lawful privacy hardware, creator editions, and charity supporter bundles. Visual language is terminal-noir; every listing is an ethical product. Live fiat checkout remains Unpublished. Card checkout uses Stripe TEST mode only.
           </p>
           <p className="mt-2 max-w-2xl text-xs leading-5 text-cyan-200/80">
             Transparent take-rate: 5% platform fee + 2% charity allocation + 93% vendor payout. Featured slots and verified PGP vendor badge tiers are listed below. USD figures are catalog preview prices, not a live checkout quote. Trust and escrow scores are catalog preview labels. SKY444T remains a $0-value Sepolia test token with no fiat cash-out.
             In-app utility credit value is $0.44 per SKY444T. Dropship listings add a +44% markup and route paid orders to admin fulfillment.
           </p>
           <p className="mt-2 text-xs"><Link href="/token-store" className="text-cyan-300 underline">Buy SKY444T utility credits</Link></p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link href="/shop/cart" className="rounded-full border border-cyan-400/40 bg-cyan-400/10 px-3 py-1 font-mono text-xs text-cyan-200">Cart ({shopCart.count})</Link>
+            <Link href="/shop/checkout" className="rounded-full border border-white/10 px-3 py-1 font-mono text-xs text-zinc-300">Checkout</Link>
+            <Link href="/orders" className="rounded-full border border-white/10 px-3 py-1 font-mono text-xs text-zinc-300">Orders</Link>
+            <Link href="/shop/returns" className="rounded-full border border-white/10 px-3 py-1 font-mono text-xs text-zinc-300">Returns</Link>
+          </div>
           <div className="mt-6"><Sky444tTreasuryBanner /></div>
           <div className="mt-4"><RoundUpToggle amount={cart.data?.totalSky444t || 10} /></div>
           {flashDrop && (
@@ -169,6 +178,7 @@ export default function Marketplace() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {products.map((product) => (
               <button key={product.sku} onClick={() => setSelected(product)} className="rounded-2xl border border-white/10 bg-[#0b1016] p-4 text-left hover:border-cyan-400/40">
+                <img src={shopProductImage(product.sku)} alt={product.title} width={320} height={320} loading="lazy" className="mb-3 aspect-square w-full rounded-xl object-cover" />
                 <div className="mb-3 flex items-center justify-between font-mono text-[10px] text-cyan-400">
                   <span>{product.sku}</span>
                   <span className="text-emerald-300">{product.glyph}</span>
@@ -304,11 +314,16 @@ export default function Marketplace() {
             <p className="mt-3 font-mono text-[11px] text-emerald-300">PGP {selected.vendorFingerprint}</p>
             <p className="mt-2 font-mono text-cyan-300">{formatUsd(selected.priceCents)} modeled · {sky444tShopPrice(selected.priceCents)} SKY444T · catalog trust {selected.trustScore}</p>
             {selected.charityCauseId && <p className="mt-2 text-xs text-amber-200">Charity impact allocation: {selected.charityAllocationBps / 100}% to {selected.charityCauseId} (sandbox points, not a live disbursement).</p>}
-            <div className="mt-5 flex gap-2">
+            <div className="mt-5 flex flex-wrap gap-2">
+              <Button onClick={() => {
+                shopCart.addItem({ sku: selected.sku, quantity: 1 });
+                toast.success("Added to persistent cart");
+              }}>Add to cart</Button>
+              <Link href={`/shop/product/${selected.sku}`}><Button variant="outline">View product</Button></Link>
               <Button disabled={!sandbox || addToCart.isPending} onClick={() => {
                 if (!isAuthenticated) { window.location.href = "/login"; return; }
                 addToCart.mutate({ sku: selected.sku, quantity: 1 });
-              }}>{sandbox ? "Add to cart" : "Cart fail-closed"}</Button>
+              }}>{sandbox ? "Sandbox cart" : "Cart fail-closed"}</Button>
               <Button variant="outline" data-testid="add-to-wishlist" onClick={() => {
                 if (!isAuthenticated) { window.location.href = "/login"; return; }
                 addWishlist.mutate({ sku: selected.sku });

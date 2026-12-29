@@ -29,6 +29,7 @@ import { AreaShortcutBar } from "./components/AreaShortcutBar";
 import { EasterEggHost } from "./components/EasterEggHost";
 import { RouteMeta } from "./components/RouteMeta";
 import { StreakVaultClaimModal } from "./components/StreakVaultClaimModal";
+import { ShopCartSync } from "./components/ShopCartSync";
 
 // Lazy-loaded pages — each becomes its own chunk, preventing OOM at build time
 // Core
@@ -188,6 +189,12 @@ const GovernanceWizard = lazy(() => import("./pages/GovernanceWizard"));
 const VODArchive = lazy(() => import("./pages/VODArchive"));
 const CharityLeaderboard = lazy(() => import("./pages/CharityLeaderboard"));
 const OrderHistory = lazy(() => import("./pages/OrderHistory"));
+const ShopCheckout = lazy(() => import("./pages/ShopCheckout"));
+const ShopProduct = lazy(() => import("./pages/ShopProduct"));
+const ShopOrders = lazy(() => import("./pages/ShopOrders"));
+const ShopOrderDetail = lazy(() => import("./pages/ShopOrderDetail"));
+const ShopReturns = lazy(() => import("./pages/ShopReturns"));
+const ShopCartPage = lazy(() => import("./pages/ShopCartPage"));
 
 // Strategic Engines (Ecosystem Integration Layer)
 const FeedbackHub = lazy(() => import("./pages/FeedbackHub"));
@@ -322,6 +329,12 @@ function LegacyRouter() {
         <Route path="/marketplace" component={Marketplace} />
         <Route path="/escrow">{() => <Redirect to="/marketplace" />}</Route>
         <Route path="/shop" component={Marketplace} />
+        <Route path="/shop/cart" component={ShopCartPage} />
+        <Route path="/shop/checkout" component={ShopCheckout} />
+        <Route path="/shop/returns" component={ShopReturns} />
+        <Route path="/shop/product/:sku" component={ShopProduct} />
+        <Route path="/orders/:id" component={ShopOrderDetail} />
+        <Route path="/orders" component={ShopOrders} />
         <Route path="/escrow-shop">{() => <Redirect to="/marketplace" />}</Route>
         <Route path="/sky-store" component={SkyStore} />
         <Route path="/store">{() => <Redirect to="/sky-store" />}</Route>
@@ -902,6 +915,7 @@ function AppCompanions() {
       <GuestBonusClaimer />
       <EasterEggHost />
       <StreakVaultClaimModal />
+      <ShopCartSync />
     </>
   );
 }

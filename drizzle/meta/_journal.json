@@ -267,6 +267,13 @@
       "when": 1798138800000,
       "tag": "0038_sprint86_comeback_seasons_digest",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "5",
+      "when": 1798160400000,
+      "tag": "0044_sprint94_super_shop_checkout",
+      "breakpoints": true
     }
   ]
 }

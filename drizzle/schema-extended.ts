@@ -1401,8 +1401,10 @@ export const dropshipProducts = mysqlTable("dropship_products", {
 
 export const dropshipOrders = mysqlTable("dropship_orders", {
   id: int("id").autoincrement().primaryKey(),
-  userId: int("user_id").notNull(),
+  userId: int("user_id"),
   buyerHandle: varchar("buyer_handle", { length: 80 }).notNull(),
+  buyerEmail: varchar("buyer_email", { length: 320 }),
+  guestAccessToken: varchar("guest_access_token", { length: 80 }),
   shippingName: varchar("shipping_name", { length: 120 }).notNull(),
   shippingLine1: varchar("shipping_line1", { length: 200 }).notNull(),
   shippingCity: varchar("shipping_city", { length: 80 }).notNull(),
@@ -1416,6 +1418,8 @@ export const dropshipOrders = mysqlTable("dropship_orders", {
   retailTotalCents: int("retail_total_cents").notNull(),
   supplierCostCents: int("supplier_cost_cents").notNull(),
   profitMarginCents: int("profit_margin_cents").notNull(),
+  shippingCents: int("shipping_cents").notNull().default(0),
+  taxCents: int("tax_cents").notNull().default(0),
   sky444tAmount: int("sky444t_amount").notNull().default(0),
   cryptoToken: varchar("crypto_token", { length: 16 }),
   cryptoAmount: varchar("crypto_amount", { length: 48 }),
@@ -1428,6 +1432,47 @@ export const dropshipOrders = mysqlTable("dropship_orders", {
   userIdx: index("dropship_orders_user_idx").on(t.userId),
   fulfillmentIdx: index("dropship_orders_fulfillment_idx").on(t.fulfillmentStatus),
   paymentIdx: index("dropship_orders_payment_idx").on(t.paymentStatus),
+}));
+
+export const shopCartItems = mysqlTable("shop_cart_items", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  sku: varchar("sku", { length: 64 }).notNull(),
+  variant: varchar("variant", { length: 32 }).notNull().default(""),
+  quantity: int("quantity").notNull().default(1),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  userSkuVariantIdx: uniqueIndex("shop_cart_items_user_sku_variant_uidx").on(t.userId, t.sku, t.variant),
+  userIdx: index("shop_cart_items_user_idx").on(t.userId),
+}));
+
+export const stripeWebhookEvents = mysqlTable("stripe_webhook_events", {
+  eventId: varchar("event_id", { length: 128 }).primaryKey(),
+  eventType: varchar("event_type", { length: 80 }).notNull(),
+  processedAt: timestamp("processed_at").defaultNow().notNull(),
+});
+
+export const shopProductReviews = mysqlTable("shop_product_reviews", {
+  id: int("id").autoincrement().primaryKey(),
+  sku: varchar("sku", { length: 64 }).notNull(),
+  userId: int("user_id").notNull(),
+  orderId: int("order_id").notNull(),
+  rating: int("rating").notNull(),
+  body: varchar("body", { length: 1000 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userSkuIdx: uniqueIndex("shop_product_reviews_user_sku_uidx").on(t.userId, t.sku),
+  skuIdx: index("shop_product_reviews_sku_idx").on(t.sku),
+}));
+
+export const shopOrderEmailLog = mysqlTable("shop_order_email_log", {
+  id: int("id").autoincrement().primaryKey(),
+  orderId: int("order_id").notNull(),
+  kind: varchar("kind", { length: 40 }).notNull(),
+  toEmail: varchar("to_email", { length: 320 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  orderIdx: index("shop_order_email_log_order_idx").on(t.orderId),
 }));
 
 export const tokenStorePurchases = mysqlTable("token_store_purchases", {
@@ -1592,6 +1637,10 @@ export const extendedSchema = {
   littyLoungePresence,
   dropshipProducts,
   dropshipOrders,
+  shopCartItems,
+  stripeWebhookEvents,
+  shopProductReviews,
+  shopOrderEmailLog,
   tokenStorePurchases,
   hopeAiCreditBalances,
   hopeAiUsageEvents,
@@ -2863,3 +2912,4 @@ export const userSessions = websocketSessions;    // websocket_sessions covers u
 export const subscriptionBillingHistory = userSubscriptions; // user_subscriptions
 export const creatorPayouts = commissionRecords;  // commission_records cover creator payouts
 export const platformFeeTransactions = platformFeeEvents;    // platform_fee_events
+

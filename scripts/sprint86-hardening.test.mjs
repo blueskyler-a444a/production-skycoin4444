@@ -22,10 +22,9 @@ test("Sprint 86 wires streak vault, weekly seasons, return digest, and guest-saf
   assert.match(read("shared/sprint86.ts"), /comebackMultiplier/);
   assert.match(read("client/src/components/StreakVaultClaimModal.tsx"), /claim-streak-vault/);
   assert.match(read("client/src/components/WhileYouWereAwayDigest.tsx"), /While you were away/);
-  assert.equal(journal.entries.at(-1).tag, "0038_sprint86_comeback_seasons_digest");
-  assert.equal(journal.entries.at(-1).when, 1798138800000);
-  assert.equal(journal.entries.at(-2).tag, "0037_sprint90_email_login");
-  assert.equal(journal.entries.at(-3).tag, "0036_sprint89_guest_play_blackjack");
+  assert.equal(journal.entries.some((entry) => entry.tag === "0038_sprint86_comeback_seasons_digest" && entry.when === 1798138800000), true);
+  assert.equal(journal.entries.some((entry) => entry.tag === "0037_sprint90_email_login"), true);
+  assert.equal(journal.entries.some((entry) => entry.tag === "0036_sprint89_guest_play_blackjack"), true);
   assert.match(read(".env.example"), /ENABLE_FINANCIAL_FEATURES=false/);
   assert.match(read("server/_core/oauth.ts"), /status\(410\)/);
   assert.match(about, /Founder of SKYCOIN4444 and Innovative Information Technology Resolutions LLC\./);

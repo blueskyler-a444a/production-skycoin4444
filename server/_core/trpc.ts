@@ -26,6 +26,7 @@ const PUBLIC_MUTATIONS = new Set([
   "guestPlay.actBlackjack",
   "translation.translateText",
   "easterEggs.unlock",
+  "shopCheckout.checkout",
 ]);
 
 const requireAuthForMutations = t.middleware(async opts => {

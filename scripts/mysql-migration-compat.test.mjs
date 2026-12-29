@@ -89,7 +89,7 @@ test('growth sprint migration is journaled as 0034 after 0032 and stays MySQL-co
   assert.equal(tags.includes('0035_sprint83_flash_drops_hope_modes_studio'), true);
   assert.equal(tags.includes('0036_sprint89_guest_play_blackjack'), true);
   assert.equal(tags.includes('0037_sprint90_email_login'), true);
-  assert.equal(tags.at(-1), '0038_sprint86_comeback_seasons_digest');
+  assert.equal(tags.includes('0038_sprint86_comeback_seasons_digest'), true);
   assert.ok(tags.indexOf('0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs') < tags.indexOf('0033_sprint82_squads_chests_bounties_impact_map'));
   assert.ok(tags.indexOf('0033_sprint82_squads_chests_bounties_impact_map') < tags.indexOf('0034_referrals_notifications_zaps'));
   assert.ok(tags.indexOf('0034_referrals_notifications_zaps') < tags.indexOf('0035_sprint83_flash_drops_hope_modes_studio'));
@@ -310,3 +310,20 @@ test('sprint 86 comeback seasons digest migration is journaled as 0038 and stays
   assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
   assert.match(sql, /--> statement-breakpoint/);
 });
+
+test('sprint 94 super shop checkout migration is journaled as 0044 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0044_sprint94_super_shop_checkout.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0044_sprint94_super_shop_checkout'), true);
+  assert.ok(tags.indexOf('0038_sprint86_comeback_seasons_digest') < tags.indexOf('0044_sprint94_super_shop_checkout'));
+  const sprint94 = journal.entries.find(entry => entry.tag === '0044_sprint94_super_shop_checkout');
+  const sprint86 = journal.entries.find(entry => entry.tag === '0038_sprint86_comeback_seasons_digest');
+  assert.equal(sprint94.when, 1798160400000);
+  assert.ok(sprint94.when > sprint86.when);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `shop_cart_items`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `stripe_webhook_events`/);
+  assert.match(sql, /buyer_email/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+
