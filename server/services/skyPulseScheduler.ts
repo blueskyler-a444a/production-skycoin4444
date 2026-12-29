@@ -12,11 +12,35 @@ export const SKY_PULSE_CADENCE: Record<SkyPulseCadence, { minMs: number; maxMs: 
   lively: { minMs: 5 * 60_000, maxMs: 15 * 60_000, perHour: 10, perDay: 96 },
 };
 
-export function jitteredDelayMs(cadence: SkyPulseCadence, rng: () => number = Math.random): number {
+export function quietHourWeight(now: Date = new Date()): number {
+  const hour = now.getUTCHours();
+  if (hour >= 2 && hour < 7) return 2.6;
+  if (hour >= 0 && hour < 2) return 1.5;
+  if (hour >= 22) return 1.25;
+  return 1;
+}
+
+export function isQuietHour(now: Date = new Date()): boolean {
+  const hour = now.getUTCHours();
+  return hour >= 2 && hour < 7;
+}
+
+export function shouldSkipQuietTick(now: Date = new Date(), rng: () => number = Math.random): boolean {
+  if (!isQuietHour(now)) return false;
+  return rng() < 0.7;
+}
+
+export function jitteredDelayMs(
+  cadence: SkyPulseCadence,
+  rng: () => number = Math.random,
+  now: Date = new Date(),
+): number {
   const window = SKY_PULSE_CADENCE[cadence];
   const span = window.maxMs - window.minMs;
   const delay = window.minMs + Math.floor(rng() * (span + 1));
-  return Math.min(window.maxMs, Math.max(window.minMs, delay));
+  const weighted = Math.round(delay * quietHourWeight(now));
+  const maxQuiet = Math.round(window.maxMs * 2.6);
+  return Math.min(maxQuiet, Math.max(window.minMs, weighted));
 }
 
 export function withinRateLimit(
@@ -41,6 +65,10 @@ async function tick() {
   try {
     const runtime = await getSkyPulseRuntime();
     if (!runtime.enabled) return;
+    if (shouldSkipQuietTick()) {
+      log("info", "skypulse.quiet_hours", { hour: new Date().getUTCHours() });
+      return;
+    }
     const stamps = await listPulseTimestamps();
     if (!withinRateLimit(stamps, runtime.cadence)) {
       log("info", "skypulse.rate_limited", { cadence: runtime.cadence });
