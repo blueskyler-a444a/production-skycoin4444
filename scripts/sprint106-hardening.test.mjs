@@ -27,6 +27,7 @@ test("sprint 106 ships granular token flags, no-cash-value label, and last migra
   assert.match(read("client/src/App.tsx"), /Sky444tValueLabel/);
   assert.doesNotMatch(read("client/src/pages/About.tsx"), /ENABLE_TOKEN_REWARDS/);
   const journal = JSON.parse(read("drizzle/meta/_journal.json"));
-  assert.equal(journal.entries.at(-1).tag, "0057_sprint106_token_features");
-  assert.equal(journal.entries.at(-1).when, 1798228800000);
+  const sprint106 = journal.entries.find((entry) => entry.tag === "0057_sprint106_token_features");
+  assert.equal(sprint106?.when, 1798228800000);
+  assert.equal(journal.entries.at(-1).tag, "0060_second_pass_schema_catchup");
 });

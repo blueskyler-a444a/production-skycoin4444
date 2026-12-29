@@ -7,9 +7,10 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf
 test("Sprint 95 follow-up wires friends, chat extras, calling, and migration 0053", () => {
   const journal = JSON.parse(read("drizzle/meta/_journal.json"));
   const sql = read("drizzle/0058_sprint95_friends_chat_calls.sql");
-  assert.equal(journal.entries.at(-1).tag, "0058_sprint95_friends_chat_calls");
-  assert.equal(journal.entries.at(-1).when, 1798240000000);
-  assert.ok(journal.entries.at(-1).when > Math.max(...journal.entries.slice(0, -1).map((entry) => entry.when)));
+  const friends = journal.entries.find((entry) => entry.tag === "0058_sprint95_friends_chat_calls");
+  assert.equal(friends.when, 1798240000000);
+  assert.ok(friends.when > Math.max(...journal.entries.filter((entry) => entry.idx < friends.idx).map((entry) => entry.when)));
+  assert.ok(journal.entries.at(-1).when > friends.when);
   assert.match(sql, /friend_requests/);
   assert.match(sql, /friendships/);
   assert.match(sql, /friend_invites/);

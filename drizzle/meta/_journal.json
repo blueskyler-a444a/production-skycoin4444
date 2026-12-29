@@ -379,6 +379,20 @@
       "when": 1798240000000,
       "tag": "0058_sprint95_friends_chat_calls",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "5",
+      "when": 1798243600000,
+      "tag": "0059_sky_school_2_missing_areas",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "5",
+      "when": 1798247200000,
+      "tag": "0060_second_pass_schema_catchup",
+      "breakpoints": true
     }
   ]
 }

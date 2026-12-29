@@ -2,6 +2,8 @@ import {
   BarChart3,
   Bell,
   Bot,
+  CalendarDays,
+  CircleHelp,
   Clapperboard,
   Coins,
   Flame,
@@ -15,8 +17,10 @@ import {
   Home,
   Languages,
   LayoutDashboard,
+  Link2,
   MessageSquare,
   Radio,
+  ScrollText,
   Shield,
   ShoppingBag,
   Sparkles,
@@ -56,7 +60,11 @@ const ICONS: Record<string, LucideIcon> = {
   UserCircle2,
   Shield,
   Vote,
+  CalendarDays,
   Wallet,
+  CircleHelp,
+  ScrollText,
+  Link2,
 };
 
 export function navIcon(iconName: string): LucideIcon {

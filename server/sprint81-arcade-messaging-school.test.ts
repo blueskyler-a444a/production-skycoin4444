@@ -9,7 +9,7 @@ import {
   triviaPayout,
   triviaScore,
 } from "@shared/sprint81-fair";
-import { pickTriviaSprint, TRIVIA_BLITZ_QUESTIONS } from "@shared/sprint81-trivia";
+import { pickTriviaSprint, TRIVIA_BLITZ_QUESTIONS, triviaQuestionPool } from "@shared/sprint81-trivia";
 import { LTE_TRACKS, getLteLesson, scoreLteQuiz } from "@shared/sprint81-school";
 import { arcadeDigest, hashArcadeSeed } from "./sprint81-crypto";
 import {
@@ -124,7 +124,7 @@ describe("Sprint 81 fairness, messaging, school, and viral cards", () => {
     const started = await startTriviaBlitz(81021);
     expect(started.questions).toHaveLength(5);
     const answers = started.questions.map((question) => {
-      const full = TRIVIA_BLITZ_QUESTIONS.find((item) => item.id === question.id);
+      const full = triviaQuestionPool().find((item) => item.id === question.id);
       return full?.correctIndex ?? 0;
     });
     const first = await submitTriviaBlitz({ userId: 81021, runId: started.runId, answers });

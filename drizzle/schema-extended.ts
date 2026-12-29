@@ -3578,6 +3578,54 @@ export const memeCoinPriceAlerts = mysqlTable("meme_coin_price_alerts", {
   userIdx: index("meme_coin_price_alerts_user_idx").on(t.userId, t.active),
 }));
 
+export const skySchoolAcademyCertificates = mysqlTable("sky_school_academy_certificates", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  trackId: varchar("track_id", { length: 64 }).notNull(),
+  displayName: varchar("display_name", { length: 120 }).notNull(),
+  verificationHash: varchar("verification_hash", { length: 80 }).notNull(),
+  issuedAt: timestamp("issued_at").defaultNow().notNull(),
+}, (t) => ({
+  hashIdx: uniqueIndex("sky_school_academy_certificates_hash_uidx").on(t.verificationHash),
+  userTrackIdx: uniqueIndex("sky_school_academy_certificates_user_track_uidx").on(t.userId, t.trackId),
+}));
+
+export const communityEventRsvps = mysqlTable("community_event_rsvps", {
+  id: int("id").autoincrement().primaryKey(),
+  eventId: varchar("event_id", { length: 64 }).notNull(),
+  userId: int("user_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  eventUserIdx: uniqueIndex("community_event_rsvps_event_user_uidx").on(t.eventId, t.userId),
+  eventIdx: index("community_event_rsvps_event_idx").on(t.eventId),
+}));
+
+export const supportTickets = mysqlTable("support_tickets", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id"),
+  email: varchar("email", { length: 320 }).notNull(),
+  topic: varchar("topic", { length: 64 }).notNull(),
+  message: text("message").notNull(),
+  status: varchar("status", { length: 24 }).notNull().default("open"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userIdx: index("support_tickets_user_idx").on(t.userId),
+  statusIdx: index("support_tickets_status_idx").on(t.status),
+}));
+
+export const creatorLinkPages = mysqlTable("creator_link_pages", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  handle: varchar("handle", { length: 50 }).notNull(),
+  headline: varchar("headline", { length: 160 }).notNull(),
+  theme: varchar("theme", { length: 32 }).notNull().default("cyber"),
+  linksJson: text("links_json").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  userIdx: uniqueIndex("creator_link_pages_user_uidx").on(t.userId),
+  handleIdx: uniqueIndex("creator_link_pages_handle_uidx").on(t.handle),
+}));
+
 export const memeCoinShopOrders = mysqlTable("meme_coin_shop_orders", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("user_id").notNull(),

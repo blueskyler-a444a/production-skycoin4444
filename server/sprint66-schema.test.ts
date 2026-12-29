@@ -80,6 +80,12 @@ describe("journaled migration integrity", () => {
     expect(journal.entries[51]?.tag).toBe("0054_sprint103_ecosystem");
     expect(journal.entries[52]?.tag).toBe("0057_sprint106_token_features");
     expect(journal.entries[53]?.tag).toBe("0058_sprint95_friends_chat_calls");
+    expect(journal.entries[54]?.tag).toBe("0059_sky_school_2_missing_areas");
+    expect(journal.entries[55]?.tag).toBe("0060_second_pass_schema_catchup");
+    expect(journal.entries[50]?.tag).toBe("0056_sprint105_hope_onboarding");
+    expect(journal.entries[51]?.tag).toBe("0054_sprint103_ecosystem");
+    expect(journal.entries[52]?.tag).toBe("0057_sprint106_token_features");
+    expect(journal.entries[53]?.tag).toBe("0058_sprint95_friends_chat_calls");
     expect(journal.entries[50]?.tag).toBe("0056_sprint105_hope_onboarding");
     expect(journal.entries[51]?.tag).toBe("0054_sprint103_ecosystem");
     expect(journal.entries[52]?.tag).toBe("0057_sprint106_token_features");

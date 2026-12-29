@@ -37,7 +37,7 @@ test("Sprint 82 registers squads, chests, bounties, and the impact map", () => {
   assert.equal(journal.entries.some((entry) => entry.tag === "0046_sprint96_community_voting"), true);
   assert.equal(journal.entries.some((entry) => entry.tag === "0047_sprint97_trump_doge_hub"), true);
   assert.equal(journal.entries.some((entry) => entry.tag === "0052_image_upload_fallback"), true);
-  assert.equal(journal.entries.at(-1).tag, "0058_sprint95_friends_chat_calls");
+  assert.equal(journal.entries.at(-1).tag, "0060_second_pass_schema_catchup");
   assert.equal(existsSync(new URL("../drizzle/0033_sprint82_squads_chests_bounties_impact_map.sql", import.meta.url)), true);
 });
 
