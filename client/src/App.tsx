@@ -246,7 +246,7 @@ function Router() {
   if (shell === "os" && OS_HOME_PATHS.has(location)) return <OSShell />;
   return <LegacyRouter />;
 }
-const AUTH_FOCUS_PATHS = new Set(["/login", "/signup", "/pgp-login"]);
+const AUTH_FOCUS_PATHS = new Set(["/login", "/signup", "/register", "/pgp-login"]);
 
 function isGamePlayPath(location: string) {
   return location === "/arcade" || location.startsWith("/game/") || location === "/gaming-for-charity" || location === "/gaming" || location === "/spin";
@@ -294,6 +294,7 @@ function LegacyRouter() {
         <Route path="/dm" component={Messages} />
         <Route path="/onboarding" component={Onboarding} />
         <Route path="/signup" component={SignUp} />
+        <Route path="/register">{() => <Redirect to={`/signup${typeof window !== "undefined" ? window.location.search : ""}`} />}</Route>
         <Route path="/join">{() => <Redirect to={`/signup${typeof window !== "undefined" ? window.location.search : ""}`} />}</Route>
         <Route path="/login" component={PgpLogin} />
         <Route path="/pgp-login" component={PgpLogin} />

@@ -34,6 +34,10 @@ describe("canonical origin configuration", () => {
     process.env.PUBLIC_URL = "https://skycoin4444.com";
     expect(getAllowedOrigins().has("https://skycoin4444.com")).toBe(true);
     expect(isAllowedOrigin("https://www.skycoin4444.com")).toBe(true);
+    expect(isAllowedOrigin("https://skycoin4444.net")).toBe(true);
+    expect(isAllowedOrigin("https://www.skycoin4444.net")).toBe(true);
+    expect(isAllowedOrigin("https://skycoin4444.info")).toBe(true);
+    expect(isAllowedOrigin("https://skycoin4444.store")).toBe(true);
     expect(isAllowedOrigin("http://localhost:3000")).toBe(true);
     expect(isAllowedOrigin("https://evil.example")).toBe(false);
   });
@@ -64,6 +68,7 @@ describe("canonical origin configuration", () => {
     process.env.STAGING_ORIGIN = "https://staging.skycoin4444.com";
     expect(isAllowedOrigin("https://staging.skycoin4444.com")).toBe(true);
     expect(isAllowedOrigin("https://skycoin4444.com")).toBe(false);
+    expect(isAllowedOrigin("https://skycoin4444.net")).toBe(false);
     expect(() =>
       assertAllowedOAuthRedirectUri("https://skycoin4444.com/api/oauth/callback")
     ).toThrow(/not an allowed origin/);
