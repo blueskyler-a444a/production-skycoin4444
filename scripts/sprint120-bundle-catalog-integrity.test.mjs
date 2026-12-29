@@ -7,7 +7,7 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf
 test("Sprint 120 hides bundles with incomplete catalog SKU sets", () => {
   const bundles = read("shared/shop-bundles.ts");
   assert.match(bundles, /export function isBundleCatalogComplete/);
-  assert.match(bundles, /bundle\.skus\.every\(\(sku\) => getDropshipProduct\(sku\) !== null\)/);
+  assert.match(bundles, /Number\.isSafeInteger\(product\.stock\) && product\.stock > 0/);
   assert.match(bundles, /\.filter\(isBundleCatalogComplete\)/);
 });
 
