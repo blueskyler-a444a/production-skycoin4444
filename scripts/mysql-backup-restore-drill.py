@@ -17,19 +17,30 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 
 def parse_url(value, label):
     parsed = urlparse(value)
-    if parsed.scheme not in ("mysql", "mysql2") or not parsed.hostname or not parsed.path.strip("/"):
-        raise SystemExit(f"{label} must be a mysql:// URL with host and database")
+    try:
+        port = parsed.port or 3306
+    except ValueError as error:
+        raise SystemExit(f"{label} has an invalid port") from error
+    database = unquote(parsed.path.lstrip("/"))
+    if (
+        parsed.scheme not in ("mysql", "mysql2")
+        or not parsed.hostname
+        or not database
+        or "/" in database
+        or "\\x00" in database
+    ):
+        raise SystemExit(f"{label} must be a mysql:// URL with a host and one database name")
     return {
         "host": parsed.hostname,
-        "port": str(parsed.port or 3306),
-        "user": parsed.username or "",
-        "password": parsed.password or "",
-        "database": parsed.path.lstrip("/").split("?")[0],
+        "port": str(port),
+        "user": unquote(parsed.username or ""),
+        "password": unquote(parsed.password or ""),
+        "database": database,
     }
 
 
