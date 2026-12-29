@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Sky444tTreasuryBanner } from "@/components/Sky444tTreasuryBanner";
-import { SUPER_SHOP_CATEGORIES, formatUsd, type SuperShopProduct, type SuperShopSort } from "@shared/super-shop-catalog";
+import { formatUsd, type SuperShopProduct, type SuperShopSort } from "@shared/super-shop-catalog";
 import { sky444tShopPrice } from "@shared/sky444t-treasury";
 import { modeledShopImpactLabel } from "@shared/charity-full-circle";
 import { Search, Shield, ShoppingCart, Lock, Star } from "lucide-react";
@@ -30,6 +30,21 @@ const DropshipCatalog = lazy(() => import("@/components/DropshipCatalog").then((
 const FlashDropsGroupBuyPanel = lazy(() => import("@/components/FlashDropsGroupBuyPanel").then((mod) => ({ default: mod.FlashDropsGroupBuyPanel })));
 const WishlistPanel = lazy(() => import("@/components/WishlistPanel").then((mod) => ({ default: mod.WishlistPanel })));
 
+const SHOP_CATEGORIES = [
+  { id: "all", label: "All products" },
+  { id: "clothing-accessories", label: "Clothing & accessories" },
+  { id: "shoes-bags", label: "Shoes & bags" },
+  { id: "technology", label: "Technology" },
+  { id: "other-products", label: "Other products" },
+] as const;
+
+type ShopCategoryId = (typeof SHOP_CATEGORIES)[number]["id"];
+
+function shopCategoryForProduct(product: SuperShopProduct): Exclude<ShopCategoryId, "all"> {
+  if (["security-hardware", "privacy-gear", "encrypted-tools"].includes(product.category)) return "technology";
+  return "other-products";
+}
+
 export default function Marketplace() {
   const { isAuthenticated, user } = useAuth();
   const shopCart = useShopCart();
@@ -47,11 +62,11 @@ export default function Marketplace() {
   });
   const [shipping, setShipping] = useState({ shippingName: "", shippingLine1: "", shippingCity: "", shippingRegion: "", shippingPostal: "", shippingCountry: "US" });
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("all");
+  const [category, setCategory] = useState<ShopCategoryId>("all");
   const [sort, setSort] = useState<SuperShopSort>("featured");
   useEffect(() => {
     const next = new URLSearchParams(window.location.search).get("category");
-    if (next && SUPER_SHOP_CATEGORIES.some((item) => item.id === next)) setCategory(next);
+    if (next && SHOP_CATEGORIES.some((item) => item.id === next)) setCategory(next as ShopCategoryId);
   }, []);
   const [selected, setSelected] = useState<SuperShopProduct | null>(null);
   const [visibleCount, setVisibleCount] = useState(4);
@@ -71,7 +86,7 @@ export default function Marketplace() {
       }
     },
   });
-  const catalog = trpc.ecosystemPillars.shopCatalog.useQuery({ query, category, sort });
+  const catalog = trpc.ecosystemPillars.shopCatalog.useQuery({ query, category: "all", sort });
   const economy = trpc.economyProfitability.marketplace.useQuery();
   const cart = trpc.ecosystemPillars.cart.useQuery(undefined, { enabled: isAuthenticated });
   const treasury = trpc.ecosystemPillars.treasury.useQuery();
@@ -112,7 +127,11 @@ export default function Marketplace() {
   }, []);
   useModalLock(Boolean(selected) || cartOpen);
 
-  const products = catalog.data?.products ?? [];
+  const allProducts = catalog.data?.products ?? [];
+  const products = useMemo(
+    () => category === "all" ? allProducts : allProducts.filter((product) => shopCategoryForProduct(product) === category),
+    [allProducts, category],
+  );
   const sandbox = catalog.data?.financialSandboxEnabled ?? false;
   const cartCount = useMemo(() => cart.data?.items.length ?? 0, [cart.data]);
   const flashDrop = useMemo(() => {
@@ -157,7 +176,7 @@ export default function Marketplace() {
         </div>
 
         <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-          {SUPER_SHOP_CATEGORIES.map((item) => (
+          {SHOP_CATEGORIES.map((item) => (
             <button
               key={item.id}
               onClick={() => setCategory(item.id)}
