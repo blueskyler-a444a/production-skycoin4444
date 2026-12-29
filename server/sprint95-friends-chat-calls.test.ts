@@ -49,55 +49,55 @@ describe("Sprint 95 friends, chat extras, and calling", () => {
     resetPrivateInboxMemoryForTests();
     resetSprint95SafetyMemoryForTests();
     resetMessaging2MemoryForTests();
-    rateLimiter.reset("96001", "api:friend.request");
-    rateLimiter.reset("96011", "api:friend.request");
+    rateLimiter.reset("98101", "api:friend.request");
+    rateLimiter.reset("98111", "api:friend.request");
   });
 
   it("sends, accepts, and unfriends", async () => {
-    await seedUser(96001, "alice96001");
-    await seedUser(96002, "bob96002");
-    const sent = await sendFriendRequest(96001, 96002);
+    await seedUser(98101, "alice98101");
+    await seedUser(98102, "bob98102");
+    const sent = await sendFriendRequest(98101, 98102);
     expect(sent.success).toBe(true);
     if (!sent.success) return;
-    const incoming = await listFriendRequests(96002);
+    const incoming = await listFriendRequests(98102);
     expect(incoming.incoming.some((row) => row.id === sent.request.id)).toBe(true);
-    const accepted = await acceptFriendRequest(96002, sent.request.id);
+    const accepted = await acceptFriendRequest(98102, sent.request.id);
     expect(accepted.success).toBe(true);
-    expect(await areFriends(96001, 96002)).toBe(true);
-    expect((await listFriends(96001)).some((friend) => friend.id === 96002)).toBe(true);
-    await unfriend(96001, 96002);
-    expect(await areFriends(96001, 96002)).toBe(false);
+    expect(await areFriends(98101, 98102)).toBe(true);
+    expect((await listFriends(98101)).some((friend) => friend.id === 98102)).toBe(true);
+    await unfriend(98101, 98102);
+    expect(await areFriends(98101, 98102)).toBe(false);
   });
 
   it("declines and cancels friend requests", async () => {
-    await seedUser(96011, "cara96011");
-    await seedUser(96012, "drew96012");
-    const first = await sendFriendRequest(96011, 96012);
+    await seedUser(98111, "cara98111");
+    await seedUser(98112, "drew98112");
+    const first = await sendFriendRequest(98111, 98112);
     expect(first.success).toBe(true);
     if (!first.success) return;
-    expect((await declineFriendRequest(96012, first.request.id)).success).toBe(true);
-    const second = await sendFriendRequest(96012, 96011);
+    expect((await declineFriendRequest(98112, first.request.id)).success).toBe(true);
+    const second = await sendFriendRequest(98112, 98111);
     expect(second.success).toBe(true);
     if (!second.success) return;
-    expect((await cancelFriendRequest(96012, second.request.id)).success).toBe(true);
+    expect((await cancelFriendRequest(98112, second.request.id)).success).toBe(true);
   });
 
   it("blocks friend requests and calls", async () => {
-    await seedUser(96021, "erin96021");
-    await seedUser(96022, "finn96022");
-    rememberBlockForTests(96022, 96021);
-    const request = await sendFriendRequest(96021, 96022);
+    await seedUser(98121, "erin98121");
+    await seedUser(98122, "finn98122");
+    rememberBlockForTests(98122, 98121);
+    const request = await sendFriendRequest(98121, 98122);
     expect(request.success).toBe(false);
-    const call = await startCall({ callerId: 96021, calleeId: 96022, media: "audio" });
+    const call = await startCall({ callerId: 98121, calleeId: 98122, media: "audio" });
     expect(call.success).toBe(false);
   });
 
   it("enforces friend request rate limits", async () => {
-    await seedUser(96031, "gia96031");
+    await seedUser(98131, "gia98131");
     let limited = false;
     for (let i = 0; i < 40; i += 1) {
-      await seedUser(96100 + i, `peer${96100 + i}`);
-      const sent = await sendFriendRequest(96031, 96100 + i);
+      await seedUser(98200 + i, `peer${98200 + i}`);
+      const sent = await sendFriendRequest(98131, 98200 + i);
       if (!sent.success && "message" in sent && /rate limit/i.test(sent.message)) {
         limited = true;
         break;
@@ -107,70 +107,70 @@ describe("Sprint 95 friends, chat extras, and calling", () => {
   });
 
   it("searches people without exposing emails and resolves invites", async () => {
-    await seedUser(96041, "hank96041");
-    await seedUser(96042, "iris96042");
-    const hits = await searchPeople(96041, "iris96042");
-    expect(hits.some((hit) => hit.handle === "iris96042")).toBe(true);
+    await seedUser(98141, "hank98141");
+    await seedUser(98142, "iris98142");
+    const hits = await searchPeople(98141, "iris98142");
+    expect(hits.some((hit) => hit.handle === "iris98142")).toBe(true);
     expect(JSON.stringify(hits)).not.toMatch(/@example|email/i);
-    const invite = await getOrCreateInvite(96042);
+    const invite = await getOrCreateInvite(98142);
     const resolved = await resolveInvite(invite.token);
-    expect(resolved?.id).toBe(96042);
+    expect(resolved?.id).toBe(98142);
   });
 
   it("honors presence privacy", async () => {
-    await seedUser(96051, "jade96051");
-    await seedUser(96052, "kyle96052");
-    const sent = await sendFriendRequest(96051, 96052);
-    if (sent.success) await acceptFriendRequest(96052, sent.request.id);
-    await heartbeatPresence(96052);
-    await setPresencePrivacy(96052, { showOnline: false, showLastSeen: false });
-    const friends = await listFriends(96051);
-    const kyle = friends.find((friend) => friend.id === 96052);
+    await seedUser(98151, "jade98151");
+    await seedUser(98152, "kyle98152");
+    const sent = await sendFriendRequest(98151, 98152);
+    if (sent.success) await acceptFriendRequest(98152, sent.request.id);
+    await heartbeatPresence(98152);
+    await setPresencePrivacy(98152, { showOnline: false, showLastSeen: false });
+    const friends = await listFriends(98151);
+    const kyle = friends.find((friend) => friend.id === 98152);
     expect(kyle?.online).toBe(false);
     expect(kyle?.lastSeenAt).toBeNull();
   });
 
   it("edits, deletes, pins, and archives a direct message thread", async () => {
-    await seedUser(96061, "lana96061");
-    await seedUser(96062, "moss96062");
-    const thread = await ensureThread(96061, 96062);
+    await seedUser(98161, "lana98161");
+    await seedUser(98162, "moss98162");
+    const thread = await ensureThread(98161, 98162);
     expect(thread.success).toBe(true);
     if (!thread.success) return;
     const body = `editable ${Date.now()}`;
-    const sent = await sendInboxMessage({ senderId: 96061, threadId: thread.thread.id, content: body });
+    const sent = await sendInboxMessage({ senderId: 98161, threadId: thread.thread.id, content: body });
     expect(sent.success).toBe(true);
     if (!sent.success) return;
-    const edited = await editInboxMessage(96061, sent.message.id, `${body} edited`);
+    const edited = await editInboxMessage(98161, sent.message.id, `${body} edited`);
     expect(edited.success, "message" in edited ? edited.message : "").toBe(true);
-    const afterEdit = await listMessages(96062, thread.thread.id);
+    const afterEdit = await listMessages(98162, thread.thread.id);
     expect(afterEdit.some((message) => message.content.includes("edited"))).toBe(true);
-    expect((await setThreadPinned(96061, thread.thread.id, true)).success).toBe(true);
-    expect((await setThreadArchived(96061, thread.thread.id, true)).success).toBe(true);
-    expect((await deleteInboxMessage(96061, sent.message.id)).success).toBe(true);
-    const afterDelete = await listMessages(96062, thread.thread.id);
+    expect((await setThreadPinned(98161, thread.thread.id, true)).success).toBe(true);
+    expect((await setThreadArchived(98161, thread.thread.id, true)).success).toBe(true);
+    expect((await deleteInboxMessage(98161, sent.message.id)).success).toBe(true);
+    const afterDelete = await listMessages(98162, thread.thread.id);
     expect(afterDelete.some((message) => message.content === "Message deleted")).toBe(true);
   });
 
   it("records call history and caps group voice at 4", async () => {
-    await seedUser(96071, "nia96071");
-    await seedUser(96072, "owen96072");
-    const call = await startCall({ callerId: 96071, calleeId: 96072, media: "video" });
+    await seedUser(98171, "nia98171");
+    await seedUser(98172, "owen98172");
+    const call = await startCall({ callerId: 98171, calleeId: 98172, media: "video" });
     expect(call.success).toBe(true);
-    const history = await listCallHistory(96071);
-    expect(history.some((row) => row.peerId === 96072)).toBe(true);
-    const room = await createGroupRoom({ userId: 96071, name: "mesh-four", vanishSeconds: 0 });
+    const history = await listCallHistory(98171);
+    expect(history.some((row) => row.peerId === 98172)).toBe(true);
+    const room = await createGroupRoom({ userId: 98171, name: "mesh-four", vanishSeconds: 0 });
     expect(room.success).toBe(true);
     if (!room.success) return;
-    for (const id of [96072, 96073, 96074, 96075]) {
+    for (const id of [98172, 98173, 98174, 98175]) {
       await seedUser(id, `mesh${id}`);
       await joinGroupRoom({ userId: id, inviteCode: room.room.inviteCode });
     }
-    const first = await startPartyCall({ userId: 96071, roomId: room.room.id, media: "audio" });
+    const first = await startPartyCall({ userId: 98171, roomId: room.room.id, media: "audio" });
     expect(first.success).toBe(true);
-    await startPartyCall({ userId: 96072, roomId: room.room.id, media: "audio" });
-    await startPartyCall({ userId: 96073, roomId: room.room.id, media: "audio" });
-    await startPartyCall({ userId: 96074, roomId: room.room.id, media: "audio" });
-    const fifth = await startPartyCall({ userId: 96075, roomId: room.room.id, media: "audio" });
+    await startPartyCall({ userId: 98172, roomId: room.room.id, media: "audio" });
+    await startPartyCall({ userId: 98173, roomId: room.room.id, media: "audio" });
+    await startPartyCall({ userId: 98174, roomId: room.room.id, media: "audio" });
+    const fifth = await startPartyCall({ userId: 98175, roomId: room.room.id, media: "audio" });
     expect(fifth.success).toBe(false);
   });
 });
