@@ -65,6 +65,8 @@ describe("sprint 102 trade room", () => {
     if (placed.success) expect(placed.account.positions[0]?.symbol).toBe("BTC");
     const snap = await caller.tradeRoom.snapshot({ token: started.token });
     expect(snap.board.quotes.some((quote) => quote.symbol === "SKY444T" && quote.modeled)).toBe(true);
+    expect(Number.isFinite(snap.board.fetchedAt)).toBe(true);
+    expect(typeof snap.board.stale).toBe("boolean");
     expect(snap.host.caption).toMatch(/not financial advice/i);
   });
 
