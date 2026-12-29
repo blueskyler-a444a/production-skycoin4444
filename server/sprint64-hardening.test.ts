@@ -200,6 +200,14 @@ describe("journaled migrations 0000-0057", () => {
     expect(journal.entries[49]?.tag).toBe("0055_sprint104_foundation");
     expect(journal.entries[50]?.tag).toBe("0056_sprint105_hope_onboarding");
     expect(journal.entries[51]?.tag).toBe("0054_sprint103_ecosystem");
+    expect(journal.entries[52]?.tag).toBe("0057_sprint106_token_features");
+    expect(journal.entries[45]?.tag).toBe("0040_sprint92_casual_play");
+    expect(journal.entries[46]?.tag).toBe("0045_sprint95_messaging_calling");
+    expect(journal.entries[47]?.tag).toBe("0051_sprint101_shop_photos_originals");
+    expect(journal.entries[48]?.tag).toBe("0053_sprint102_trade_room");
+    expect(journal.entries[49]?.tag).toBe("0055_sprint104_foundation");
+    expect(journal.entries[50]?.tag).toBe("0056_sprint105_hope_onboarding");
+    expect(journal.entries[51]?.tag).toBe("0054_sprint103_ecosystem");
     expect(journal.entries[45]?.tag).toBe("0040_sprint92_casual_play");
     expect(journal.entries[46]?.tag).toBe("0045_sprint95_messaging_calling");
     expect(journal.entries[47]?.tag).toBe("0051_sprint101_shop_photos_originals");
