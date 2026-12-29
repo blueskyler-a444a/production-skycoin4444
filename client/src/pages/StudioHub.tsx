@@ -43,10 +43,10 @@ export default function StudioHub() {
   ] as const), [totals]);
 
   return (
-    <div className="cyber-shell min-h-screen overflow-x-hidden px-4 py-8 text-zinc-100" data-testid="creator-studio">
+    <div className="cyber-shell page-shell-safe min-h-screen overflow-x-hidden px-4 py-8 text-zinc-100" data-testid="creator-studio">
       <div className="mx-auto max-w-5xl space-y-6">
         <p className="font-mono text-[11px] tracking-[0.3em] text-cyan-400">SHOP & ECONOMY</p>
-        <h1 className="text-3xl font-black sm:text-4xl">Creator Earnings & Charity Impact Studio</h1>
+        <h1 className="break-words text-3xl font-black sm:text-4xl">Creator Earnings & Charity Impact Studio</h1>
         <p className="max-w-3xl text-sm leading-6 text-zinc-400">{preview.data?.disclaimer ?? CREATOR_STUDIO_DISCLAIMER}</p>
 
         {!isAuthenticated ? (

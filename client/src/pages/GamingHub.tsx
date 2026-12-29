@@ -25,8 +25,8 @@ export default function GamingHub() {
   const impact = trpc.ecosystemPillars.impact.useQuery(undefined, { refetchInterval: 8000 });
 
   return (
-    <div className="cyber-shell min-h-screen overflow-x-hidden text-white">
-      <div className="container mx-auto space-y-6 px-4 py-8">
+    <div className="cyber-shell page-shell-safe min-h-screen overflow-x-hidden text-white">
+      <div className="container mx-auto max-w-full space-y-6 px-4 py-8">
         <div>
           <p className="font-mono text-xs tracking-[0.25em] text-amber-300">ARCADE / CYBER-NOIR</p>
           <h1 className="mt-2 text-3xl font-black sm:text-4xl md:text-5xl">Playable arcade, stored scores, daily streaks</h1>

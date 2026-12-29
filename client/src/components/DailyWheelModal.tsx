@@ -5,6 +5,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { DAILY_WHEEL_SLICES } from "@shared/habit-loops";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { celebrate } from "@/lib/celebrationFx";
 
 const SIZE = 280;
 const RADIUS = 126;
@@ -47,6 +48,7 @@ export function DailyWheelModal({ open, onOpenChange }: { open: boolean; onOpenC
       window.setTimeout(() => {
         setSpinning(false);
         toast.success(`Wheel landed on ${result.slice.label}`);
+        celebrate("wheel");
         utils.rewards.getDailyWheel.invalidate();
         utils.rewards.getStreakChests.invalidate();
         utils.engagement.hud.invalidate();

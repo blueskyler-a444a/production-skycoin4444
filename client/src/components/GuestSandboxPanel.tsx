@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { burstConfetti, playArcadeTone } from "@/lib/arcadeFx";
+import { celebrate } from "@/lib/celebrationFx";
 import { emitRewardBurst } from "@/lib/rewardFx";
 import { readGuestSandboxCache, writeGuestSandboxCache } from "@/lib/guestSandbox";
 import { GUEST_SANDBOX_DISCLAIMER, GUEST_SANDBOX_MAX_SPINS } from "@shared/guest-sandbox";
@@ -86,6 +87,7 @@ export function GuestSandboxPanel() {
             });
             playArcadeTone("win", soundOn);
             burstConfetti(stageRef.current);
+            celebrate("arcade-win", stageRef.current);
             emitRewardBurst({
               sky444t: result.spin.pendingSky444t,
               label: `${result.spin.label} · pending guest pot`,
