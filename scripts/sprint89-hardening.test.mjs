@@ -34,6 +34,12 @@ test("Sprint 89 wires guest blackjack first, demo chips, and fairness verify", (
   assert.match(read("client/src/components/guest/BlackjackTable.tsx"), /Stand/);
   assert.match(read("client/src/components/guest/BlackjackTable.tsx"), /Double/);
   assert.match(read("client/src/components/guest/BlackjackTable.tsx"), /Split/);
+  assert.match(read("client/src/components/guest/BlackjackTable.tsx"), /New hand/);
+  assert.match(read("client/src/components/guest/BlackjackTable.tsx"), /Refill 1,000 chips/);
+  assert.match(read("client/src/components/guest/GuestPlayChrome.tsx"), /Refill 1,000 chips/);
+  assert.match(read("server/_core/trpc.ts"), /guestPlay.refillChips/);
+  assert.match(read("server/_core/trpc.ts"), /guestPlay.resetBlackjack/);
+  assert.match(read("server/scaling-config.ts"), /"api:guest.play": \{ windowMs: 60_000, maxRequests: 120/);
   assert.match(read("server/routers.ts"), /guestPlay: guestPlayRouter/);
   assert.match(read("server/_core/trpc.ts"), /guestPlay.dealBlackjack/);
   assert.match(read(".env.example"), /ENABLE_FINANCIAL_FEATURES=false/);
