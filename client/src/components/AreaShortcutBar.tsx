@@ -5,29 +5,14 @@ import {
 } from "lucide-react";
 
 export const AREA_SHORTCUTS = [
-  { label: "Dating & Spoil", href: "/dating", icon: Heart },
-  { label: "Try Spoil", href: "/dating#spoil", icon: Gift },
-  { label: "Date Raffle 500", href: "/dating#raffle", icon: Gift },
-  { label: "Tip 500", href: "/dating#tip", icon: Gift },
-  { label: "Messages & Calls", href: "/messages", icon: MessageSquare },
-  { label: "Boards", href: "/boards", icon: Hash },
+  { label: "HOPE AI", href: "/ai", icon: Sparkles },
+  { label: "Market", href: "/market", icon: ShoppingBag },
+  { label: "Crypto", href: "/crypto", icon: Coins },
+  { label: "Learn", href: "/learn", icon: GraduationCap },
+  { label: "Community", href: "/community", icon: Globe },
+  { label: "Games", href: "/games", icon: Gamepad2 },
+  { label: "Wallet", href: "/wallet", icon: Coins },
   { label: "Litty Lounge", href: "/boards/litty", icon: Hash },
-  { label: "Hangouts", href: "/hangouts", icon: Radio },
-  { label: "SkyReels", href: "/reels", icon: Video },
-  { label: "Gaming", href: "/gaming", icon: Gamepad2 },
-  { label: "Super Shop", href: "/shop", icon: ShoppingBag },
-  { label: "Token Store", href: "/token-store", icon: Coins },
-  { label: "Social", href: "/social", icon: Globe },
-  { label: "Live", href: "/live", icon: Radio },
-  { label: "HOPE AI", href: "/hope-ai", icon: Sparkles },
-  { label: "Sky School", href: "/school", icon: GraduationCap },
-  { label: "Economy", href: "/economy", icon: BarChart3 },
-  { label: "Charity", href: "/charity", icon: Heart },
-  { label: "Squads", href: "/squads", icon: Gift },
-  { label: "Chests", href: "/chests", icon: Gift },
-  { label: "Bounties", href: "/bounties", icon: Coins },
-  { label: "Impact Map", href: "/impact-map", icon: Globe },
-  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
 ] as const;
 
 export function AreaShortcutBar() {

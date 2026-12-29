@@ -36,7 +36,7 @@ export function MobileBottomNav() {
     <>
       <nav className="safe-area-pb fixed bottom-0 left-0 right-0 z-40 overflow-x-hidden md:hidden" data-testid="mobile-bottom-nav">
         <div className="absolute inset-0 border-t border-white/10 bg-[#080b12]/95 backdrop-blur-xl" />
-        <div className="relative flex h-16 items-center justify-around px-1">
+        <div className="relative flex h-16 items-center justify-around overflow-x-auto px-0.5">
           {TABS.map((tab) => {
             const Icon = navIcon(tab.iconName);
             const isActive = location === tab.path || (tab.path !== "/" && location.startsWith(tab.path));
@@ -66,7 +66,7 @@ export function MobileBottomNav() {
           >
             <LayoutGrid className="relative h-5 w-5" />
             <MessagesUnreadBadge className="absolute right-2 top-1" />
-            <span className="relative text-[10px] font-medium leading-none">More / All</span>
+            <span className="relative text-[10px] font-medium leading-none">More</span>
           </button>
         </div>
       </nav>

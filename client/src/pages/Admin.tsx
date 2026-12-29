@@ -13,6 +13,27 @@ import { AdminVotePanel } from "@/components/AdminVotePanel";
 import { AdminCharityFullCircle } from "@/components/AdminCharityFullCircle";
 import { AdminOrdersQueue } from "@/components/AdminOrdersQueue";
 import { AdminHopeHubPanel } from "@/components/AdminHopeHubPanel";
+import { Link } from "wouter";
+
+function AdminHomepageAnnouncements() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+  const list = trpc.ecosystem.announcements.useQuery(undefined, { enabled: isAdmin });
+  const save = trpc.ecosystem.saveAnnouncement.useMutation({ onSuccess: () => list.refetch() });
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  return (
+    <div className="space-y-2" data-testid="admin-homepage-announcements">
+      <p className="text-xs text-zinc-400">Homepage announcements. Only published items appear on Home.</p>
+      <Input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Announcement title" className="bg-black/50" />
+      <Input value={body} onChange={(event) => setBody(event.target.value)} placeholder="Announcement body" className="bg-black/50" />
+      <Button size="sm" onClick={() => save.mutate({ title, body, published: true })}>Publish homepage announcement</Button>
+      {(list.data ?? []).map((item) => (
+        <p key={item.id} className="text-xs text-zinc-300">{item.title}: {item.body}</p>
+      ))}
+    </div>
+  );
+}
 
 function AdminBossGoal() {
   const { user } = useAuth();
@@ -173,6 +194,8 @@ export default function Admin() {
           <a href="/admin/charity-review" className="text-[#00ff9d] underline">Charity application review</a>
           <a href="/economy" className="text-[#00ff9d] underline">Economy dashboard</a>
           <a href="/token-store" className="text-[#00ff9d] underline">Token store</a>
+          <Link href="/admin/finance" className="text-[#00ff9d] underline">Commission calculator</Link>
+          <Link href="/status" className="text-[#00ff9d] underline">Production Scorecard</Link>
         </div>
 
         <UnifiedProfitCard />
@@ -258,6 +281,7 @@ export default function Admin() {
               Publish announcement
             </Button>
           </div>
+          <AdminHomepageAnnouncements />
         </section>
 
         <section className="cyber-card space-y-3 p-5" data-testid="admin-meme-coin-payments">

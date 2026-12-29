@@ -2405,3 +2405,37 @@ export const uploadedObjects = mysqlTable("uploaded_objects", {
   bytes: longblob("bytes").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+
+export const emailTotp = mysqlTable("email_totp", {
+  userId: int("user_id").primaryKey(),
+  secretEnc: text("secret_enc").notNull(),
+  enabled: boolean("enabled").default(false).notNull(),
+  confirmedAt: timestamp("confirmed_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const emailTotpChallenges = mysqlTable("email_totp_challenges", {
+  id: varchar("id", { length: 64 }).primaryKey(),
+  userId: int("user_id").notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+  consumedAt: timestamp("consumed_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userIdx: index("email_totp_challenges_user_idx").on(t.userId),
+}));
+
+export const ecosystemAnnouncements = mysqlTable("ecosystem_announcements", {
+  id: int("id").autoincrement().primaryKey(),
+  title: varchar("title", { length: 160 }).notNull(),
+  body: text("body").notNull(),
+  published: boolean("published").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const scorecardNotes = mysqlTable("scorecard_notes", {
+  category: varchar("category", { length: 40 }).primaryKey(),
+  notes: text("notes").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});

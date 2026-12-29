@@ -132,10 +132,10 @@ describe("Sprint 64 admin procedure guards", () => {
   });
 });
 
-describe("journaled migrations 0000-0056", () => {
+describe("journaled migrations 0000-0054", () => {
   it("records sequential journal entries through the latest migration", () => {
-    expect(journal.entries).toHaveLength(51);
-    expect(journal.entries.map((entry) => entry.idx)).toEqual([...Array(51).keys()]);
+    expect(journal.entries).toHaveLength(52);
+    expect(journal.entries.map((entry) => entry.idx)).toEqual([...Array(52).keys()]);
   });
 
   it.each(journal.entries)("journals $tag with a matching SQL file", (entry) => {
@@ -182,7 +182,14 @@ describe("journaled migrations 0000-0056", () => {
     expect(journal.entries[48]?.tag).toBe("0053_sprint102_trade_room");
     expect(journal.entries[49]?.tag).toBe("0055_sprint104_foundation");
     expect(journal.entries[50]?.tag).toBe("0056_sprint105_hope_onboarding");
-    expect(journal.entries.at(-1)?.tag).toBe("0056_sprint105_hope_onboarding");
+    expect(journal.entries[51]?.tag).toBe("0054_sprint103_ecosystem");
+    expect(journal.entries.at(-1)?.tag).toBe("0054_sprint103_ecosystem");
+    expect(journal.entries[45]?.tag).toBe("0040_sprint92_casual_play");
+    expect(journal.entries[46]?.tag).toBe("0045_sprint95_messaging_calling");
+    expect(journal.entries[47]?.tag).toBe("0051_sprint101_shop_photos_originals");
+    expect(journal.entries[48]?.tag).toBe("0053_sprint102_trade_room");
+    expect(journal.entries[49]?.tag).toBe("0055_sprint104_foundation");
+    expect(journal.entries[50]?.tag).toBe("0056_sprint105_hope_onboarding");
     expect(journal.entries[45]?.tag).toBe("0040_sprint92_casual_play");
     expect(journal.entries[46]?.tag).toBe("0045_sprint95_messaging_calling");
     expect(journal.entries[47]?.tag).toBe("0051_sprint101_shop_photos_originals");

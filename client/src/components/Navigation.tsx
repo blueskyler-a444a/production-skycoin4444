@@ -15,6 +15,7 @@ import { getLoginUrl } from "@/const";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { VoiceMuteButton } from "@/components/AlwaysOnVoice";
 import { CelebrationMuteToggle } from "@/components/CelebrationMuteToggle";
+import { LowPowerToggle } from "@/components/LowPowerToggle";
 import { HeaderAccessibilityButton } from "@/components/VoiceControlBar";
 import { QUICK_GROUPS } from "@/shells/os/QuickLaunchBar";
 import { NotificationBell } from "@/components/NotificationBell";
@@ -179,6 +180,7 @@ export function Navigation() {
 
               <div className="mx-1 h-6 w-px bg-slate-700/60" />
 
+              <LowPowerToggle />
               <CelebrationMuteToggle />
               <VoiceMuteButton />
               <HeaderAccessibilityButton />

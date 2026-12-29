@@ -511,3 +511,15 @@ test('sprint 105 hope onboarding migration is journaled as 0056 and stays MySQL-
   assert.match(sql, /--> statement-breakpoint/);
 });
 
+test('sprint 103 ecosystem migration is journaled as 0054 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0054_sprint103_ecosystem.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0054_sprint103_ecosystem'), true);
+  assert.ok(tags.indexOf('0056_sprint105_hope_onboarding') < tags.indexOf('0054_sprint103_ecosystem'));
+  const sprint103 = journal.entries.find(entry => entry.tag === '0054_sprint103_ecosystem');
+  assert.ok(sprint103.when > 1798225200000);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `email_totp`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+

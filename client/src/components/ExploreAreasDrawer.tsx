@@ -5,7 +5,6 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import {
   filterNavItems,
   groupedNavItems,
-  NAV_CATEGORIES,
   type NavItem,
 } from "@/lib/navRegistry";
 import { navIcon } from "@/lib/navIcons";
@@ -60,10 +59,13 @@ export function ExploreAreasDrawer({ open, onClose, variant }: ExploreAreasDrawe
   const filtered = useMemo(() => filterNavItems(query, isAdmin), [query, isAdmin]);
   const groups = useMemo(() => {
     if (!query.trim()) return groupedNavItems(isAdmin);
-    return NAV_CATEGORIES.map((category) => ({
-      category,
-      items: filtered.filter((item) => item.category === category),
-    })).filter((group) => group.items.length > 0);
+    const grouped = groupedNavItems(isAdmin);
+    return grouped
+      .map((group) => ({
+        ...group,
+        items: group.items.filter((item) => filtered.some((candidate) => candidate.id === item.id)),
+      }))
+      .filter((group) => group.items.length > 0);
   }, [filtered, isAdmin, query]);
 
   if (!open) return null;

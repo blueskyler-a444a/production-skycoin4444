@@ -14,6 +14,7 @@ import { WhileYouWereAwayDigest } from "@/components/WhileYouWereAwayDigest";
 import { StreakVaultCard } from "@/components/StreakVaultClaimModal";
 import { HomeCharityBotWidget } from "@/components/HomeCharityBotWidget";
 import { HomeVoteCards } from "@/components/HomeVoteCards";
+import { EcosystemDiagram } from "@/components/EcosystemDiagram";
 
 function useCountUp(target: number, duration = 1500) {
   const [count, setCount] = useState(0);
@@ -224,6 +225,12 @@ export default function Home() {
           </div>
 
           <div className="mb-8 flex flex-wrap items-center justify-center gap-3">
+            <Link href="/signup">
+              <Button size="lg" className="h-11 rounded-xl bg-cyan-500 px-6 text-sm font-semibold text-slate-950 hover:bg-cyan-400" data-testid="home-signup-cta">
+                Sign Up
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            </Link>
             <Link href="/game/blackjack">
               <Button size="lg" className="h-11 rounded-xl bg-amber-300 px-6 text-sm font-semibold text-slate-950 hover:bg-amber-200" data-testid="home-blackjack-cta">
                 Play Blackjack
@@ -254,6 +261,20 @@ export default function Home() {
             <MistakeJarQuickButton />
           </div>
           <p className="mb-8 text-xs text-slate-500">No purchase required · No promised token rewards</p>
+
+          <div className="mx-auto mb-8 grid max-w-4xl gap-3 sm:grid-cols-3">
+            {[
+              { q: "What is Skycoin4444?", a: "A connected platform for AI help, shopping, learning, community, games, crypto information, and a wallet." },
+              { q: "What can I do here?", a: "Ask HOPE AI, browse the market, take Sky School lessons, join the feed, play games, and review wallet pages." },
+              { q: "Why join?", a: "One account reaches every hub. Feature status is labeled Live, Beta, or Planned, and private keys stay in your browser." },
+            ].map((item) => (
+              <article key={item.q} className="rounded-2xl border border-white/10 bg-black/30 p-4 text-left">
+                <h2 className="mb-2 text-sm font-semibold text-white">{item.q}</h2>
+                <p className="text-xs leading-5 text-slate-400">{item.a}</p>
+              </article>
+            ))}
+          </div>
+          <EcosystemDiagram />
 
           <div className="mx-auto mb-8 max-w-3xl text-left">
             <CharityBossGoalCard />

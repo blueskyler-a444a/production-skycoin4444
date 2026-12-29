@@ -3,7 +3,11 @@ import { PriceTicker } from "@/components/PriceTicker";
 
 const MARKET_PATHS = [
   "/wallet",
+  "/crypto",
   "/crypto-hub",
+  "/crypto-center",
+  "/trump-mining",
+  "/day-trade",
   "/trading",
   "/mining",
   "/staking",

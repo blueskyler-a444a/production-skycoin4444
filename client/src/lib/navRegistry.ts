@@ -3,14 +3,21 @@
  * Header, mobile bar, Explore drawer, and voice aliases all read from here.
  */
 
+import { ECOSYSTEM_HUBS, hubForPath } from "@shared/ecosystem-hubs";
+import { featureStatusFor } from "@shared/feature-status";
+
 export const NAV_CATEGORIES = [
-  "Social & Fun",
-  "Play & Give",
-  "Shop & Economy",
-  "Learn & Account",
+  "Home",
+  "HOPE AI",
+  "Market",
+  "Crypto",
+  "Learn",
+  "Community",
+  "Games",
+  "Wallet",
 ] as const;
 
-export type NavCategory = (typeof NAV_CATEGORIES)[number];
+export type NavCategory = (typeof NAV_CATEGORIES)[number] | "Social & Fun" | "Play & Give" | "Shop & Economy" | "Learn & Account";
 
 export type NavBadge = "18+" | "21+" | "LIVE" | "NEW" | "CHARITY";
 
@@ -43,6 +50,90 @@ export const NAV_ITEMS: NavItem[] = [
     showInMobileBar: true,
   },
   {
+    id: "market",
+    label: "Market",
+    shortLabel: "Market",
+    path: "/market",
+    category: "Shop & Economy",
+    description: "Super Shop, SkyMarket, and Skycoin Originals.",
+    iconName: "ShoppingBag",
+    voiceAliases: ["market", "skymarket", "go to market", "open market"],
+    showInPrimaryNav: true,
+    showInMobileBar: true,
+  },
+  {
+    id: "crypto-hub",
+    label: "Crypto",
+    shortLabel: "Crypto",
+    path: "/crypto",
+    category: "Shop & Economy",
+    description: "Tickers, TRUMP and DOGE information, and the trade room. Not an exchange.",
+    iconName: "Coins",
+    voiceAliases: ["crypto", "crypto hub", "tickers", "go to crypto", "open crypto"],
+    showInPrimaryNav: true,
+    showInMobileBar: true,
+  },
+  {
+    id: "learn",
+    label: "Learn",
+    shortLabel: "Learn",
+    path: "/learn",
+    category: "Learn & Account",
+    description: "Sky School courses, tutorials, and progress.",
+    iconName: "GraduationCap",
+    voiceAliases: ["learn", "go to learn", "open learn"],
+    showInPrimaryNav: true,
+    showInMobileBar: true,
+  },
+  {
+    id: "community-hub",
+    label: "Community",
+    shortLabel: "Community",
+    path: "/community",
+    category: "Social & Fun",
+    description: "SkyPulse feed, messaging, voting, and charity.",
+    iconName: "Globe",
+    voiceAliases: ["community", "go to community", "open community"],
+    showInPrimaryNav: true,
+    showInMobileBar: true,
+  },
+  {
+    id: "games-hub",
+    label: "Games",
+    shortLabel: "Games",
+    path: "/games",
+    category: "Play & Give",
+    description: "Casino lobby and casual games.",
+    iconName: "Gamepad2",
+    voiceAliases: ["games", "go to games", "open games"],
+    showInPrimaryNav: true,
+    showInMobileBar: true,
+  },
+  {
+    id: "wallet-hub",
+    label: "Wallet",
+    shortLabel: "Wallet",
+    path: "/wallet",
+    category: "Shop & Economy",
+    description: "SKY444T and wallet pages.",
+    iconName: "Wallet",
+    voiceAliases: ["wallet", "sky444t", "go to wallet", "open wallet"],
+    showInPrimaryNav: true,
+    showInMobileBar: true,
+  },
+  {
+    id: "originals",
+    label: "Skycoin Originals",
+    shortLabel: "Originals",
+    path: "/originals",
+    category: "Shop & Economy",
+    description: "Originals listings from the current shop catalog.",
+    iconName: "Sparkles",
+    voiceAliases: ["originals", "skycoin originals", "go to originals"],
+    showInPrimaryNav: false,
+    showInMobileBar: false,
+  },
+  {
     id: "social",
     label: "Social Feed",
     shortLabel: "Social",
@@ -51,8 +142,8 @@ export const NAV_ITEMS: NavItem[] = [
     description: "Personalized posts, follows, and community updates.",
     iconName: "Globe",
     voiceAliases: ["social", "social feed", "feed", "go to social", "open social", "go to feed"],
-    showInPrimaryNav: true,
-    showInMobileBar: true,
+    showInPrimaryNav: false,
+    showInMobileBar: false,
   },
   {
     id: "reels",
@@ -77,7 +168,7 @@ export const NAV_ITEMS: NavItem[] = [
     badge: "LIVE",
     iconName: "Radio",
     voiceAliases: ["live", "streams", "live streams", "go to live", "open live"],
-    showInPrimaryNav: true,
+    showInPrimaryNav: false,
     showInMobileBar: false,
   },
   {
@@ -102,8 +193,8 @@ export const NAV_ITEMS: NavItem[] = [
     description: "Lawful topic imageboards for tech, charity, and culture.",
     iconName: "Hash",
     voiceAliases: ["boards", "imageboards", "go to boards", "open boards"],
-    showInPrimaryNav: true,
-    showInMobileBar: true,
+    showInPrimaryNav: false,
+    showInMobileBar: false,
   },
   {
     id: "litty",
@@ -175,8 +266,8 @@ export const NAV_ITEMS: NavItem[] = [
     badge: "CHARITY",
     iconName: "Gamepad2",
     voiceAliases: ["gaming", "charity gaming", "gamble for charity", "go to gaming", "open gaming"],
-    showInPrimaryNav: true,
-    showInMobileBar: true,
+    showInPrimaryNav: false,
+    showInMobileBar: false,
   },
   {
     id: "arcade",
@@ -431,7 +522,7 @@ export const NAV_ITEMS: NavItem[] = [
     description: "Cyber-noir catalog for merch, drops, and utility goods.",
     iconName: "ShoppingBag",
     voiceAliases: ["shop", "super shop", "marketplace", "go to shop", "open shop", "go to super shop"],
-    showInPrimaryNav: true,
+    showInPrimaryNav: false,
     showInMobileBar: false,
   },
   {
@@ -517,7 +608,7 @@ export const NAV_ITEMS: NavItem[] = [
     iconName: "Bot",
     voiceAliases: ["hope ai", "hope", "go to hope ai", "open hope", "open hope ai", "go to ai"],
     showInPrimaryNav: true,
-    showInMobileBar: false,
+    showInMobileBar: true,
   },
   {
     id: "school",
@@ -664,20 +755,50 @@ export function visibleNavItems(isAdmin = false): NavItem[] {
   return NAV_ITEMS.filter((item) => !item.requiresAdmin || isAdmin);
 }
 
+const HUB_CATEGORY: Record<string, NavCategory> = {
+  home: "Home",
+  "hope-ai": "HOPE AI",
+  market: "Market",
+  crypto: "Crypto",
+  learn: "Learn",
+  community: "Community",
+  games: "Games",
+  wallet: "Wallet",
+};
+
+export function hubNavItems(): NavItem[] {
+  return ECOSYSTEM_HUBS.map((hub) => ({
+    id: hub.id,
+    label: hub.label,
+    shortLabel: hub.shortLabel,
+    path: hub.path,
+    category: HUB_CATEGORY[hub.id],
+    description: hub.description,
+    iconName: hub.iconName,
+    voiceAliases: hub.voiceAliases,
+    showInPrimaryNav: true,
+    showInMobileBar: true,
+  }));
+}
+
 export function primaryNavItems(): NavItem[] {
-  return NAV_ITEMS.filter((item) => item.showInPrimaryNav);
+  return hubNavItems();
 }
 
 export function mobileBarNavItems(): NavItem[] {
-  return NAV_ITEMS.filter((item) => item.showInMobileBar);
+  return hubNavItems();
 }
 
 export function groupedNavItems(isAdmin = false): Array<{ category: NavCategory; items: NavItem[] }> {
   const visible = visibleNavItems(isAdmin);
   return NAV_CATEGORIES.map((category) => ({
     category,
-    items: visible.filter((item) => item.category === category),
-  }));
+    items: visible.filter((item) => HUB_CATEGORY[hubForPath(item.path).id] === category),
+  })).filter((group) => group.items.length > 0);
+}
+
+export function navFeatureStatus(path: string) {
+  return featureStatusFor(path);
 }
 
 export function filterNavItems(query: string, isAdmin = false): NavItem[] {
