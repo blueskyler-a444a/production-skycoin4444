@@ -109,9 +109,14 @@ export default function CasinoLobby() {
           <h2 className="text-xl font-black">Crypto Originals</h2>
           <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
             {originals.map((game) => (
-              <Link key={game.id} href={game.href} className="rounded-2xl border border-white/10 bg-white/5 p-4" data-testid={`lobby-tile-${game.id}`}>
+              <Link key={game.id} href={game.href} className="group rounded-2xl border border-white/10 bg-white/5 p-4 transition hover:border-amber-300/40 hover:bg-white/10" data-testid={`lobby-tile-${game.id}`}>
+                {(() => {
+                  const Icon = ICONS[game.id] ?? Star;
+                  return <div className="mb-3 flex h-16 items-center justify-center rounded-xl border border-amber-200/10 bg-gradient-to-br from-amber-300/10 to-cyan-300/5"><Icon className="h-9 w-9 text-amber-200 transition group-hover:scale-110" aria-hidden="true" /></div>;
+                })()}
                 <h3 className="font-semibold">{game.title}</h3>
                 <p className="mt-1 text-xs text-white/45">{game.blurb}</p>
+                <span className="mt-3 inline-flex text-xs font-semibold text-cyan-200">Open game →</span>
               </Link>
             ))}
           </div>
