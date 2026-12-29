@@ -247,8 +247,11 @@ export async function placeTradeRoomOrder(input: {
   if (!account) return { success: false as const, message: "Paper session expired. Refresh the room." };
   if (!isTradeSymbol(input.symbol)) return { success: false as const, message: "Unknown paper symbol." };
   const board = await getTradeRoomQuotes();
-  const price = board.quotes.find((quote) => quote.symbol === input.symbol)?.price;
-  if (price == null) return { success: false as const, message: "No paper quote is available for that symbol yet." };
+  const selectedQuote = board.quotes.find((quote) => quote.symbol === input.symbol);
+  if (selectedQuote?.price == null || selectedQuote.stale) {
+    return { success: false as const, message: "A fresh paper quote is unavailable for that symbol. Try again when market data recovers." };
+  }
+  const price = selectedQuote.price;
   const result = placePaperOrder(account, { ...input, symbol: input.symbol }, price);
   if (!result.ok) return { success: false as const, message: result.message };
   await persistAccount(account);
