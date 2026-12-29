@@ -155,6 +155,7 @@ import { charityKarmaRouter } from "./sprint77-router";
 import { creatorsVipRouter, hangoutsRouter, jukeboxRouter, skyReelsRouter } from "./sprint79-router";
 import { sprint83Router } from "./sprint83-router";
 import { guestPlayRouter } from "./sprint89-router";
+import { tradeRoomRouter } from "./trade-room-router";
 import { sprint86Router } from "./sprint86-router";
 import { charityFullCircleRouter } from "./charity-full-circle-router";
 import { translationRouter } from "./translation-router";
@@ -202,6 +203,7 @@ export const appRouter = router({
   leaderboards: leaderboardsRouter,
   guest: guestSandboxRouter,
   guestPlay: guestPlayRouter,
+  tradeRoom: tradeRoomRouter,
   quests: starterQuestsRouter,
   squads: squadsRouter,
   chests: chestsRouter,

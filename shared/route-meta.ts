@@ -68,6 +68,26 @@ const ROUTE_META: Record<string, RouteMeta> = {
     title: "Arcade · SKYCOIN4444",
     description: "Arcade previews, tournaments, and casual games. Token payouts stay disabled.",
   },
+  "/crypto": {
+    title: "Sky Trading Center · SKYCOIN4444",
+    description: "Crypto hub for delayed and public quotes, paper trading, and the Day Trade Room. Educational and simulated only.",
+  },
+  "/crypto/lessons": {
+    title: "Trading lessons · SKYCOIN4444",
+    description: "Short lessons on candles, RSI, MACD, risk, and position sizing, linked to Sky School.",
+  },
+  "/trading/integrations": {
+    title: "Planned trading integrations · SKYCOIN4444",
+    description: "Alpaca, Coinbase, and Kraken are planned only. Real trading requires legal and compliance review.",
+  },
+  "/trade-room": {
+    title: "Day Trade Room · SKYCOIN4444",
+    description: "Paper trading room with a live market board, Sky Trader voice host, and demo P&L. Education and fun only — not financial advice.",
+  },
+  "/day-trade": {
+    title: "Day Trade Room · SKYCOIN4444",
+    description: "Paper trading room with a live market board, Sky Trader voice host, and demo P&L. Education and fun only — not financial advice.",
+  },
   "/game/blackjack": {
     title: "Blackjack · SKYCOIN4444",
     description: "Play guest blackjack with demo chips. Real-money wagering and token payouts stay disabled.",

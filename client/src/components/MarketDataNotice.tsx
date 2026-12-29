@@ -20,7 +20,7 @@ const MARKET_PATHS = [
 
 export function MarketDataNotice() {
   const [location] = useLocation();
-  const show = MARKET_PATHS.some(path => location === path || location.startsWith(`${path}/`));
+  const show = location !== "/trading/integrations" && MARKET_PATHS.some(path => location === path || location.startsWith(`${path}/`));
   if (!show) return null;
   return <PriceTicker />;
 }

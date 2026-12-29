@@ -688,6 +688,11 @@ export default function Social() {
       <div className="max-w-screen-xl mx-auto px-4 py-6 pb-28">
         <div className="mb-4"><Sky444tTreasuryBanner compact /></div>
         <div className="mb-4"><GuestBrowseCta surface="social" /></div>
+        <Link href="/crypto" className="mb-4 block rounded-2xl border border-cyan-300/20 bg-cyan-400/10 p-4" data-testid="skypulse-trade-room-link">
+          <p className="font-mono text-[10px] tracking-[0.22em] text-cyan-200">SKYPULSE · COMMUNITY DESK</p>
+          <p className="mt-1 text-sm font-semibold text-white">SkyPulse is hanging out in the Day Trade Room</p>
+          <p className="mt-1 text-xs text-white/55">Paper trading for education and fun. Open the room for the live board and Sky Trader.</p>
+        </Link>
         <SocialBadgeSpend />
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6">
 

@@ -74,6 +74,9 @@ const SkyStore = lazy(() => import("./pages/SkyStore"));
 
 // Crypto & DeFi
 const Crypto = lazy(() => import("./pages/Crypto"));
+const CryptoWallet = lazy(() => import("./pages/CryptoWallet"));
+const TradingLessons = lazy(() => import("./pages/TradingLessons"));
+const TradingIntegrations = lazy(() => import("./pages/TradingIntegrations"));
 const TokenDashboard = lazy(() => import("./pages/TokenDashboard"));
 const TokenSwap = lazy(() => import("./pages/TokenSwap"));
 const StakingPortal = lazy(() => import("./pages/StakingPortal"));
@@ -82,6 +85,7 @@ const Wallet = lazy(() => import("./pages/Wallet"));
 const Trading = lazy(() => import("./pages/Trading"));
 const AITrading = lazy(() => import("./pages/AITrading"));
 const DayTradeRoom = lazy(() => import("./pages/DayTradeRoom"));
+const TradeRoom = lazy(() => import("./pages/TradeRoom"));
 
 // GameFi
 const Arcade = lazy(() => import("./pages/Arcade"));
@@ -363,6 +367,9 @@ function LegacyRouter() {
 
         {/* Crypto & DeFi */}
         <Route path="/crypto" component={Crypto} />
+        <Route path="/crypto/wallet" component={CryptoWallet} />
+        <Route path="/crypto/lessons" component={TradingLessons} />
+        <Route path="/trading/integrations" component={TradingIntegrations} />
         <Route path="/token" component={TokenDashboard} />
         <Route path="/token-dashboard" component={TokenDashboard} />
         <Route path="/swap" component={TokenSwap} />
@@ -374,6 +381,7 @@ function LegacyRouter() {
         <Route path="/trading" component={Trading} />
         <Route path="/ai-trading" component={AITrading} />
         <Route path="/day-trade" component={DayTradeRoom} />
+        <Route path="/trade-room" component={TradeRoom} />
 
         {/* GameFi */}
         <Route path="/arcade" component={Arcade} />

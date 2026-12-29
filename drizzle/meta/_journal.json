@@ -288,6 +288,13 @@
       "when": 1798185600000,
       "tag": "0044_sprint94_super_shop_checkout",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "5",
+      "when": 1798214400000,
+      "tag": "0053_sprint102_trade_room",
+      "breakpoints": true
     }
   ]
 }
