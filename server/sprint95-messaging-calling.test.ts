@@ -41,10 +41,11 @@ describe("Sprint 95 messaging and calling", () => {
     const thread = await ensureThread(95001, 95002);
     expect(thread.success).toBe(true);
     if (!thread.success) return;
-    const sent = await sendInboxMessage({ senderId: 95001, threadId: thread.thread.id, content: "hello from sprint 95" });
+    const body = `hello from sprint 95 ${Date.now()}`;
+    const sent = await sendInboxMessage({ senderId: 95001, threadId: thread.thread.id, content: body });
     expect(sent.success, "message" in sent ? sent.message : "").toBe(true);
     const received = await listMessages(95002, thread.thread.id);
-    expect(received.some((message) => message.content === "hello from sprint 95")).toBe(true);
+    expect(received.some((message) => message.content === body)).toBe(true);
     const hits = await searchInboxMessages(95002, "sprint 95");
     expect(hits.some((hit) => hit.preview.includes("sprint 95"))).toBe(true);
   });
@@ -55,12 +56,13 @@ describe("Sprint 95 messaging and calling", () => {
     const thread = await ensureThread(95011, 95012);
     expect(thread.success).toBe(true);
     if (!thread.success) return;
-    await sendInboxMessage({ senderId: 95011, threadId: thread.thread.id, content: "please read this" });
+    const body = `please read this ${Date.now()}`;
+    await sendInboxMessage({ senderId: 95011, threadId: thread.thread.id, content: body });
     const before = await listMessages(95012, thread.thread.id);
-    expect(before.find((message) => message.content === "please read this")?.readAt).toBeFalsy();
+    expect(before.find((message) => message.content === body)?.readAt).toBeFalsy();
     await markInboxRead(95012, thread.thread.id);
     const after = await listMessages(95011, thread.thread.id);
-    expect(after.find((message) => message.content === "please read this")?.readAt).toBeTruthy();
+    expect(after.find((message) => message.content === body)?.readAt).toBeTruthy();
   });
 
   it("blocks delivery in either direction", async () => {

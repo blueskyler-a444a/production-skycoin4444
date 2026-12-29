@@ -1,5 +1,5 @@
-import { GuestQuickGame } from "@/components/guest/GuestQuickGame";
+import { GuestCrashGame } from "@/components/guest/GuestCrashGame";
 
 export default function GameCrash() {
-  return <GuestQuickGame game="crash" title="SkyCrash" blurb="Ride the rocket multiplier and cash out before it flies away." />;
+  return <GuestCrashGame />;
 }

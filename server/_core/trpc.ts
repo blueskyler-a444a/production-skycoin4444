@@ -24,6 +24,8 @@ const PUBLIC_MUTATIONS = new Set([
   "guestPlay.play",
   "guestPlay.dealBlackjack",
   "guestPlay.actBlackjack",
+  "guestPlay.startCrash",
+  "guestPlay.cashOutCrash",
   "translation.translateText",
   "easterEggs.unlock",
 ]);

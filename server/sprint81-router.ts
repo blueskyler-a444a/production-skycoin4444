@@ -109,6 +109,7 @@ export const charityArcadeRouter = router({
     .input(z.object({
       wager: z.number().int().min(1).max(500),
       risk: z.enum(PLINKO_RISKS),
+      rows: z.union([z.literal(8), z.literal(12), z.literal(16)]).optional(),
       clientSeed: z.string().max(64).optional(),
     }))
     .mutation(async ({ ctx, input }) => arcade.playPlinko({ userId: ctx.user.id, ...input })),

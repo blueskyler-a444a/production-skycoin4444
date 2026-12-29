@@ -10,6 +10,7 @@ import { TIP_GIFT_BADGES, TIP_QUICK_AMOUNTS, UNIVERSAL_TIP_DISCLAIMER, type TipG
 import { getLoginUrl } from "@/const";
 import { useModalLock } from "@/lib/modalLock";
 import { RoundUpToggle } from "@/components/RoundUpToggle";
+import { celebrate } from "@/lib/celebrationFx";
 
 export function TipModal({
   open,
@@ -43,6 +44,7 @@ export function TipModal({
         return;
       }
       toast.success(`Tipped ${result.split.amount} SKY444T · ${result.split.recipient} to recipient`);
+      celebrate("tip");
       onOpenChange(false);
       onTipped?.();
     },

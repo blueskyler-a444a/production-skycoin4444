@@ -14,6 +14,7 @@ import { CommandPalette } from "@/components/CommandPalette";
 import { getLoginUrl } from "@/const";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { VoiceMuteButton } from "@/components/AlwaysOnVoice";
+import { CelebrationMuteToggle } from "@/components/CelebrationMuteToggle";
 import { HeaderAccessibilityButton } from "@/components/VoiceControlBar";
 import { QUICK_GROUPS } from "@/shells/os/QuickLaunchBar";
 import { NotificationBell } from "@/components/NotificationBell";
@@ -166,6 +167,7 @@ export function Navigation() {
 
               <div className="mx-1 h-6 w-px bg-slate-700/60" />
 
+              <CelebrationMuteToggle />
               <VoiceMuteButton />
               <HeaderAccessibilityButton />
               <ThemeSwitcher compact />
@@ -253,6 +255,7 @@ export function Navigation() {
                 <MessageSquare className="h-5 w-5" />
                 <MessagesUnreadBadge className="absolute right-0 top-0" />
               </Link>
+              <CelebrationMuteToggle />
               <VoiceMuteButton />
               <HeaderAccessibilityButton />
               <Button

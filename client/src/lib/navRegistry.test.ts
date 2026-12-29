@@ -46,7 +46,7 @@ describe("navRegistry", () => {
     const paths = NAV_ITEMS.map((item) => item.path);
     for (const path of [
       "/", "/social", "/reels", "/live", "/hangouts", "/boards", "/boards/litty", "/dating",
-      "/messages", "/languages", "/gaming", "/charity", "/leaderboards", "/quests", "/shop",
+      "/messages", "/languages", "/gaming", "/charity", "/karma", "/leaderboards", "/quests", "/shop",
       "/token-store", "/economy", "/referrals", "/studio", "/ai", "/school", "/activity",
       "/dashboard", "/about", "/admin",
     ]) {
