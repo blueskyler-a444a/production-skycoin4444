@@ -1,6 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { getDb } from "./db";
 import { pgpIdentities, users } from "../drizzle/schema";
+import { sky444tLedger } from "../drizzle/schema-extended";
 import { fingerprintOf, readArmoredPublicKey } from "./_core/pgp-crypto";
 import {
   FOUNDER_ADMIN_PROFILE,
@@ -18,6 +19,26 @@ export type FounderBootstrapResult = {
   promoted: boolean;
   reason?: string;
 };
+
+const FOUNDER_DEMO_GRANT_REF = "founder-admin-demo-coins-v1";
+
+async function ensureFounderDemoCoins(
+  db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
+  userId: number,
+) {
+  const [existingGrant] = await db
+    .select({ id: sky444tLedger.id })
+    .from(sky444tLedger)
+    .where(and(eq(sky444tLedger.userId, userId), eq(sky444tLedger.ref, FOUNDER_DEMO_GRANT_REF)))
+    .limit(1);
+  if (existingGrant) return;
+  await db.insert(sky444tLedger).values({
+    userId,
+    amount: 25_000,
+    reason: "founderDemoGrant",
+    ref: FOUNDER_DEMO_GRANT_REF,
+  });
+}
 
 function founderOpenId() {
   return `pgp:${FOUNDER_PGP_FINGERPRINT}`.slice(0, 64);
@@ -96,6 +117,7 @@ export async function bootstrapFounderPgpAdmin(): Promise<FounderBootstrapResult
         name: FOUNDER_ADMIN_PROFILE.name,
         displayName: FOUNDER_ADMIN_PROFILE.displayName,
       }).where(eq(users.id, existingIdentity.userId));
+      await ensureFounderDemoCoins(db, existingIdentity.userId);
       if (existingIdentity.publicKey !== FOUNDER_PGP_PUBLIC_KEY) {
         await db.update(pgpIdentities).set({ publicKey: FOUNDER_PGP_PUBLIC_KEY }).where(eq(pgpIdentities.id, existingIdentity.id));
       }
@@ -143,6 +165,7 @@ export async function bootstrapFounderPgpAdmin(): Promise<FounderBootstrapResult
       });
     }
 
+    await ensureFounderDemoCoins(db, userId);
     return { ok: true, skipped: false, created: !existingUser, promoted: true };
   } catch (error) {
     console.warn("[FounderAdmin] Bootstrap skipped:", error instanceof Error ? error.message : "unknown");
