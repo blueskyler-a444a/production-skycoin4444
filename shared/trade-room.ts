@@ -597,3 +597,44 @@ export function paperPerformanceReport(account: PaperAccount): {
     maxDrawdown: roundCash(maxDrawdown),
   };
 }
+
+export function paperPerformanceInsights(account: PaperAccount): {
+  grossProfit: number;
+  grossLoss: number;
+  profitFactor: number | null;
+  averageWin: number | null;
+  averageLoss: number | null;
+  bestTrade: number | null;
+  worstTrade: number | null;
+  currentStreak: { kind: "win" | "loss" | "none"; count: number };
+  sampleSize: number;
+} {
+  const scored = account.history
+    .filter((fill) => fill.qty > 0 && (fill.reason === "close" || fill.reason === "stop-loss" || fill.reason === "take-profit" || fill.pnl !== 0))
+    .sort((a, b) => a.createdAt - b.createdAt);
+  const wins = scored.filter((fill) => fill.pnl > 0);
+  const losses = scored.filter((fill) => fill.pnl < 0);
+  const grossProfit = roundCash(wins.reduce((sum, fill) => sum + fill.pnl, 0));
+  const grossLoss = roundCash(Math.abs(losses.reduce((sum, fill) => sum + fill.pnl, 0)));
+  const latestOutcome = scored.at(-1)?.pnl ?? 0;
+  const streakKind = latestOutcome > 0 ? "win" : latestOutcome < 0 ? "loss" : "none";
+  let streakCount = 0;
+  if (streakKind !== "none") {
+    for (let index = scored.length - 1; index >= 0; index -= 1) {
+      const pnl = scored[index]!.pnl;
+      if ((streakKind === "win" && pnl <= 0) || (streakKind === "loss" && pnl >= 0)) break;
+      streakCount += 1;
+    }
+  }
+  return {
+    grossProfit,
+    grossLoss,
+    profitFactor: grossLoss > 0 ? Math.round((grossProfit / grossLoss) * 100) / 100 : null,
+    averageWin: wins.length ? roundCash(grossProfit / wins.length) : null,
+    averageLoss: losses.length ? roundCash(-grossLoss / losses.length) : null,
+    bestTrade: scored.length ? Math.max(...scored.map((fill) => fill.pnl)) : null,
+    worstTrade: scored.length ? Math.min(...scored.map((fill) => fill.pnl)) : null,
+    currentStreak: { kind: streakKind, count: streakCount },
+    sampleSize: scored.length,
+  };
+}
