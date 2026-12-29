@@ -64,8 +64,8 @@ export function DropshipCatalog() {
   return (
     <section className="space-y-4 overflow-x-hidden rounded-2xl border border-cyan-500/20 bg-[#0b1016] p-4 sm:p-5">
       <div>
-        <p className="font-mono text-[11px] tracking-[0.3em] text-cyan-400">DROPSHIP CATALOG · +{DROPSHIP_MARKUP_PERCENT}% MARKUP</p>
-        <h2 className="mt-1 text-2xl font-bold">Unbranded best-selling categories</h2>
+        <p className="font-mono text-[11px] tracking-[0.3em] text-cyan-400">DHGATE FASHION · CURATED IMPORTS</p>
+        <h2 className="mt-1 text-2xl font-bold">Fashion & accessories</h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-zinc-400">
           Generic lawful goods only. Cards show rehosted supplier listing photos after an admin import or upload; until then they keep the in-app glyph. Checkout routes to the admin fulfillment queue with the original DHgate supplier link.
           SKY444T spends use the $0.44 in-app utility credit value. Retail already includes the +{DROPSHIP_MARKUP_PERCENT}% dropship markup.
@@ -90,7 +90,7 @@ export function DropshipCatalog() {
       {catalog.isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="h-44 animate-pulse rounded-2xl bg-white/5" />)}</div>
       ) : products.length === 0 ? (
-        <p className="rounded-2xl border border-white/10 p-6 text-sm text-zinc-400">No dropship listings match this filter.</p>
+        <p className="rounded-2xl border border-white/10 p-6 text-sm text-zinc-400">No verified DHgate imports in this category yet. We will not display placeholder products or estimated listings.</p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {products.map((product) => (
@@ -125,7 +125,7 @@ export function DropshipCatalog() {
             <h3 className="text-2xl font-bold">{selected.title}</h3>
             <p className="text-sm text-zinc-400">{selected.description}</p>
             <p className="font-mono text-cyan-300">{formatUsd(selected.retailPriceCents)} · {selected.sky444tPrice} SKY444T at $0.44 utility value</p>
-            <p className="font-mono text-[11px] text-amber-200">Includes +{DROPSHIP_MARKUP_PERCENT}% dropship markup. Supplier cost stays hidden from shoppers.</p>
+            <p className="font-mono text-[11px] text-amber-200">Includes +{DROPSHIP_MARKUP_PERCENT}% markup. Supplier cost stays hidden. Availability and final supplier price must be confirmed before fulfillment.</p>
             <div className="grid gap-2 sm:grid-cols-2">
               {([
                 ["name", "Full name"],
