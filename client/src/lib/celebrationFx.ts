@@ -1,7 +1,7 @@
 export const CELEBRATION_SOUND_KEY = "skycoin4444.celebration.sound";
 export const CELEBRATION_EVENT = "sky:celebration";
 
-export const CELEBRATION_KINDS = ["tip", "wheel", "arcade-win", "boss-unlock", "dating-match", "keepsake"] as const;
+export const CELEBRATION_KINDS = ["tip", "wheel", "arcade-win", "boss-unlock", "dating-match", "charity-goal", "keepsake"] as const;
 export type CelebrationKind = (typeof CELEBRATION_KINDS)[number];
 
 type SoundListener = () => void;
@@ -16,6 +16,7 @@ const TONE_STEPS: Record<CelebrationKind, number[]> = {
   "arcade-win": [440, 554.37, 659.25, 880],
   "boss-unlock": [349.23, 440, 523.25, 698.46],
   "dating-match": [587.33, 739.99, 880],
+  "charity-goal": [392, 523.25, 659.25, 783.99],
   keepsake: [392, 493.88, 587.33],
 };
 
@@ -99,7 +100,11 @@ export function burstCelebration(root: HTMLElement | null, kind: CelebrationKind
     ? ["#fb7185", "#f59e0b"]
     : kind === "boss-unlock"
       ? ["#00ff9d", "#f59e0b"]
-      : ["#00ff9d", "#22d3ee"];
+      : kind === "charity-goal"
+        ? ["#fb7185", "#f59e0b", "#00ff9d"]
+        : kind === "keepsake"
+          ? ["#f59e0b", "#fb7185"]
+          : ["#00ff9d", "#22d3ee"];
   for (let i = 0; i < 16; i += 1) {
     const bit = document.createElement("span");
     bit.style.setProperty("--dx", `${(Math.random() - 0.5) * 160}px`);
