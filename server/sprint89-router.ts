@@ -23,7 +23,8 @@ export const guestPlayRouter = router({
     .mutation(async ({ ctx, input }) => {
       const limited = rateLimiter.check(`guest-start:${guestStartKey(ctx.req)}`, "api:guest.start");
       if (!limited.allowed) {
-        throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Guest play is cooling down. Try again in a moment." });
+        const seconds = Math.max(1, Math.ceil((limited.retryAfterMs ?? 1000) / 1000));
+        throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: `Guest play is cooling down. Try again in ${seconds} second${seconds === 1 ? "" : "s"}.` });
       }
       return guestPlay.startGuestPlay(input?.token, input?.clientSeed);
     }),
@@ -76,6 +77,12 @@ export const guestPlayRouter = router({
       action: z.enum(["hit", "stand", "double", "split"]),
     }))
     .mutation(async ({ input }) => guestPlay.actGuestBlackjack(input)),
+  resetBlackjack: publicProcedure
+    .input(z.object({ token: tokenSchema }))
+    .mutation(async ({ input }) => guestPlay.resetGuestBlackjack(input.token)),
+  refillChips: publicProcedure
+    .input(z.object({ token: tokenSchema }))
+    .mutation(async ({ input }) => guestPlay.refillGuestPlayChips(input.token)),
   ticker: publicProcedure.query(async () => guestPlay.listGuestPlayTicker()),
   leaderboard: publicProcedure.query(async () => guestPlay.listGuestPlayLeaderboard()),
   jackpot: publicProcedure.query(async () => guestPlay.getGuestPlayJackpot()),
