@@ -38,13 +38,13 @@ Verified on staging and production:
 | Auth / PGP / email | 7 | Signed-challenge register/login, decrypt-a-code, email login (`server/_core/pgp-auth.ts`, `email-auth.ts`) | Local e2e on this branch: generated key register + login + email recovery. Live challenge endpoint is fast. Private keys rejected if sent (`pgp-crypto.ts`). | Production PGP registration is enabled without independent review. Staging email login is off. Recovery previously undocumented as complete; this branch adds email-token recovery. |
 | HOPE AI | 6 | `/hope-ai`, guest trial (`server/hope-ai-guest-trial.ts`), shared LLM client | Guest trial UI exists. CI tests cover privacy/onboarding scripts. | Guest trial counter is in-memory. Cost controls and live provider quality **UNVERIFIED** on this pass. |
 | Notifications | 3 before / 7 after this branch | At least five paths: `notifications` table (`isRead`), `growth_notifications` (`readAt`), in-memory `notification-system.ts`, in-memory `notificationPipeline`, `notification_intelligence` with raw SQL | Bell reads growth inbox. | Competing stores, simulated email/push/SMS in `notification-center.ts`, swallowed persist errors. This branch consolidates writes onto `notifications` with `readAt`. |
-| Shop / orders | 6 | Super Shop cart/checkout (`server/shop-checkout-*.ts`), Stripe TEST webhook | Checkout pages exist. `/admin-orders` is an honest unpublished preview. | Live Stripe TEST checkout **UNVERIFIED** in browser this pass. Financial flag is currently on in production. |
+| Shop / orders | 6 | Super Shop cart/checkout (`server/shop-checkout-*.ts`), Stripe TEST webhook | Checkout pages exist. `/admin-orders` is an honest unpublished preview. Express webhook verifies Stripe signatures when configured. | Live Stripe TEST checkout **UNVERIFIED**. `payments.createStripeCheckout` returns a mock URL if Stripe throws (`server/routers.ts`). tRPC `payments.stripeWebhook` returns `{ received: true }` on catch. `server/stripe-webhooks.ts` still has a placeholder signature check. |
 | Casino / games | 7 | Guest Blackjack, Roulette, Crash, lobby | Routes exist; guest play is designed fail-closed for real money. | Browser guest play **UNVERIFIED** this pass beyond route 200. |
 | Feed | 6 | `/feed` composer | Page exists. | Open PR #49 may change feed. Live post **UNVERIFIED**. |
-| Messaging | 5 | Messages pages and stores | Routes exist. | Open PR #42. Multi-instance delivery **UNVERIFIED**. |
-| Voting | 3 | Charity vote links to `/vote` | HTTP 200 SPA only. | No `/vote` route on current `main`. |
+| Messaging | 5 | Messages pages and stores | Routes exist. | `dm.editMessage` deletes the row and returns the new text without re-inserting (`server/routers.ts`). Open PR #42. Multi-instance delivery **UNVERIFIED**. |
+| Voting | 3 | Charity vote links to `/vote`; `governance` engine keeps proposals in a Map | HTTP 200 SPA only. | No `/vote` route on current `main`. `wave3Governance.vote` always returns `{ success: true }` with empty proposal lists. |
 | Crypto | 4 | Market pages, price feed | Health/docs say external prices. | Token claims remain experimental. |
-| Wallet / SKY444T | 3 | Wallet routes, sandbox credits | README labels experimental. | Must stay gated. Live flag currently enables financial features. |
+| Wallet / SKY444T | 3 | Wallet routes, sandbox credits | README labels experimental. Transfers fail closed when the financial flag is false. | If the flag is true, `wallet.send` invents a `txHash` (`server/routers.ts`) rather than broadcasting a chain transaction. Live flag currently enables financial features. |
 | Sky School | 6 | School pages and stores | Integrity scripts exist. | End-to-end lesson completion **UNVERIFIED**. |
 | Admin | 6 | `/admin`, PGP-only admin procedure | Admin role requires `loginMethod === "pgp"`. | `/admin-orders` unpublished. |
 
@@ -57,7 +57,7 @@ Verified on staging and production:
 | Tests | 8 | Before this branch, CI on `7096bd6`: release-gate 346 (315 pass, 31 skip), static 499 (451 pass, 48 skip), Vitest **4769/4769** in 104 files. After this branch, locally: Vitest **4777/4777** in 106 files, release-gate 346/315/31, static 500 (452 pass, 48 skip). |
 | Migrations | 6 | Clean MariaDB migrate from zero succeeded locally (41 journal rows before this branch). Journal is out of numeric order (`0049`, `0048`, then `0044`). SQL files 0039–0043 and 0045–0047 are absent. **Not Postgres.** |
 | Backups | 3 | Scripts exist (`scripts/db-backup-restore-drill.sh`). Local restore drill passed (366 tables). Railway MySQL: **0 backups, no schedule** on staging and production. |
-| Deploy | 6 | Docker image, Railway auto-deploy from `main`. `/api/ready` is the healthcheck. Rollback is available on recent SUCCESS deployments. Failed-deploy drill **UNVERIFIED**. |
+| Deploy | 6 | Docker image, Railway auto-deploy from `main`. `railway.toml` starts `node dist/index.js` and healthchecks `/api/ready`. The container does **not** migrate on start; migrations are a separate `pnpm db:migrate` / `node dist/migrate.js` step. Rollback is available on recent SUCCESS deployments. Failed-deploy drill **UNVERIFIED**. |
 | Security | 5 | CSRF origin guard exists but previously allowed missing Origin/Referer. Rate limits were in-memory. Admin is PGP-only. Financial features are enabled on live hosts. |
 | Manus leftovers | 5 | Production HTML no longer inlines Manus runtime (CI `htmlBytes` 3641). `vite-plugin-manus-runtime` was still a dependency and used in **dev** builds. Staging storage backend is still `forge`. SDK still contains Manus OAuth client code; login routes return 410. |
 
@@ -78,7 +78,7 @@ The old **126/127** figure in `RELEASE_EVIDENCE_REGISTER.md` is historical (Dece
 1. Owner: set `ENABLE_FINANCIAL_FEATURES=false` on staging and production until legal/security review.
 2. Owner: rotate DB password, OpenAI key, Stripe test keys, Git/AWS keys, and the Resend key pasted in chat (`docs/ops/credential-rotation-checklist.md`).
 3. Enable real MySQL backups (logical dump to S3 and/or Railway volume backups if the current plan allows). Do not upgrade the plan from this PR.
-4. Finish notification consolidation callers and remove leftover simulated engines.
+4. Finish notification consolidation callers and remove leftover simulated engines. Also remove mock checkout URLs, invented wallet tx hashes, stub `wave3*` success routers, and the message-edit delete-without-rewrite path.
 5. Keep PGP registration behind review even though live flags currently enable it.
 6. Replace staging Forge storage with S3.
 7. Add Redis or keep the new MySQL rate-limit table; current Railway services have no `REDIS_URL`.
