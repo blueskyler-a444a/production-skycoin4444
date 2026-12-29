@@ -87,6 +87,25 @@ export function GuestQuickGame({
               ))}
             </div>
           )}
+          {(game === "dice" || game === "coinflip") && (
+            <div className="mb-5 rounded-2xl border border-cyan-300/15 bg-gradient-to-br from-cyan-950/50 to-black/50 p-5 text-center" aria-live="polite">
+              <p className="text-xs uppercase tracking-[0.22em] text-cyan-200/70">
+                {game === "dice" ? "Percentile dice · 1–100" : "Fair coin · heads or tails"}
+              </p>
+              {game === "dice" ? (
+                <div className="mx-auto mt-3 flex h-28 w-28 items-center justify-center rounded-2xl border-2 border-cyan-200/30 bg-slate-900 text-4xl font-black shadow-lg shadow-cyan-900/30">
+                  {play.isPending ? "…" : result?.success ? result.value : "—"}
+                </div>
+              ) : (
+                <div className={`mx-auto mt-3 flex h-28 w-28 items-center justify-center rounded-full border-4 border-amber-200/70 bg-gradient-to-br from-amber-200 to-amber-600 text-2xl font-black text-amber-950 shadow-xl shadow-amber-900/30 ${play.isPending ? "animate-spin" : ""}`}>
+                  {play.isPending ? "↻" : result?.success ? (result.side === "heads" ? "H" : "T") : "?"}
+                </div>
+              )}
+              <p className="mt-3 text-xs text-white/55">
+                {game === "dice" ? "Pick over or under 50. A roll of exactly 50 is a loss." : "Choose a side before the reveal. Match the result to win."}
+              </p>
+            </div>
+          )}
           {game === "crash" && (
             <label className="mb-4 block text-xs text-white/60">Auto cash-out
               <input type="number" min={1.01} max={100} step={0.01} value={cashoutAt} onChange={(event) => setCashoutAt(Number(event.target.value) || 2)} className="mt-1 h-11 w-28 rounded-md border border-white/10 bg-black/40 px-2" />
@@ -109,6 +128,8 @@ export function GuestQuickGame({
               <p className="font-semibold">{result.won ? "Win" : "Round settled"} · {result.outcome} · payout {result.payout}</p>
               {result.nearMiss && <p className="mt-1 text-amber-200">{result.nearMiss}</p>}
               {result.crashPoint && <p className="mt-1 text-white/60">Crash point {Number(result.crashPoint).toFixed(2)}x</p>}
+              {result.value != null && game === "dice" ? <p className="mt-1 text-white/70">Rolled {result.value} / 100 · selected {pick}</p> : null}
+              {result.side && game === "coinflip" ? <p className="mt-1 text-white/70">Landed {result.side} · selected {pick}</p> : null}
               {result.reels && <p className="mt-1 font-mono text-lg">{result.reels.join(" · ")}</p>}
               <p className="mt-2 break-all font-mono text-[11px] text-white/45">Hash {result.serverSeedHash}</p>
               <Link href="/fair" className="mt-2 inline-block text-cyan-200 underline">Verify this round</Link>
