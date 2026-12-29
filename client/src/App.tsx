@@ -80,6 +80,8 @@ const DayTradeRoom = lazy(() => import("./pages/DayTradeRoom"));
 
 // GameFi
 const Arcade = lazy(() => import("./pages/Arcade"));
+const PlayHub = lazy(() => import("./pages/PlayHub"));
+const PlayGame = lazy(() => import("./pages/PlayGame"));
 const Gaming = lazy(() => import("./pages/Gaming"));
 const GameCrash = lazy(() => import("./pages/GameCrash"));
 const GameSlots = lazy(() => import("./pages/GameSlots"));
@@ -334,6 +336,8 @@ function LegacyRouter() {
 
         {/* GameFi */}
         <Route path="/arcade" component={Arcade} />
+        <Route path="/play/:gameId" component={PlayGame} />
+        <Route path="/play" component={PlayHub} />
         <Route path="/gaming" component={GamingHub} />
         <Route path="/games" component={GamingHub} />
         <Route path="/game/crash" component={GameCrash} />

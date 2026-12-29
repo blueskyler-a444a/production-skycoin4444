@@ -21,6 +21,9 @@ const PUBLIC_MUTATIONS = new Set([
   "guest.spin",
   "translation.translateText",
   "easterEggs.unlock",
+  "casualPlay.startGuest",
+  "casualPlay.startRun",
+  "casualPlay.submitScore",
 ]);
 
 const requireAuthForMutations = t.middleware(async opts => {

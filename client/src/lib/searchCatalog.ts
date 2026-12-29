@@ -49,6 +49,15 @@ const EXTRA_ROUTES: SearchEntry[] = [
     iconName: "Gamepad2",
   },
   {
+    id: "route-quick-play",
+    kind: "game",
+    label: "Quick Play",
+    description: "Casual skill games with daily seeds, streaks, and guest leaderboards.",
+    href: "/play",
+    keywords: ["quick play", "2048", "snake", "casual", "skill games"],
+    iconName: "Gamepad2",
+  },
+  {
     id: "route-daily-wheel",
     kind: "game",
     label: "Daily Wheel",

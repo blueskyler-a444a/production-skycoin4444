@@ -65,6 +65,10 @@ const ROUTE_META: Record<string, RouteMeta> = {
     title: "Arcade · SKYCOIN4444",
     description: "Arcade previews, tournaments, and casual games. Token payouts stay disabled.",
   },
+  "/play": {
+    title: "Quick Play · SKYCOIN4444",
+    description: "Guest-friendly casual skill games with daily seeds, streaks, and leaderboards. Not wagering.",
+  },
   "/game/blackjack": {
     title: "Blackjack · SKYCOIN4444",
     description: "Blackjack table preview. Wagering stays fail-closed while financial features are off.",
@@ -152,6 +156,13 @@ export function routeMetaForPath(pathname: string): RouteMeta {
   if (path.startsWith("/boards/litty")) return ROUTE_META["/boards/litty"];
   if (path.startsWith("/boards/")) return ROUTE_META["/boards"];
   if (path.startsWith("/sky-school/")) return ROUTE_META["/sky-school"];
+  if (path.startsWith("/play/")) {
+    const game = path.slice("/play/".length).replace(/-/g, " ");
+    return {
+      title: `${game.replace(/\b\w/g, (c) => c.toUpperCase())} · Quick Play · SKYCOIN4444`,
+      description: "Casual skill game with daily seeds, personal bests, and guest leaderboards.",
+    };
+  }
   if (path.startsWith("/game/")) {
     const game = path.slice("/game/".length).replace(/-/g, " ");
     return {

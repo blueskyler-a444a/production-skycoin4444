@@ -326,3 +326,37 @@ h1, h2, h3, .font-mono, code, kbd, samp {
     padding: 0.9rem;
   }
 }
+
+.quick-play-shake {
+  animation: quick-play-shake 0.28s ease-in-out;
+}
+
+@keyframes quick-play-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+.quick-play-burst {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.quick-play-burst span {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  animation: arcade-pop 0.8s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quick-play-shake,
+  .quick-play-burst span {
+    animation: none;
+  }
+}

@@ -36,6 +36,19 @@ export default function GamingHub() {
           <p className="mt-2 max-w-2xl text-xs text-amber-200/80">{SKY444T_TOKEN.disclaimer} No fiat cash-out.</p>
         </div>
         <GuestBrowseCta surface="gaming" />
+        <section className="rounded-2xl border border-cyan-400/20 p-4" data-testid="gaming-quick-play">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">Quick Play</h2>
+            <Link href="/play" className="text-xs text-cyan-300 underline">Open all cabinets</Link>
+          </div>
+          <p className="mt-1 text-xs text-white/50">Casual skill games with daily seeds. Guests can play without signing in.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link href="/play/2048" className="rounded-full border border-white/10 px-3 py-1 text-xs">2048</Link>
+            <Link href="/play/snake" className="rounded-full border border-white/10 px-3 py-1 text-xs">Neon Snake</Link>
+            <Link href="/play/flap" className="rounded-full border border-white/10 px-3 py-1 text-xs">Tap Flyer</Link>
+            <Link href="/play/word" className="rounded-full border border-white/10 px-3 py-1 text-xs">Daily Word</Link>
+          </div>
+        </section>
         <GuestSandboxPanel />
         <Sky444tTreasuryBanner compact />
         <CharityWagerVoicePanel />
