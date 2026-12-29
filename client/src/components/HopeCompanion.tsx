@@ -5,7 +5,6 @@
 
 import { useState, useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
-import { useAuth } from "@/_core/hooks/useAuth";
 import { Heart, X, Minimize2, Maximize2, Send, Sparkles, Brain, MessageCircle } from "lucide-react";
 import { useModalOpen } from "@/lib/modalLock";
 import { Button } from "@/components/ui/button";
@@ -43,7 +42,6 @@ const EMOTION_COLORS: Record<string, string> = {
 };
 
 export function HopeCompanion() {
-  const { user } = useAuth();
   const modalOpen = useModalOpen();
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
@@ -152,7 +150,7 @@ export function HopeCompanion() {
     return responses[emotion || "neutral"] || responses.neutral;
   };
 
-  if (!user || modalOpen) return null;
+  if (modalOpen) return null;
 
   return (
     <>
