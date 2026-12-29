@@ -72,6 +72,12 @@ export function resetSharedPriceCache() {
   topCryptoCache = null;
 }
 
+export function parseProviderTimestamp(value: string | null | undefined): number | null {
+  if (!value) return null;
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) ? timestamp : null;
+}
+
 function envKey(name: string): string {
   return (process.env[name] ?? "").trim();
 }
@@ -98,6 +104,7 @@ function quote(partial: Partial<TradeQuote> & { symbol: string; name: string }):
     delayLabel: "Unavailable",
     assetClass: catalogBySymbol(partial.symbol)?.assetClass ?? "crypto",
     stale: true,
+    sourceObservedAt: null,
     ...partial,
   };
 }
@@ -164,7 +171,8 @@ async function quotesFromCmc(): Promise<TradeQuote[]> {
       id: number;
       symbol: string;
       name: string;
-      quote?: { USD?: { price?: number; percent_change_24h?: number; volume_24h?: number } };
+      last_updated?: string;
+      quote?: { USD?: { price?: number; percent_change_24h?: number; volume_24h?: number; last_updated?: string } };
     }>;
   };
   const rows = json.data ?? [];
@@ -201,6 +209,7 @@ async function quotesFromCmc(): Promise<TradeQuote[]> {
     delayLabel: "CoinMarketCap latest",
     assetClass: "crypto",
     stale: false,
+    sourceObservedAt: parseProviderTimestamp(row.last_updated ?? row.quote?.USD?.last_updated),
   }));
 }
 
@@ -230,6 +239,7 @@ async function quotesFromCoinGecko(ids: string[]): Promise<TradeQuote[]> {
     total_volume: number;
     high_24h: number;
     low_24h: number;
+    last_updated_at?: string;
   }>;
   return rows.map((row) => {
     const featured = FEATURED_CRYPTO.find((asset) => asset.geckoId === row.id);
@@ -246,6 +256,7 @@ async function quotesFromCoinGecko(ids: string[]): Promise<TradeQuote[]> {
       delayLabel: "Public crypto quote",
       assetClass: "crypto",
       stale: false,
+      sourceObservedAt: parseProviderTimestamp(row.last_updated_at),
     });
   });
 }
@@ -403,6 +414,7 @@ async function quotesFromFrankfurter(): Promise<TradeQuote[]> {
       delayLabel: `ECB reference ${json.date ?? "daily"}`,
       assetClass: "forex",
       stale: price == null,
+      sourceObservedAt: parseProviderTimestamp(json.date),
     });
   });
 }
@@ -448,9 +460,10 @@ async function quoteFromFred(asset: CatalogAsset): Promise<TradeQuote | null> {
       change24h,
       source: "fred",
       quoteLabel: `FRED ${asset.fred}`,
-      delayLabel: "Delayed daily",
+      delayLabel: `FRED observation ${last[0] ?? "date unavailable"}`,
       assetClass: "commodity",
       stale: false,
+      sourceObservedAt: parseProviderTimestamp(last[0]),
     });
   } catch {
     return null;

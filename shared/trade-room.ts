@@ -130,6 +130,8 @@ export type TradeQuote = {
   delayLabel: string;
   assetClass: string;
   stale: boolean;
+  /** Provider-reported observation/update time; null when the source does not supply one. */
+  sourceObservedAt?: number | null;
 };
 
 export type TradeCandle = {
