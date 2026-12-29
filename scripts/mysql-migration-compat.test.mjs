@@ -405,8 +405,9 @@ test('image upload fallback migration is journaled as 0052 and stays last', () =
   const entry = journal.entries.find(item => item.tag === '0052_image_upload_fallback');
   assert.equal(tags.includes('0052_image_upload_fallback'), true);
   assert.equal(tags.at(-1), '0052_image_upload_fallback');
-  assert.equal(entry.when, 1798210800000);
-  assert.ok(entry.when > 1798207200000);
+  assert.equal(entry.when, 1798197300000);
+  assert.ok(entry.when > 1798196400000);
+  assert.ok(entry.when < 1798198200000);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `uploaded_objects`/);
   assert.match(sql, /longblob/);
   assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
