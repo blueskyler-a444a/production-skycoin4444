@@ -1,6 +1,6 @@
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
-import { formatMemeChange, formatMemeUsd } from "@shared/meme-coins";
+import { MEME_COINS, formatMemeChange, formatMemeUsd } from "@shared/meme-coins";
 import { MemeCoinDisclaimer } from "@/components/MemeCoinDisclaimer";
 
 function Sparkline({ values, up }: { values: number[]; up: boolean }) {
@@ -42,7 +42,11 @@ export function MemeCoinTicker() {
             );
           })}
         </div>
-        <p className="text-[11px] text-zinc-500">{ticker.data?.attribution ?? "Market data from CoinGecko."}</p>
+        <p className="text-[11px] text-zinc-500">{ticker.data?.attribution ?? "Market data from CoinMarketCap, with CoinGecko fallback."}</p>
+        <p className="flex flex-wrap gap-3 text-[11px]">
+          <a href={MEME_COINS.doge.cmcUrl} target="_blank" rel="noreferrer" className="text-cyan-300 underline">View on CoinMarketCap · DOGE</a>
+          <a href={MEME_COINS.trump.cmcUrl} target="_blank" rel="noreferrer" className="text-cyan-300 underline">View on CoinMarketCap · TRUMP</a>
+        </p>
         <MemeCoinDisclaimer compact />
       </div>
     </section>

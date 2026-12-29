@@ -8,6 +8,7 @@ export const TRUMP_SOLANA_MINT = "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN";
 export const TRUMP_MINT_SOURCES = [
   "https://gettrumpmemes.com/",
   "https://www.coingecko.com/en/coins/official-trump",
+  "https://coinmarketcap.com/currencies/official-trump/",
   "https://solscan.io/token/6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
 ] as const;
 
@@ -27,6 +28,9 @@ export const MEME_COINS = {
     symbol: "DOGE",
     name: "Dogecoin",
     geckoId: "dogecoin",
+    cmcId: 74,
+    cmcSlug: "dogecoin",
+    cmcUrl: "https://coinmarketcap.com/currencies/dogecoin/",
     chain: "Dogecoin",
     decimals: 8,
     payable: true,
@@ -37,6 +41,9 @@ export const MEME_COINS = {
     symbol: "TRUMP",
     name: "TRUMP",
     geckoId: "official-trump",
+    cmcId: 35336,
+    cmcSlug: "official-trump",
+    cmcUrl: "https://coinmarketcap.com/currencies/official-trump/",
     chain: "Solana",
     decimals: 6,
     payable: true,
@@ -48,6 +55,9 @@ export const MEME_COINS = {
     symbol: "SKY444T",
     name: "SKY444T",
     geckoId: null,
+    cmcId: null,
+    cmcSlug: null,
+    cmcUrl: null,
     chain: SKY444T_TOKEN.network,
     decimals: 0,
     payable: false,

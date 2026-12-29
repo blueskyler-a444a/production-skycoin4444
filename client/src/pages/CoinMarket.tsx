@@ -4,7 +4,7 @@ import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatMemeChange, formatMemeUsd } from "@shared/meme-coins";
+import { MEME_COINS, formatMemeChange, formatMemeUsd } from "@shared/meme-coins";
 import { MemeCoinDisclaimer } from "@/components/MemeCoinDisclaimer";
 import { toast } from "sonner";
 
@@ -76,6 +76,11 @@ export default function CoinMarket() {
         </div>
         <Chart points={data?.chart ?? []} />
         <p className="text-xs text-zinc-500">{data?.attribution}</p>
+        {MEME_COINS[coin].cmcUrl ? (
+          <a href={MEME_COINS[coin].cmcUrl} target="_blank" rel="noreferrer" className="inline-flex text-sm text-cyan-300 underline">
+            View on CoinMarketCap
+          </a>
+        ) : null}
         <MemeCoinDisclaimer />
         <section className="rounded-2xl border border-white/10 p-4">
           <h2 className="font-semibold">Price alert</h2>
