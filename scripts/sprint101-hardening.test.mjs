@@ -19,10 +19,10 @@ test("Sprint 101 migration 0050 follows 0049 and stays MySQL-compatible", () => 
   const journal = JSON.parse(read("drizzle/meta/_journal.json"));
   const tags = journal.entries.map((entry) => entry.tag);
   const sprint101 = journal.entries.find((entry) => entry.tag === "0050_sprint101_shop_photos_originals");
-  const sprint99 = journal.entries.find((entry) => entry.tag === "0049_sprint99_family_easter_eggs");
+  const sprint98 = journal.entries.find((entry) => entry.tag === "0048_sprint98_charity_full_circle");
   assert.equal(tags.at(-1), "0050_sprint101_shop_photos_originals");
-  assert.ok(sprint101.when > sprint99.when);
-  assert.equal(sprint101.when, sprint99.when + 3600000);
+  assert.ok(sprint101.when > sprint98.when);
+  assert.equal(sprint101.when, sprint98.when + 3600000);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `shop_product_media`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `originals_entitlements`/);
   assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);

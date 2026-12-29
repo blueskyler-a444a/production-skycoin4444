@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Sky444tTreasuryBanner } from "@/components/Sky444tTreasuryBanner";
 import { SUPER_SHOP_CATEGORIES, formatUsd, type SuperShopProduct, type SuperShopSort } from "@shared/super-shop-catalog";
 import { sky444tShopPrice } from "@shared/sky444t-treasury";
+import { modeledShopImpactLabel } from "@shared/charity-full-circle";
 import { Search, Shield, ShoppingCart, Lock, Star } from "lucide-react";
 import { DropshipCatalog } from "@/components/DropshipCatalog";
 import { ONBOARDING_SHOP_KEY, emitRewardBurst, markOnboardingFlag } from "@/lib/rewardFx";
@@ -185,6 +186,7 @@ export default function Marketplace() {
                   {product.pgpVerified && <Badge className="border-emerald-500/30 bg-emerald-500/10 text-emerald-300">Catalog PGP verified</Badge>}
                   <Badge variant="outline" className="border-white/10 text-zinc-400">Escrow preview {product.escrowRating}</Badge>
                   {product.charityCauseId && <Badge className="border-amber-500/30 bg-amber-500/10 text-amber-200">{product.charityAllocationBps / 100}% impact</Badge>}
+                  <Badge className="border-rose-500/30 bg-rose-500/10 text-rose-100">{modeledShopImpactLabel(product.charityAllocationBps)}</Badge>
                 </div>
               </button>
             ))}
@@ -309,6 +311,7 @@ export default function Marketplace() {
             <p className="mt-3 font-mono text-[11px] text-emerald-300">PGP {selected.vendorFingerprint}</p>
             <p className="mt-2 font-mono text-cyan-300">{formatUsd(selected.priceCents)} modeled · {sky444tShopPrice(selected.priceCents)} SKY444T · catalog trust {selected.trustScore}</p>
             {selected.charityCauseId && <p className="mt-2 text-xs text-amber-200">Charity impact allocation: {selected.charityAllocationBps / 100}% to {selected.charityCauseId} (sandbox points, not a live disbursement).</p>}
+            <p className="mt-2 text-xs text-rose-100">{modeledShopImpactLabel(selected.charityAllocationBps)}. Shop orders route a set percent to the community pot as Impact Points.</p>
             <div className="mt-5 flex gap-2">
               <Button disabled={!sandbox || addToCart.isPending} onClick={() => {
                 if (!isAuthenticated) { window.location.href = "/login"; return; }

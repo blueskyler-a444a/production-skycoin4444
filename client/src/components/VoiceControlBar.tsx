@@ -1,9 +1,13 @@
 import { Accessibility, Ear, Eye, Mic, MicOff, Scan, Volume2 } from "lucide-react";
 import { useVoiceAccessibility } from "@/contexts/VoiceAccessibilityContext";
 import { VOICE_HELP_LINES } from "@/lib/voiceCommandParser";
+import { useHopePanelOpen } from "@/lib/hopePanel";
 
 export function VoiceControlBar() {
   const a11y = useVoiceAccessibility();
+  const hopeOpen = useHopePanelOpen();
+
+  if (hopeOpen) return null;
 
   return (
     <>
