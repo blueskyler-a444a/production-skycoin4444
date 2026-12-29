@@ -49,7 +49,8 @@ test('Sprint 69 keeps the PGPony walkthrough on login and signup', () => {
   assert.match(walkthrough, /New to PGP\? Step-by-step walkthrough/);
   assert.match(walkthrough, /useState<ToolTab>\("pgpony"\)/);
   assert.match(walkthrough, /PGPony · recommended/);
-  assert.match(read('client/src/pages/PgpLogin.tsx'), /PgpAuthFlow/);
+  assert.match(read('client/src/pages/PgpLogin.tsx'), /LoginHub/);
+  assert.match(read('client/src/components/LoginHub.tsx'), /PgpAuthFlow/);
   assert.match(read('client/src/pages/SignUp.tsx'), /initialMode="register"/);
 });
 

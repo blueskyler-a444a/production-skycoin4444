@@ -8,6 +8,7 @@ const loginConst = read('client/src/const.ts');
 const navigation = read('client/src/components/Navigation.tsx');
 const signup = read('client/src/pages/SignUp.tsx');
 const login = read('client/src/pages/PgpLogin.tsx');
+const hub = read('client/src/components/LoginHub.tsx');
 const flow = read('client/src/components/PgpAuthFlow.tsx');
 const app = read('client/src/App.tsx');
 const oauth = read('server/_core/oauth.ts');
@@ -15,14 +16,17 @@ const sdk = read('server/_core/sdk.ts');
 const pgp = read('server/_core/pgp-auth.ts');
 const index = read('server/_core/index.ts');
 
-test('login helper and routed login page expose only PGP key login', () => {
+test('login helper and routed login page expose PGP key login beside email', () => {
   assert.match(loginConst, /LOGIN_PATH = "\/login"/);
   assert.match(loginConst, /getLoginUrl = \(_provider\?: "google" \| "github" \| "email"\) => LOGIN_PATH/);
   assert.doesNotMatch(loginConst, /app-auth|VITE_OAUTH_PORTAL_URL|manus/i);
   assert.match(app, /path="\/login" component=\{PgpLogin\}/);
+  assert.match(login, /LoginHub/);
+  assert.match(hub, /PgpAuthFlow/);
+  assert.match(hub, /EmailAuthFlow/);
   assert.match(flow, /Sign in with a PGP key/);
   assert.match(flow, /\/api\/auth\/pgp\/challenge/);
-  assert.match(signup, /PgpAuthFlow/);
+  assert.match(signup, /LoginHub/);
   assert.doesNotMatch(navigation, /getGoogleLoginUrl|Google SSO|Manus SSO/);
   assert.match(navigation, /href=\{getLoginUrl\(\)\}/);
 });

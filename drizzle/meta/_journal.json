@@ -246,6 +246,13 @@
       "when": 1798128000000,
       "tag": "0035_sprint83_flash_drops_hope_modes_studio",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "5",
+      "when": 1798135200000,
+      "tag": "0037_sprint90_email_login",
+      "breakpoints": true
     }
   ]
 }
