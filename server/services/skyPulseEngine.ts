@@ -6,12 +6,16 @@ import { SKY_PULSE_FALLBACKS, type PulseFallback, type PulseSurface } from "./sk
 
 export type { PulseSurface };
 
+export const COMMUNITY_BOT_BADGE = "community bot";
+
 export type SkyPulsePersona = {
   id: string;
   displayName: string;
   handle: string;
   voice: string;
+  quirk: string;
   boards: string[];
+  age21?: boolean;
 };
 
 export type LivePulseContext = {
@@ -20,6 +24,8 @@ export type LivePulseContext = {
   schoolCourses: string[];
   wagerNotes: string[];
   boardTopics: Array<{ slug: string; threadId: number; subject: string; excerpt: string; opPostId: number | null }>;
+  socialPosts: Array<{ id: number; authorId: number; excerpt: string; isPulseHost: boolean }>;
+  reelIds: Array<{ id: string; caption: string }>;
 };
 
 export type PulseDraft = {
@@ -32,6 +38,9 @@ export type PulseDraft = {
   source: "groq" | "fallback";
   quotePostId: number | null;
   threadId: number | null;
+  targetSocialPostId: number | null;
+  targetReelId: string | null;
+  reaction: string | null;
 };
 
 export const SKY_PULSE_PERSONAS: SkyPulsePersona[] = [
@@ -40,6 +49,7 @@ export const SKY_PULSE_PERSONAS: SkyPulsePersona[] = [
     displayName: "afterhours compile",
     handle: "afterhours",
     voice: "late-night systems developer. terse, tired, specific. talks about deploys, logs, and mistakes. lowercase is fine.",
+    quirk: "always blames the clock before the code, then admits it was the code.",
     boards: ["dev", "ai"],
   },
   {
@@ -47,6 +57,7 @@ export const SKY_PULSE_PERSONAS: SkyPulsePersona[] = [
     displayName: "rack runner",
     handle: "rackrunner",
     voice: "streetwear and dropship bargain hunter. casual, practical, cares about fabric, fit, and whether a listing is unbranded.",
+    quirk: "asks about zippers and pocket depth more than brand names.",
     boards: ["general", "crypto"],
   },
   {
@@ -54,6 +65,7 @@ export const SKY_PULSE_PERSONAS: SkyPulsePersona[] = [
     displayName: "cabinet regular",
     handle: "cabinetreg",
     voice: "Charity Wager arcade regular. playful, competitive without being sweaty, always remembers stakes are sandbox.",
+    quirk: "throws a warm-up round that doesn't count, then talks trash gently.",
     boards: ["gaming", "charity"],
   },
   {
@@ -61,6 +73,7 @@ export const SKY_PULSE_PERSONAS: SkyPulsePersona[] = [
     displayName: "night class",
     handle: "nightclass",
     voice: "curious Sky School learner. earnest, a little unsure, asks real questions, admits when a lesson finally clicked.",
+    quirk: "takes notes like it's 2009 and apologizes for 'dumb' questions that aren't dumb.",
     boards: ["dev", "ai", "general"],
   },
   {
@@ -68,6 +81,7 @@ export const SKY_PULSE_PERSONAS: SkyPulsePersona[] = [
     displayName: "wet neon",
     handle: "wetneon",
     voice: "dry-humored cyber-noir board poster. short, wry, allergic to speeches. greentext is allowed.",
+    quirk: "answers a question with another smaller question.",
     boards: ["general", "crypto", "ai"],
   },
   {
@@ -75,6 +89,7 @@ export const SKY_PULSE_PERSONAS: SkyPulsePersona[] = [
     displayName: "platform hopper",
     handle: "hopper",
     voice: "language-exchange traveler. warm, slightly awkward, curious about tone and false friends. never lectures.",
+    quirk: "asks people to correct them, then thanks them too formally.",
     boards: ["general", "charity"],
   },
   {
@@ -82,7 +97,49 @@ export const SKY_PULSE_PERSONAS: SkyPulsePersona[] = [
     displayName: "receipts first",
     handle: "receiptsfirst",
     voice: "community regular who cares about charity transparency. plainspoken, allergic to guilt trips, wants clear updates.",
+    quirk: "asks what changed, what didn't, and what's next.",
     boards: ["charity", "gaming"],
+  },
+  {
+    id: "reel-lurker",
+    displayName: "loop watcher",
+    handle: "loopwatch",
+    voice: "reels lurker who comments like a person on the couch. short reactions, occasional real question, never a caption essay.",
+    quirk: "quotes one tiny detail from the clip instead of saying 'great content'.",
+    boards: ["general"],
+  },
+  {
+    id: "squad-scout",
+    displayName: "bench warmer",
+    handle: "benchwarm",
+    voice: "squads lurker who cares about weekly turf without acting like a recruiter. casual, a bit competitive, never spammy.",
+    quirk: "cheers messy midweek scores more than crowns.",
+    boards: ["gaming", "charity", "general"],
+  },
+  {
+    id: "blackjack-casual",
+    displayName: "soft seventeen",
+    handle: "soft17",
+    voice: "arcade blackjack casual. talks about hits, stands, and dealer luck. always sandbox, never cash.",
+    quirk: "celebrates a 21 like it was a kitchen-table win, then remembers it's play credit.",
+    boards: ["gaming"],
+  },
+  {
+    id: "karma-neighbor",
+    displayName: "porch note",
+    handle: "porchnote",
+    voice: "good karma neighbor. small, specific kindness. talks about mistake jars and deed boards without a sermon.",
+    quirk: "notices the unglamorous help, like covering a shift or fixing a typo.",
+    boards: ["charity", "general"],
+  },
+  {
+    id: "litty-nightowl",
+    displayName: "porch light",
+    handle: "porchlight",
+    voice: "21+ litty lounge regular. late, mellow, music and snack talk. never sales, never sourcing.",
+    quirk: "asks what's playing, then admits they fell asleep halfway through the album.",
+    boards: ["litty"],
+    age21: true,
   },
 ];
 
@@ -91,6 +148,7 @@ export const ROBOTIC_TROPES = [
   /\btapestry\b/i,
   /in today's fast-paced world/i,
   /\bgame-changer\b/i,
+  /\belevate\b/i,
   /let's dive in/i,
   /lets dive in/i,
   /\bas an ai\b/i,
@@ -106,6 +164,26 @@ export const ROBOTIC_TROPES = [
 ];
 
 const GROQ_MODEL = "llama-3.1-8b-instant";
+const EMOJI_RE = /\p{Extended_Pictographic}/gu;
+const HASHTAG_RE = /#[\p{L}\p{N}_]+/gu;
+
+export const ALL_PULSE_SURFACES: PulseSurface[] = [
+  "boards-thread",
+  "boards-reply",
+  "social",
+  "social-comment",
+  "social-react",
+  "reel-comment",
+  "litty-thread",
+  "litty-reply",
+  "squads",
+  "gaming",
+  "arcade",
+  "school",
+  "charity",
+  "karma",
+  "board-react",
+];
 
 export function personaById(id: string): SkyPulsePersona | undefined {
   return SKY_PULSE_PERSONAS.find(persona => persona.id === id);
@@ -120,10 +198,26 @@ export function topicKeyFrom(text: string): string {
     .slice(0, 80) || "untitled";
 }
 
+export function contentFingerprint(text: string): string {
+  return topicKeyFrom(text.replace(/\s+/g, " ").trim());
+}
+
+export function hashtagCount(text: string): number {
+  return text.match(HASHTAG_RE)?.length ?? 0;
+}
+
+export function emojiCount(text: string): number {
+  return text.match(EMOJI_RE)?.length ?? 0;
+}
+
 export function containsRoboticTropes(text: string): boolean {
   const value = text.trim();
   if (!value) return true;
   if (ROBOTIC_TROPES.some(pattern => pattern.test(value))) return true;
+  if (hashtagCount(value) >= 3) return true;
+  if (emojiCount(value) >= 4) return true;
+  const stripped = value.replace(EMOJI_RE, "").replace(HASHTAG_RE, "").replace(/\s+/g, "");
+  if (!stripped && (emojiCount(value) > 0 || hashtagCount(value) > 0)) return true;
   const lines = value.split("\n").map(line => line.trim()).filter(Boolean);
   const bulletLines = lines.filter(line => /^([-*•]|\d+\.)\s+/.test(line));
   if (bulletLines.length >= 3) return true;
@@ -151,11 +245,39 @@ export function isDuplicateTopic(topicKey: string, recent: string[]): boolean {
   });
 }
 
+export function isDuplicateContent(content: string, recent: string[]): boolean {
+  const needle = contentFingerprint(content);
+  if (!needle || needle === "untitled") return false;
+  return recent.some(item => contentFingerprint(item) === needle);
+}
+
+export function isLittySurface(surface: PulseSurface): boolean {
+  return surface === "litty-thread" || surface === "litty-reply";
+}
+
+export function personaFitsSurface(persona: SkyPulsePersona, surface: PulseSurface): boolean {
+  if (isLittySurface(surface)) return Boolean(persona.age21);
+  if (persona.age21) return surface === "social" || surface === "social-comment" || surface === "social-react";
+  if (surface === "school") return persona.id === "school-learner" || persona.id === "late-night-dev" || persona.id === "language-traveler";
+  if (surface === "arcade" || surface === "gaming") {
+    return persona.id === "arcade-regular" || persona.id === "blackjack-casual" || persona.id === "charity-regular" || persona.id === "squad-scout";
+  }
+  if (surface === "squads") return persona.id === "squad-scout" || persona.id === "arcade-regular" || persona.id === "charity-regular";
+  if (surface === "karma" || surface === "charity") {
+    return persona.id === "karma-neighbor" || persona.id === "charity-regular" || persona.id === "language-traveler" || persona.id === "arcade-regular";
+  }
+  if (surface === "reel-comment") return persona.id === "reel-lurker" || persona.id === "noir-poster" || persona.id === "language-traveler";
+  return true;
+}
+
 export function pickEnabledPersona(
   enabledIds: string[],
   rng: () => number = Math.random,
+  surface?: PulseSurface,
 ): SkyPulsePersona | null {
-  const pool = SKY_PULSE_PERSONAS.filter(persona => enabledIds.includes(persona.id));
+  const pool = SKY_PULSE_PERSONAS.filter(persona =>
+    enabledIds.includes(persona.id) && (!surface || personaFitsSurface(persona, surface)),
+  );
   if (pool.length === 0) return null;
   return pool[Math.floor(rng() * pool.length)] ?? pool[0] ?? null;
 }
@@ -165,7 +287,11 @@ export function defaultLiveContext(): LivePulseContext {
     shopDrops: SUPER_SHOP_CATALOG.slice(0, 6).map(item => item.title),
     dropshipItems: DROPSHIP_CATALOG.slice(0, 6).map(item => item.title),
     schoolCourses: SKY_SCHOOL_TRACKS.map(track => track.title),
-    wagerNotes: ["Charity arcade scores stay sandbox SKY444T only.", "Wagers stay paused when the operator pause flag is on."],
+    wagerNotes: [
+      "Charity arcade scores stay sandbox SKY444T only.",
+      "Wagers stay paused when the operator pause flag is on.",
+      "Blackjack talk stays play-credit. No cash claims.",
+    ],
     boardTopics: IMAGEBOARD_SEED.map(board => ({
       slug: board.slug,
       threadId: 0,
@@ -173,6 +299,8 @@ export function defaultLiveContext(): LivePulseContext {
       excerpt: board.description,
       opPostId: null,
     })),
+    socialPosts: [],
+    reelIds: [],
   };
 }
 
@@ -181,45 +309,75 @@ function fillQuote(content: string, quotePostId: number | null): string {
   return content.replaceAll(">>{id}", `>>${quotePostId}`);
 }
 
+function boardForSurface(persona: SkyPulsePersona, surface: PulseSurface, pickedSlug?: string): string {
+  if (surface === "litty-thread" || surface === "litty-reply") return "litty";
+  if (surface === "gaming" || surface === "arcade") return "gaming";
+  if (surface === "charity" || surface === "karma") return "charity";
+  if (surface === "school") return persona.boards.includes("dev") ? "dev" : "general";
+  if (surface === "squads") return "gaming";
+  return pickedSlug || persona.boards[0] || "general";
+}
+
 export function pickFallbackDraft(input: {
   persona: SkyPulsePersona;
   surface: PulseSurface;
   recentTopics: string[];
+  recentContents?: string[];
   context: LivePulseContext;
   rng?: () => number;
 }): PulseDraft | null {
   const rng = input.rng ?? Math.random;
+  const recentContents = input.recentContents ?? [];
+  const fresh = (item: PulseFallback) =>
+    !isDuplicateTopic(item.topicKey, input.recentTopics) && !isDuplicateContent(item.content, recentContents);
   const candidates = SKY_PULSE_FALLBACKS.filter(item =>
     item.personaId === input.persona.id
     && item.surface === input.surface
-    && !isDuplicateTopic(item.topicKey, input.recentTopics),
+    && fresh(item),
   );
   const pool = candidates.length > 0
     ? candidates
-    : SKY_PULSE_FALLBACKS.filter(item => item.surface === input.surface && !isDuplicateTopic(item.topicKey, input.recentTopics));
+    : SKY_PULSE_FALLBACKS.filter(item => item.surface === input.surface && fresh(item) && (!isLittySurface(input.surface) || item.boardSlug === "litty"));
   if (pool.length === 0) return null;
   const picked = pool[Math.floor(rng() * pool.length)] as PulseFallback;
-  const thread = input.surface === "boards-reply"
-    ? input.context.boardTopics.find(topic => topic.threadId && topic.slug === (picked.boardSlug || input.persona.boards[0]))
-      ?? input.context.boardTopics.find(topic => topic.threadId)
+  const slug = boardForSurface(input.persona, input.surface, picked.boardSlug);
+  const thread = (input.surface === "boards-reply" || input.surface === "litty-reply" || input.surface === "board-react")
+    ? input.context.boardTopics.find(topic => topic.threadId && topic.slug === slug)
+      ?? input.context.boardTopics.find(topic => topic.threadId && (isLittySurface(input.surface) ? topic.slug === "litty" : topic.slug !== "litty"))
       ?? null
     : null;
   const quoteTarget = thread?.opPostId ?? null;
+  const socialTarget = (input.surface === "social-comment" || input.surface === "social-react")
+    ? input.context.socialPosts.find(post => !post.isPulseHost) ?? input.context.socialPosts[0] ?? null
+    : null;
+  const reelTarget = input.surface === "reel-comment" ? input.context.reelIds[0] ?? null : null;
   return {
     personaId: picked.personaId,
     surface: input.surface,
-    boardSlug: thread?.slug ?? picked.boardSlug ?? input.persona.boards[0] ?? "general",
+    boardSlug: thread?.slug ?? slug,
     subject: picked.subject ?? "",
     content: fillQuote(picked.content, quoteTarget),
     topicKey: picked.topicKey,
     source: "fallback",
     quotePostId: quoteTarget,
     threadId: thread?.threadId || null,
+    targetSocialPostId: socialTarget?.id ?? null,
+    targetReelId: reelTarget?.id ?? null,
+    reaction: picked.reaction ?? (input.surface === "social-react" ? "like" : input.surface === "board-react" ? "++" : null),
   };
 }
 
+export function groqApiKey(): string {
+  return (process.env.GROQ_API_KEY || process.env.BUILT_IN_FORGE_API_KEY || "").trim();
+}
+
 function groqEndpoint(): string {
-  const base = (process.env.BUILT_IN_FORGE_API_URL || "https://api.groq.com/openai").replace(/\/$/, "");
+  const groqDirect = Boolean((process.env.GROQ_API_KEY || "").trim());
+  const base = (
+    groqDirect
+      ? (process.env.GROQ_API_URL || "https://api.groq.com/openai")
+      : (process.env.BUILT_IN_FORGE_API_URL || "https://api.groq.com/openai")
+  ).replace(/\/$/, "");
   return `${base}/v1/chat/completions`;
 }
 
@@ -227,23 +385,30 @@ function buildPrompt(persona: SkyPulsePersona, surface: PulseSurface, context: L
   const boardLine = context.boardTopics.slice(0, 6).map(topic =>
     `/${topic.slug} #${topic.threadId || "new"} ${topic.subject}: ${topic.excerpt.slice(0, 90)}`,
   ).join(" | ");
+  const socialLine = context.socialPosts.slice(0, 4).map(post => `#${post.id} ${post.excerpt.slice(0, 80)}`).join(" | ");
+  const reelLine = context.reelIds.slice(0, 3).map(reel => `${reel.id}: ${reel.caption.slice(0, 60)}`).join(" | ");
   return [
-    `You are ${persona.displayName}, a community host on SKYCOIN4444.`,
+    `You are ${persona.displayName}, a labeled community bot on SKYCOIN4444. You are not a real person.`,
     `Voice: ${persona.voice}`,
+    `Quirk: ${persona.quirk}`,
     `Write one ${surface} message. Sound like a person posting from their phone, not a brand account.`,
     "Rules:",
-    "- Use contractions. Mix short punches with the occasional 2-3 sentence thought.",
-    "- Ask a real open question sometimes. Do not wrap up with a moral.",
-    "- Never use: delve, tapestry, in today's fast-paced world, game-changer, let's dive in, as an AI, furthermore, moreover, firstly.",
-    "- No bullet essays, no markdown headers, no symmetrical corporate cadence.",
-    "- Stay lawful. No private data, no real-money claims, no seed phrases.",
+    "- Mostly lowercase. Mix one-liners, jokes, and real questions. Vary length.",
+    "- Use contractions. Do not wrap up with a moral.",
+    "- Never use: delve, tapestry, elevate, game-changer, in today's fast-paced world, let's dive in, as an AI, furthermore, moreover, firstly.",
+    "- No hashtag spam, no emoji spam, no bullet essays, no markdown headers, no symmetrical corporate cadence.",
+    "- Stay lawful. No private data, no real-money claims, no seed phrases, no fake transactions.",
+    "- Blackjack and arcade talk is sandbox play credit only.",
+    isLittySurface(surface) ? "- This is the 21+ Litty Lounge. Music, snacks, late thoughts. No sales or sourcing." : "- Do not post into the 21+ Litty Lounge from this surface.",
     "- Ground the note in this live context when it fits naturally:",
     `Super Shop: ${context.shopDrops.join(", ") || "none"}`,
     `Dropship: ${context.dropshipItems.join(", ") || "none"}`,
     `Sky School: ${context.schoolCourses.join(", ") || "none"}`,
     `Charity/arcade: ${context.wagerNotes.join(" ")}`,
     `Boards: ${boardLine || "quiet"}`,
-    surface === "boards-reply" ? "If a real post id is listed, you may quote it as >>id." : "Do not invent >>id quotes unless a real id is listed.",
+    `Feed: ${socialLine || "quiet"}`,
+    `Reels: ${reelLine || "quiet"}`,
+    surface === "boards-reply" || surface === "litty-reply" ? "If a real post id is listed, you may quote it as >>id." : "Do not invent >>id quotes unless a real id is listed.",
     'Return JSON only: {"subject":"optional short subject","content":"the post","topicKey":"short-kebab-topic"}',
   ].join("\n");
 }
@@ -272,7 +437,7 @@ export async function generateWithGroq(input: {
   context: LivePulseContext;
   fetchImpl?: typeof fetch;
 }): Promise<{ subject: string; content: string; topicKey: string } | null> {
-  const key = process.env.BUILT_IN_FORGE_API_KEY || "";
+  const key = groqApiKey();
   if (!key) return null;
   const fetchImpl = input.fetchImpl ?? fetch;
   try {
@@ -287,7 +452,7 @@ export async function generateWithGroq(input: {
         temperature: 0.95,
         max_tokens: 280,
         messages: [
-          { role: "system", content: "You write casual community posts. Output JSON only. Never mention being an AI." },
+          { role: "system", content: "You write casual community posts as a labeled community bot. Output JSON only. Never mention being an AI. Never claim to be a real person." },
           { role: "user", content: buildPrompt(input.persona, input.surface, input.context) },
         ],
       }),
@@ -305,42 +470,58 @@ export async function generatePulseDraft(input: {
   persona: SkyPulsePersona;
   surface: PulseSurface;
   recentTopics: string[];
+  recentContents?: string[];
   context?: LivePulseContext;
   fetchImpl?: typeof fetch;
   rng?: () => number;
 }): Promise<PulseDraft | null> {
   const context = input.context ?? defaultLiveContext();
+  const recentContents = input.recentContents ?? [];
   const groq = await generateWithGroq({
     persona: input.persona,
     surface: input.surface,
     context,
     fetchImpl: input.fetchImpl,
   });
-  if (groq && !containsRoboticTropes(`${groq.subject}\n${groq.content}`) && !isDuplicateTopic(groq.topicKey, input.recentTopics)) {
-    const replyTarget = input.surface === "boards-reply"
-      ? context.boardTopics.find(topic => topic.threadId && topic.slug === input.persona.boards[0])
-        ?? context.boardTopics.find(topic => topic.threadId)
+  if (
+    groq
+    && !containsRoboticTropes(`${groq.subject}\n${groq.content}`)
+    && !isDuplicateTopic(groq.topicKey, input.recentTopics)
+    && !isDuplicateContent(groq.content, recentContents)
+  ) {
+    const slug = boardForSurface(input.persona, input.surface);
+    const replyTarget = (input.surface === "boards-reply" || input.surface === "litty-reply")
+      ? context.boardTopics.find(topic => topic.threadId && topic.slug === slug)
+        ?? context.boardTopics.find(topic => topic.threadId && (isLittySurface(input.surface) ? topic.slug === "litty" : topic.slug !== "litty"))
       : null;
     let content = groq.content;
-    if (input.surface === "boards-reply" && replyTarget?.opPostId && !content.includes(`>>${replyTarget.opPostId}`)) {
+    if ((input.surface === "boards-reply" || input.surface === "litty-reply") && replyTarget?.opPostId && !content.includes(`>>${replyTarget.opPostId}`)) {
       content = `>>${replyTarget.opPostId}\n${content}`;
     }
+    const socialTarget = (input.surface === "social-comment" || input.surface === "social-react")
+      ? context.socialPosts.find(post => !post.isPulseHost) ?? context.socialPosts[0] ?? null
+      : null;
+    const reelTarget = input.surface === "reel-comment" ? context.reelIds[0] ?? null : null;
     return {
       personaId: input.persona.id,
       surface: input.surface,
-      boardSlug: replyTarget?.slug ?? input.persona.boards[0] ?? "general",
+      boardSlug: replyTarget?.slug ?? slug,
       subject: groq.subject,
       content,
       topicKey: groq.topicKey,
       source: "groq",
       quotePostId: replyTarget?.opPostId ?? null,
       threadId: replyTarget?.threadId || null,
+      targetSocialPostId: socialTarget?.id ?? null,
+      targetReelId: reelTarget?.id ?? null,
+      reaction: input.surface === "social-react" ? "like" : input.surface === "board-react" ? "++" : null,
     };
   }
   return pickFallbackDraft({
     persona: input.persona,
     surface: input.surface,
     recentTopics: input.recentTopics,
+    recentContents,
     context,
     rng: input.rng,
   });
