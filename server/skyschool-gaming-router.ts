@@ -1,3 +1,4 @@
+import { isTokenRewardsEnabled } from "@shared/token-features";
 import { z } from "zod";
 import { router, publicProcedure, protectedProcedure, adminProcedure } from "./_core/trpc";
 import { TRPCError } from "@trpc/server";
@@ -189,7 +190,7 @@ export const skySchoolRouter = router({
         );
 
         // Award SKY444 on completion if not already claimed
-        if (isComplete && !enrollment.reward_claimed && course?.reward_sky > 0 && process.env.ENABLE_FINANCIAL_FEATURES === "true") {
+        if (isComplete && !enrollment.reward_claimed && course?.reward_sky > 0 && isTokenRewardsEnabled()) {
           await upsertTokenBalance(ctx.user.id, "SKY444", Number(course.reward_sky));
           await createTransaction({
             userId: ctx.user.id,
@@ -359,7 +360,7 @@ export const gamingRouter = router({
 
       // Calculate reward: score/1000 * rewardPer1000, capped at maxReward
       const rawReward = (input.score / 1000) * game.rewardPer1000;
-      const reward = process.env.ENABLE_FINANCIAL_FEATURES === "true" ? Math.min(rawReward, game.maxReward) : 0;
+      const reward = isTokenRewardsEnabled() ? Math.min(rawReward, game.maxReward) : 0;
 
       // Insert session
       const [result] = await executeMysql(db, 
@@ -432,7 +433,7 @@ export const gamingRouter = router({
              VALUES (?, ?, ?, ?, ?, ?)`,
             [ctx.user.id, ach.id, ach.name, ach.description, ach.rarity, ach.reward]
           );
-          if (ach.reward > 0 && process.env.ENABLE_FINANCIAL_FEATURES === "true") {
+          if (ach.reward > 0 && isTokenRewardsEnabled()) {
             await upsertTokenBalance(ctx.user.id, "SKY444", ach.reward);
             await createTransaction({
               userId: ctx.user.id,

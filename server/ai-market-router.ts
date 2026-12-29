@@ -1,3 +1,4 @@
+import { isFinancialMasterOverride } from "@shared/token-features";
 /**
  * AI Market Engine Router
  * Public market, ICO, and agent-cycle figures stay unpublished while
@@ -8,7 +9,7 @@ import { router, publicProcedure, protectedProcedure, adminProcedure } from "./_
 import { z } from "zod";
 import { getAllAgents } from "./aiMarketEngine";
 
-const financialOff = () => process.env.ENABLE_FINANCIAL_FEATURES !== "true";
+const financialOff = () => !isFinancialMasterOverride();
 
 export const aiMarketRouter = router({
   getIcoStats: publicProcedure.query(async () => {

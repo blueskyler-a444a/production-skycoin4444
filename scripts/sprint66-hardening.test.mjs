@@ -55,11 +55,11 @@ test('HOPE AI chat stays bounded and moderation stays admin-only', () => {
 
 test('gaming rewards stay fail-closed unless financial features are enabled', () => {
   const gaming = read('server/skyschool-gaming-router.ts');
-  assert.match(gaming, /ENABLE_FINANCIAL_FEATURES === "true"/);
+  assert.match(gaming, /isTokenRewardsEnabled\(\)/);
   assert.match(gaming, /submitScore: protectedProcedure/);
   assert.match(gaming, /score: z\.number\(\)\.min\(0\)/);
   assert.match(gaming, /executeMysql/);
-  assert.match(gaming, /ach\.reward > 0 && process\.env\.ENABLE_FINANCIAL_FEATURES === "true"/);
+  assert.match(gaming, /ach\.reward > 0 && isTokenRewardsEnabled\(\)/);
 });
 
 test('messaging authorization checks blocks before private DMs', () => {
@@ -83,7 +83,7 @@ test('fail-closed production defaults and PGP registration stay locked', () => {
 
 test('schema journal still includes supplier migration 0014 and ends at 0019', () => {
   const journal = JSON.parse(read('drizzle/meta/_journal.json'));
-  assert.equal(journal.entries.length, 41);
+  assert.equal(journal.entries.length, 42);
   assert.equal(journal.entries[14].tag, '0014_supplier_product_submissions');
   assert.equal(journal.entries[19].tag, '0019_economy_profitability_model');
   assert.equal(journal.entries[20].tag, '0020_engagement_fun_sprint');

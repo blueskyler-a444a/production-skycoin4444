@@ -92,7 +92,7 @@ test('growth sprint migration is journaled as 0034 after 0032 and stays MySQL-co
   assert.equal(tags.includes('0038_sprint86_comeback_seasons_digest'), true);
   assert.equal(tags.includes('0049_sprint99_family_easter_eggs'), true);
   assert.equal(tags.includes('0048_sprint98_charity_full_circle'), true);
-  assert.equal(tags.at(-1), '0044_sprint94_super_shop_checkout');
+  assert.equal(tags.at(-1), '0057_sprint106_token_features');
   assert.ok(tags.indexOf('0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs') < tags.indexOf('0033_sprint82_squads_chests_bounties_impact_map'));
   assert.ok(tags.indexOf('0033_sprint82_squads_chests_bounties_impact_map') < tags.indexOf('0034_referrals_notifications_zaps'));
   assert.ok(tags.indexOf('0034_referrals_notifications_zaps') < tags.indexOf('0035_sprint83_flash_drops_hope_modes_studio'));
@@ -353,10 +353,27 @@ test('sprint 94 super shop checkout migration is journaled as 0044 and stays MyS
   const sprint98 = journal.entries.find(entry => entry.tag === '0048_sprint98_charity_full_circle');
   assert.equal(sprint94.when, 1798185600000);
   assert.ok(sprint94.when > sprint98.when);
-  assert.equal(tags.at(-1), '0044_sprint94_super_shop_checkout');
+  assert.equal(tags.includes('0057_sprint106_token_features'), true);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `shop_cart_items`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `stripe_webhook_events`/);
   assert.match(sql, /buyer_email/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+
+test('sprint 106 token features migration is journaled last as 0057 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0057_sprint106_token_features.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0057_sprint106_token_features'), true);
+  assert.equal(tags.at(-1), '0057_sprint106_token_features');
+  const sprint106 = journal.entries.find(entry => entry.tag === '0057_sprint106_token_features');
+  const sprint94 = journal.entries.find(entry => entry.tag === '0044_sprint94_super_shop_checkout');
+  assert.equal(sprint106.when, 1798228800000);
+  assert.ok(sprint106.when > sprint94.when);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `sky444t_idempotency`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `sky444t_audit_log`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `sky444t_account_freezes`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `sky444t_wager_attestations`/);
   assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
   assert.match(sql, /--> statement-breakpoint/);
 });

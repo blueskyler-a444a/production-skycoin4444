@@ -1,3 +1,9 @@
+import {
+  isAnySky444tFeatureEnabled,
+  isFinancialMasterOverride,
+  setRuntimeTokenFeaturesPaused,
+} from "./token-features";
+
 export const SKY444T_TOKEN = {
   symbol: "SKY444T",
   name: "SKY444T Sepolia Test Token",
@@ -142,8 +148,11 @@ let runtimeFinancialFeaturesPaused = false;
 
 export function setRuntimeFinancialFeaturesPaused(paused: boolean) {
   runtimeFinancialFeaturesPaused = Boolean(paused);
+  setRuntimeTokenFeaturesPaused(paused);
 }
 
 export function isFinancialSandboxEnabled(flag = process.env.ENABLE_FINANCIAL_FEATURES): boolean {
-  return flag === "true" && !runtimeFinancialFeaturesPaused;
+  if (runtimeFinancialFeaturesPaused) return false;
+  if (flag === "true") return true;
+  return isAnySky444tFeatureEnabled(process.env, false) || isFinancialMasterOverride();
 }

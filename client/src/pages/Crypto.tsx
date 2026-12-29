@@ -28,7 +28,7 @@ export default function Crypto() {
               Crypto Wallet
             </span>
           </h1>
-          <p className="text-muted-foreground">Wallet interface preview. Live quotes, custody, swaps, and transfers are not enabled in this build.</p>
+          <p className="text-muted-foreground">SKY444T uses the in-app testnet ledger. TRUMP, DOGE, BTC, and USDT are external market-data assets and never mix into the SKY444T balance.</p>
         </div>
 
         {/* Portfolio Overview */}
@@ -52,11 +52,11 @@ export default function Crypto() {
               <Zap className="w-4 h-4 text-[oklch(0.8_0.15_90)]" /> Quick Actions
             </h3>
             <div className="space-y-2">
-              <Button disabled className="w-full justify-start bg-primary/10 text-primary hover:bg-primary/20" size="sm" onClick={() => toast.info("Swap feature is not enabled.")}>
-                <ArrowUpDown className="w-4 h-4 mr-2" /> Swap Tokens
+              <Button className="w-full justify-start bg-primary/10 text-primary hover:bg-primary/20" size="sm" onClick={() => { window.location.href = "/swap"; }}>
+                <ArrowUpDown className="w-4 h-4 mr-2" /> SKY444T testnet swap
               </Button>
-              <Button disabled className="w-full justify-start bg-purple-600/10 text-purple-400 hover:bg-purple-600/20" size="sm" onClick={() => toast.info("Transfers are not enabled.")}>
-                <ArrowUp className="w-4 h-4 mr-2" /> Send
+              <Button className="w-full justify-start bg-purple-600/10 text-purple-400 hover:bg-purple-600/20" size="sm" onClick={() => { window.location.href = "/transfer"; }}>
+                <ArrowUp className="w-4 h-4 mr-2" /> Transfer SKY444T
               </Button>
               <Button disabled className="w-full justify-start bg-blue-500/10 text-blue-400 hover:bg-blue-500/20" size="sm" onClick={() => toast.info("Receiving assets is not enabled.")}>
                 <ArrowDown className="w-4 h-4 mr-2" /> Receive

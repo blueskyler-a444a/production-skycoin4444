@@ -1,3 +1,4 @@
+import { isFinancialMasterOverride } from "@shared/token-features";
 /**
  * SKYCOIN4444 Enterprise tRPC Router
  *
@@ -51,7 +52,7 @@ const economyRouter = router({
       })
     )
     .mutation(async ({ input }) => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+      if (!isFinancialMasterOverride()) {
         return { success: false, message: "Token minting is disabled in this preview." };
       }
       return economyEngine.mint(input.token as TokenSymbol, input.userId, input.amount, input.reason);
@@ -66,7 +67,7 @@ const economyRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+      if (!isFinancialMasterOverride()) {
         return { success: false, newBalance: 0, message: "Token burning is disabled in this preview." };
       }
       return economyEngine.burn(input.token as TokenSymbol, ctx.user.id, input.amount, input.reason);
@@ -75,7 +76,7 @@ const economyRouter = router({
   applySinkPressure: adminProcedure
     .input(z.object({ token: z.string(), multiplier: z.number().min(0.1).max(5) }))
     .mutation(async ({ input }) => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+      if (!isFinancialMasterOverride()) {
         return { success: false, message: "Token sink pressure is disabled in this preview." };
       }
       await economyEngine.applySinkPressure(input.token as TokenSymbol, input.multiplier);

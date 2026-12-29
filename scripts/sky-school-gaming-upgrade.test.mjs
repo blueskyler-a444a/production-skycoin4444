@@ -47,10 +47,10 @@ test("gaming hub exposes stored leaderboards, challenges, fairness, and fail-clo
   assert.match(charityGaming, /Provably fair history/);
   assert.match(charityGaming, /Commit server seed hash/);
   assert.match(charityGaming, /verifyFairRoundClient/);
-  assert.match(charityGaming, /ENABLE_FINANCIAL_FEATURES is false/);
+  assert.match(charityGaming, /ENABLE_TOKEN_WAGERS is true/);
   assert.match(store, /commitWagerSeed/);
   assert.match(store, /listWagerHistory/);
-  assert.match(store, /ENABLE_FINANCIAL_FEATURES|isFinancialSandboxEnabled/);
+  assert.match(store, /ENABLE_FINANCIAL_FEATURES|isFinancialSandboxEnabled|isTokenWagersEnabled/);
 });
 
 test("0017 migration is journaled and MySQL compatible", () => {

@@ -49,7 +49,7 @@ test("five ecosystem pillars are wired to usable pages", () => {
 });
 
 test("checkout and wagers fail closed without financial sandbox", () => {
-  assert.match(router, /ENABLE_FINANCIAL_FEATURES/);
+  assert.match(router, /ENABLE_FINANCIAL_FEATURES|isFinancialSandboxEnabled|isFinancialMasterOverride/);
   assert.match(router, /checkout/);
   assert.match(router, /wager/);
 });

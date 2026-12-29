@@ -1,3 +1,4 @@
+import { isFinancialSandboxEnabled } from "@shared/sky444t-treasury";
 import { z } from "zod";
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { SUPER_SHOP_CATEGORIES } from "@shared/super-shop-catalog";
@@ -27,7 +28,7 @@ export const ecosystemPillarsRouter = router({
     .query(async ({ input }) => ({
       categories: SUPER_SHOP_CATEGORIES,
       products: await store.listSuperShopProducts(input ?? {}),
-      financialSandboxEnabled: process.env.ENABLE_FINANCIAL_FEATURES === "true",
+      financialSandboxEnabled: isFinancialSandboxEnabled(),
       token: SKY444T_TOKEN,
     })),
   shopProduct: publicProcedure
@@ -44,7 +45,16 @@ export const ecosystemPillarsRouter = router({
   causes: publicProcedure.query(() => CHARITY_CAUSES),
   allocateImpact: protectedProcedure
     .input(z.object({ causeId: z.string().min(1).max(64), points: z.number().int().min(1).max(1000) }))
-    .mutation(async ({ ctx, input }) => store.allocateImpact(ctx.user.id, input.causeId, input.points)),
+    .mutation(async ({ ctx, input }) => {
+      const result = await store.allocateImpact(ctx.user.id, input.causeId, input.points);
+      try {
+        const { awardEarnSource } = await import("./token-ledger");
+        await awardEarnSource(ctx.user.id, "charity", `${input.causeId}:${input.points}`);
+      } catch {
+        // Charity allocation stays available if reward tables lag.
+      }
+      return result;
+    }),
 
   games: publicProcedure.query(() => IMPACT_GAMES),
   submitScore: publicProcedure

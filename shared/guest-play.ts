@@ -21,7 +21,7 @@ export const GUEST_PLAY_DEFAULT_SESSION_MINUTES = 30;
 export const GUEST_PLAY_JACKPOT_SEED = 444;
 
 export const GUEST_PLAY_DISCLAIMER =
-  `${SKY444T_TOKEN.disclaimer} Guest demo chips have zero cash value, cannot be cashed out, and never convert into SKY444T. Real SKY444T sandbox wagers stay behind PGP sign-in, 18+ confirmation, and ENABLE_FINANCIAL_FEATURES.`;
+  `${SKY444T_TOKEN.disclaimer} Guest demo chips have zero cash value, cannot be cashed out, and never convert into SKY444T. Signed-in SKY444T wagers need a one-time 18+ confirmation. Demo chips stay ungated.`;
 
 export const GUEST_PLAY_RESPONSIBLE =
   "Play for fun with demo chips. Take breaks, set a session timer or daily chip cap, and stop when it stops being enjoyable. This is not real-money gambling.";

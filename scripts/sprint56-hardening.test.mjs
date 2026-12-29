@@ -8,7 +8,7 @@ const base = process.env.SPRINT56_BASE_URL || process.env.SPRINT55_BASE_URL || p
 test('secondary catalog routes no longer invent live telemetry', () => {
   const pages = {
     'client/src/pages/Live.tsx': /No live streams are published/,
-    'client/src/pages/TipJar.tsx': /Tips are not processed/,
+    'client/src/pages/TipJar.tsx': /Tip SKY444T|SKY444T is a testnet utility credit with no cash value/,
     'client/src/pages/PayoutDashboard.tsx': /Creator payouts are disabled/,
     'client/src/pages/Subscriptions.tsx': /Paid subscriptions are disabled/,
     'client/src/pages/NFTGallery.tsx': /NFT listings are unpublished/,

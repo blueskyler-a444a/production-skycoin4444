@@ -732,6 +732,88 @@ export const sky444tLedger = mysqlTable("sky444t_ledger", {
   reasonIdx: index("sky444t_ledger_reason_idx").on(t.reason),
 }));
 
+export const sky444tIdempotency = mysqlTable("sky444t_idempotency", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  idempotencyKey: varchar("idempotency_key", { length: 80 }).notNull(),
+  action: varchar("action", { length: 32 }).notNull(),
+  resultJson: text("result_json").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  uniq: uniqueIndex("sky444t_idempotency_user_key_uidx").on(t.userId, t.idempotencyKey),
+}));
+
+export const sky444tAuditLog = mysqlTable("sky444t_audit_log", {
+  id: int("id").autoincrement().primaryKey(),
+  actorUserId: int("actor_user_id"),
+  targetUserId: int("target_user_id"),
+  action: varchar("action", { length: 48 }).notNull(),
+  amount: int("amount").notNull().default(0),
+  ledgerRef: varchar("ledger_ref", { length: 80 }),
+  detail: varchar("detail", { length: 240 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  actorIdx: index("sky444t_audit_actor_idx").on(t.actorUserId),
+  targetIdx: index("sky444t_audit_target_idx").on(t.targetUserId),
+}));
+
+export const sky444tAccountFreezes = mysqlTable("sky444t_account_freezes", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  frozen: boolean("frozen").default(true).notNull(),
+  reason: varchar("reason", { length: 240 }).notNull(),
+  actorUserId: int("actor_user_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  userIdx: uniqueIndex("sky444t_account_freezes_user_uidx").on(t.userId),
+}));
+
+export const sky444tDailyUsage = mysqlTable("sky444t_daily_usage", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  dayStamp: varchar("day_stamp", { length: 10 }).notNull(),
+  action: varchar("action", { length: 32 }).notNull(),
+  amount: int("amount").notNull().default(0),
+  actionCount: int("action_count").notNull().default(0),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  uniq: uniqueIndex("sky444t_daily_usage_uidx").on(t.userId, t.dayStamp, t.action),
+}));
+
+export const sky444tWagerAttestations = mysqlTable("sky444t_wager_attestations", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  attestedAdult: boolean("attested_adult").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userIdx: uniqueIndex("sky444t_wager_attestations_user_uidx").on(t.userId),
+}));
+
+export const sky444tStakePositions = mysqlTable("sky444t_stake_positions", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  poolId: varchar("pool_id", { length: 32 }).notNull(),
+  amount: int("amount").notNull(),
+  aprBps: int("apr_bps").notNull(),
+  lockDays: int("lock_days").notNull(),
+  status: varchar("status", { length: 16 }).notNull().default("active"),
+  rewardsClaimed: int("rewards_claimed").notNull().default(0),
+  startedAt: timestamp("started_at").defaultNow().notNull(),
+  unlocksAt: timestamp("unlocks_at").notNull(),
+}, (t) => ({
+  userIdx: index("sky444t_stake_positions_user_idx").on(t.userId),
+}));
+
+export const sky444tSwapCredits = mysqlTable("sky444t_swap_credits", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  tCreditBalance: int("t_credit_balance").notNull().default(0),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  userIdx: uniqueIndex("sky444t_swap_credits_user_uidx").on(t.userId),
+}));
+
 export const skySchoolAcademyTracks = mysqlTable("sky_school_academy_tracks", {
   id: int("id").autoincrement().primaryKey(),
   slug: varchar("slug", { length: 64 }).notNull(),

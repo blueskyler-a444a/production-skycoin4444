@@ -1,3 +1,4 @@
+import { isTokenFiatSalesEnabled } from "@shared/token-features";
 /**
  * ICO Router — historical token-sale prototype.
  * All sale and token-release operations are disabled by default until reviewed.
@@ -241,7 +242,7 @@ export const icoRouter = router({
       origin: z.string(),
     }))
     .mutation(async ({ ctx, input }) => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") throw new Error("Token sales are disabled in this preview.");
+      if (!isTokenFiatSalesEnabled()) throw new Error("Token sales are disabled in this preview.");
       await ensureIcoTables();
       const tier = ICO_TIERS.find(t => t.id === input.tierId);
       if (!tier) throw new Error("Invalid tier");
@@ -329,7 +330,7 @@ export const icoRouter = router({
   confirmPayment: protectedProcedure
     .input(z.object({ purchaseId: z.number(), sessionId: z.string().optional() }))
     .mutation(async ({ ctx, input }) => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, error: "Token-sale confirmation is disabled in this preview." };
+      if (!isTokenFiatSalesEnabled()) return { success: false, error: "Token-sale confirmation is disabled in this preview." };
       const db = await getDb();
       if (!db) return { success: false };
       const rows = await db.execute(
@@ -358,7 +359,7 @@ export const icoRouter = router({
   claimVested: protectedProcedure
     .input(z.object({ purchaseId: z.number() }))
     .mutation(async ({ ctx, input }) => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, claimed: 0, message: "Token vesting is disabled in this preview." };
+      if (!isTokenFiatSalesEnabled()) return { success: false, claimed: 0, message: "Token vesting is disabled in this preview." };
       const db = await getDb();
       if (!db) return { success: false, claimed: 0 };
       const rows = await db.execute(
@@ -386,7 +387,7 @@ export const icoRouter = router({
   getAIAnalysis: protectedProcedure
     .input(z.object({ investmentUSD: z.number(), tierId: z.string() }))
     .mutation(async ({ input }) => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+      if (!isTokenFiatSalesEnabled()) {
         return {
           analysis: "Token-sale analysis is disabled. No ICO, presale, or public offering is open.",
           tokens: 0,

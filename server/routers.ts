@@ -157,6 +157,18 @@ import { sprint83Router } from "./sprint83-router";
 import { guestPlayRouter } from "./sprint89-router";
 import { sprint86Router } from "./sprint86-router";
 import { charityFullCircleRouter } from "./charity-full-circle-router";
+import { tokenFeaturesRouter } from "./token-features-router";
+import {
+  isPayoutsEnabled,
+  isTokenFiatSalesEnabled,
+  isTokenRewardsEnabled,
+  isTokenStakingEnabled,
+  isTokenSwapsEnabled,
+  isTokenTipsEnabled,
+  isTokenTransfersEnabled,
+  isWalletEnabled,
+} from "@shared/token-features";
+import { isFinancialMasterOverride } from "@shared/token-features";
 import { translationRouter } from "./translation-router";
 import { teachingRouter } from "./teaching-router";
 import { stripeRouter } from "./stripe-router";
@@ -174,7 +186,7 @@ export const appRouter = router({
     failureHandling: "External calls fail closed. Missing credentials or errors do not invent success.",
   })),
   financialStatus: publicProcedure.query(() => ({
-    enabled: process.env.ENABLE_FINANCIAL_FEATURES === "true",
+    enabled: isFinancialMasterOverride() || isWalletEnabled(),
     transfers: false,
     staking: false,
     trading: false,
@@ -222,6 +234,7 @@ export const appRouter = router({
   sprint83: sprint83Router,
   sprint86: sprint86Router,
   charityFullCircle: charityFullCircleRouter,
+  tokenFeatures: tokenFeaturesRouter,
   translation: translationRouter,
   teaching: teachingRouter,
   stripe: stripeRouter,
@@ -460,6 +473,12 @@ export const appRouter = router({
           await starter.noteStarterEngagement(ctx.user.id, "socialPost");
         } catch {
           // Social posting stays available if starter quests are not migrated yet.
+        }
+        try {
+          const { awardEarnSource } = await import("./token-ledger");
+          await awardEarnSource(ctx.user.id, "post", String(result.id));
+        } catch {
+          // Posting stays available if the token rewards ledger is unavailable.
         }
         try {
           const circle = await import("./charity-full-circle-store");
@@ -947,7 +966,7 @@ export const appRouter = router({
     logs: adminProcedure.query(async () => db.getModerationLogs(50)),
     operationalStatus: adminProcedure.query(async () => ({
       database: Boolean(await db.getDb()),
-      financialFeaturesEnabled: process.env.ENABLE_FINANCIAL_FEATURES === "true",
+      financialFeaturesEnabled: isFinancialMasterOverride(),
       pgpRegistrationEnabled: process.env.ENABLE_PGP_REGISTRATION === "true" || process.env.PGP_REGISTRATION_ENABLED === "true",
       timestamp: new Date().toISOString(),
       note: "Operational snapshot for support. Does not include secrets.",
@@ -1044,7 +1063,7 @@ export const appRouter = router({
     donate: protectedProcedure
       .input(z.object({ streamId: z.number(), amount: z.number().min(1), message: z.string().optional(), streamerId: z.number() }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Live donations are disabled in this preview." };
+        if (!isTokenFiatSalesEnabled()) return { success: false, message: "Live donations are disabled in this preview." };
         const result = await db.sendStreamDonation({ userId: ctx.user.id, ...input });
         sseManager.broadcastToChannel(`stream:${input.streamId}`, {id: `evt-${Date.now()}`, type: "stream:donation", channel: `stream:${input.streamId}`, payload: {
           donorId: ctx.user.id,
@@ -1162,7 +1181,7 @@ export const appRouter = router({
     purchase: protectedProcedure
       .input(z.object({ listingId: z.number() }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Marketplace purchases are disabled in this preview." };
+        if (!isWalletEnabled()) return { success: false, message: "Marketplace purchases are disabled in this preview." };
         // Rate limiting for marketplace orders
         const rl = rateLimiter.check(String(ctx.user.id), "api:marketplace.order");
         if (!rl.allowed) return { success: false, error: "Order rate limit exceeded." };
@@ -1297,7 +1316,7 @@ export const appRouter = router({
     stake: protectedProcedure
       .input(z.object({ poolId: z.string(), amount: z.number().min(100) }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Staking is disabled in this preview." };
+        if (!isTokenStakingEnabled()) return { success: false, message: "Staking is disabled in this preview." };
         const pool = [
           { id: "pool-30", apy: 8, lockDays: 30 },
           { id: "pool-90", apy: 12, lockDays: 90 },
@@ -1319,11 +1338,11 @@ export const appRouter = router({
     unstake: protectedProcedure
       .input(z.object({ positionId: z.number() }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Unstaking is disabled in this preview." };
+        if (!isTokenStakingEnabled()) return { success: false, message: "Unstaking is disabled in this preview." };
         return db.unstakePosition(ctx.user.id, input.positionId);
       }),
     claimRewards: protectedProcedure.mutation(async ({ ctx }) => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, totalClaimed: 0, message: "Staking rewards are disabled in this preview." };
+      if (!isTokenStakingEnabled()) return { success: false, totalClaimed: 0, message: "Staking rewards are disabled in this preview." };
       const positions = await db.getUserStakingPositions(ctx.user.id);
       const totalClaimed = positions.reduce((sum, p) => sum + Number(p.rewardsEarned), 0);
       for (const pos of positions) {
@@ -1364,7 +1383,7 @@ export const appRouter = router({
     executeSwap: protectedProcedure
       .input(z.object({ inputToken: z.string(), outputToken: z.string(), inputAmount: z.number().min(0), minOutputAmount: z.number(), slippage: z.number().default(0.5) }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, error: "Swaps are disabled in this preview." };
+        if (!isTokenSwapsEnabled()) return { success: false, error: "Swaps are disabled in this preview." };
         // Rate limiting for swaps
         const rl = rateLimiter.check(String(ctx.user.id), "api:swap");
         if (!rl.allowed) return { success: false, error: "Swap rate limit exceeded." };
@@ -1378,19 +1397,19 @@ export const appRouter = router({
       }),
     // Liquidity
     liquidityPools: publicProcedure.query(async () => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return [];
+      if (!isFinancialMasterOverride()) return [];
       return swapEngine.getPools();
     }),
     addLiquidity: protectedProcedure
       .input(z.object({ poolId: z.string(), amountA: z.number().min(0), amountB: z.number().min(0) }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Liquidity operations are disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { success: false, message: "Liquidity operations are disabled in this preview." };
         return liquidityPools.addLiquidity(ctx.user.id, input.poolId, input.amountA, input.amountB);
       }),
     removeLiquidity: protectedProcedure
       .input(z.object({ poolId: z.string(), lpTokenAmount: z.number().min(0) }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Liquidity operations are disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { success: false, message: "Liquidity operations are disabled in this preview." };
         return liquidityPools.removeLiquidity(ctx.user.id, input.poolId, input.lpTokenAmount);
       }),
     // Farming
@@ -1399,13 +1418,13 @@ export const appRouter = router({
     stakeFarm: protectedProcedure
       .input(z.object({ poolId: z.string(), lpTokenAmount: z.number().min(0) }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Yield farming is disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { success: false, message: "Yield farming is disabled in this preview." };
         return yieldFarming.stake(ctx.user.id, input.poolId, input.lpTokenAmount);
       }),
     harvestFarm: protectedProcedure
       .input(z.object({ poolId: z.string() }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Yield farming is disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { success: false, message: "Yield farming is disabled in this preview." };
         return yieldFarming.claimRewards(ctx.user.id, input.poolId);
       }),
     // Vesting
@@ -1413,7 +1432,7 @@ export const appRouter = router({
     claimVesting: protectedProcedure
       .input(z.object({ vestingId: z.string() }))
       .mutation(async ({ ctx }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Token vesting is disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { success: false, message: "Token vesting is disabled in this preview." };
         // Token vesting claims tracked via schedule
         const schedules = tokenVesting.getSchedules();
         return { success: true, schedules, userId: ctx.user.id };
@@ -1422,7 +1441,7 @@ export const appRouter = router({
     priceHistory: publicProcedure
       .input(z.object({ token: z.string(), period: z.enum(["1h", "24h", "7d", "30d", "1y"]).default("24h") }))
       .query(async ({ input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return [];
+        if (!isFinancialMasterOverride()) return [];
         const days = input.period === "1h" ? 1 : input.period === "24h" ? 1 : input.period === "7d" ? 7 : input.period === "30d" ? 30 : 365;
         return priceOracle.getPriceHistory(days);
       }),
@@ -1430,7 +1449,7 @@ export const appRouter = router({
         whaleAlerts: publicProcedure
       .input(z.object({ limit: z.number().default(20) }).optional())
       .query(async () => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return [];
+        if (!isFinancialMasterOverride()) return [];
         return whaleMonitoring.getWhaleWallets();
       }),
 
@@ -1443,7 +1462,7 @@ export const appRouter = router({
     multiSwap: protectedProcedure
       .input(z.object({ fromToken: z.enum(["SKY444","BTC","ETH","SOL","DOGE","TRUMP","USDT","XMR"]), toToken: z.enum(["SKY444","BTC","ETH","SOL","DOGE","TRUMP","USDT","XMR"]), amount: z.number().positive(), slippage: z.number().min(0.1).max(5).default(0.5) }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, error: "Token swaps are disabled in this preview." };
+        if (!isTokenSwapsEnabled()) return { success: false, error: "Token swaps are disabled in this preview." };
         if (input.fromToken === input.toToken) return { success: false, error: "Cannot swap same token" };
         const rl = rateLimiter.check(String(ctx.user.id), "api:swap");
         if (!rl.allowed) return { success: false, error: "Rate limit exceeded" };
@@ -1463,7 +1482,7 @@ export const appRouter = router({
         durationMs: z.number().min(1000).max(30000).default(5000), // mining session ms
       }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, error: "Token mining rewards are disabled in this preview.", reward: 0, hashesFound: 0 };
+        if (!isTokenRewardsEnabled()) return { success: false, error: "Token mining rewards are disabled in this preview.", reward: 0, hashesFound: 0 };
         const rl = rateLimiter.check(String(ctx.user.id), "api:mine");
         if (!rl.allowed) return { success: false, error: "Mining rate limit exceeded. Wait 10 seconds.", reward: 0, hashesFound: 0 };
 
@@ -1505,7 +1524,7 @@ export const appRouter = router({
     mineEngagement: protectedProcedure
       .input(z.object({ token: z.enum(["SKY444","DOGE"]).default("SKY444"), action: z.enum(["post","like","comment","share","login","stake","refer"]).default("login") }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, reward: 0, message: "Engagement token rewards are disabled in this preview." };
+        if (!isTokenRewardsEnabled()) return { success: false, reward: 0, message: "Engagement token rewards are disabled in this preview." };
         const REWARDS: Record<string,Record<string,number>> = { SKY444: { post:10, like:1, comment:3, share:5, login:2, stake:20, refer:50 }, DOGE: { post:5, like:0.5, comment:1.5, share:2.5, login:1, stake:10, refer:25 } };
         const reward = REWARDS[input.token]?.[input.action] ?? 1;
         await db.upsertTokenBalance(ctx.user.id, input.token, reward);
@@ -1516,7 +1535,7 @@ export const appRouter = router({
     burn: protectedProcedure
       .input(z.object({ token: z.enum(["SKY444","BTC","ETH","SOL","DOGE","TRUMP","USDT","XMR"]), amount: z.number().positive(), reason: z.string().max(200).default("Manual burn") }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, error: "Token burning is disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { success: false, error: "Token burning is disabled in this preview." };
         const result = await db.upsertTokenBalance(ctx.user.id, input.token, -input.amount);
         if (!result.success) return { success: false, error: "Insufficient balance" };
         await db.createTransaction({ userId: ctx.user.id, type: "burn", token: input.token, amount: input.amount, description: `Burn: ${input.reason}` });
@@ -1525,7 +1544,7 @@ export const appRouter = router({
     multiStake: protectedProcedure
       .input(z.object({ token: z.enum(["SKY444","BTC","ETH","SOL","DOGE","TRUMP","USDT","XMR"]), amount: z.number().positive(), lockDays: z.union([z.literal(30), z.literal(90), z.literal(365)]).default(30) }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, error: "Multi-token staking is disabled in this preview." };
+        if (!isTokenStakingEnabled()) return { success: false, error: "Multi-token staking is disabled in this preview." };
         const rl = rateLimiter.check(String(ctx.user.id), "api:stake");
         if (!rl.allowed) return { success: false, error: "Rate limit exceeded" };
         const APY: Record<number,number> = { 30:8, 90:12, 365:20 };
@@ -1562,7 +1581,7 @@ export const appRouter = router({
     joinTournament: protectedProcedure
       .input(z.object({ tournamentId: z.number() }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+        if (!isFinancialMasterOverride()) {
           return { success: false, message: "Tournament entry is disabled in this preview." };
         }
         const result = await db.joinTournament(input.tournamentId, ctx.user.id);
@@ -1664,7 +1683,7 @@ export const appRouter = router({
     declareWar: protectedProcedure
       .input(z.object({ defenderGuildId: z.number(), wager: z.number().min(1000) }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+        if (!isFinancialMasterOverride()) {
           return { success: false, message: "Guild war wagers are disabled in this preview." };
         }
         return guildWarService.declareWar(0, input.defenderGuildId, ctx.user.id, input.wager);
@@ -1679,7 +1698,7 @@ export const appRouter = router({
       return questEngine.getAvailableQuests(ctx.user.id);
     }),
     claimDailyReward: protectedProcedure.mutation(async ({ ctx }) => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+      if (!isFinancialMasterOverride()) {
         return { success: false, rewards: [], message: "Quest token rewards are disabled in this preview." };
       }
       const quests = await questEngine.getAvailableQuests(ctx.user.id);
@@ -1870,7 +1889,7 @@ export const appRouter = router({
     }),
     stats: publicProcedure.query(async () => governanceAnalytics.getStats()),
     treasury: publicProcedure.query(async () => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+      if (!isFinancialMasterOverride()) {
         return { total: 0, stakingPool: 0, ecosystemFund: 0, liquidityPool: 0, creatorFund: 0, operations: 0, emergencyReserve: 0, status: "unavailable" as const };
       }
       return db.getTreasuryMetrics();
@@ -1889,7 +1908,7 @@ export const appRouter = router({
     subscribe: protectedProcedure
       .input(z.object({ creatorId: z.number(), tier: z.enum(["supporter", "premium", "vip"]) }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Paid creator subscriptions are disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { success: false, message: "Paid creator subscriptions are disabled in this preview." };
         const prices: Record<string, number> = { supporter: 5, premium: 15, vip: 50 };
         const result = await db.createSubscription({
           subscriberId: ctx.user.id,
@@ -1908,7 +1927,7 @@ export const appRouter = router({
         cancelUrl: z.string(),
       }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { sessionId: "", url: "", success: false, message: "Creator checkout is disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { sessionId: "", url: "", success: false, message: "Creator checkout is disabled in this preview." };
         const TIER_PRICES_CENTS: Record<string, number> = { supporter: 499, premium: 999, vip: 2999 };
         const TIER_NAMES: Record<string, string> = { supporter: "Supporter ($4.99/mo)", premium: "Premium ($9.99/mo)", vip: "VIP ($29.99/mo)" };
         const amount = TIER_PRICES_CENTS[input.tier];
@@ -1937,7 +1956,7 @@ export const appRouter = router({
     unsubscribe: protectedProcedure
       .input(z.object({ creatorId: z.number() }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Subscription changes are disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { success: false, message: "Subscription changes are disabled in this preview." };
         await db.cancelSubscription(ctx.user.id, input.creatorId);
         return { success: true };
       }),
@@ -1948,7 +1967,7 @@ export const appRouter = router({
     tip: protectedProcedure
       .input(z.object({ recipientId: z.number(), amount: z.number().min(1), message: z.string().optional(), postId: z.number().optional() }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Creator tips are disabled in this preview." };
+        if (!isTokenTipsEnabled()) return { success: false, message: "Creator tips are disabled in this preview." };
         const result = await db.sendTip({ senderId: ctx.user.id, recipientId: input.recipientId, amount: input.amount, message: input.message, postId: input.postId });
         await notify.notifyTipReceived(input.recipientId, ctx.user.id, input.amount);
         sseManager.broadcastToChannel(`user:${input.recipientId}`, {id: `evt-${Date.now()}`, type: "creator:tip", channel: `user:${input.recipientId}`, payload: { senderId: ctx.user.id, amount: input.amount, message: input.message }, timestamp: new Date(), priority: "normal"});
@@ -1960,7 +1979,7 @@ export const appRouter = router({
       return creatorAnalytics.getAnalytics(ctx.user.id);
     }),
     earnings: protectedProcedure.query(async ({ ctx }) => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { subscriptions: 0, subRevenue: 0, tipRevenue: 0, totalRevenue: 0, recentTips: [], status: "disabled" };
+      if (!isFinancialMasterOverride()) return { subscriptions: 0, subRevenue: 0, tipRevenue: 0, totalRevenue: 0, recentTips: [], status: "disabled" };
       const [subs, tips] = await Promise.all([
         db.getCreatorSubscribers(ctx.user.id),
         db.getCreatorTips(ctx.user.id, 100),
@@ -2008,7 +2027,7 @@ export const appRouter = router({
     request: protectedProcedure
       .input(z.object({ amount: z.number().min(1), type: z.enum(["subscription", "tip", "donation", "marketplace", "ad_revenue", "tournament"]) }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Payouts are disabled in this preview." };
+        if (!isPayoutsEnabled()) return { success: false, message: "Payouts are disabled in this preview." };
         const result = await db.createPayout({ userId: ctx.user.id, amount: input.amount, type: input.type });
         if (input.amount > 1000) {
           await notify.alertOwner("Large Payout Request", `User ${ctx.user.name} requested ${input.amount} SKY444 payout (${input.type})`);
@@ -2029,7 +2048,7 @@ export const appRouter = router({
         return payoutScheduling.getPayoutSchedule(ctx.user.id);
       }),
     processAll: adminProcedure.mutation(async () => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Payout processing is disabled in this preview." };
+      if (!isPayoutsEnabled()) return { success: false, message: "Payout processing is disabled in this preview." };
       return payoutScheduling.getPendingPayout(0); // Admin: process all pending payouts
     }),
   }),
@@ -2142,7 +2161,7 @@ export const appRouter = router({
   // ===============================================================
   proofVault: router({
     revenue: publicProcedure.query(async () => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { source: "Financial metrics disabled", status: "unavailable" as const, data: null, lastUpdated: new Date() };
+      if (!isFinancialMasterOverride()) return { source: "Financial metrics disabled", status: "unavailable" as const, data: null, lastUpdated: new Date() };
       const revenue = await db.getRevenueMetrics();
       return {
         source: "Internal Ledger (Live Aggregation)",
@@ -2152,7 +2171,7 @@ export const appRouter = router({
       };
     }),
     treasury: publicProcedure.query(async () => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { source: "Treasury metrics disabled", status: "unavailable" as const, data: null, lastUpdated: new Date() };
+      if (!isFinancialMasterOverride()) return { source: "Treasury metrics disabled", status: "unavailable" as const, data: null, lastUpdated: new Date() };
       const treasury = await db.getTreasuryMetrics();
       return {
         source: "Platform Treasury (Live Aggregation)",
@@ -2200,14 +2219,14 @@ export const appRouter = router({
     execute: protectedProcedure
       .input(z.object({ strategy: z.string(), amount: z.number() }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Automated trading is disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { success: false, message: "Automated trading is disabled in this preview." };
         const txn = await db.createTransaction({ userId: ctx.user.id, type: "swap", token: "SKY444", amount: input.amount, description: `Strategy: ${input.strategy}` });
         return { success: true, tradeId: `trade-${txn?.id || Date.now()}`, userId: ctx.user.id, strategy: input.strategy, amount: input.amount };
       }),
     analyze: protectedProcedure
       .input(z.object({ price: z.number(), volume24h: z.number(), change24h: z.number(), marketCap: z.number() }))
       .mutation(async ({ input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Trading analysis is disabled because no verified market-data source is connected." };
+        if (!isFinancialMasterOverride()) return { success: false, message: "Trading analysis is disabled because no verified market-data source is connected." };
         return ai.analyzeTradingSignal(input);
       }),
     sentiment: protectedProcedure
@@ -2229,17 +2248,17 @@ export const appRouter = router({
   // ===============================================================
   investor: router({
     kpis: protectedProcedure.query(async () => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return [];
+      if (!isFinancialMasterOverride()) return [];
       return db.getInvestorKPIs();
     }),
     revenue: protectedProcedure.query(async () => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { total: 0, breakdown: [] };
+      if (!isFinancialMasterOverride()) return { total: 0, breakdown: [] };
       const revenue = await db.getRevenueMetrics();
       if (!revenue) return { total: 0, breakdown: [] };
       return { total: revenue.totalRevenue, breakdown: revenue.breakdown.map((b, i) => ({ ...b, color: ["bg-primary", "bg-cyber-purple", "bg-cyber-blue", "bg-cyber-orange"][i] || "bg-muted" })) };
     }),
     treasury: protectedProcedure.query(async () => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { total: 0, monthlyGrowth: 0, monthlyInflows: 0, monthlyOutflows: 0, allocation: [] };
+      if (!isFinancialMasterOverride()) return { total: 0, monthlyGrowth: 0, monthlyInflows: 0, monthlyOutflows: 0, allocation: [] };
       const treasury = await db.getTreasuryMetrics();
       if (!treasury) return { total: 0, monthlyGrowth: 0, monthlyInflows: 0, monthlyOutflows: 0, allocation: [] };
       return {
@@ -3222,7 +3241,7 @@ export const appRouter = router({
     proposeTreasurySpend: protectedProcedure
       .input(z.object({ communityId: z.number(), amount: z.number(), purpose: z.string(), description: z.string() }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Treasury spending is disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { success: false, message: "Treasury spending is disabled in this preview." };
         const { communityTreasury } = await import("./community-economy-engine");
         return (communityTreasury as any).proposeSpend(input.communityId, ctx.user.id, input.amount, input.purpose, input.description);
       }),
@@ -3292,7 +3311,7 @@ export const appRouter = router({
     orderService: protectedProcedure
       .input(z.object({ listingId: z.string(), packageIndex: z.number(), requirements: z.string() }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Service orders are disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { success: false, message: "Service orders are disabled in this preview." };
         const { serviceEscrowService } = await import("./creator-marketplace-engine");
         return (serviceEscrowService as any).createOrder(ctx.user.id, input.listingId, input.packageIndex, input.requirements);
       }),
@@ -3434,48 +3453,48 @@ export const appRouter = router({
     getBalance: protectedProcedure
       .input(z.object({ address: z.string() }))
       .query(async ({ input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { balance: 0, status: "unpublished" };
+        if (!isWalletEnabled()) return { balance: 0, status: "unpublished" };
         const { sky444Token } = await import("./sky444-chain-economy");
         return (sky444Token as any).getBalance(input.address);
       }),
     transfer: protectedProcedure
       .input(z.object({ from: z.string(), to: z.string(), amount: z.number() }))
       .mutation(async ({ input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Token transfers are disabled in this preview." };
+        if (!isTokenTransfersEnabled()) return { success: false, message: "Token transfers are disabled in this preview." };
         const { sky444Token } = await import("./sky444-chain-economy");
         return (sky444Token as any).transfer(input.from, input.to, input.amount);
       }),
     stake: protectedProcedure
       .input(z.object({ userId: z.number(), walletAddress: z.string(), amount: z.number(), lockPeriodDays: z.number() }))
       .mutation(async ({ input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Staking is disabled in this preview." };
+        if (!isTokenStakingEnabled()) return { success: false, message: "Staking is disabled in this preview." };
         const { stakingContract } = await import("./sky444-chain-economy");
         return (stakingContract as any).stake(input.userId, input.walletAddress, BigInt(input.amount), input.lockPeriodDays);
       }),
     unstake: protectedProcedure
       .input(z.object({ stakeId: z.string() }))
       .mutation(async ({ input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Unstaking is disabled in this preview." };
+        if (!isTokenStakingEnabled()) return { success: false, message: "Unstaking is disabled in this preview." };
         const { stakingContract } = await import("./sky444-chain-economy");
         return (stakingContract as any).unstake(input.stakeId, 0);
       }),
     claimStakingRewards: protectedProcedure
       .input(z.object({ stakeId: z.string() }))
       .mutation(async ({ input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Staking rewards are disabled in this preview." };
+        if (!isTokenStakingEnabled()) return { success: false, message: "Staking rewards are disabled in this preview." };
         const { stakingContract } = await import("./sky444-chain-economy");
         return stakingContract.claimRewards(input.stakeId);
       }),
     getStakingPositions: protectedProcedure
       .input(z.object({ walletAddress: z.string() }))
       .query(async ({ input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return [];
+        if (!isFinancialMasterOverride()) return [];
         const { stakingContract } = await import("./sky444-chain-economy");
         return (stakingContract as any).getPositions(input.walletAddress);
       }),
     getTreasuryStats: publicProcedure
       .query(async () => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+        if (!isFinancialMasterOverride()) {
           return { balance: 0, totalTransactions: 0, totalOutflow: 0, totalInflow: 0, pendingApprovals: 0, status: "unpublished" };
         }
         const { treasuryContract } = await import("./sky444-chain-economy");
@@ -3484,13 +3503,13 @@ export const appRouter = router({
     burnTokens: protectedProcedure
       .input(z.object({ fromAddress: z.string(), amount: z.number(), reason: z.string() }))
       .mutation(async ({ input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Token burning is disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { success: false, message: "Token burning is disabled in this preview." };
         const { burnContract } = await import("./sky444-chain-economy");
         return (burnContract as any).burn(input.fromAddress, input.amount, input.reason);
       }),
     getBurnStats: publicProcedure
       .query(async () => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+        if (!isFinancialMasterOverride()) {
           return { totalBurned: 0, totalBurnedFormatted: "0", burnEvents: 0, last30DaysBurned: 0, burnRate: 0, recentBurns: [], status: "unpublished" };
         }
         const { burnContract } = await import("./sky444-chain-economy");
@@ -3498,47 +3517,47 @@ export const appRouter = router({
       }),
     getFarmingPools: publicProcedure
       .query(async () => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return [];
+        if (!isFinancialMasterOverride()) return [];
         const { farmingContract } = await import("./sky444-chain-economy");
         return farmingContract.getPools();
       }),
     depositToFarm: protectedProcedure
       .input(z.object({ poolId: z.string(), walletAddress: z.string(), amount: z.number() }))
       .mutation(async ({ input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Yield farming is disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { success: false, message: "Yield farming is disabled in this preview." };
         const { farmingContract } = await import("./sky444-chain-economy");
         return (farmingContract as any).deposit(input.poolId, Number(input.walletAddress) || 0, input.amount);
       }),
     harvestFarm: protectedProcedure
       .input(z.object({ positionId: z.string() }))
       .mutation(async ({ input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Yield farming is disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { success: false, message: "Yield farming is disabled in this preview." };
         const { farmingContract } = await import("./sky444-chain-economy");
         return (farmingContract as any).harvest(input.positionId, 0);
       }),
     getEmissionsSchedule: publicProcedure
       .query(async () => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return [];
+        if (!isFinancialMasterOverride()) return [];
         const { emissionsEngine } = await import("./sky444-chain-economy");
         return (emissionsEngine as any).getSchedule();
       }),
     getVestingSchedules: protectedProcedure
       .input(z.object({ walletAddress: z.string() }))
       .query(async ({ input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return [];
+        if (!isFinancialMasterOverride()) return [];
         const { vestingEngine } = await import("./sky444-chain-economy");
         return (vestingEngine as any).getSchedules(input.walletAddress);
       }),
     claimVested: protectedProcedure
       .input(z.object({ scheduleId: z.string() }))
       .mutation(async ({ input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Token vesting is disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { success: false, message: "Token vesting is disabled in this preview." };
         const { vestingEngine } = await import("./sky444-chain-economy");
         return (vestingEngine as any).claim(input.scheduleId);
       }),
     getTokenAnalytics: publicProcedure
       .query(async () => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+        if (!isFinancialMasterOverride()) {
           return { price: 0, marketCap: 0, volume24h: 0, holders: 0, status: "unpublished" };
         }
         const { sky444Token } = await import("./sky444-chain-economy");
@@ -3551,21 +3570,21 @@ export const appRouter = router({
     mintNFT: protectedProcedure
       .input(z.object({ creatorId: z.number(), collectionId: z.string(), metadata: z.object({ name: z.string(), description: z.string(), image: z.string(), attributes: z.array(z.object({ trait_type: z.string(), value: z.string() })).optional() }), recipientAddress: z.string() }))
       .mutation(async ({ input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "NFT minting is disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { success: false, message: "NFT minting is disabled in this preview." };
         const { nftMinting } = await import("./nft-ownership-engine");
         return (nftMinting as any).mint(input.creatorId, input.collectionId, input.metadata, input.recipientAddress);
       }),
     createDrop: protectedProcedure
       .input(z.object({ creatorId: z.number(), name: z.string(), description: z.string(), totalSupply: z.number(), price: z.number(), currency: z.string(), startTime: z.string(), endTime: z.string() }))
       .mutation(async ({ input, ctx }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "NFT drops are disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { success: false, message: "NFT drops are disabled in this preview." };
         const { creatorDrops } = await import("./nft-ownership-engine");
         return (creatorDrops as any).createDrop(input.creatorId, { ...input, startTime: new Date(input.startTime), endTime: new Date(input.endTime), creatorAddress: (ctx.user as any).walletAddress || "" });
       }),
     mintFromDrop: protectedProcedure
       .input(z.object({ dropId: z.string(), buyerAddress: z.string(), quantity: z.number() }))
       .mutation(async ({ input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "NFT drops are disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { success: false, message: "NFT drops are disabled in this preview." };
         const { creatorDrops } = await import("./nft-ownership-engine");
         return (creatorDrops as any).mintFromDrop(input.dropId, input.buyerAddress, input.quantity);
       }),
@@ -3584,21 +3603,21 @@ export const appRouter = router({
     settleNFTSale: protectedProcedure
       .input(z.object({ tokenId: z.string(), collectionId: z.string(), fromAddress: z.string(), toAddress: z.string(), salePrice: z.number() }))
       .mutation(async ({ input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "NFT settlement is disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { success: false, message: "NFT settlement is disabled in this preview." };
         const { nftSettlement } = await import("./nft-ownership-engine");
         return (nftSettlement as any).settle(input.tokenId, input.collectionId, input.fromAddress, input.toAddress, input.salePrice);
       }),
     mintDonorNFT: protectedProcedure
       .input(z.object({ donorId: z.number(), campaignId: z.string(), amount: z.number(), donorAddress: z.string() }))
       .mutation(async ({ input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "NFT minting is disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { success: false, message: "NFT minting is disabled in this preview." };
         const { specialNFTs } = await import("./nft-ownership-engine");
         return (specialNFTs as any).mintDonorNFT(input.donorId, input.campaignId, input.amount, input.donorAddress);
       }),
     mintAchievementNFT: protectedProcedure
       .input(z.object({ userId: z.number(), achievementType: z.string(), userAddress: z.string() }))
       .mutation(async ({ input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "NFT minting is disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { success: false, message: "NFT minting is disabled in this preview." };
         const { specialNFTs } = await import("./nft-ownership-engine");
         return (specialNFTs as any).mintAchievementNFT(input.userId, input.achievementType, input.userAddress);
       }),
@@ -3638,7 +3657,7 @@ export const appRouter = router({
     createPayout: protectedProcedure
       .input(z.object({ userId: z.number(), amount: z.number(), currency: z.string(), method: z.string(), destinationAddress: z.string(), description: z.string() }))
       .mutation(async ({ input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Payouts are disabled in this preview." };
+        if (!isPayoutsEnabled()) return { success: false, message: "Payouts are disabled in this preview." };
         const { payoutLedger } = await import("./payment-core");
         return (payoutLedger as any).createPayout(input.userId, input.amount, input.currency, input.method as any, input.destinationAddress, input.description);
       }),
@@ -3654,42 +3673,42 @@ export const appRouter = router({
     createEscrow: protectedProcedure
       .input(z.object({ buyerId: z.number(), sellerId: z.number(), amount: z.number(), currency: z.string(), description: z.string(), timeoutHours: z.number().optional() }))
       .mutation(async ({ input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Escrow is disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { success: false, message: "Escrow is disabled in this preview." };
         const { escrowEngine: paymentEscrow } = await import("./payment-core");
         return (paymentEscrow as any).create(input.buyerId, input.sellerId, input.amount, input.currency, input.description, input.timeoutHours);
       }),
     releaseEscrow: protectedProcedure
       .input(z.object({ escrowId: z.string(), releasedBy: z.number() }))
       .mutation(async ({ input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Escrow release is disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { success: false, message: "Escrow release is disabled in this preview." };
         const { escrowEngine: paymentEscrow } = await import("./payment-core");
         return (paymentEscrow as any).release(input.escrowId, input.releasedBy);
       }),
     disputeEscrow: protectedProcedure
       .input(z.object({ escrowId: z.string(), disputedBy: z.number(), reason: z.string() }))
       .mutation(async ({ input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Escrow disputes are disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { success: false, message: "Escrow disputes are disabled in this preview." };
         const { escrowEngine: paymentEscrow } = await import("./payment-core");
         return (paymentEscrow as any).dispute(input.escrowId, input.disputedBy, input.reason);
       }),
     subscribe: protectedProcedure
       .input(z.object({ subscriberId: z.number(), creatorId: z.number(), tierId: z.string(), paymentMethod: z.string() }))
       .mutation(async ({ input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Creator subscriptions are disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { success: false, message: "Creator subscriptions are disabled in this preview." };
         const { subscriptionEngine: paymentSubs } = await import("./payment-core");
         return (paymentSubs as any).subscribe(input.subscriberId, input.creatorId, input.tierId, input.paymentMethod);
       }),
     cancelSubscription: protectedProcedure
       .input(z.object({ subscriptionId: z.string() }))
       .mutation(async ({ input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Creator subscriptions are disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { success: false, message: "Creator subscriptions are disabled in this preview." };
         const { subscriptionEngine: paymentSubs } = await import("./payment-core");
         return (paymentSubs as any).cancel(input.subscriptionId);
       }),
     generateInvoice: protectedProcedure
       .input(z.object({ userId: z.number(), items: z.array(z.object({ description: z.string(), quantity: z.number(), unitPrice: z.number(), currency: z.string() })), currency: z.string() }))
       .mutation(async ({ input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Invoicing is disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { success: false, message: "Invoicing is disabled in this preview." };
         const { invoiceGenerator } = await import("./payment-core");
         return (invoiceGenerator as any).generate(input.userId, input.items, input.currency);
       }),
@@ -3702,14 +3721,14 @@ export const appRouter = router({
     splitRevenue: protectedProcedure
       .input(z.object({ totalAmount: z.number(), currency: z.string(), splits: z.array(z.object({ userId: z.number(), percentage: z.number(), role: z.string() })) }))
       .mutation(async ({ input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Revenue splitting is disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { success: false, message: "Revenue splitting is disabled in this preview." };
         const { revenueSplitEngine } = await import("./payment-core");
         return (revenueSplitEngine as any).split(input.totalAmount, input.currency, input.splits);
       }),
     requestRefund: protectedProcedure
       .input(z.object({ transactionId: z.string(), requestedBy: z.number(), reason: z.string(), amount: z.number().optional() }))
       .mutation(async ({ input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Refund operations are disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { success: false, message: "Refund operations are disabled in this preview." };
         const { refundEngine } = await import("./payment-core");
         return (refundEngine as any).request(input.transactionId, input.requestedBy, input.reason, input.amount);
       }),
@@ -3721,7 +3740,7 @@ export const appRouter = router({
         cancelUrl: z.string(),
       }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { sessionId: "", url: "", success: false, message: "Checkout is disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { sessionId: "", url: "", success: false, message: "Checkout is disabled in this preview." };
         try {
           const { createCheckoutSession } = await import("./stripe-skycoin");
           // Create a local order first
@@ -3747,7 +3766,7 @@ export const appRouter = router({
     stripeWebhook: publicProcedure
       .input(z.object({ payload: z.string(), signature: z.string() }))
       .mutation(async ({ input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { received: false, message: "Payment webhooks are disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { received: false, message: "Payment webhooks are disabled in this preview." };
         try {
           const { verifyWebhookSignature, handleCheckoutSessionCompleted } = await import("./stripe-skycoin");
           const event = verifyWebhookSignature(input.payload, input.signature, process.env.STRIPE_WEBHOOK_SECRET || "");
@@ -3765,7 +3784,7 @@ export const appRouter = router({
         cancelUrl: z.string(),
       }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { sessionId: "", url: "", success: false, message: "Subscription checkout is disabled in this preview." };
+        if (!isFinancialMasterOverride()) return { sessionId: "", url: "", success: false, message: "Subscription checkout is disabled in this preview." };
         const PLAN_PRICES: Record<string, number> = { starter: 499, pro: 1999, enterprise: 9999 };
         const amount = PLAN_PRICES[input.planId] ?? 499;
         try {
@@ -4449,14 +4468,14 @@ ${input.copy}` }
     send: protectedProcedure
       .input(z.object({ to: z.string(), amount: z.number(), token: z.string().default("SKY444"), description: z.string().optional() }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { txHash: "", success: false, message: "Wallet transfers are disabled in this preview." };
+        if (!isTokenTransfersEnabled()) return { txHash: "", success: false, message: "Wallet transfers are disabled in this preview." };
         await db.createTransaction({ userId: ctx.user.id, type: "transfer", token: input.token, amount: input.amount, toAddress: input.to, description: input.description || "Transfer" });
         return { txHash: `0x${Date.now().toString(16)}${Math.random().toString(16).slice(2)}`, success: true };
       }),
     initiateTransaction: protectedProcedure
       .input(z.object({ to: z.string(), amount: z.number(), currency: z.string() }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { txId: "", success: false, message: "Transfers are disabled in this preview." };
+        if (!isTokenTransfersEnabled()) return { txId: "", success: false, message: "Transfers are disabled in this preview." };
         const tx = await db.createTransaction({ userId: ctx.user.id, type: "transfer", token: input.currency, amount: input.amount, toAddress: input.to });
         return { txId: String((tx as any)?.insertId || Date.now()), success: true };
       }),
@@ -4520,7 +4539,7 @@ ${input.copy}` }
     }),
     getSubscriptions: protectedProcedure.query(async ({ ctx }) => db.getUserSubscriptions ? db.getUserSubscriptions(ctx.user.id) : []),
     requestPayout: protectedProcedure.mutation(async ({ ctx }) => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { id: "", amount: 0, status: "disabled", message: "Creator payouts are disabled in this preview." };
+      if (!isPayoutsEnabled()) return { id: "", amount: 0, status: "disabled", message: "Creator payouts are disabled in this preview." };
       await db.createTransaction({ userId: ctx.user.id, type: "payout", token: "USD", amount: 0, description: "Creator payout request" });
       return { id: Date.now(), amount: 0, status: "pending" };
     }),
@@ -5124,7 +5143,7 @@ ${input.code}`;
         targetId: z.number().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, reward: 0, message: "Mining rewards are disabled in this preview." };
+        if (!isTokenRewardsEnabled()) return { success: false, reward: 0, message: "Mining rewards are disabled in this preview." };
         const rewardMap: Record<string, number> = {
           post: 50, like: 5, comment: 15, watch: 10, share: 20, login: 25, refer: 200, stake: 100,
         };

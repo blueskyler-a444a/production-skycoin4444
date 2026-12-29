@@ -19,6 +19,7 @@ import { GlobalActivityTicker } from "./components/GlobalActivityTicker";
 import { InstallAppPrompt } from "./components/InstallAppPrompt";
 import { AreaShortcutBar } from "./components/AreaShortcutBar";
 import { CommunityPotBar } from "./components/CommunityPotBar";
+import { Sky444tValueLabel } from "./components/Sky444tValueLabel";
 
 const OSShell = lazy(() => import("./shells/os/OSShell").then((mod) => ({ default: mod.OSShell })));
 const AlwaysOnVoice = lazy(() => import("./components/AlwaysOnVoice").then((mod) => ({ default: mod.AlwaysOnVoice })));
@@ -79,6 +80,7 @@ const TokenSwap = lazy(() => import("./pages/TokenSwap"));
 const StakingPortal = lazy(() => import("./pages/StakingPortal"));
 const Farming = lazy(() => import("./pages/Farming"));
 const Wallet = lazy(() => import("./pages/Wallet"));
+const Transfer = lazy(() => import("./pages/Transfer"));
 const Trading = lazy(() => import("./pages/Trading"));
 const AITrading = lazy(() => import("./pages/AITrading"));
 const DayTradeRoom = lazy(() => import("./pages/DayTradeRoom"));
@@ -371,6 +373,7 @@ function LegacyRouter() {
         <Route path="/farming" component={Farming} />
         <Route path="/launchpad" component={Farming} />
         <Route path="/wallet" component={Wallet} />
+        <Route path="/transfer" component={Transfer} />
         <Route path="/trading" component={Trading} />
         <Route path="/ai-trading" component={AITrading} />
         <Route path="/day-trade" component={DayTradeRoom} />
@@ -734,6 +737,11 @@ function LegacyRouter() {
       </ErrorBoundary>
     </Suspense>
       </main>
+      {!authFocus && (
+        <div className="px-3 pb-2">
+          <Sky444tValueLabel />
+        </div>
+      )}
       {!authFocus && <TrustFooterBadge />}
       {!authFocus && <MobileBottomNav />}
     </div>

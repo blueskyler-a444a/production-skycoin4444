@@ -1,3 +1,4 @@
+import { isFinancialMasterOverride } from "@shared/token-features";
 /**
  * SKYCOIN4444 Blockchain tRPC Router
  *
@@ -21,7 +22,7 @@ import { TRPCError } from "@trpc/server";
 import { router, protectedProcedure, adminProcedure } from "./_core/trpc.js";
 import { blockchainCustody, SUPPORTED_CHAINS } from "./blockchain-custody.js";
 
-const financialOff = () => process.env.ENABLE_FINANCIAL_FEATURES !== "true";
+const financialOff = () => !isFinancialMasterOverride();
 const custodyDisabled = () => {
   throw new TRPCError({
     code: "FORBIDDEN",

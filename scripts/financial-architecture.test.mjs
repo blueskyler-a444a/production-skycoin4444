@@ -14,5 +14,5 @@ test('central financial status reports features disabled', () => {
 });
 
 test('existing fail-closed checks remain', () => {
-  assert.match(routers, /ENABLE_FINANCIAL_FEATURES/);
+  assert.match(routers, /isFinancialMasterOverride|ENABLE_FINANCIAL_FEATURES|isWalletEnabled/);
 });

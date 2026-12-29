@@ -319,6 +319,12 @@ export async function claimStreakVault(userId: number) {
   if (sky444t > 0) {
     const credited = await creditSandboxAmount(userId, sky444t, "streakVault", `vault:${userId}:${today}`);
     if (!credited.success) return credited;
+    try {
+      const { awardEarnSource } = await import("./token-ledger");
+      await awardEarnSource(userId, "dailyStreak", today);
+    } catch {
+      // Streak vault stays available if earn-source tables lag.
+    }
   }
   if (charityXp > 0) {
     await bumpXp(userId, charityXp);

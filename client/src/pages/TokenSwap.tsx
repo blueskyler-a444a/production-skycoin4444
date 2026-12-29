@@ -1,35 +1,81 @@
-import { Link } from "wouter";
+import { useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ArrowLeftRight, ShieldAlert, ArrowRight } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { ArrowLeftRight } from "lucide-react";
+import { toast } from "sonner";
+import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { Sky444tValueLabel } from "@/components/Sky444tValueLabel";
+import { GuestTokenSignupPrompt } from "@/components/GuestTokenSignupPrompt";
 
 export default function TokenSwap() {
+  const { isAuthenticated } = useAuth();
+  const wallet = trpc.tokenFeatures.wallet.useQuery();
+  const [amount, setAmount] = useState("5");
+  const [guestOpen, setGuestOpen] = useState(false);
+  const swap = trpc.tokenFeatures.swap.useMutation({
+    onSuccess: (result) => {
+      if (!result.success) toast.error(result.message);
+      else toast.success(`Swapped ${result.spent} ${result.from} for ${result.received} ${result.to}`);
+      void wallet.refetch();
+    },
+    onError: (error) => toast.error(error.message),
+  });
+
   return (
-    <div className="container max-w-4xl py-10">
-      <PageHeader backHref="/crypto" icon={ArrowLeftRight} title="Token Swap" subtitle="Swap interface preview · no exchange or quote provider is connected" />
-      <Card className="p-6 md:p-8 mt-6 border-amber-500/30 bg-amber-500/5">
-        <div className="flex items-start gap-3">
-          <ShieldAlert className="w-6 h-6 text-amber-400 shrink-0 mt-1" />
-          <div>
-            <h2 className="font-semibold mb-2">Swaps are disabled</h2>
-            <p className="text-sm text-muted-foreground">No live quote, slippage estimate, routing path, liquidity source, or token exchange is connected. No DOGE, TRUMP, SKY4, or other asset can be swapped through this preview. Previous sample quotes and token prices have been removed.</p>
-          </div>
-        </div>
-        <div className="rounded-xl border border-border/60 bg-background/70 p-4 mt-6">
-          <div className="font-medium">Requirements before launch</div>
-          <ul className="text-sm text-muted-foreground mt-2 list-disc pl-5 space-y-1">
-            <li>Verified network and token contract identifiers.</li>
-            <li>Audited quote and routing integration with stale-price protection.</li>
-            <li>Transaction simulation, slippage limits, and explicit wallet approval.</li>
-            <li>Independent smart-contract review and incident procedures.</li>
-          </ul>
-        </div>
-        <div className="flex flex-wrap gap-3 mt-6">
-          <Link href="/crypto"><Button>Digital asset preview <ArrowRight className="w-4 h-4 ml-2" /></Button></Link>
-          <Link href="/investor-portal"><Button variant="outline">Project status</Button></Link>
-        </div>
+    <div className="container max-w-lg overflow-x-hidden py-8" data-testid="swap-page">
+      <PageHeader backHref="/wallet" icon={ArrowLeftRight} title="SKY444T Testnet Swap" subtitle="Sepolia ledger pair only · SKY444T ↔ tCREDIT" />
+      <Sky444tValueLabel className="mb-4" />
+      <Card className="space-y-4 p-5">
+        <p className="text-sm text-muted-foreground">
+          SKY444T {wallet.data?.balance ?? 0} · tCREDIT {wallet.data?.tCreditBalance ?? 0}
+        </p>
+        <p className="text-xs text-amber-200">
+          TRUMP and DOGE are external market-data assets. They are not swappable into SKY444T and have no SKY444T cash value.
+        </p>
+        <Input value={amount} onChange={(event) => setAmount(event.target.value.replace(/[^\d]/g, ""))} data-testid="swap-amount" />
+        <Button
+          className="w-full"
+          data-testid="swap-submit"
+          disabled={swap.isPending}
+          onClick={() => {
+            if (!isAuthenticated) {
+              setGuestOpen(true);
+              return;
+            }
+            swap.mutate({
+              from: "SKY444T",
+              to: "tCREDIT",
+              amount: Number(amount),
+              idempotencyKey: `swap-${Date.now()}`,
+            });
+          }}
+        >
+          Swap SKY444T to tCREDIT
+        </Button>
+        <Button
+          variant="outline"
+          className="w-full"
+          disabled={swap.isPending}
+          onClick={() => {
+            if (!isAuthenticated) {
+              setGuestOpen(true);
+              return;
+            }
+            swap.mutate({
+              from: "tCREDIT",
+              to: "SKY444T",
+              amount: Number(amount),
+              idempotencyKey: `swap-back-${Date.now()}`,
+            });
+          }}
+        >
+          Swap tCREDIT to SKY444T
+        </Button>
       </Card>
+      <GuestTokenSignupPrompt actionLabel="swap SKY444T" open={guestOpen} onOpenChange={setGuestOpen} />
     </div>
   );
 }
