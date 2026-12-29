@@ -3,6 +3,7 @@ import path from "node:path";
 import type { Express, Response } from "express";
 import { ENV } from "./env";
 import { getObjectStorageBackend, getS3Object } from "./objectStorage";
+import { getFallbackObject } from "../upload-fallback-store";
 
 const LOCAL_FALLBACKS: Record<string, string> = {
   "skyler-tesla_b5964549.png": "media/founder-2-archway.jpg",
@@ -34,6 +35,16 @@ function sendLocalFallback(res: Response, key: string) {
   return true;
 }
 
+async function sendFallbackObject(res: Response, key: string) {
+  const object = await getFallbackObject(key);
+  if (!object) return false;
+  res.set("Cache-Control", "private, max-age=60");
+  res.set("Content-Type", object.contentType);
+  res.set("Content-Length", String(object.bytes.length));
+  res.send(object.bytes);
+  return true;
+}
+
 async function sendS3Object(res: Response, key: string) {
   const object = await getS3Object(key);
   if (!object.Body) return false;
@@ -62,6 +73,7 @@ export function registerStorageProxy(app: Express) {
     if (backend === "s3") {
       try {
         if (await sendS3Object(res, key)) return;
+        if (await sendFallbackObject(res, key)) return;
         if (sendLocalFallback(res, key)) return;
         res.status(404).send("Object not found");
         return;
@@ -71,20 +83,24 @@ export function registerStorageProxy(app: Express) {
           : 0;
         const name = err instanceof Error ? err.name : "";
         if (status === 404 || name === "NoSuchKey" || name === "NotFound") {
+          if (await sendFallbackObject(res, key)) return;
           if (sendLocalFallback(res, key)) return;
           res.status(404).send("Object not found");
           return;
         }
         console.error("[StorageProxy] s3 error:", err instanceof Error ? err.message : "unknown");
+        if (await sendFallbackObject(res, key)) return;
         if (sendLocalFallback(res, key)) return;
         res.status(502).send("Storage backend error");
         return;
       }
     }
 
+    if (await sendFallbackObject(res, key)) return;
+
     if (backend !== "forge" || !ENV.forgeApiUrl || !ENV.forgeApiKey) {
       if (sendLocalFallback(res, key)) return;
-      res.status(503).send("Storage proxy not configured");
+      res.status(404).send("Object not found");
       return;
     }
 
@@ -102,6 +118,7 @@ export function registerStorageProxy(app: Express) {
       if (!forgeResp.ok) {
         const body = await forgeResp.text().catch(() => "");
         console.error(`[StorageProxy] forge error: ${forgeResp.status} ${body}`);
+        if (await sendFallbackObject(res, key)) return;
         if (sendLocalFallback(res, key)) return;
         res.status(502).send("Storage backend error");
         return;
@@ -109,6 +126,7 @@ export function registerStorageProxy(app: Express) {
 
       const { url } = (await forgeResp.json()) as { url: string };
       if (!url) {
+        if (await sendFallbackObject(res, key)) return;
         if (sendLocalFallback(res, key)) return;
         res.status(502).send("Empty signed URL from backend");
         return;
@@ -118,6 +136,7 @@ export function registerStorageProxy(app: Express) {
       res.redirect(307, url);
     } catch (err) {
       console.error("[StorageProxy] failed:", err);
+      if (await sendFallbackObject(res, key)) return;
       if (sendLocalFallback(res, key)) return;
       res.status(502).send("Storage proxy error");
     }

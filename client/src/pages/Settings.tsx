@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { useFileUpload } from "@/hooks/useFileUpload";
+import { IMAGE_ACCEPT } from "@shared/image-upload";
 import { PushNotificationSettings } from "@/components/PushNotificationSettings";
 import { AccountLinkingPanel } from "@/components/AccountLinkingPanel";
 
@@ -34,7 +35,8 @@ export default function Settings() {
     onError: (err) => toast.error(err.message),
   });
 
-  const { upload, uploading } = useFileUpload();
+  const { upload, uploading, progress, error: uploadError } = useFileUpload();
+  const utils = trpc.useUtils();
 
   const { data: profile } = trpc.user.profile.useQuery(
     { userId: user?.id || 0 },
@@ -60,10 +62,14 @@ export default function Settings() {
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     const result = await upload(file);
     if (result) {
       updateProfile.mutate({ avatar: result.url });
+      await Promise.all([utils.auth.me.invalidate(), utils.user.profile.invalidate()]);
+    } else {
+      toast.error("Could not upload that profile photo. Use a JPEG, PNG, WEBP, GIF, or HEIC image.");
     }
   };
 
@@ -113,7 +119,7 @@ export default function Settings() {
                       <span className="text-xs text-white">Change</span>
                       <input
                         type="file"
-                        accept="image/*"
+                        accept={IMAGE_ACCEPT}
                         className="hidden"
                         onChange={handleAvatarUpload}
                         disabled={uploading}
@@ -123,7 +129,7 @@ export default function Settings() {
                   <div>
                     <p className="font-medium">{displayName || "Anonymous"}</p>
                     <p className="text-sm text-muted-foreground">
-                      {uploading ? "Uploading..." : "Click avatar to change"}
+                      {uploading ? `Uploading ${progress}%` : uploadError || "Click avatar to change"}
                     </p>
                   </div>
                 </div>
