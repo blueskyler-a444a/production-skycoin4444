@@ -396,6 +396,9 @@ test('sprint 97 trump doge hub migration is journaled as 0047 and stays MySQL-co
   assert.equal(sprint97.when, 1798196400000);
   assert.ok(sprint97.when > sprint96.when);
   assert.equal(tags.includes('0052_image_upload_fallback'), true);
+  assert.equal(tags.includes('0054_sprint103_ecosystem'), true);
+  assert.ok(tags.indexOf('0052_image_upload_fallback') < tags.indexOf('0054_sprint103_ecosystem'));
+  assert.equal(tags.at(-1), '0054_sprint103_ecosystem');
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `meme_coin_payments`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `meme_coin_price_alerts`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `meme_coin_shop_orders`/);
@@ -408,7 +411,9 @@ test('image upload fallback migration is journaled as 0052 and stays last', () =
   const tags = journal.entries.map(entry => entry.tag);
   const entry = journal.entries.find(item => item.tag === '0052_image_upload_fallback');
   assert.equal(tags.includes('0052_image_upload_fallback'), true);
-  assert.equal(tags.at(-1), '0052_image_upload_fallback');
+  assert.equal(tags.includes('0054_sprint103_ecosystem'), true);
+  assert.ok(tags.indexOf('0052_image_upload_fallback') < tags.indexOf('0054_sprint103_ecosystem'));
+  assert.equal(tags.at(-1), '0054_sprint103_ecosystem');
   assert.equal(entry.when, 1798197300000);
   assert.ok(entry.when > 1798196400000);
   assert.ok(entry.when < 1798198200000);
