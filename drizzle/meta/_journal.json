@@ -306,6 +306,13 @@
     {
       "idx": 43,
       "version": "5",
+      "when": 1798197300000,
+      "tag": "0052_image_upload_fallback",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "5",
       "when": 1798228800000,
       "tag": "0057_sprint106_token_features",
       "breakpoints": true

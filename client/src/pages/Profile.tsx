@@ -23,6 +23,8 @@ import { ProfileFrameBadges, ProfileFrameRing } from "@/components/ProfileFrameB
 import { KarmaBadge } from "@/components/KarmaBadge";
 import { CharityImpactBadge } from "@/components/CharityImpactBadge";
 import { SeasonTrophyShowcase } from "@/components/SeasonTrophyShowcase";
+import { prepareImageForUpload } from "@/lib/imageUpload";
+import { IMAGE_ACCEPT } from "@shared/image-upload";
 
 function timeAgo(date: Date | string) {
   const d = new Date(date);
@@ -121,41 +123,60 @@ export default function Profile() {
   const bannerInputRef = useRef<HTMLInputElement>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [bannerPreview, setBannerPreview] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const utils = trpc.useUtils();
 
   const isOwnProfile = !username || (me && (profileData as any)?.id === me.id);
   const profile = (profileData as any) || me;
 
   const uploadAvatar = trpc.user.uploadAvatar.useMutation({
-    onSuccess: (data, vars) => {
+    onSuccess: async (_data, vars) => {
       toast.success(vars.type === "avatar" ? "Avatar updated!" : "Banner updated!");
+      await Promise.all([
+        utils.auth.me.invalidate(),
+        utils.user.profile.invalidate(),
+        utils.user.profileByUsername.invalidate(),
+      ]);
     },
     onError: (err) => toast.error("Upload failed: " + err.message),
   });
 
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) { toast.error("Image must be under 5MB"); return; }
-    const reader = new FileReader();
-    reader.onload = ev => {
-      const dataUrl = ev.target?.result as string;
-      setAvatarPreview(dataUrl);
-      uploadAvatar.mutate({ data: dataUrl, type: "avatar", mimeType: file.type || "image/jpeg" });
-    };
-    reader.readAsDataURL(file);
+    try {
+      setUploadProgress(1);
+      setUploadProgress(15);
+      const prepared = await prepareImageForUpload(file);
+      setUploadProgress(55);
+      setAvatarPreview(prepared.previewUrl);
+      await uploadAvatar.mutateAsync({ data: prepared.dataUrl, type: "avatar", mimeType: prepared.mimeType });
+      setUploadProgress(100);
+    } catch (err: any) {
+      toast.error(err?.message || "Could not upload that profile photo.");
+    } finally {
+      setUploadProgress(null);
+    }
   };
 
   const handleBannerChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) { toast.error("Image must be under 5MB"); return; }
-    const reader = new FileReader();
-    reader.onload = ev => {
-      const dataUrl = ev.target?.result as string;
-      setBannerPreview(dataUrl);
-      uploadAvatar.mutate({ data: dataUrl, type: "banner", mimeType: file.type || "image/jpeg" });
-    };
-    reader.readAsDataURL(file);
+    try {
+      setUploadProgress(1);
+      setUploadProgress(15);
+      const prepared = await prepareImageForUpload(file);
+      setUploadProgress(55);
+      setBannerPreview(prepared.previewUrl);
+      await uploadAvatar.mutateAsync({ data: prepared.dataUrl, type: "banner", mimeType: prepared.mimeType });
+      setUploadProgress(100);
+    } catch (err: any) {
+      toast.error(err?.message || "Could not upload that banner.");
+    } finally {
+      setUploadProgress(null);
+    }
   };
 
   const userPosts = myPosts?.filter((p: any) => p.authorId === profile?.id) || [];
@@ -228,10 +249,10 @@ export default function Profile() {
         <div className="absolute inset-0 bg-gradient-to-t from-[#07050f] via-transparent to-transparent" />
         {isOwnProfile && (
           <>
-            <input ref={bannerInputRef} type="file" accept="image/*" className="hidden" onChange={handleBannerChange} />
+            <input ref={bannerInputRef} type="file" accept={IMAGE_ACCEPT} className="hidden" onChange={handleBannerChange} />
             <button onClick={() => bannerInputRef.current?.click()}
               className="absolute top-4 right-4 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/50 backdrop-blur text-white/70 hover:text-white text-xs font-medium transition-all hover:bg-black/70">
-              <Camera className="w-3.5 h-3.5" /> Edit Banner
+              <Camera className="w-3.5 h-3.5" /> {uploadProgress != null ? `Uploading ${uploadProgress}%` : "Edit Banner"}
             </button>
           </>
         )}
@@ -258,7 +279,7 @@ export default function Profile() {
               </ProfileFrameRing>
               {isOwnProfile && (
                 <>
-                  <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
+                  <input ref={avatarInputRef} type="file" accept={IMAGE_ACCEPT} className="hidden" onChange={handleAvatarChange} />
                   <button onClick={() => avatarInputRef.current?.click()}
                     className="absolute bottom-1 right-1 w-8 h-8 rounded-full bg-purple-600 hover:bg-purple-500 flex items-center justify-center transition-all shadow-lg">
                     <Camera className="w-4 h-4 text-white" />
