@@ -268,7 +268,7 @@ test('sprint 92 casual play migration is journaled as 0040 and stays MySQL-compa
   assert.ok(tags.indexOf('0048_sprint98_charity_full_circle') < tags.indexOf('0040_sprint92_casual_play'));
   assert.ok(tags.indexOf('0044_sprint94_super_shop_checkout') < tags.indexOf('0040_sprint92_casual_play'));
   const sprint92 = journal.entries.find(entry => entry.tag === '0040_sprint92_casual_play');
-  assert.equal(sprint92.when, 1798189200000);
+  assert.equal(sprint92.when, 1798200000000);
   assert.ok(sprint92.when > Math.max(...journal.entries.filter(entry => entry.tag !== '0040_sprint92_casual_play').map(entry => entry.when)));
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `casual_play_runs`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `casual_play_scores`/);
