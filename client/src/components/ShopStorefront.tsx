@@ -47,6 +47,7 @@ export function ShopStorefront() {
   useEffect(() => {
     const next = new URLSearchParams(window.location.search).get("dept");
     if (next) setCategory(next);
+    if (next) document.getElementById("shop-storefront")?.scrollIntoView({ block: "start" });
   }, []);
 
   const products = useMemo(() => {
@@ -71,7 +72,7 @@ export function ShopStorefront() {
   const showBestSellerRail = category === "all" && !query.trim() && bestSellers.length > 0;
 
   return (
-    <section className="space-y-4 overflow-x-hidden" data-testid="shop-storefront">
+    <section id="shop-storefront" className="space-y-4 overflow-x-hidden" data-testid="shop-storefront">
       <div className="rounded-2xl border border-cyan-500/20 bg-[#0b1016] p-4">
         <p className="font-mono text-[11px] tracking-[0.3em] text-cyan-400">SUPER SHOP</p>
         <h2 className="mt-1 text-2xl font-black">Shop bags, lights, and everyday goods</h2>
