@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   IMPACT_DAILY_CAPS,
   IMPACT_GLOBAL_DAILY_CAP,
@@ -9,6 +9,16 @@ import {
   unlockedGoalTiers,
 } from "@shared/charity-full-circle";
 import {
+  charityCompanyReceipts,
+  charityMatchHour,
+  charityMonthVotes,
+  charityQuestProgress,
+  charityRaidMembers,
+  impactPointLedger,
+  impactProfiles,
+} from "../drizzle/schema-extended";
+import { getDb } from "./db";
+import {
   earnImpactPoints,
   getCommunityMeter,
   getImpactProfile,
@@ -18,8 +28,26 @@ import {
   useStreakFreeze,
 } from "./charity-full-circle-store";
 
-afterEach(() => {
+async function clearCharityFullCircleDb() {
+  const db = await getDb();
+  if (!db) return;
+  await db.delete(impactPointLedger);
+  await db.delete(impactProfiles);
+  await db.delete(charityMatchHour);
+  await db.delete(charityMonthVotes);
+  await db.delete(charityQuestProgress);
+  await db.delete(charityRaidMembers);
+  await db.delete(charityCompanyReceipts);
+}
+
+beforeEach(async () => {
   resetCharityFullCircleMemory();
+  await clearCharityFullCircleDb();
+});
+
+afterEach(async () => {
+  resetCharityFullCircleMemory();
+  await clearCharityFullCircleDb();
 });
 
 describe("Sprint 98 ledger math", () => {
