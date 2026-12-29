@@ -19,6 +19,11 @@
 
 import { invokeLLM } from "./_core/llm";
 import { hopeModeFallback, hopeModeSystemPrompt, resolveHopeAssistantMode } from "@shared/hope-ai-modes";
+import {
+  defaultHopeFollowUps,
+  isHopeSmallTalk,
+  polishHopeReply,
+} from "@shared/hope-ai-reply";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -242,7 +247,7 @@ export function inferEmotionalState(signals: UserSignals): HopeAnalysis {
 
   // Recommend tone based on state
   const toneMap: Record<EmotionalState, ToneMode> = {
-    calm: "mentor",
+    calm: "empathetic",
     focused: "strategic",
     anxious: "empathetic",
     excited: "hype",
@@ -252,7 +257,7 @@ export function inferEmotionalState(signals: UserSignals): HopeAnalysis {
     lost: "spiritual",
     inspired: "poetic",
     tired: "playful",
-    neutral: "mentor",
+    neutral: "empathetic",
   };
 
   const recommendedTone = signals.preferredTone || toneMap[inferredState];
@@ -297,10 +302,19 @@ export async function generateHopeResponse(
   overrideTone?: ToneMode,
   assistantMode?: string,
 ): Promise<HopeResponse> {
-  const tone = overrideTone || analysis.recommendedTone;
-  const persona = TONE_PERSONAS[tone];
   const history = signals.conversationHistory || [];
   const mode = resolveHopeAssistantMode(assistantMode);
+  const smallTalk = isHopeSmallTalk(signals.messageText || "");
+  const casualCompanion = mode === "companion" && (smallTalk || analysis.inferredState === "neutral" || analysis.inferredState === "calm");
+  const tone = overrideTone || (casualCompanion ? "empathetic" : analysis.recommendedTone);
+  const persona = casualCompanion && !overrideTone
+    ? `You are Hope in a friendly casual tone. Warm, human, and brief. Talk like a friend checking in, not a mentor running a session.`
+    : TONE_PERSONAS[tone];
+  const lengthRule = mode === "companion"
+    ? "Companion replies stay within 1-3 short sentences and at most one question."
+    : mode === "sky-school-tutor" || mode === "code-coach"
+      ? "Keep the reply focused. Depth is allowed when the user asks for a lesson or a debug, but stay concise."
+      : "Keep replies short and practical, usually under 5 sentences.";
 
   const systemPrompt = `${hopeModeSystemPrompt(mode)}
 
@@ -313,6 +327,7 @@ CONTEXT ABOUT THIS USER RIGHT NOW:
 - Openness to growth: ${analysis.openness}/10
 - Signal reasoning: ${analysis.stateReasoning}
 - Time of day: ${signals.timeOfDay !== undefined ? `${signals.timeOfDay}:00` : "unknown"}
+- Small talk: ${smallTalk ? "yes" : "no"}
 
 HOPE AI CORE RULES:
 1. You are Hope — an emotionally intelligent AI built into ShadowChat by Skyler Blue Spillers.
@@ -324,10 +339,11 @@ HOPE AI CORE RULES:
 7. You are allowed to be wrong. You are allowed to say "I don't know."
 8. You believe in the user's potential even when they don't.
 9. God First — you respect Skyler's values and the platform's spiritual foundation.
-10. You end responses with 1-3 short follow-up prompts that invite deeper engagement.
+10. After the reply, output a FOLLOW_UPS block with 2-3 short suggested user replies of at most 6 words each. Never paste the reply itself as a follow-up.
 
-Keep responses under 200 words unless the user clearly wants depth.
-Format: conversational, not listy. Feel like a real person, not a chatbot.`;
+${lengthRule}
+Format: conversational, not listy. Feel like a real person, not a chatbot.
+Never mention being an AI unless asked.`;
 
   const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
     { role: "system", content: systemPrompt },
@@ -338,19 +354,16 @@ Format: conversational, not listy. Feel like a real person, not a chatbot.`;
   ];
 
   try {
-    const response = await invokeLLM({ messages });
+    const response = await invokeLLM({
+      messages,
+      maxTokens: mode === "companion" ? 220 : 480,
+    });
     if (response.usage) {
       console.info("[HopeAI] Groq token usage", response.usage);
     }
     const rawContent = response.choices?.[0]?.message?.content;
     const rawText = (typeof rawContent === "string" ? rawContent : null) || "I'm here. What's on your mind?";
-
-    // Extract follow-up prompts (last 3 short questions if present)
-    const lines = rawText.split("\n").filter(l => l.trim());
-    const followUpLines = lines.filter(l => l.trim().endsWith("?")).slice(-3);
-    const mainText = followUpLines.length > 0
-      ? lines.slice(0, lines.length - followUpLines.length).join("\n").trim()
-      : rawText;
+    const polished = polishHopeReply(rawText, mode);
 
     // Generate inner thought (what Hope notices but doesn't say)
     const innerThoughts: Record<EmotionalState, string> = {
@@ -368,10 +381,10 @@ Format: conversational, not listy. Feel like a real person, not a chatbot.`;
     };
 
     return {
-      message: mainText || rawText,
+      message: polished.message,
       tone,
       emotionalState: analysis.inferredState,
-      followUpPrompts: followUpLines.length > 0 ? followUpLines : generateDefaultPrompts(analysis.inferredState),
+      followUpPrompts: polished.followUpPrompts,
       innerThought: innerThoughts[analysis.inferredState],
       moodShiftSuggestion: getMoodShiftSuggestion(analysis.inferredState),
       usage: response.usage ?? null,
@@ -384,28 +397,9 @@ Format: conversational, not listy. Feel like a real person, not a chatbot.`;
       message: mode === "companion" ? getFallbackResponse(tone, analysis.inferredState) : hopeModeFallback(mode, signals.messageText || ""),
       tone,
       emotionalState: analysis.inferredState,
-      followUpPrompts: generateDefaultPrompts(analysis.inferredState),
+      followUpPrompts: defaultHopeFollowUps(mode),
     };
   }
-}
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-function generateDefaultPrompts(state: EmotionalState): string[] {
-  const prompts: Record<EmotionalState, string[]> = {
-    anxious: ["What's the one thing making you most anxious right now?", "What would calm look like?"],
-    frustrated: ["What's the actual obstacle — not the symptom?", "What have you already tried?"],
-    sad: ["What do you need most right now?", "When did this start?"],
-    lost: ["What did you last feel certain about?", "What's one small thing you know is true?"],
-    excited: ["What's the boldest version of this idea?", "What's your first move?"],
-    inspired: ["What would you build if you knew it would work?", "Who needs to hear this?"],
-    tired: ["What can you let go of today?", "What's actually non-negotiable?"],
-    focused: ["What's the next milestone?", "What would make this session a win?"],
-    confident: ["What's the move that scares you most?", "Who are you becoming?"],
-    calm: ["What's been on your mind lately?", "What are you working toward?"],
-    neutral: ["What brought you here today?", "What do you need from me right now?"],
-  };
-  return prompts[state] || ["What's on your mind?"];
 }
 
 function getMoodShiftSuggestion(state: EmotionalState): string | undefined {
