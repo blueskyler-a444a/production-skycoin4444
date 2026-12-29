@@ -1,5 +1,5 @@
-const CACHE_NAME = "skycoin4444-shell-v75";
-const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png"];
+const CACHE_NAME = "skycoin4444-shell-v88";
+const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png", "/apple-touch-icon.png", "/og-image.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

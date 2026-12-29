@@ -1718,6 +1718,86 @@ export const guestWelcomeClaims = mysqlTable("guest_welcome_claims", {
   nonceIdx: index("guest_welcome_claims_nonce_idx").on(t.nonce),
 }));
 
+export const guestPlaySessions = mysqlTable("guest_play_sessions", {
+  nonce: varchar("nonce", { length: 64 }).primaryKey(),
+  handle: varchar("handle", { length: 32 }).notNull(),
+  chips: int("chips").default(200).notNull(),
+  refillDay: varchar("refill_day", { length: 10 }),
+  plays: int("plays").default(0).notNull(),
+  wins: int("wins").default(0).notNull(),
+  streak: int("streak").default(0).notNull(),
+  bestStreak: int("best_streak").default(0).notNull(),
+  gamesJson: text("games_json"),
+  achievementsJson: text("achievements_json"),
+  limitsJson: text("limits_json"),
+  blackjackJson: text("blackjack_json"),
+  crashJson: text("crash_json"),
+  serverSeed: varchar("server_seed", { length: 128 }).notNull(),
+  serverSeedHash: varchar("server_seed_hash", { length: 64 }).notNull(),
+  clientSeed: varchar("client_seed", { length: 64 }).notNull(),
+  seedNonce: int("seed_nonce").default(0).notNull(),
+  dailyWagered: int("daily_wagered").default(0).notNull(),
+  wagerDay: varchar("wager_day", { length: 10 }),
+  sessionStartedAt: timestamp("session_started_at").defaultNow().notNull(),
+  claimedByUserId: int("claimed_by_user_id"),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (t) => ({
+  expiresIdx: index("guest_play_sessions_expires_idx").on(t.expiresAt),
+  claimedIdx: index("guest_play_sessions_claimed_idx").on(t.claimedByUserId),
+  handleIdx: index("guest_play_sessions_handle_idx").on(t.handle),
+}));
+
+export const guestPlayRounds = mysqlTable("guest_play_rounds", {
+  id: varchar("id", { length: 64 }).primaryKey(),
+  nonce: varchar("nonce", { length: 64 }).notNull(),
+  handle: varchar("handle", { length: 32 }).notNull(),
+  game: varchar("game", { length: 32 }).notNull(),
+  wager: int("wager").notNull(),
+  payout: int("payout").default(0).notNull(),
+  won: boolean("won").default(false).notNull(),
+  outcome: varchar("outcome", { length: 160 }).notNull(),
+  nearMiss: varchar("near_miss", { length: 160 }),
+  serverSeedHash: varchar("server_seed_hash", { length: 64 }).notNull(),
+  serverSeed: varchar("server_seed", { length: 128 }).notNull(),
+  clientSeed: varchar("client_seed", { length: 64 }).notNull(),
+  seedNonce: int("seed_nonce").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  nonceIdx: index("guest_play_rounds_nonce_idx").on(t.nonce, t.createdAt),
+  gameIdx: index("guest_play_rounds_game_idx").on(t.game, t.createdAt),
+  handleIdx: index("guest_play_rounds_handle_idx").on(t.handle, t.createdAt),
+}));
+
+export const guestPlayTicker = mysqlTable("guest_play_ticker", {
+  id: varchar("id", { length: 64 }).primaryKey(),
+  handle: varchar("handle", { length: 32 }).notNull(),
+  game: varchar("game", { length: 32 }).notNull(),
+  headline: varchar("headline", { length: 200 }).notNull(),
+  payout: int("payout").default(0).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  createdIdx: index("guest_play_ticker_created_idx").on(t.createdAt),
+}));
+
+export const guestPlayJackpot = mysqlTable("guest_play_jackpot", {
+  id: varchar("id", { length: 16 }).primaryKey(),
+  meter: int("meter").default(444).notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const guestPlayProgressClaims = mysqlTable("guest_play_progress_claims", {
+  userId: int("user_id").primaryKey(),
+  nonce: varchar("nonce", { length: 64 }).notNull(),
+  streak: int("streak").default(0).notNull(),
+  bestStreak: int("best_streak").default(0).notNull(),
+  achievementsJson: text("achievements_json"),
+  claimedAt: timestamp("claimed_at").defaultNow().notNull(),
+}, (t) => ({
+  nonceIdx: index("guest_play_progress_claims_nonce_idx").on(t.nonce),
+}));
+
 export const pushSubscriptions = mysqlTable("push_subscriptions", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("user_id").notNull(),

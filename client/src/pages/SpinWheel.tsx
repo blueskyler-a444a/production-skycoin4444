@@ -1,16 +1,5 @@
-import { HonestPreviewPage } from "@/components/HonestPreviewPage";
+import { GuestQuickGame } from "@/components/guest/GuestQuickGame";
 
 export default function SpinWheel() {
-  return (
-    <HonestPreviewPage
-      feature="Spin wheel"
-      title="Spin rewards are disabled"
-      description="This page does not invent prize tables, token payouts, or NFT drops."
-      details="Prize spins stay disabled while financial features are off."
-      primaryHref="/gaming"
-      primaryLabel="Gaming status"
-      secondaryHref="/system-status"
-      secondaryLabel="System status"
-    />
-  );
+  return <GuestQuickGame game="daily-wheel" title="Daily Charity Wheel" blurb="One free guest demo spin every UTC day. Spin rewards are disabled for real-value prizes." />;
 }

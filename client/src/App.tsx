@@ -27,6 +27,7 @@ import { HawkingSwitchScanner } from "./components/HawkingSwitchScanner";
 import { DwellClickLayer } from "./components/DwellClickLayer";
 import { AreaShortcutBar } from "./components/AreaShortcutBar";
 import { EasterEggHost } from "./components/EasterEggHost";
+import { RouteMeta } from "./components/RouteMeta";
 
 // Lazy-loaded pages — each becomes its own chunk, preventing OOM at build time
 // Core
@@ -86,6 +87,8 @@ const GameBlackjack = lazy(() => import("./pages/GameBlackjack"));
 const GameDice = lazy(() => import("./pages/GameDice"));
 const GameRoulette = lazy(() => import("./pages/GameRoulette"));
 const GamePlinko = lazy(() => import("./pages/GamePlinko"));
+const GameCoinflip = lazy(() => import("./pages/GameCoinflip"));
+const FairVerify = lazy(() => import("./pages/FairVerify"));
 const TrumpMining = lazy(() => import("./pages/TrumpMining"));
 const HopeAI = lazy(() => import("./pages/HopeAI"));
 const MissionControl = lazy(() => import("./pages/MissionControl"));
@@ -233,6 +236,10 @@ function Router() {
 }
 const AUTH_FOCUS_PATHS = new Set(["/login", "/signup", "/pgp-login"]);
 
+function isGamePlayPath(location: string) {
+  return location === "/arcade" || location.startsWith("/game/") || location === "/gaming-for-charity" || location === "/spin";
+}
+
 function isAuthFocusPath(location: string) {
   return AUTH_FOCUS_PATHS.has(location);
 }
@@ -240,8 +247,10 @@ function isAuthFocusPath(location: string) {
 function LegacyRouter() {
   const [location] = useLocation();
   const authFocus = isAuthFocusPath(location);
+  const gamePlay = isGamePlayPath(location);
   return (
     <div className={`min-h-screen ${authFocus ? "bg-[#07090d]" : "bg-background"}`}>
+      <RouteMeta />
       {authFocus ? (
         <AuthFocusBar />
       ) : (
@@ -250,8 +259,8 @@ function LegacyRouter() {
           <GlobalActivityTicker />
           <EngagementHud />
           <GlobalPulse />
-          <InstallAppPrompt />
-          <AreaShortcutBar />
+          {!gamePlay && <InstallAppPrompt />}
+          {!gamePlay && <AreaShortcutBar />}
           <MarketDataNotice />
           <MaintenanceBanner />
         </>
@@ -340,6 +349,8 @@ function LegacyRouter() {
         <Route path="/game/dice" component={GameDice} />
         <Route path="/game/roulette" component={GameRoulette} />
         <Route path="/game/plinko" component={GamePlinko} />
+        <Route path="/game/coinflip" component={GameCoinflip} />
+        <Route path="/fair" component={FairVerify} />
         <Route path="/trump-mining" component={TrumpMining} />
         <Route path="/hope-ai" component={HopeAI} />
         <Route path="/mission-control" component={MissionControl} />
@@ -878,7 +889,7 @@ function AppCompanions() {
   return (
     <>
       <AlwaysOnVoice />
-      <VoiceControlBar />
+      {!isGamePlayPath(location) && <VoiceControlBar />}
       <HawkingSwitchScanner />
       <DwellClickLayer />
       <HopeCompanion />

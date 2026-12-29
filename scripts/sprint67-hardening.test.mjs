@@ -30,7 +30,7 @@ test('hardening still fail-closes legacy login, Sentry, SQL binding, and session
   assert.match(read('server/skyschool-gaming-router.ts'), /ENABLE_FINANCIAL_FEATURES === "true"/);
   assert.match(read('server/_core/sdk.ts'), /options\.name\?\.trim\(\) \|\| openId/);
   assert.match(read('server/_core/pgp-auth.ts'), /user\.name \|\| user\.openId/);
-  assert.match(read('server/_core/index.ts'), /pgpRegistrationEnabled: false/);
+  assert.match(read('server/_core/index.ts'), /pgpRegistrationEnabled: process\.env\.ENABLE_PGP_REGISTRATION === "true"/);
   assert.match(read('server/_core/index.ts'), /initServerSentry/);
 });
 
@@ -67,6 +67,7 @@ test('journaled migrations 0015 through 0024 stay sequential and MySQL-compatibl
     '0033_sprint82_squads_chests_bounties_impact_map',
     '0034_referrals_notifications_zaps',
     '0035_sprint83_flash_drops_hope_modes_studio',
+    '0036_sprint89_guest_play_blackjack',
     '0037_sprint90_email_login',
   ]);
   for (const tag of journal.entries.slice(15).map((entry) => entry.tag)) {
