@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import {
   affiliateCommission,
   normalizeReferralRef,
@@ -22,6 +22,8 @@ import {
 } from "./growth-store";
 import { appRouter } from "./routers";
 
+const previousFinancial = process.env.ENABLE_FINANCIAL_FEATURES;
+
 describe("growth economy helpers", () => {
   it("builds short fingerprints and zap splits", () => {
     expect(shortFingerprint("abcd efgh 1234")).toBe("ABCDEFGH");
@@ -39,6 +41,7 @@ describe("growth economy helpers", () => {
 });
 
 describe("referral, zap, notification, and charity growth store", () => {
+  process.env.ENABLE_FINANCIAL_FEATURES = "true";
   const stamp = Date.now();
   const referrerId = 920000000 + (stamp % 100000);
   const refereeId = referrerId + 1;
@@ -161,4 +164,24 @@ describe("referral, zap, notification, and charity growth store", () => {
     const milestones = await caller.growthLoop.charityMilestones();
     expect(milestones.milestones[0]?.label).toBe("First Light");
   });
+
+  it("fail-closes zaps and referral payouts when financial features are off", async () => {
+    process.env.ENABLE_FINANCIAL_FEATURES = "false";
+    const zap = await sendZap({
+      fromUserId: zapperId,
+      toUserId: creatorId,
+      targetType: "board",
+      targetId: "44",
+      amount: 5,
+    });
+    expect(zap.success).toBe(false);
+    const paid = await maybeQualifyReferral(refereeId, "dailyQuest");
+    expect(paid.paid).toBe(false);
+    process.env.ENABLE_FINANCIAL_FEATURES = "true";
+  });
+});
+
+afterAll(() => {
+  if (previousFinancial === undefined) delete process.env.ENABLE_FINANCIAL_FEATURES;
+  else process.env.ENABLE_FINANCIAL_FEATURES = previousFinancial;
 });

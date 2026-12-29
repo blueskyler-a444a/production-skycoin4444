@@ -23,7 +23,7 @@ function createAuthContext(overrides?: Partial<AuthenticatedUser>): TrpcContext 
     openId: "test-user-001",
     email: "test@shadowchat.io",
     name: "Test User",
-    loginMethod: "manus",
+    loginMethod: "pgp",
     role: "user",
     createdAt: new Date(),
     updatedAt: new Date(),
