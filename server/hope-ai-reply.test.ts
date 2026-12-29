@@ -1,0 +1,129 @@
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import {
+  finalizeHopeFollowUps,
+  guardHopeReplyLength,
+  hopeWordCount,
+  isHopeSmallTalk,
+  isValidHopeFollowUpChip,
+  parseHopeModelOutput,
+  polishHopeReply,
+} from "@shared/hope-ai-reply";
+import { generateHopeResponse, inferEmotionalState } from "./hope-ai-engine";
+import { hopeModeSystemPrompt } from "@shared/hope-ai-modes";
+
+const invokeLLMMock = vi.fn();
+vi.mock("./_core/llm", () => ({
+  invokeLLM: (...args: unknown[]) => invokeLLMMock(...args),
+}));
+
+const LIVE_BUG_REPLY =
+  "I'm feeling the quiet hum of the night, like a gentle pause before the day's next breath. How about you—what does tonight feel like to you? Are there any thoughts or feelings that linger, or is it mostly calm? If there's something on your mind, what might be the first small question you could ask yourself to start understanding it?\n\nWhat's one thing you'd like to explore or change about tonight, if any?";
+
+describe("HOPE follow-up chip parsing", () => {
+  it("never echoes a full assistant paragraph as a chip", () => {
+    const parsed = parseHopeModelOutput(LIVE_BUG_REPLY, "companion");
+    expect(parsed.followUpPrompts.length).toBeGreaterThanOrEqual(2);
+    expect(parsed.followUpPrompts.length).toBeLessThanOrEqual(3);
+    for (const chip of parsed.followUpPrompts) {
+      expect(hopeWordCount(chip)).toBeLessThanOrEqual(6);
+      expect(chip).not.toBe(parsed.message);
+      expect(LIVE_BUG_REPLY.includes(chip) && chip.length > 40).toBe(false);
+    }
+    expect(parsed.followUpPrompts.join(" ")).not.toContain("quiet hum of the night");
+  });
+
+  it("reads a FOLLOW_UPS block and keeps chips short", () => {
+    const parsed = parseHopeModelOutput(
+      "Hey, I'm good tonight.\n\nFOLLOW_UPS:\n- I'm good too\n- Just hanging out\n- What's up?",
+      "companion",
+    );
+    expect(parsed.message).toBe("Hey, I'm good tonight.");
+    expect(parsed.followUpPrompts).toEqual(["I'm good too", "Just hanging out", "What's up?"]);
+  });
+
+  it("extracts short trailing questions without swallowing the reply", () => {
+    const parsed = parseHopeModelOutput(
+      "Stay with the next small step.\nWhat would make today a win?",
+      "companion",
+    );
+    expect(parsed.message).toContain("Stay with the next small step.");
+    expect(parsed.followUpPrompts).toContain("What would make today a win?");
+  });
+
+  it("rejects chips that copy the assistant message", () => {
+    const message = "Hey, I'm doing well tonight.";
+    expect(isValidHopeFollowUpChip(message, message)).toBe(false);
+    expect(finalizeHopeFollowUps([message, "Tell me more"], message, "companion")).not.toContain(message);
+  });
+});
+
+describe("HOPE reply-length guard", () => {
+  it("trims companion replies to a few short sentences and one question", () => {
+    const guarded = guardHopeReplyLength(LIVE_BUG_REPLY, "companion");
+    const sentences = guarded.split(/(?<=[.!?])\s+/).filter(Boolean);
+    expect(sentences.length).toBeLessThanOrEqual(3);
+    expect((guarded.match(/\?/g) || []).length).toBeLessThanOrEqual(1);
+    expect(hopeWordCount(guarded)).toBeLessThanOrEqual(55);
+    expect(guarded).not.toMatch(/—/);
+  });
+
+  it("strips SkyPulse slop phrases from companion copy", () => {
+    const guarded = guardHopeReplyLength("I'd be happy to delve into this. Let's dive in.", "companion");
+    expect(guarded.toLowerCase()).not.toContain("delve");
+    expect(guarded.toLowerCase()).not.toContain("let's dive in");
+    expect(guarded.toLowerCase()).not.toContain("i'd be happy to");
+  });
+
+  it("lets tutor replies stay longer than companion small talk", () => {
+    const lesson = "PGP uses a public key and a private key. Share the public key. Keep the private key offline. Never paste a seed phrase. Want a tiny example?";
+    const guarded = guardHopeReplyLength(lesson, "sky-school-tutor");
+    expect(guarded).toContain("public key");
+    expect(hopeWordCount(guarded)).toBeGreaterThan(10);
+  });
+});
+
+describe("HOPE small talk defaults", () => {
+  it("treats casual greetings as small talk", () => {
+    expect(isHopeSmallTalk("Hey how are you tonight")).toBe(true);
+    expect(isHopeSmallTalk("I feel stuck and I need a plan for the whole week")).toBe(false);
+  });
+
+  it("defaults neutral analysis to a friendly casual tone", () => {
+    const analysis = inferEmotionalState({ userId: "hope-reply", messageText: "Hey how are you tonight" });
+    expect(analysis.inferredState).toBe("neutral");
+    expect(analysis.recommendedTone).toBe("empathetic");
+  });
+
+  it("asks companion mode for short casual replies", () => {
+    const prompt = hopeModeSystemPrompt("companion");
+    expect(prompt).toMatch(/1-3 short sentences/);
+    expect(prompt).toMatch(/FOLLOW_UPS/);
+    expect(prompt).toMatch(/delve/);
+  });
+});
+
+describe("generateHopeResponse parsing integration", () => {
+  beforeEach(() => {
+    invokeLLMMock.mockReset();
+  });
+
+  it("does not return the whole model paragraph as a follow-up chip", async () => {
+    invokeLLMMock.mockResolvedValue({
+      choices: [{ message: { content: LIVE_BUG_REPLY } }],
+      usage: { prompt_tokens: 12, completion_tokens: 40 },
+    });
+    const analysis = inferEmotionalState({ userId: "hope-reply", messageText: "Hey how are you tonight" });
+    const response = await generateHopeResponse(
+      { userId: "hope-reply", messageText: "Hey how are you tonight" },
+      analysis,
+      undefined,
+      "companion",
+    );
+    expect(response.tone).toBe("empathetic");
+    expect(response.followUpPrompts.every((chip) => hopeWordCount(chip) <= 6)).toBe(true);
+    expect(response.followUpPrompts.some((chip) => chip.length > 48)).toBe(false);
+    expect(hopeWordCount(response.message)).toBeLessThanOrEqual(55);
+    const polished = polishHopeReply(LIVE_BUG_REPLY, "companion");
+    expect(polished.followUpPrompts).toEqual(response.followUpPrompts);
+  });
+});

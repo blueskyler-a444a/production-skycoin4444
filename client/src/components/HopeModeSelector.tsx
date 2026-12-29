@@ -10,7 +10,12 @@ export function HopeModeSelector({
   compact?: boolean;
 }) {
   return (
-    <div className={`flex gap-2 overflow-x-auto ${compact ? "pb-1" : "pb-2"}`} data-testid="hope-mode-selector" role="tablist" aria-label="HOPE AI specialized modes">
+    <div
+      className={`flex min-w-max gap-2 ${compact ? "pb-0" : "overflow-x-auto pb-2"}`}
+      data-testid="hope-mode-selector"
+      role="tablist"
+      aria-label="HOPE AI specialized modes"
+    >
       <button
         type="button"
         role="tab"
