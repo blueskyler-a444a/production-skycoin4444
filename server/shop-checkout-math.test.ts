@@ -25,16 +25,16 @@ describe("shop cart merge", () => {
 
 describe("shop checkout totals", () => {
   it("adds US shipping and a state tax estimate", () => {
-    const quote = quoteShopTotals([{ sku: "DS-SHIRT-TEE", quantity: 1 }], { country: "US", region: "TX" });
-    expect(quote.subtotalCents).toBe(1296);
+    const quote = quoteShopTotals([{ sku: "SS-FIDO2-OBSIDIAN", quantity: 1 }], { country: "US", region: "TX" });
+    expect(quote.subtotalCents).toBe(4900);
     expect(quote.shippingCents).toBe(444);
-    expect(quote.taxCents).toBe(Math.round((1296 + 444) * 625 / 10_000));
+    expect(quote.taxCents).toBe(Math.round((4900 + 444) * 625 / 10_000));
     expect(quote.totalCents).toBe(quote.subtotalCents + quote.shippingCents + quote.taxCents);
     expect(quote.sky444tAmount).toBeGreaterThan(0);
   });
 
   it("waives US shipping at the free-shipping threshold and skips tax for digital goods", () => {
-    const physical = quoteShopTotals([{ sku: "DS-SHOE-HIKE", quantity: 2 }], { country: "US", region: "OR" });
+    const physical = quoteShopTotals([{ sku: "SS-FIDO2-OBSIDIAN", quantity: 2 }], { country: "US", region: "OR" });
     expect(physical.subtotalCents).toBeGreaterThanOrEqual(5000);
     expect(physical.shippingCents).toBe(0);
     expect(physical.taxCents).toBe(0);

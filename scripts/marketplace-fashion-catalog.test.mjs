@@ -19,7 +19,8 @@ test("fashion storefront exposes the requested categories without placeholder in
 test("only exact DHgate supplier product URLs are carried into fashion listings", () => {
   assert.match(catalog, /supplierUrl: item\.supplierUrl/);
   assert.match(imports, /https:\/\/www\.dhgate\.com\/product\//);
-  assert.match(ui, /selected\.supplierUrl/);
+  assert.doesNotMatch(ui, /selected\.supplierUrl/);
+  assert.match(ui, /Supplier listing details are kept out of the public catalog/);
   assert.match(ui, /Confirm the supplier's current price, options, and availability/);
 });
 

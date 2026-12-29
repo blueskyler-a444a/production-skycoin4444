@@ -39,8 +39,8 @@ describe("sprint 94 cart merge and totals", () => {
   });
 
   it("quotes shipping and tax for a cart", async () => {
-    const quoted = await quoteCart([{ sku: "DS-SHIRT-TEE", quantity: 1 }], { country: "US", region: "TX" });
-    const expected = quoteShopTotals([{ sku: "DS-SHIRT-TEE", quantity: 1 }], { country: "US", region: "TX" });
+    const quoted = await quoteCart([{ sku: "SS-FIDO2-OBSIDIAN", quantity: 1 }], { country: "US", region: "TX" });
+    const expected = quoteShopTotals([{ sku: "SS-FIDO2-OBSIDIAN", quantity: 1 }], { country: "US", region: "TX" });
     expect(quoted.totals.totalCents).toBe(expected.totalCents);
     expect(quoted.totals.shippingCents).toBe(444);
   });
@@ -53,7 +53,7 @@ describe("sprint 94 webhook idempotency and status emails", () => {
       userId: null,
       buyerHandle: "guest",
       buyerEmail: "guest-shop@example.com",
-      lines: [{ sku: "DS-BELT-CANVAS", quantity: 1 }],
+      lines: [{ sku: "SS-FIDO2-OBSIDIAN", quantity: 1 }],
       shipping,
       paymentMethod: "crypto",
       cryptoToken: "USDC",
@@ -79,7 +79,7 @@ describe("sprint 94 webhook idempotency and status emails", () => {
       userId: null,
       buyerHandle: "mail-guest",
       buyerEmail: "status-shop@example.com",
-      lines: [{ sku: "DS-ACC-TOTE", quantity: 1 }],
+      lines: [{ sku: "SS-FIDO2-OBSIDIAN", quantity: 1 }],
       shipping,
       paymentMethod: "crypto",
       cryptoToken: "USDC",

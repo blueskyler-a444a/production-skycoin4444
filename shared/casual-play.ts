@@ -18,6 +18,8 @@ export const CASUAL_GAME_IDS = [
   "runner",
   "word",
   "trivia",
+  "memory",
+  "sudoku",
 ] as const;
 
 export type CasualGameId = (typeof CASUAL_GAME_IDS)[number];
@@ -44,6 +46,8 @@ export const CASUAL_GAMES: CasualGameDef[] = [
   { id: "runner", title: "Sky Dash", blurb: "Jump, duck, and keep the endless run going.", href: "/play/runner", maxScore: 100_000, minDurationMs: 1_500, maxDurationMs: 30 * 60_000, maxScorePerSecond: 80, milestone: 400, daily: true },
   { id: "word", title: "Daily Word", blurb: "Guess the five-letter word. Everyone shares today's puzzle.", href: "/play/word", maxScore: 1_000, minDurationMs: 1_000, maxDurationMs: 30 * 60_000, maxScorePerSecond: 1_000, milestone: 400, daily: true },
   { id: "trivia", title: "Sky Quiz", blurb: "Crypto and DevOps trivia tied to Sky School lessons.", href: "/play/trivia", maxScore: 2_000, minDurationMs: 3_000, maxDurationMs: 20 * 60_000, maxScorePerSecond: 400, milestone: 600, daily: true },
+  { id: "memory", title: "Memory Match", blurb: "Flip cards, find matching pairs, and build a streak.", href: "/play/memory", maxScore: 1_000, minDurationMs: 1_500, maxDurationMs: 20 * 60_000, maxScorePerSecond: 1_000, milestone: 600, daily: true },
+  { id: "sudoku", title: "Mini Sudoku", blurb: "Solve a compact 4×4 number puzzle with row, column, and box rules.", href: "/play/sudoku", maxScore: 1_000, minDurationMs: 1_500, maxDurationMs: 20 * 60_000, maxScorePerSecond: 1_000, milestone: 600, daily: true },
 ];
 
 export const CASUAL_ACHIEVEMENTS = [

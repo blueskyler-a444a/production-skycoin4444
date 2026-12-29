@@ -55,10 +55,20 @@ export function getShopBundle(id: string) {
   return SHOP_BUNDLES.find((bundle) => bundle.id === id) ?? null;
 }
 
+// A bundle is quoteable only when every SKU exists and has verified positive stock.
+export function isBundleCatalogComplete(bundle: ShopBundle) {
+  return bundle.skus.every((sku) => {
+    const product = getDropshipProduct(sku);
+    return Boolean(product && Number.isSafeInteger(product.stock) && product.stock > 0);
+  });
+}
+
 export function quoteBundle(bundle: ShopBundle) {
   const items = bundle.skus.map((sku) => {
     const product = getDropshipProduct(sku);
-    if (!product) throw new Error(`Bundle ${bundle.id} references missing SKU ${sku}`);
+    if (!product || !Number.isSafeInteger(product.stock) || product.stock <= 0) {
+      throw new Error(`Bundle ${bundle.id} references unavailable SKU ${sku}`);
+    }
     return product;
   });
   const retailSubtotalCents = items.reduce((sum, item) => sum + item.retailPriceCents, 0);
@@ -84,5 +94,7 @@ export function quoteBundle(bundle: ShopBundle) {
 }
 
 export function listQuotedBundles() {
-  return SHOP_BUNDLES.map((bundle) => ({ ...bundle, quote: quoteBundle(bundle) }));
+  return SHOP_BUNDLES
+    .filter(isBundleCatalogComplete)
+    .map((bundle) => ({ ...bundle, quote: quoteBundle(bundle) }));
 }
