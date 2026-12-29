@@ -30,14 +30,13 @@ export default function Arcade() {
         </div>
         {guest.start.isPending && !guest.session ? <p className="text-sm text-white/45">Opening guest arcade…</p> : null}
         {guest.start.isError ? <p className="text-sm text-amber-200">Guest arcade could not start. Refresh to retry.</p> : null}
-        <GuestPlayChrome chips={guest.session?.chips ?? 0} handle={guest.session?.handle ?? "Guest"} streak={guest.session?.streak ?? 0} token={guest.token} onLimitsSaved={() => guest.refresh()} />
-
         <Link href={featured.href} className="block overflow-hidden rounded-[28px] border border-emerald-300/30 bg-[linear-gradient(135deg,rgba(16,185,129,0.22),rgba(0,0,0,0.4))] p-5 sm:p-7" data-testid="featured-blackjack">
           <p className="font-mono text-[10px] tracking-[0.24em] text-emerald-200">FEATURED TABLE</p>
           <h2 className="mt-2 text-3xl font-black">Blackjack</h2>
           <p className="mt-2 max-w-xl text-sm text-white/70">{featured.blurb} Pays 3:2. Deal, hit, stand, double, or split.</p>
           <span className="mt-4 inline-flex h-12 items-center rounded-xl bg-amber-300 px-5 font-black text-black">Sit at the table</span>
         </Link>
+        <GuestPlayChrome compact chips={guest.session?.chips ?? 0} handle={guest.session?.handle ?? "Guest"} streak={guest.session?.streak ?? 0} token={guest.token} onLimitsSaved={() => guest.refresh()} />
 
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
           {rest.map((game) => {
@@ -58,6 +57,7 @@ export default function Arcade() {
           <Link href="/leaderboards" className="rounded-full border border-white/10 px-4 py-2 text-sm">Leaderboards</Link>
           <Link href="/fair" className="rounded-full border border-white/10 px-4 py-2 text-sm">Verify fairness</Link>
         </div>
+        <GuestPlayChrome chips={guest.session?.chips ?? 0} handle={guest.session?.handle ?? "Guest"} streak={guest.session?.streak ?? 0} token={guest.token} onLimitsSaved={() => guest.refresh()} />
       </div>
     </div>
   );

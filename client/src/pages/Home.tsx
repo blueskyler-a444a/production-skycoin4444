@@ -138,6 +138,19 @@ export default function Home() {
               Payments, token functions, and AI actions stay disabled until they are tested and clearly explained.
             </p>
           </div>
+          <div className="mb-6 flex flex-wrap items-center justify-center gap-3">
+            <Link href="/game/blackjack">
+              <Button size="lg" className="h-11 rounded-xl bg-amber-300 px-6 text-sm font-semibold text-slate-950 hover:bg-amber-200" data-testid="home-blackjack-cta">
+                Play Blackjack
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            </Link>
+            <Link href="/arcade">
+              <Button size="lg" variant="outline" className="h-11 rounded-xl border-white/15 px-5 text-sm font-semibold text-white hover:bg-white/5">
+                Open Arcade
+              </Button>
+            </Link>
+          </div>
           {/* ═══ LIVE COMMAND SUBMISSION BAR ═══ */}
           <div className="max-w-3xl mx-auto mb-8">
             <form onSubmit={handleHeroSubmit} className="group">
@@ -209,17 +222,7 @@ export default function Home() {
             </form>
           </div>
 
-          <div className="mx-auto mb-8 max-w-3xl text-left">
-            <CharityBossGoalCard />
-          </div>
-
           <div className="mb-8 flex flex-wrap items-center justify-center gap-3">
-            <Link href="/game/blackjack">
-              <Button size="lg" className="h-11 rounded-xl bg-amber-300 px-6 text-sm font-semibold text-slate-950 hover:bg-amber-200" data-testid="home-blackjack-cta">
-                Play Blackjack
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            </Link>
             <Link href="/explore">
               <Button size="lg" className="h-11 rounded-xl bg-cyan-500 px-6 text-sm font-semibold text-slate-950 hover:bg-cyan-400">
                 Explore
@@ -244,6 +247,10 @@ export default function Home() {
             <MistakeJarQuickButton />
           </div>
           <p className="mb-8 text-xs text-slate-500">No purchase required · No promised token rewards</p>
+
+          <div className="mx-auto mb-8 max-w-3xl text-left">
+            <CharityBossGoalCard />
+          </div>
 
           {/* Platform counts from the database. These are not live market figures. */}
           <p className="mb-3 text-xs uppercase tracking-wider text-muted-foreground">Platform counts</p>

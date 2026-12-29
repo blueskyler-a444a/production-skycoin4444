@@ -63,8 +63,8 @@ export function GuestQuickGame({
         </div>
         {guest.start.isPending && !guest.session ? <p className="text-sm text-white/45">Opening guest play…</p> : null}
         {guest.start.isError ? <p className="text-sm text-amber-200">Guest play could not start.</p> : null}
-        <GuestPlayChrome chips={chips} handle={guest.session?.handle ?? "Guest"} streak={guest.session?.streak ?? 0} token={guest.token} onLimitsSaved={() => guest.refresh()} />
-        <section ref={stageRef} className="relative overflow-hidden rounded-3xl border border-white/10 bg-black/30 p-4 sm:p-5" data-testid={`guest-game-${game}`}>
+        <GuestPlayChrome compact chips={chips} handle={guest.session?.handle ?? "Guest"} streak={guest.session?.streak ?? 0} token={guest.token} onLimitsSaved={() => guest.refresh()} />
+        <section ref={stageRef} className="relative overflow-hidden rounded-3xl border border-white/10 bg-black/30 p-4 pb-28 sm:p-5" data-testid={`guest-game-${game}`}>
           {game !== "daily-wheel" && (
             <div className="mb-4 grid grid-cols-5 gap-2">
               {[1, 5, 10, 25, 50].map((chip) => (
@@ -109,6 +109,7 @@ export function GuestQuickGame({
             <p className="mt-3 text-xs text-white/40">Results land instantly. Replay is one tap.</p>
           )}
         </section>
+        <GuestPlayChrome chips={chips} handle={guest.session?.handle ?? "Guest"} streak={guest.session?.streak ?? 0} token={guest.token} onLimitsSaved={() => guest.refresh()} />
         <GuestSignInPrompt show={prompt} onClose={() => setPrompt(false)} />
       </div>
     </div>

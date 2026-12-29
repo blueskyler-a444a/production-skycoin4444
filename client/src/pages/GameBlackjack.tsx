@@ -11,19 +11,20 @@ export default function GameBlackjack() {
 
   return (
     <div className="cyber-shell min-h-screen overflow-x-hidden text-white">
-      <div className="container mx-auto max-w-3xl space-y-4 px-4 py-6 pb-28">
+      <div className="container mx-auto max-w-3xl space-y-3 px-4 py-4 pb-44">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="font-mono text-[10px] tracking-[0.28em] text-amber-300">FEATURED TABLE</p>
-            <h1 className="mt-1 text-3xl font-black sm:text-4xl">Blackjack</h1>
-            <p className="mt-2 max-w-xl text-sm text-white/55">Casino-style demo table. Blackjack pays 3:2. Guests play immediately with demo chips. Real-money wagering is disabled.</p>
+            <h1 className="mt-1 text-2xl font-black sm:text-4xl">Blackjack</h1>
+            <p className="mt-1 max-w-xl text-sm text-white/55">Pays 3:2. Guests play immediately with demo chips. Real-money wagering is disabled.</p>
           </div>
           <Link href="/arcade" className="rounded-full border border-white/10 px-3 py-1.5 text-sm">All games</Link>
         </div>
         {guest.start.isPending && !guest.session ? <p className="text-sm text-white/45">Opening a guest table…</p> : null}
         {guest.start.isError ? <p className="text-sm text-amber-200">Guest table could not start. Refresh to retry.</p> : null}
-        <GuestPlayChrome chips={chips} handle={handle} streak={streak} token={guest.token} onLimitsSaved={() => guest.refresh()} />
+        <GuestPlayChrome compact chips={chips} handle={handle} streak={streak} token={guest.token} onLimitsSaved={() => guest.refresh()} />
         <BlackjackTable token={guest.token} chips={chips} onSettled={() => guest.refresh()} />
+        <GuestPlayChrome chips={chips} handle={handle} streak={streak} token={guest.token} onLimitsSaved={() => guest.refresh()} />
       </div>
     </div>
   );
