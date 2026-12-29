@@ -91,6 +91,7 @@ describe("Sprint 67 PGP login, fail-closed registration, and schema 0015-0019", 
       "0055_sprint104_foundation",
       "0056_sprint105_hope_onboarding",
       "0054_sprint103_ecosystem",
+      "0057_sprint106_token_features",
   ]);
   });
 

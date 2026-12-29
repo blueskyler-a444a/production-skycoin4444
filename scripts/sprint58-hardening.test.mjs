@@ -36,7 +36,7 @@ test('language-exchange, video-chat, and webhook leftovers no longer invent live
     assert.doesNotMatch(source, /manus-storage|unsplash\.com|picsum\.photos|李明|MOCK_PARTNERS|MOCK_WEBHOOKS|MOCK_CONVERSATIONS/, path);
   }
   const charityGaming = read('client/src/pages/GamingForCharity.tsx');
-  assert.match(charityGaming, /Wager games stay fail-closed while ENABLE_FINANCIAL_FEATURES is false/);
+  assert.match(charityGaming, /SKY444T wagers stay off until ENABLE_TOKEN_WAGERS is true/);
   assert.match(charityGaming, /No fiat cash-out/);
   assert.match(charityGaming, /No real-money wagering/);
   assert.doesNotMatch(charityGaming, /manus-storage|unsplash\.com|picsum\.photos|MOCK_PARTNERS/);

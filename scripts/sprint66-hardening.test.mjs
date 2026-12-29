@@ -83,7 +83,7 @@ test('fail-closed production defaults and PGP registration stay locked', () => {
 
 test('schema journal still includes supplier migration 0014 and ends at 0019', () => {
   const journal = JSON.parse(read('drizzle/meta/_journal.json'));
-  assert.equal(journal.entries.length, 52);
+  assert.equal(journal.entries.length, 53);
   assert.equal(journal.entries[14].tag, '0014_supplier_product_submissions');
   assert.equal(journal.entries[19].tag, '0019_economy_profitability_model');
   assert.equal(journal.entries[20].tag, '0020_engagement_fun_sprint');
@@ -116,6 +116,9 @@ test('schema journal still includes supplier migration 0014 and ends at 0019', (
   assert.equal(journal.entries[47].tag, '0051_sprint101_shop_photos_originals');
   assert.equal(journal.entries[48].tag, '0053_sprint102_trade_room');
   assert.equal(journal.entries[49].tag, '0055_sprint104_foundation');
+  assert.equal(journal.entries[50].tag, '0056_sprint105_hope_onboarding');
+  assert.equal(journal.entries[51].tag, '0054_sprint103_ecosystem');
+  assert.equal(journal.entries[52].tag, '0057_sprint106_token_features');
   assert.equal(journal.entries[50].tag, '0056_sprint105_hope_onboarding');
   assert.equal(journal.entries[51].tag, '0054_sprint103_ecosystem');
   assert.equal(journal.entries[50].tag, '0056_sprint105_hope_onboarding');

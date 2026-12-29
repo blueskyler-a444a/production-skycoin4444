@@ -1,3 +1,4 @@
+import { isFinancialMasterOverride } from "@shared/token-features";
 import { z } from "zod";
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { TRPCError } from "@trpc/server";
@@ -26,7 +27,7 @@ function asStringArray(value: unknown): string[] {
 }
 
 function financialOff() {
-  return process.env.ENABLE_FINANCIAL_FEATURES !== "true";
+  return !isFinancialMasterOverride();
 }
 
 async function mapTeacher(row: typeof teacherProfiles.$inferSelect) {

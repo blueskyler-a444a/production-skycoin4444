@@ -1,3 +1,4 @@
+import { isFinancialMasterOverride } from "@shared/token-features";
 // ════════════════════════════════════════════════════════════════════════
 // HOPE AI Intelligence Layer — tRPC router (controller layer)
 // ────────────────────────────────────────────────────────────────────────
@@ -337,7 +338,7 @@ const aiMarketplaceRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true" && input.priceCents > 0) {
+      if (!isFinancialMasterOverride() && input.priceCents > 0) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Paid SKY444 listings are disabled in this preview." });
       }
       const id = await repo.createMarketListing({ sellerId: ctx.user.id, ...input });
@@ -346,7 +347,7 @@ const aiMarketplaceRouter = router({
 
   // Buyer's spendable SKY444 balance stays unpublished while financial features are off.
   balance: protectedProcedure.query(async ({ ctx }) => {
-    if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+    if (!isFinancialMasterOverride()) {
       return { token: "SKY444", balance: 0, status: "unpublished" as const };
     }
     return { token: "SKY444", balance: await repo.getCoinBalance(ctx.user.id) };
@@ -354,7 +355,7 @@ const aiMarketplaceRouter = router({
 
   // Purchase stays fail-closed while financial features are off.
   purchase: protectedProcedure.input(z.object({ listingId: z.number() })).mutation(async ({ ctx, input }) => {
-    if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+    if (!isFinancialMasterOverride()) {
       throw new TRPCError({ code: "FORBIDDEN", message: "SKY444 marketplace purchases are disabled in this preview." });
     }
     const listing = await repo.getListingFull(input.listingId);

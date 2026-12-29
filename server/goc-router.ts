@@ -1,3 +1,4 @@
+import { isFinancialMasterOverride } from "@shared/token-features";
 /**
  * Global Operations Center (GOC) Router
  *
@@ -121,7 +122,7 @@ async function appointAmbassador(userId: number, regionCode: string, role: strin
 }
 
 async function getGlobalHeatmapData() {
-  if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return [];
+  if (!isFinancialMasterOverride()) return [];
   const db = await getDb();
   if (!db) return [];
   try {

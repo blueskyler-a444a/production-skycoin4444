@@ -1,3 +1,4 @@
+import { isTokenFiatSalesEnabled } from "@shared/token-features";
 /**
  * SKYCOIN4444 — ICO ULTIMATE ECONOMICS ENGINE
  * ─────────────────────────────────────────────
@@ -291,7 +292,7 @@ export const icoEconomicsRouter = router({
       referralCode: z.string().max(50).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, error: "Token sales are disabled in this preview." };
+      if (!isTokenFiatSalesEnabled()) return { success: false, error: "Token sales are disabled in this preview." };
       await ensureICOTables();
       const stripe = getStripe();
       if (!stripe) return { success: false, error: "Payment system unavailable" };
@@ -357,7 +358,7 @@ export const icoEconomicsRouter = router({
   verifyPurchase: protectedProcedure
     .input(z.object({ sessionId: z.string() }))
     .mutation(async ({ ctx, input }) => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, error: "Purchase verification is disabled in this preview." };
+      if (!isTokenFiatSalesEnabled()) return { success: false, error: "Purchase verification is disabled in this preview." };
       await ensureICOTables();
       const stripe = getStripe();
       if (!stripe) return { success: false, error: "Payment system unavailable" };
@@ -415,7 +416,7 @@ export const icoEconomicsRouter = router({
   claimVested: protectedProcedure
     .input(z.object({ purchaseId: z.number() }))
     .mutation(async ({ ctx, input }) => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, error: "Token vesting is disabled in this preview." };
+      if (!isTokenFiatSalesEnabled()) return { success: false, error: "Token vesting is disabled in this preview." };
       await ensureICOTables();
       const db = await getDb();
       if (!db) return { success: false, error: "DB unavailable" };
@@ -469,7 +470,7 @@ export const icoEconomicsRouter = router({
   burnTokens: protectedProcedure
     .input(z.object({ amount: z.number().positive(), reason: z.string().max(200) }))
     .mutation(async ({ ctx, input }) => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, error: "Token burning is disabled in this preview." };
+      if (!isTokenFiatSalesEnabled()) return { success: false, error: "Token burning is disabled in this preview." };
       await ensureICOTables();
       const db = await getDb();
       if (!db) return { success: false };

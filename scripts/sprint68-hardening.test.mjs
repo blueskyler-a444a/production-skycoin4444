@@ -27,7 +27,7 @@ test('Sprint 68 keeps leftover dating, age-gated, and AI-ops pages honest', () =
     assert.match(read(path), /HonestPreviewPage/);
   }
   assert.match(read('client/src/pages/SituationRoom.tsx'), /does not invent a live civilization score/);
-  assert.match(read('client/src/pages/Wallet.tsx'), /No real-money wallet is connected/);
+  assert.match(read('client/src/pages/Wallet.tsx'), /SKY444T Wallet/);
   assert.match(read('client/src/pages/Mining.tsx'), /Mining rewards are disabled/);
 });
 

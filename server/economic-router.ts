@@ -1,3 +1,4 @@
+import { isTokenRewardsEnabled } from "@shared/token-features";
 /**
  * Economic Layer Router
  * Transaction fees, wallet ledger, action value system, SKY444 economy
@@ -243,7 +244,7 @@ export const economicRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, fee: 0, message: "Economic ledger actions are disabled in this preview." };
+      if (!isTokenRewardsEnabled()) return { success: false, fee: 0, message: "Economic ledger actions are disabled in this preview." };
       await ensureEconomicTables();
       const flatFee = ACTION_FEES[input.actionType] ?? 0;
       const pctFee = PERCENTAGE_FEES[input.actionType] ?? 0;
@@ -278,7 +279,7 @@ export const economicRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Reward credits are disabled in this preview." };
+      if (!isTokenRewardsEnabled()) return { success: false, message: "Reward credits are disabled in this preview." };
       await ensureEconomicTables();
       const result = await recordTransaction({
         userId: ctx.user.id,
@@ -372,7 +373,7 @@ export const economicRouter = router({
 
   // Airdrop initial balance to new user (called on first login)
   claimWelcomeBonus: protectedProcedure.mutation(async ({ ctx }) => {
-    if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+    if (!isTokenRewardsEnabled()) {
       return { success: false, message: "Welcome token credits are disabled in this preview." };
     }
     await ensureEconomicTables();

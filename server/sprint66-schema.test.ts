@@ -44,7 +44,7 @@ describe("journaled migration integrity", () => {
   it("uses the MySQL dialect and sequential journal indexes", () => {
     expect(journal.dialect).toBe("mysql");
     expect(journal.entries.map((entry) => entry.idx)).toEqual([...Array(journal.entries.length).keys()]);
-    expect(journal.entries).toHaveLength(52);
+    expect(journal.entries).toHaveLength(53);
     expect(journal.entries[35]?.tag).toBe("0036_sprint89_guest_play_blackjack");
     expect(journal.entries[36]?.tag).toBe("0037_sprint90_email_login");
     expect(journal.entries[19]?.tag).toBe("0019_economy_profitability_model");
@@ -77,6 +77,9 @@ describe("journaled migration integrity", () => {
     expect(journal.entries[47]?.tag).toBe("0051_sprint101_shop_photos_originals");
     expect(journal.entries[48]?.tag).toBe("0053_sprint102_trade_room");
     expect(journal.entries[49]?.tag).toBe("0055_sprint104_foundation");
+    expect(journal.entries[50]?.tag).toBe("0056_sprint105_hope_onboarding");
+    expect(journal.entries[51]?.tag).toBe("0054_sprint103_ecosystem");
+    expect(journal.entries[52]?.tag).toBe("0057_sprint106_token_features");
     expect(journal.entries[50]?.tag).toBe("0056_sprint105_hope_onboarding");
     expect(journal.entries[51]?.tag).toBe("0054_sprint103_ecosystem");
     expect(journal.entries[50]?.tag).toBe("0056_sprint105_hope_onboarding");

@@ -117,6 +117,9 @@ export default function Admin() {
   const suspend = trpc.operator.suspend.useMutation({ onSuccess: () => utils.operator.directory.invalidate() });
   const warnUser = trpc.operator.warnUser.useMutation();
   const adjustBalance = trpc.operator.adjustBalance.useMutation({ onSuccess: () => utils.operator.directory.invalidate() });
+  const freezeAccount = trpc.tokenFeatures.freeze.useMutation();
+  const reverseLedger = trpc.tokenFeatures.reverse.useMutation();
+  const tokenAudit = trpc.tokenFeatures.audit.useQuery({ limit: 20 }, { enabled: isAdmin });
   const revoke = trpc.operator.revokeSessions.useMutation();
   const moderateThread = trpc.operator.moderateThread.useMutation();
   const moderateListing = trpc.operator.moderateListing.useMutation({ onSuccess: () => utils.operator.shopQueue.invalidate() });
@@ -238,6 +241,28 @@ export default function Admin() {
               delta: Number.parseInt(balanceDelta, 10),
               reason: balanceReason,
             })}>Adjust SKY444T Balance</Button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => freezeAccount.mutate({
+              userId: Number.parseInt(balanceUserId, 10),
+              frozen: true,
+              reason: balanceReason || "Admin freeze",
+            })}>Freeze SKY444T account</Button>
+            <Button size="sm" variant="outline" onClick={() => freezeAccount.mutate({
+              userId: Number.parseInt(balanceUserId, 10),
+              frozen: false,
+              reason: balanceReason || "Admin unfreeze",
+            })}>Unfreeze</Button>
+            <Button size="sm" variant="outline" onClick={() => reverseLedger.mutate({
+              userId: Number.parseInt(balanceUserId, 10),
+              amount: Number.parseInt(balanceDelta, 10),
+              reason: balanceReason || "Admin reverse",
+            })}>Reverse SKY444T</Button>
+          </div>
+          <div className="space-y-1 text-xs text-zinc-400">
+            {(tokenAudit.data ?? []).slice(0, 8).map((row) => (
+              <p key={row.id}>{row.action} · user {row.targetUserId ?? "—"} · {row.amount} · {row.detail}</p>
+            ))}
           </div>
         </section>
 

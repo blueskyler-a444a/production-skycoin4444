@@ -365,6 +365,13 @@
       "when": 1798226100000,
       "tag": "0054_sprint103_ecosystem",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "5",
+      "when": 1798228800000,
+      "tag": "0057_sprint106_token_features",
+      "breakpoints": true
     }
   ]
 }

@@ -126,8 +126,8 @@ const NAV_GROUPS = [
         title: "Trade & Earn",
         items: [
           { label: "Mine SKY444", href: "/mining",         icon: Pickaxe,       desc: "Mining rewards are disabled" },
-          { label: "Token Swap",  href: "/token-swap",     icon: ArrowLeftRight,desc: "Swaps are disabled" },
-          { label: "Staking",     href: "/staking",        icon: Zap,           desc: "Staking rewards are disabled" },
+          { label: "Token Swap",  href: "/token-swap",     icon: ArrowLeftRight,desc: "SKY444T testnet swap" },
+          { label: "Staking",     href: "/staking",        icon: Zap,           desc: "Testnet rewards, no cash value" },
           { label: "Yield Farm",  href: "/yield-farming",  icon: Target,        desc: "Farming rewards are disabled" },
         ],
       },

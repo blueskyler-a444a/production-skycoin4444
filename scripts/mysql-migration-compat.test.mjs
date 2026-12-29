@@ -523,3 +523,15 @@ test('sprint 103 ecosystem migration is journaled as 0054 and stays MySQL-compat
   assert.match(sql, /--> statement-breakpoint/);
 });
 
+test('sprint 106 token features migration is journaled as 0057 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0057_sprint106_token_features.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0057_sprint106_token_features'), true);
+  assert.ok(tags.indexOf('0054_sprint103_ecosystem') < tags.indexOf('0057_sprint106_token_features'));
+  const sprint106 = journal.entries.find(entry => entry.tag === '0057_sprint106_token_features');
+  assert.equal(sprint106.when, 1798228800000);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `sky444t_idempotency`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+

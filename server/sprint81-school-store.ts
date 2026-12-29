@@ -223,6 +223,12 @@ export async function submitLteLesson(input: { userId: number; lessonId: string;
     } else {
       const award = await awardSky444tOnce(input.userId, "studyLesson", `lte:${lesson.id}`);
       sky444t = award.amount;
+      try {
+        const { awardEarnSource } = await import("./token-ledger");
+        await awardEarnSource(input.userId, "lesson", lesson.id);
+      } catch {
+        // Lesson progress stays saved if earn-source tables lag.
+      }
     }
   }
   return {
