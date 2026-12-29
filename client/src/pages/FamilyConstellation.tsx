@@ -17,7 +17,7 @@ export default function FamilyConstellation() {
   useEffect(() => subscribeFoundEasterEggs(() => setFound(listFoundEasterEggs())), []);
 
   return (
-    <div className="mx-auto min-h-[80dvh] w-full max-w-lg px-4 py-8" data-testid="family-constellation">
+    <div className="mx-auto min-h-[80dvh] w-full max-w-lg px-4 py-8 pb-44" data-testid="family-constellation">
       <p className="font-mono text-[10px] tracking-[0.28em] text-[#00ff9d]">SECRET SKY</p>
       <h1 className="mt-2 text-3xl font-black text-white">Family Constellation</h1>
       <p className="mt-2 text-sm leading-6 text-zinc-300">
