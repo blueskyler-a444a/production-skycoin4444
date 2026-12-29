@@ -12,19 +12,21 @@ import { utcDayStamp } from "./gaming-fairness";
 export const GUEST_PLAY_STORAGE_KEY = "skycoin4444.guest.play";
 export const GUEST_PLAY_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export const GUEST_PLAY_STARTING_CHIPS = 200;
-export const GUEST_PLAY_DAILY_REFILL = 100;
-export const GUEST_PLAY_CHIP_CAP = 500;
+export const GUEST_PLAY_DAILY_REFILL = 1000;
+export const GUEST_PLAY_REFILL_AMOUNT = 1000;
+export const GUEST_PLAY_CHIP_CAP = 10_000;
 export const GUEST_PLAY_MIN_WAGER = 1;
 export const GUEST_PLAY_MAX_WAGER = 50;
 export const GUEST_PLAY_DEFAULT_DAILY_CAP = 250;
 export const GUEST_PLAY_DEFAULT_SESSION_MINUTES = 30;
 export const GUEST_PLAY_JACKPOT_SEED = 444;
+export const GUEST_PLAY_ACTIONS_PER_MINUTE = 120;
 
 export const GUEST_PLAY_DISCLAIMER =
   `${SKY444T_TOKEN.disclaimer} Guest demo chips have zero cash value, cannot be cashed out, and never convert into SKY444T. Signed-in SKY444T wagers need a one-time 18+ confirmation. Demo chips stay ungated.`;
 
 export const GUEST_PLAY_RESPONSIBLE =
-  "Play for fun with demo chips. Take breaks, set a session timer or daily chip cap, and stop when it stops being enjoyable. This is not real-money gambling.";
+  "Play for fun with demo chips. Optional session and daily reminders never block the next hand. Take a break whenever you want. This is not real-money gambling.";
 
 export const GUEST_PLAY_GAMES = [
   "blackjack",
@@ -116,11 +118,21 @@ export function clampGuestWager(wager: number) {
   return wager;
 }
 
+export function guestNeedsChipRefill(chips: number) {
+  return Math.max(0, chips) < GUEST_PLAY_MAX_WAGER;
+}
+
 export function refillGuestChips(chips: number, refillDay: string | null, today = utcDayStamp()) {
-  if (refillDay === today) return { chips, refillDay: today, refilled: false };
-  const next = Math.min(GUEST_PLAY_CHIP_CAP, Math.max(chips, 0) + GUEST_PLAY_DAILY_REFILL);
-  const topped = chips < GUEST_PLAY_STARTING_CHIPS ? Math.max(next, Math.min(GUEST_PLAY_STARTING_CHIPS, GUEST_PLAY_CHIP_CAP)) : next;
-  return { chips: Math.min(GUEST_PLAY_CHIP_CAP, topped), refillDay: today, refilled: true };
+  const safeChips = Math.max(0, chips);
+  if (refillDay === today) return { chips: safeChips, refillDay: today, refilled: false };
+  const topped = safeChips < GUEST_PLAY_REFILL_AMOUNT ? GUEST_PLAY_REFILL_AMOUNT : safeChips;
+  return { chips: Math.min(GUEST_PLAY_CHIP_CAP, topped), refillDay: today, refilled: topped !== safeChips };
+}
+
+export function grantGuestChipRefill(chips: number) {
+  const safeChips = Math.max(0, chips);
+  if (!guestNeedsChipRefill(safeChips)) return { chips: safeChips, refilled: false };
+  return { chips: Math.min(GUEST_PLAY_CHIP_CAP, Math.max(safeChips, GUEST_PLAY_REFILL_AMOUNT)), refilled: true };
 }
 
 export function nearMissNote(game: string, outcome: string, won: boolean) {
