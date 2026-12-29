@@ -21,6 +21,7 @@ afterEach(() => {
   resetLivePriceCacheForTests();
   setSharedPriceFetch(fetch);
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("live price feed freshness", () => {
