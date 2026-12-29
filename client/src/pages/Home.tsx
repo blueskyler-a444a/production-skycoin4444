@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import { Link, useLocation } from "wouter";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { LOCAL_MEDIA } from "@/lib/localMedia";
 import { FirstTimePgpOnboarding } from "@/components/FirstTimePgpOnboarding";
 import { AntiPhishingPrompt } from "@/components/AntiPhishingPrompt";
@@ -10,9 +10,11 @@ import { MistakeJarQuickButton } from "@/components/MistakeJarQuickButton";
 import { HomeLiveHero } from "@/components/HomeLiveHero";
 import { MemeCoinTicker } from "@/components/MemeCoinTicker";
 import { CommunityPotBar } from "@/components/CommunityPotBar";
-import { WhileYouWereAwayDigest } from "@/components/WhileYouWereAwayDigest";
-import { StreakVaultCard } from "@/components/StreakVaultClaimModal";
 import { HomeVoteCards } from "@/components/HomeVoteCards";
+import { MobileSection } from "@/components/MobileSection";
+
+const WhileYouWereAwayDigest = lazy(() => import("@/components/WhileYouWereAwayDigest").then((mod) => ({ default: mod.WhileYouWereAwayDigest })));
+const StreakVaultCard = lazy(() => import("@/components/StreakVaultClaimModal").then((mod) => ({ default: mod.StreakVaultCard })));
 
 function useCountUp(target: number, duration = 1500) {
   const [count, setCount] = useState(0);
@@ -135,6 +137,27 @@ export default function Home() {
             By Skyler Spillers
           </p>
 
+          <div className="mb-6 flex flex-wrap items-center justify-center gap-3">
+            <Link href="/game/blackjack">
+              <Button size="lg" className="h-11 rounded-xl bg-amber-300 px-6 text-sm font-semibold text-slate-950 hover:bg-amber-200" data-testid="home-blackjack-cta">
+                Play Blackjack
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            </Link>
+            <Link href="/explore">
+              <Button size="lg" className="h-11 rounded-xl bg-cyan-500 px-6 text-sm font-semibold text-slate-950 hover:bg-cyan-400">
+                Explore
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            </Link>
+            <Link href="/social">
+              <Button size="lg" variant="outline" className="h-11 rounded-xl border-white/15 px-5 text-sm font-semibold text-white hover:bg-white/5">
+                Social
+              </Button>
+            </Link>
+          </div>
+          <p className="mb-6 text-xs text-slate-500">No purchase required · No promised token rewards</p>
+
           <div className="mx-auto mb-6 max-w-2xl">
             <p className="mb-3 text-xl font-semibold leading-snug text-white md:text-2xl">
               A digital playground where curiosity turns into progress
@@ -223,23 +246,6 @@ export default function Home() {
           </div>
 
           <div className="mb-8 flex flex-wrap items-center justify-center gap-3">
-            <Link href="/game/blackjack">
-              <Button size="lg" className="h-11 rounded-xl bg-amber-300 px-6 text-sm font-semibold text-slate-950 hover:bg-amber-200" data-testid="home-blackjack-cta">
-                Play Blackjack
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            </Link>
-            <Link href="/explore">
-              <Button size="lg" className="h-11 rounded-xl bg-cyan-500 px-6 text-sm font-semibold text-slate-950 hover:bg-cyan-400">
-                Explore
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            </Link>
-            <Link href="/social">
-              <Button size="lg" variant="outline" className="h-11 rounded-xl border-white/15 px-5 text-sm font-semibold text-white hover:bg-white/5">
-                Social
-              </Button>
-            </Link>
             <Link href="/system-status">
               <Button size="lg" variant="outline" className="h-11 rounded-xl border-white/15 px-5 text-sm font-semibold text-white hover:bg-white/5">
                 System Status
@@ -252,8 +258,6 @@ export default function Home() {
             </Link>
             <MistakeJarQuickButton />
           </div>
-          <p className="mb-8 text-xs text-slate-500">No purchase required · No promised token rewards</p>
-
           <div className="mx-auto mb-8 max-w-3xl text-left">
             <CharityBossGoalCard />
           </div>
@@ -299,14 +303,17 @@ export default function Home() {
         </div>
       </section>
 
-      <WhileYouWereAwayDigest />
-      <section className="container relative z-10 mx-auto mb-8 max-w-5xl px-4">
-        <StreakVaultCard />
-      </section>
+      <Suspense fallback={null}>
+        <WhileYouWereAwayDigest />
+        <section className="container relative z-10 mx-auto mb-8 max-w-5xl px-4">
+          <StreakVaultCard />
+        </section>
+      </Suspense>
 
       {/* ═══════════════════════════════════════════════════════════════
           ABOUT SKYLER SPILLERS — Founder Story
           ═══════════════════════════════════════════════════════════════ */}
+      <MobileSection title="About the founder">
       <section className="py-20 border-t border-border/50 relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-[#00ff9d]/[0.03] via-transparent to-[#f59e0b]/[0.03]" />
         <div className="container relative z-10">
@@ -446,10 +453,12 @@ export default function Home() {
           </div>
         </div>
       </section>
+      </MobileSection>
 
       {/* ═══════════════════════════════════════════════════════════════
           PLATFORM WALKTHROUGH — How It Works
           ═══════════════════════════════════════════════════════════════ */}
+      <MobileSection title="How it works">
       <section className="py-20 border-t border-border/50">
         <div className="container">
           <div className="text-center mb-12">
@@ -548,10 +557,12 @@ export default function Home() {
           </div>
         </div>
       </section>
+      </MobileSection>
 
       {/* ═══════════════════════════════════════════════════════════════
           EXPLORE THE ECOSYSTEM — staged experiences, not availability claims
           ═══════════════════════════════════════════════════════════════ */}
+      <MobileSection title="Explore the ecosystem">
       <section className="py-20 border-t border-border/50 relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-[#00ff9d]/[0.03] via-transparent to-[#00ff9d]/[0.03]" />
         <div className="container relative z-10">
@@ -595,10 +606,12 @@ export default function Home() {
           </div>
         </div>
       </section>
+      </MobileSection>
 
       {/* ═══════════════════════════════════════════════════════════════
           VOICE COMMANDS + CAPABILITIES
           ═══════════════════════════════════════════════════════════════ */}
+      <MobileSection title="Voice and release status">
       <section className="py-20 border-t border-border/50">
         <div className="container">
           <div className="max-w-5xl mx-auto grid md:grid-cols-2 gap-6">
@@ -661,10 +674,12 @@ export default function Home() {
           </div>
         </div>
       </section>
+      </MobileSection>
 
       {/* ═══════════════════════════════════════════════════════════════
           LIVE RESOURCES — status and flagship repository
           ═══════════════════════════════════════════════════════════════ */}
+      <MobileSection title="Live resources">
       <section className="py-20 border-t border-border/50">
         <div className="container">
           <div className="text-center mb-12">
@@ -699,6 +714,7 @@ export default function Home() {
           </div>
         </div>
       </section>
+      </MobileSection>
 
       {/* ═══════════════════════════════════════════════════════════════
           FINAL CTA

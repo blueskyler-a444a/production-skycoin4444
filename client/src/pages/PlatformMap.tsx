@@ -15,6 +15,7 @@ import {
   GitBranch, Webhook, Database, Package, Settings, Mic, CalendarDays,
   Flame, Scissors, UserCircle2, ArrowRight,
 } from "lucide-react";
+import { isUnpublishedPath } from "@shared/unpublished-routes";
 
 type Rarity = "legendary" | "epic" | "rare" | "uncommon" | "common";
 
@@ -254,7 +255,9 @@ const PLATFORM_GROUPS: FeatureGroup[] = [
 ];
 
 const ALL_FEATURES = PLATFORM_GROUPS.flatMap(g =>
-  g.features.map(f => ({ ...f, group: g.label, groupId: g.id, accentText: g.accentText }))
+  g.features
+    .filter((f) => !isUnpublishedPath(f.href))
+    .map(f => ({ ...f, group: g.label, groupId: g.id, accentText: g.accentText }))
 );
 
 export default function PlatformMap() {
@@ -414,7 +417,7 @@ export default function PlatformMap() {
                     <div className="flex-1 h-px bg-slate-800/60" />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-                    {group.features.map(f => (
+                    {group.features.filter((f) => !isUnpublishedPath(f.href)).map(f => (
                       <FeatureCard key={f.href} feature={f} accentText={group.accentText} />
                     ))}
                   </div>

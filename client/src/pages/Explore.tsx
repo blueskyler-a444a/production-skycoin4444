@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
+import { isUnpublishedPath } from "@shared/unpublished-routes";
 
 const CATEGORIES = [
   { icon: TrendingUp, label: "Trending",    desc: "Stored trending posts",           href: "/social",      color: "text-primary",    bg: "bg-primary/10" },
@@ -36,7 +37,7 @@ export default function Explore() {
   const { data: suggestions } = trpc.user.suggestedFollows.useQuery(undefined, { enabled: !!user, retry: false });
 
   const filteredCategories = CATEGORIES.filter(c =>
-    !search || c.label.toLowerCase().includes(search.toLowerCase()) || c.desc.toLowerCase().includes(search.toLowerCase())
+    !isUnpublishedPath(c.href) && (!search || c.label.toLowerCase().includes(search.toLowerCase()) || c.desc.toLowerCase().includes(search.toLowerCase()))
   );
 
   return (

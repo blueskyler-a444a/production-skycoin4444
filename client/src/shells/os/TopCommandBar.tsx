@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useAppStore } from "@/shared/state/appStore";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { isUnpublishedPath } from "@shared/unpublished-routes";
 import { Link, useLocation } from "wouter";
 import { getLoginUrl } from "@/const";
 
@@ -321,7 +322,7 @@ function MegaPanel({ group, onClose }: { group: typeof NAV_GROUPS[0]; onClose: (
                 {section.title}
               </p>
               <div className="space-y-0.5">
-                {section.items.map(item => (
+                {section.items.filter((item) => !isUnpublishedPath(item.href)).map(item => (
                   <button
                     key={item.href}
                     onClick={() => { navigate(item.href); onClose(); }}
@@ -705,7 +706,7 @@ export function TopCommandBar() {
                   <p className={`text-[11px] font-bold uppercase tracking-wider ${group.accentText}`}>{group.label}</p>
                 </div>
                 <div className="grid grid-cols-2 gap-1">
-                  {group.sections.flatMap(s => s.items).map(item => (
+                  {group.sections.flatMap(s => s.items).filter((item) => !isUnpublishedPath(item.href)).map(item => (
                     <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} className="block">
                       <div className="flex items-center gap-2.5 px-3 py-3 rounded-xl hover:bg-slate-800/70 active:bg-slate-700/80 active:scale-[0.98] transition-all duration-150 cursor-pointer border border-transparent hover:border-slate-700/50">
                         <item.icon className={`w-4 h-4 ${group.accentText} shrink-0`} />

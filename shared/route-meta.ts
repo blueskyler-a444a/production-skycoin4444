@@ -4,6 +4,7 @@
  */
 
 import { jsonLdScriptTag } from "./seo";
+import { isUnpublishedPath } from "./unpublished-routes";
 
 export const SITE_NAME = "SKYCOIN4444";
 export const DEFAULT_TITLE = "SKYCOIN4444 — Learn, Create, Connect & Play";
@@ -215,6 +216,14 @@ function normalizePath(pathname: string): string {
 
 export function routeMetaForPath(pathname: string): RouteMeta {
   const path = normalizePath(pathname);
+  if (isUnpublishedPath(path)) {
+    const known = ROUTE_META[path];
+    return {
+      title: known?.title ?? "Coming soon · SKYCOIN4444",
+      description: known?.description ?? "This area is unpublished and stays reachable as a coming-soon preview.",
+      robots: "noindex, nofollow",
+    };
+  }
   if (ROUTE_META[path]) return ROUTE_META[path];
   if (path.startsWith("/hangouts/")) return ROUTE_META["/hangouts"];
   if (path.startsWith("/boards/litty")) return ROUTE_META["/boards/litty"];

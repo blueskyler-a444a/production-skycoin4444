@@ -3,6 +3,8 @@
  * Canonical host is always https://skycoin4444.com unless a staging origin is configured.
  */
 
+import { isUnpublishedPath } from "./unpublished-routes";
+
 const SITE_NAME = "SKYCOIN4444";
 const OG_IMAGE_PATH = "/og-image.png";
 const DEFAULT_DESCRIPTION =
@@ -76,7 +78,7 @@ export function robotsTxt(origin = CANONICAL_SITE_ORIGIN): string {
 
 export function sitemapXml(origin = CANONICAL_SITE_ORIGIN, lastmod = new Date().toISOString().slice(0, 10)): string {
   const safeOrigin = origin.replace(/\/$/, "") || CANONICAL_SITE_ORIGIN;
-  const urls = PUBLIC_SITEMAP_PATHS.map((path) => {
+  const urls = PUBLIC_SITEMAP_PATHS.filter((path) => !isUnpublishedPath(path)).map((path) => {
     const loc = `${safeOrigin}${path === "/" ? "/" : path}`;
     const priority = path === "/" ? "1.0" : path.startsWith("/game/") || path === "/arcade" || path === "/shop" ? "0.8" : "0.6";
     return `  <url>\n    <loc>${escapeXml(loc)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>${priority}</priority>\n  </url>`;

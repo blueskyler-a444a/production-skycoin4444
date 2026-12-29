@@ -7,6 +7,7 @@ import { SUPER_SHOP_CATEGORIES } from "@shared/super-shop-catalog";
 import { SKY_SCHOOL_TRACKS } from "@shared/sky-school-catalog";
 import { BOUNTY_CATEGORIES } from "@shared/sprint82";
 import { NAV_ITEMS, type NavItem } from "@/lib/navRegistry";
+import { isUnpublishedPath } from "@shared/unpublished-routes";
 
 export type SearchKind =
   | "route"
@@ -240,7 +241,7 @@ export function filterSearchCatalog(
   entries: SearchEntry[],
   isAdmin = false,
 ): SearchEntry[] {
-  const visible = entries.filter((entry) => !entry.requiresAdmin || isAdmin);
+  const visible = entries.filter((entry) => (!entry.requiresAdmin || isAdmin) && !isUnpublishedPath(entry.href.split("?")[0] ?? entry.href));
   const needle = query.trim().toLowerCase();
   if (!needle) {
     const featured = [

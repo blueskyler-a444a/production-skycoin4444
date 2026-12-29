@@ -10,7 +10,7 @@ export default function ActivityHub() {
         { href: "/notifications", label: "Notifications", description: "Open the live notification list and mark items read." },
         { href: "/messages", label: "Messages & Calls", description: "Jump into unread private conversations." },
         { href: "/dashboard", label: "Dashboard", description: "Account overview and personal shortcuts." },
-        { href: "/quests", label: "Quests & Good Karma", description: "See daily challenges tied to recent activity." },
+        { href: "/arcade", label: "Arcade", description: "Casual games that stay available while quest rewards are unpublished." },
       ]}
       actions={[
         { href: "/notifications", label: "Open notifications" },

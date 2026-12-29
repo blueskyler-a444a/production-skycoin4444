@@ -3,6 +3,8 @@
  * Header, mobile bar, Explore drawer, and voice aliases all read from here.
  */
 
+import { isUnpublishedPath } from "@shared/unpublished-routes";
+
 export const NAV_CATEGORIES = [
   "Social & Fun",
   "Play & Give",
@@ -538,15 +540,15 @@ export function getNavItemByPath(path: string): NavItem | undefined {
 }
 
 export function visibleNavItems(isAdmin = false): NavItem[] {
-  return NAV_ITEMS.filter((item) => !item.requiresAdmin || isAdmin);
+  return NAV_ITEMS.filter((item) => (!item.requiresAdmin || isAdmin) && !isUnpublishedPath(item.path));
 }
 
 export function primaryNavItems(): NavItem[] {
-  return NAV_ITEMS.filter((item) => item.showInPrimaryNav);
+  return visibleNavItems().filter((item) => item.showInPrimaryNav);
 }
 
 export function mobileBarNavItems(): NavItem[] {
-  return NAV_ITEMS.filter((item) => item.showInMobileBar);
+  return visibleNavItems().filter((item) => item.showInMobileBar);
 }
 
 export function groupedNavItems(isAdmin = false): Array<{ category: NavCategory; items: NavItem[] }> {
