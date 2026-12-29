@@ -29,6 +29,11 @@ export const DROPSHIP_CATEGORIES = [
   { id: "phone-cases", label: "Phone Cases" },
   { id: "gaming", label: "Gaming Accessories" },
   { id: "self-care", label: "Self-Care" },
+  { id: "outdoor-camping", label: "Outdoor & Camping" },
+  { id: "jewelry", label: "Jewelry" },
+  { id: "party-decor", label: "Party & Holiday Decor" },
+  { id: "office-school", label: "Office & School" },
+  { id: "apparel-accessories", label: "Apparel Accessories" },
 ] as const;
 
 export type DropshipCategoryId = (typeof DROPSHIP_CATEGORIES)[number]["id"];
@@ -91,6 +96,7 @@ export type DropshipProduct = {
   supplierUnit?: string | null;
   image?: string;
   gallery?: string[];
+  bestSeller?: boolean;
 };
 
 export function retailPriceCents(supplierCostCents: number): number {
@@ -195,6 +201,7 @@ export const DROPSHIP_CATALOG: DropshipProduct[] = [
     supplierUnit: item.supplierUnit,
     image: item.image,
     gallery: item.gallery,
+    bestSeller: Boolean(item.bestSeller),
   })),
 ];
 

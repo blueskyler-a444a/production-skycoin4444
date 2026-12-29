@@ -1,11 +1,28 @@
+import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { CASUAL_GAMES, CASUAL_PLAY_DISCLAIMER } from "@shared/casual-play";
+import { readCasualGuestToken, writeCasualGuestToken } from "@/lib/casualGuest";
 import { Gamepad2, Flame, Trophy } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export default function PlayHub() {
   const catalog = trpc.casualPlay.catalog.useQuery();
   const games = catalog.data?.games ?? CASUAL_GAMES;
+  const { isAuthenticated } = useAuth();
+  const [guestToken, setGuestToken] = useState<string | null>(() => readCasualGuestToken());
+  const startGuest = trpc.casualPlay.startGuest.useMutation();
+  const refill = trpc.casualPlay.refillDemoChips.useMutation();
+  const profile = trpc.casualPlay.profile.useQuery({ guestToken: guestToken ?? undefined });
+
+  useEffect(() => {
+    if (isAuthenticated || guestToken) return;
+    void startGuest.mutateAsync().then((session) => {
+      writeCasualGuestToken(session.token);
+      setGuestToken(session.token);
+    });
+  }, [guestToken, isAuthenticated, startGuest]);
 
   return (
     <div className="cyber-shell min-h-screen overflow-x-hidden text-white">
@@ -19,10 +36,40 @@ export default function PlayHub() {
           <p className="mt-2 max-w-2xl text-xs text-amber-200/80">{catalog.data?.disclaimer ?? CASUAL_PLAY_DISCLAIMER}</p>
         </div>
 
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="rounded-2xl border border-white/10 p-4">
+            <Flame className="h-4 w-4 text-amber-300" />
+            <p className="mt-2 text-sm font-semibold">Streak {profile.data?.streak ?? 0} days</p>
+            <p className="mt-1 text-xs text-white/50">Play today to keep the streak and collect bonus demo chips.</p>
+          </div>
+          <div className="rounded-2xl border border-white/10 p-4">
+            <p className="text-sm font-semibold">Demo chips {profile.data?.demoChips ?? 80}</p>
+            <p className="mt-1 text-xs text-white/50">$0 cash value. Guests can refill for free anytime.</p>
+            <Button
+              type="button"
+              size="sm"
+              className="mt-3"
+              data-testid="hub-refill"
+              onClick={() => {
+                void refill.mutateAsync({ guestToken: isAuthenticated ? undefined : guestToken ?? undefined }).then(() => profile.refetch());
+              }}
+            >
+              Free chip refill
+            </Button>
+          </div>
+          <div className="rounded-2xl border border-white/10 p-4">
+            <Trophy className="h-4 w-4 text-cyan-300" />
+            <p className="mt-2 text-sm font-semibold">Badges {(profile.data?.achievements ?? []).length}</p>
+            <p className="mt-1 text-xs text-white/50">
+              {(profile.data?.achievements ?? []).slice(0, 3).map((item) => item.title).join(" · ") || "Finish a run to earn the first badge."}
+            </p>
+          </div>
+        </div>
+
         <section data-testid="quick-play-section" className="rounded-3xl border border-cyan-400/20 bg-[radial-gradient(circle_at_top,_rgba(34,211,238,0.12),_transparent_46%)] p-4 sm:p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 text-xl font-bold"><Gamepad2 className="h-5 w-5 text-cyan-300" /> Quick Play</h2>
-            <p className="font-mono text-xs text-white/45">Today {catalog.data?.dayStamp ?? "UTC"}</p>
+            <p className="font-mono text-xs text-white/45">Today {catalog.data?.dayStamp ?? "UTC"} · daily challenge on</p>
           </div>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {games.map((game) => (
@@ -49,7 +96,7 @@ export default function PlayHub() {
           <div className="rounded-2xl border border-white/10 p-4">
             <Trophy className="h-4 w-4 text-cyan-300" />
             <p className="mt-2 text-sm font-semibold">Guest leaderboards</p>
-            <p className="mt-1 text-xs text-white/50">Daily, weekly, and all-time boards stay open without sign-in.</p>
+            <p className="mt-1 text-xs text-white/50">Each cabinet keeps daily, weekly, and all-time boards without sign-in.</p>
           </div>
           <Link href="/gaming" className="rounded-2xl border border-white/10 p-4 hover:border-amber-300/40">
             <p className="text-sm font-semibold">Daily wheel and streaks</p>

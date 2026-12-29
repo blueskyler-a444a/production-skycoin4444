@@ -8,9 +8,11 @@ import {
   triviaRunScore,
   validateCasualScore,
 } from "@shared/casual-play";
-import { create2048, createSnake, move2048, stepSnake, swapMatch3, createMatch3 } from "@shared/casual-play-engines";
+import { create2048, createSnake, move2048, stepSnake, swapMatch3, createMatch3, createSweep, revealSweep, createHilo, guessHilo, createDice, rerollDice } from "@shared/casual-play-engines";
 import {
+  getCasualProfile,
   listCasualLeaderboard,
+  refillCasualDemoChips,
   resetCasualPlayMemoryForTests,
   resolveCasualIdentity,
   startCasualGuest,
@@ -61,6 +63,16 @@ describe("casual play engines", () => {
     expect(gems.cells).toHaveLength(49);
     expect(swapMatch3(gems, 0, 1).cells).toHaveLength(49);
   });
+
+  it("plays mines, hi-lo, and dice from a seed", () => {
+    const sweep = revealSweep(createSweep(11), 0);
+    expect(sweep.moves).toBe(1);
+    expect(sweep.revealed[0]).toBe(true);
+    const climb = guessHilo(createHilo(5), "higher");
+    expect(climb.moves).toBe(1);
+    const dice = rerollDice(createDice(3));
+    expect(dice.dice).toHaveLength(5);
+  });
 });
 
 describe("casual play store", () => {
@@ -84,8 +96,13 @@ describe("casual play store", () => {
     expect(saved.success).toBe(true);
     if (!saved.success) return;
     expect(saved.guest).toBe(true);
+    expect(saved.chipsEarned).toBeGreaterThan(0);
     const board = await listCasualLeaderboard({ gameId: "snake", period: "daily" });
     expect(board.some((row) => row.score === 20)).toBe(true);
+    const profile = await getCasualProfile(identity);
+    expect(profile.demoChips).toBeGreaterThan(80);
+    const refill = await refillCasualDemoChips(identity);
+    expect(refill.demoChips).toBeGreaterThanOrEqual(80);
   });
 
   it("rejects a second submit and an oversized score", async () => {

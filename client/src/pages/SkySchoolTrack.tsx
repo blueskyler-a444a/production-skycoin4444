@@ -25,6 +25,11 @@ export default function SkySchoolTrack() {
           <p className="font-mono text-xs tracking-[0.25em] text-cyan-300">{data.glyph} TRACK</p>
           <h1 className="mt-2 text-4xl font-black">{data.title}</h1>
           <p className="mt-2 max-w-2xl text-sm text-white/55">{data.summary}</p>
+          {data.relatedHref && (
+            <Link href={data.relatedHref} className="mt-3 inline-flex text-sm text-amber-200 underline">
+              {data.relatedLabel ?? "Open related area"}
+            </Link>
+          )}
         </div>
         <div className="h-2 rounded-full bg-white/10">
           <div className="h-2 rounded-full bg-cyan-400" style={{ width: `${data.progress}%` }} />

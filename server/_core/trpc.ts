@@ -89,6 +89,7 @@ const PUBLIC_MUTATIONS = new Set([
   "casualPlay.startGuest",
   "casualPlay.startRun",
   "casualPlay.submitScore",
+  "casualPlay.refillDemoChips",
   "shopCheckout.checkout",
 ]);
 

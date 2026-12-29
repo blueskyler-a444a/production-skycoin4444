@@ -80,13 +80,8 @@ export function guardOutboundText(userId: number, scope: string, content: string
 }
 
 export async function usersAreConnected(a: number, b: number) {
-  return withDb(async (db) => {
-    const [row] = await db.select({ id: follows.id }).from(follows).where(or(
-      and(eq(follows.followerId, a), eq(follows.followingId, b)),
-      and(eq(follows.followerId, b), eq(follows.followingId, a)),
-    )).limit(1);
-    return Boolean(row);
-  }, false);
+  const { areFriends } = await import("./sprint95-friends-store");
+  return areFriends(a, b);
 }
 
 export async function requireAgeGate(userId: number, context: string) {

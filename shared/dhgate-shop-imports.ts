@@ -1,4 +1,5 @@
 import { findBlockedBrands } from "./brand-blocklist";
+import { DHGATE_BESTSELLER_IMPORTS } from "./dhgate-bestsellers";
 
 export type ShopImportProduct = {
   sku: string;
@@ -25,6 +26,7 @@ export type ShopImportProduct = {
   freeShipping: boolean;
   glyph: string;
   accent: string;
+  bestSeller?: boolean;
 };
 
 export function charmPriceCentsFromCostUsd(costUsd: number): number {
@@ -3730,14 +3732,29 @@ const RAW: ShopImportProduct[] = [
   }
 ];
 
-for (const item of RAW) {
-  const blocked = findBlockedBrands(item.title, item.supplierStore, item.supplierUrl);
+export const UNPUBLISHED_SHOP_SKUS = [
+  "DS-BAG-BROWN",
+  "DS-BAG-PINK",
+  "DS-BAG-UNDERARM",
+  "DS-BAG-COMMUTE",
+  "DS-BAG-BOSTON",
+  "DS-PHONECAS-1105099053",
+  "DS-TRAVEL-1036800839",
+  "DS-TRAVEL-1139793635",
+  "DS-SELFCARE-1133557342",
+  "DS-SELFCARE-1124586836",
+  "DS-SELFCARE-1062179969",
+] as const;
+const COMBINED: ShopImportProduct[] = [...RAW, ...DHGATE_BESTSELLER_IMPORTS];
+for (const item of COMBINED) {
+  if ((UNPUBLISHED_SHOP_SKUS as readonly string[]).includes(item.sku)) continue;
+  const blocked = findBlockedBrands(item.title, item.description, item.supplierStore, item.supplierUrl);
   if (blocked.blocked) throw new Error(`Blocked branded import ${item.itemCode}: ${blocked.matches.join(", ")}`);
   if (/designer/i.test(item.title)) throw new Error(`Title still says designer: ${item.sku}`);
 }
 
-export const UNPUBLISHED_SHOP_SKUS = ["DS-BAG-BROWN"] as const;
-export const DHGATE_SHOP_IMPORTS: ShopImportProduct[] = RAW.filter((item) => !UNPUBLISHED_SHOP_SKUS.includes(item.sku as typeof UNPUBLISHED_SHOP_SKUS[number]));
+export const DHGATE_SHOP_IMPORTS: ShopImportProduct[] = COMBINED.filter((item) => !UNPUBLISHED_SHOP_SKUS.includes(item.sku as typeof UNPUBLISHED_SHOP_SKUS[number]));
+export const BESTSELLER_IMPORTS = DHGATE_SHOP_IMPORTS.filter((item) => item.bestSeller);
 export const BAG_IMPORTS = DHGATE_SHOP_IMPORTS.filter((item) => item.category === "bags");
 export const LIGHT_IMPORTS = DHGATE_SHOP_IMPORTS.filter((item) => item.category === "lights");
 
@@ -3755,11 +3772,11 @@ export function importedShopImage(sku: string, size: "sm" | "md" | "lg" = "md"):
 export function listSupplierProfiles() {
   const stores = new Map<string, { storeId: string; storeName: string; feedbackPercent: number | null; productCount: number }>();
   for (const item of DHGATE_SHOP_IMPORTS) {
-    const key = item.supplierStoreId || item.supplierStore;
-    const current = stores.get(key) ?? { storeId: key, storeName: item.supplierStore, feedbackPercent: item.sellerFeedbackPercent, productCount: 0 };
+    const key = item.supplierStoreId || item.supplierStore || item.sku;
+    const current = stores.get(key) ?? { storeId: key, storeName: item.supplierStore || "DHgate supplier", feedbackPercent: item.sellerFeedbackPercent, productCount: 0 };
     current.productCount += 1;
     if (item.sellerFeedbackPercent != null) current.feedbackPercent = item.sellerFeedbackPercent;
     stores.set(key, current);
   }
-  return [...stores.values()].sort((a, b) => a.storeName.localeCompare(b.storeName));
+  return [...stores.values()].sort((a, b) => String(a.storeName).localeCompare(String(b.storeName)));
 }

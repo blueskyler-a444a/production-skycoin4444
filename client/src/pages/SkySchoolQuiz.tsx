@@ -110,6 +110,15 @@ export default function SkySchoolQuiz() {
                 Study rewards: {result.rewards.map((reward) => `${reward.amount} SKY444T`).join(", ")}. {result.disclaimer}
               </p>
             )}
+            {result.rewardsEnabled === false && (
+              <p className="mt-2 text-sm text-white/55">SKY444T quiz rewards stay gated while token features are off. XP and badges still record.</p>
+            )}
+            {result.certificate && (
+              <Link href={`/sky-school/certificate/${result.certificate.verificationHash}`} className="mt-3 inline-block text-sm text-emerald-300 underline">
+                Open shareable certificate
+              </Link>
+            )}
+            <Link href="/gaming" className="mt-3 block text-sm text-cyan-300 underline">Practice these questions in Trivia Blitz</Link>
           </div>
         )}
       </div>

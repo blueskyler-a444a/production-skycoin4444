@@ -10,12 +10,16 @@ import {
 } from "../drizzle/schema-extended";
 import {
   CASUAL_ACHIEVEMENTS,
+  CASUAL_DEMO_CHIP_CAP,
+  CASUAL_DEMO_CHIP_REFILL,
+  CASUAL_DEMO_CHIP_START,
   CASUAL_GAMES,
   CASUAL_REWARD_DAILY_CAP,
   CASUAL_SUBMIT_MAX_PER_WINDOW,
   CASUAL_SUBMIT_WINDOW_MS,
   casualGameById,
   dailyChallengeSeed,
+  demoChipsForRun,
   isCasualGameId,
   rewardForScore,
   validateCasualScore,
@@ -76,6 +80,7 @@ type ProfileRow = {
   achievementsJson: string;
   gamesPlayedJson: string;
   charityXp: number;
+  demoChips: number;
 };
 
 const memory = {
@@ -164,6 +169,7 @@ function emptyProfile(identity: Identity): ProfileRow {
     achievementsJson: "[]",
     gamesPlayedJson: "[]",
     charityXp: 0,
+    demoChips: CASUAL_DEMO_CHIP_START,
   };
 }
 
@@ -222,6 +228,7 @@ async function loadProfile(identity: Identity): Promise<ProfileRow> {
         achievementsJson: row.achievementsJson,
         gamesPlayedJson: row.gamesPlayedJson,
         charityXp: row.charityXp,
+        demoChips: row.demoChips ?? CASUAL_DEMO_CHIP_START,
       }
     : emptyProfile(identity);
   memory.profiles.set(identity.key, profile);
@@ -241,6 +248,7 @@ async function saveProfile(profile: ProfileRow) {
         achievementsJson: profile.achievementsJson,
         gamesPlayedJson: profile.gamesPlayedJson,
         charityXp: profile.charityXp,
+        demoChips: profile.demoChips,
       },
     });
     return true;
@@ -427,6 +435,13 @@ export async function submitCasualScore(input: {
 
   const reward = rewardForScore(run.gameId, input.score, run.daily);
   profile.charityXp += reward.charityXp;
+  const chipsEarned = demoChipsForRun({
+    score: input.score,
+    daily: run.daily,
+    streak: profile.currentStreak,
+    beatBest,
+  });
+  profile.demoChips = Math.min(CASUAL_DEMO_CHIP_CAP, profile.demoChips + chipsEarned);
   const achievements = unlockAchievements(profile, {
     gameId: run.gameId as CasualGameId,
     score: input.score,
@@ -469,10 +484,22 @@ export async function submitCasualScore(input: {
     achievements,
     charityXp: reward.charityXp,
     sky444t,
+    demoChips: profile.demoChips,
+    chipsEarned,
     rewardCapped: alreadyCapped,
     guest: !input.identity.userId,
     signInToSave: !input.identity.userId && beatBest,
   };
+}
+
+export async function refillCasualDemoChips(identity: Identity) {
+  const profile = await loadProfile(identity);
+  if (profile.demoChips >= CASUAL_DEMO_CHIP_REFILL) {
+    return { success: true as const, demoChips: profile.demoChips, refilled: false };
+  }
+  profile.demoChips = CASUAL_DEMO_CHIP_REFILL;
+  await saveProfile(profile);
+  return { success: true as const, demoChips: profile.demoChips, refilled: true };
 }
 
 export async function listCasualLeaderboard(input: {
@@ -525,6 +552,7 @@ export async function getCasualProfile(identity: Identity | null) {
       achievements: [] as typeof CASUAL_ACHIEVEMENTS[number][],
       gamesPlayed: [] as string[],
       charityXp: 0,
+      demoChips: CASUAL_DEMO_CHIP_START,
     };
   }
   const profile = await loadProfile(identity);
@@ -536,6 +564,7 @@ export async function getCasualProfile(identity: Identity | null) {
     achievements: CASUAL_ACHIEVEMENTS.filter((item) => unlocked.has(item.id)),
     gamesPlayed: parseJson<string[]>(profile.gamesPlayedJson, []),
     charityXp: profile.charityXp,
+    demoChips: profile.demoChips,
   };
 }
 

@@ -96,6 +96,7 @@ export default function ShopProduct() {
           <p className="text-sm leading-6 text-zinc-400">{data.description}</p>
           <p className="font-mono text-xl text-cyan-300">{imported?.priceFrom ? "from " : ""}{formatUsd(data.retailPriceCents)} · {data.sky444tPrice} SKY444T</p>
           <div className="flex flex-wrap gap-1">
+            {imported?.bestSeller ? <Badge className="border-cyan-400/30 bg-cyan-400/10 text-cyan-200">Best Seller</Badge> : null}
             {imported?.rating ? <Badge className="border-amber-400/30 bg-amber-400/10 text-amber-200">{imported.rating}★ · {imported.reviews ?? 0} reviews</Badge> : null}
             {imported?.sold ? <Badge className="border-white/10 bg-white/5 text-zinc-300">{imported.sold} sold</Badge> : null}
             {imported?.freeShipping ? <Badge className="border-emerald-400/30 bg-emerald-400/10 text-emerald-200">Free shipping</Badge> : null}

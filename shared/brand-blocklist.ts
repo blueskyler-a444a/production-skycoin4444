@@ -8,6 +8,14 @@ export const BLOCKED_BRAND_TERMS = [
   "nike",
   "adidas",
   "gucci",
+  "coach",
+  "swissmilitary",
+  "swiss military",
+  "himi",
+  "wantmei",
+  "velvet volume",
+  "velvet_volume",
+  "dreamdeer",
   "miu miu",
   "miumiu",
   "louis vuitton",
@@ -70,6 +78,12 @@ export const BLOCKED_BRAND_TERMS = [
   "beats headphones",
   "samsung galaxy",
   "google pixel",
+  "acne studios",
+  "human made",
+  "converse",
+  "freddy krueger",
+  "mercedes",
+  "beats",
 ] as const;
 
 export type BrandBlockMatch = {

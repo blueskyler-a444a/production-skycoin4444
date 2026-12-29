@@ -7,7 +7,7 @@
 import { utcDayStamp } from "./gaming-fairness";
 
 export const CASUAL_PLAY_DISCLAIMER =
-  "Casual skill games award optional sandbox SKY444T testnet credits and charity XP for signed-in players. Guests can play every game. Scores are sanity-checked on the server. No cash-out.";
+  "Casual skill games award demo chips with $0 cash value, plus optional sandbox SKY444T testnet credits and charity XP for signed-in players. Guests can play every game and refill demo chips for free. Scores are sanity-checked on the server. No cash-out.";
 
 export const CASUAL_GAME_IDS = [
   "stack",
@@ -18,6 +18,9 @@ export const CASUAL_GAME_IDS = [
   "runner",
   "word",
   "trivia",
+  "mines",
+  "hilo",
+  "dice",
 ] as const;
 
 export type CasualGameId = (typeof CASUAL_GAME_IDS)[number];
@@ -44,6 +47,9 @@ export const CASUAL_GAMES: CasualGameDef[] = [
   { id: "runner", title: "Sky Dash", blurb: "Jump, duck, and keep the endless run going.", href: "/play/runner", maxScore: 100_000, minDurationMs: 1_500, maxDurationMs: 30 * 60_000, maxScorePerSecond: 80, milestone: 400, daily: true },
   { id: "word", title: "Daily Word", blurb: "Guess the five-letter word. Everyone shares today's puzzle.", href: "/play/word", maxScore: 1_000, minDurationMs: 1_000, maxDurationMs: 30 * 60_000, maxScorePerSecond: 1_000, milestone: 400, daily: true },
   { id: "trivia", title: "Sky Quiz", blurb: "Crypto and DevOps trivia tied to Sky School lessons.", href: "/play/trivia", maxScore: 2_000, minDurationMs: 3_000, maxDurationMs: 20 * 60_000, maxScorePerSecond: 400, milestone: 600, daily: true },
+  { id: "mines", title: "Sky Sweep", blurb: "Clear the minefield. Flag, reveal, and finish the board.", href: "/play/mines", maxScore: 8_000, minDurationMs: 2_000, maxDurationMs: 20 * 60_000, maxScorePerSecond: 200, milestone: 400, daily: true },
+  { id: "hilo", title: "Hi-Lo Climb", blurb: "Call higher or lower and keep the streak climbing.", href: "/play/hilo", maxScore: 4_000, minDurationMs: 1_500, maxDurationMs: 15 * 60_000, maxScorePerSecond: 120, milestone: 240, daily: true },
+  { id: "dice", title: "Sky Dice", blurb: "Hold, reroll, and chase a daily dice target.", href: "/play/dice", maxScore: 3_000, minDurationMs: 1_500, maxDurationMs: 15 * 60_000, maxScorePerSecond: 150, milestone: 180, daily: true },
 ];
 
 export const CASUAL_ACHIEVEMENTS = [
@@ -64,6 +70,15 @@ export const CASUAL_REWARD_PER_RUN = 1;
 export const CASUAL_CHARITY_XP_PER_RUN = 4;
 export const CASUAL_SUBMIT_WINDOW_MS = 60 * 60 * 1000;
 export const CASUAL_SUBMIT_MAX_PER_WINDOW = 40;
+export const CASUAL_DEMO_CHIP_START = 80;
+export const CASUAL_DEMO_CHIP_REFILL = 80;
+export const CASUAL_DEMO_CHIP_CAP = 400;
+
+export function demoChipsForRun(input: { score: number; daily: boolean; streak: number; beatBest: boolean }): number {
+  if (input.score <= 0) return 2;
+  const streakBonus = Math.min(20, Math.max(0, input.streak) * 2);
+  return Math.min(40, 4 + (input.daily ? 8 : 0) + streakBonus + (input.beatBest ? 4 : 0));
+}
 
 export function isCasualGameId(value: string): value is CasualGameId {
   return (CASUAL_GAME_IDS as readonly string[]).includes(value);
@@ -130,6 +145,9 @@ export function validateCasualScore(input: ScoreSubmission): { ok: true } | { ok
     return { ok: false, reason: "Daily Word accepts one to six guesses." };
   }
   if (game.id === "trivia" && input.moves > 12) return { ok: false, reason: "Sky Quiz accepts at most twelve answers." };
+  if (game.id === "mines" && input.moves > 200) return { ok: false, reason: "Sky Sweep accepts a bounded number of reveals." };
+  if (game.id === "hilo" && input.moves > 80) return { ok: false, reason: "Hi-Lo Climb accepts a bounded streak." };
+  if (game.id === "dice" && (input.moves < 1 || input.moves > 24)) return { ok: false, reason: "Sky Dice accepts one to twenty-four rolls." };
   return { ok: true };
 }
 

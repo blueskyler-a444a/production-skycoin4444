@@ -1,9 +1,11 @@
+import { SKY_SCHOOL_QUIZZES } from "./sky-school-catalog";
+
 export type TriviaQuestion = {
   id: string;
   prompt: string;
   options: string[];
   correctIndex: number;
-  topic: "crypto" | "devops" | "ai";
+  topic: "crypto" | "devops" | "ai" | "school";
 };
 
 export const TRIVIA_BLITZ_QUESTIONS: TriviaQuestion[] = [
@@ -21,8 +23,24 @@ export const TRIVIA_BLITZ_QUESTIONS: TriviaQuestion[] = [
   { id: "t12", topic: "crypto", prompt: "PvP Coinflip split of the pot is:", options: ["100% platform", "85% winner / 10% charity / 5% platform", "50% miner fee"], correctIndex: 1 },
 ];
 
+export function schoolTriviaQuestions(): TriviaQuestion[] {
+  return SKY_SCHOOL_QUIZZES.flatMap((quiz) =>
+    quiz.questions.map((question) => ({
+      id: `school-${question.id}`,
+      prompt: question.prompt,
+      options: question.options,
+      correctIndex: question.correctIndex,
+      topic: "school" as const,
+    })),
+  );
+}
+
+export function triviaQuestionPool(): TriviaQuestion[] {
+  return [...TRIVIA_BLITZ_QUESTIONS, ...schoolTriviaQuestions()];
+}
+
 export function pickTriviaSprint(seedRoll: number, count = 5) {
-  const pool = [...TRIVIA_BLITZ_QUESTIONS];
+  const pool = triviaQuestionPool();
   const picked: TriviaQuestion[] = [];
   let cursor = seedRoll >>> 0;
   while (picked.length < count && pool.length > 0) {

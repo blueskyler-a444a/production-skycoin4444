@@ -96,11 +96,11 @@ describe("Sprint 96 sybil guards and snapshot lock", () => {
   });
 
   it("locks snapshot weight on the first vote even if balances later change", async () => {
-    const user = voter(96001);
+    const user = voter(96196);
     await saveLinkedWallet({
       userId: user.id,
       chain: "evm",
-      address: "0x2a6a0CdB97256a2822Fb83071Dd8615823c37885",
+      address: Wallet.createRandom().address,
       method: "signature",
     });
     const poll = await createPoll({

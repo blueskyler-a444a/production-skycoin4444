@@ -4,7 +4,9 @@ import { parseDhgateListingHtml, parseDhgateProductApi, reviewParsedListing } fr
 import { quoteBundle, getShopBundle } from "@shared/shop-bundles";
 import { signDownloadClaims, verifyDownloadClaims } from "@shared/download-signing";
 import { renderTextPdf, buildStoreZip } from "./pdf-zip";
-import { BAG_IMPORTS, DHGATE_SHOP_IMPORTS, LIGHT_IMPORTS, charmPriceCentsFromCostUsd, listSupplierProfiles } from "@shared/dhgate-shop-imports";
+import { BAG_IMPORTS, BESTSELLER_IMPORTS, DHGATE_SHOP_IMPORTS, LIGHT_IMPORTS, charmPriceCentsFromCostUsd, listSupplierProfiles } from "@shared/dhgate-shop-imports";
+import { UNPUBLISHED_BESTSELLER_ITEM_CODES } from "@shared/dhgate-bestsellers";
+import { DROPSHIP_CATALOG, DROPSHIP_CATEGORIES } from "@shared/dropship-catalog";
 import { calculateProposedMarketplaceSplit } from "@shared/supplier-catalog-policy";
 
 const SECRET = "sprint101-test-secret-key";
@@ -88,9 +90,11 @@ describe("bundle pricing", () => {
 describe("DHgate shop imports", () => {
   it("prices bags at cost_min times 1.44 rounded to .99 and keeps clean titles", () => {
     expect(charmPriceCentsFromCostUsd(17.94)).toBe(2599);
-    expect(BAG_IMPORTS).toHaveLength(4);
-    expect(BAG_IMPORTS.some((item) => item.sku === "DS-BAG-BROWN")).toBe(false);
-    expect(LIGHT_IMPORTS).toHaveLength(7);
+    expect(BAG_IMPORTS).toHaveLength(6);
+    expect(BAG_IMPORTS.every((item) => item.sku.startsWith("DS-BEST-"))).toBe(true);
+    expect(findBlockedBrands("Coach shoulder bag").blocked).toBe(true);
+    expect(LIGHT_IMPORTS.length).toBeGreaterThanOrEqual(7);
+    expect(LIGHT_IMPORTS.filter((item) => item.sku.startsWith("DS-LED-"))).toHaveLength(7);
     for (const item of [...BAG_IMPORTS, ...LIGHT_IMPORTS]) {
       expect(item.title.toLowerCase()).not.toContain("designer");
       expect(findBlockedBrands(item.title, item.supplierStore).blocked).toBe(false);
@@ -99,12 +103,19 @@ describe("DHgate shop imports", () => {
   });
 
   it("publishes the later DHgate batches as unbranded imports with supplier profiles", () => {
-    expect(DHGATE_SHOP_IMPORTS.length).toBeGreaterThanOrEqual(120);
+    expect(DHGATE_SHOP_IMPORTS.length).toBeGreaterThanOrEqual(110);
+    expect(DHGATE_SHOP_IMPORTS.some((item) => item.sku === "DS-BAG-PINK" || item.sku === "DS-PHONECAS-1105099053")).toBe(false);
     for (const item of DHGATE_SHOP_IMPORTS) {
       expect(item.title.toLowerCase()).not.toContain("designer");
       expect(findBlockedBrands(item.title, item.supplierStore, item.supplierUrl).blocked).toBe(false);
       expect(item.supplierUrl.startsWith("https://www.dhgate.com/")).toBe(true);
     }
+    expect(BESTSELLER_IMPORTS.length).toBe(137);
+    expect(BESTSELLER_IMPORTS.every((item) => item.bestSeller && item.retailPriceCents === charmPriceCentsFromCostUsd(item.supplierCostCents / 100))).toBe(true);
+    expect(BESTSELLER_IMPORTS.every((item) => item.retailPriceCents % 100 === 99)).toBe(true);
+    expect(UNPUBLISHED_BESTSELLER_ITEM_CODES.every((code) => !DHGATE_SHOP_IMPORTS.some((item) => item.itemCode === code))).toBe(true);
+    expect(DROPSHIP_CATEGORIES.some((item) => item.id === "jewelry")).toBe(true);
+    expect(DROPSHIP_CATALOG.filter((item) => item.bestSeller).length).toBe(BESTSELLER_IMPORTS.length);
     expect(listSupplierProfiles().length).toBeGreaterThan(10);
     const split = calculateProposedMarketplaceSplit(10000);
     expect(split.platformCommissionCents).toBe(4400);

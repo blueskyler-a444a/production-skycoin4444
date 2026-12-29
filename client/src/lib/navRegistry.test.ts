@@ -47,6 +47,7 @@ describe("navRegistry", () => {
     for (const path of [
       "/", "/social", "/reels", "/live", "/hangouts", "/boards", "/boards/litty", "/dating",
       "/messages", "/languages", "/gaming", "/charity", "/karma", "/leaderboards", "/shop",
+      "/friends",
       "/token-store", "/economy", "/referrals", "/studio", "/ai", "/school", "/activity",
       "/dashboard", "/about", "/admin", "/market", "/crypto", "/learn", "/community", "/games", "/wallet",
     ]) {

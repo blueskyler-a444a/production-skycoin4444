@@ -23,7 +23,7 @@ import {
   triviaScore,
   type PlinkoRisk,
 } from "@shared/sprint81-fair";
-import { pickTriviaSprint, publicTriviaQuestion, TRIVIA_BLITZ_QUESTIONS } from "@shared/sprint81-trivia";
+import { pickTriviaSprint, publicTriviaQuestion, triviaQuestionPool } from "@shared/sprint81-trivia";
 import { SKY444T_TOKEN, isFinancialSandboxEnabled } from "@shared/sky444t-treasury";
 import { isTokenWagersEnabled } from "@shared/token-features";
 import { utcDayStamp } from "@shared/gaming-fairness";
@@ -549,7 +549,8 @@ export async function submitTriviaBlitz(input: { userId: number; runId: string; 
     return { success: false as const, message: "Trivia Blitz timed out." };
   }
   const meta = JSON.parse(row.questionsJson) as { ids: string[]; serverSeed: string; hash: string };
-  const questions = meta.ids.map((id) => TRIVIA_BLITZ_QUESTIONS.find((item) => item.id === id)!).filter(Boolean);
+  const pool = triviaQuestionPool();
+  const questions = meta.ids.map((id) => pool.find((item) => item.id === id)!).filter(Boolean);
   if (input.answers.length !== questions.length) return { success: false as const, message: "Answer every trivia question." };
   let correct = 0;
   let streak = 0;
