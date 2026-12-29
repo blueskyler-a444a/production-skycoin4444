@@ -542,6 +542,12 @@ export async function checkoutSandboxCart(userId: number) {
     // Boss-goal tables may lag a migration.
   }
   try {
+    const circle = await import("./charity-full-circle-store");
+    await circle.noteShopOrder(userId, `checkout:${userId}:${Date.now()}`, cart.totalSky444t);
+  } catch {
+    // Impact Points stay best-effort after sandbox checkout.
+  }
+  try {
     const karma = await import("./good-karma-store");
     await karma.noteEligibleCharityAction(userId, "shop-checkout", cart.totalSky444t, "sandbox");
   } catch {
@@ -827,6 +833,12 @@ export async function playCharityWager(input: {
     });
   } catch {
     // Growth hooks stay best-effort after sandbox wagers.
+  }
+  try {
+    const circle = await import("./charity-full-circle-store");
+    await circle.noteGameWin(input.userId, input.game, resolved.won, nonce);
+  } catch {
+    // Impact Points stay best-effort after sandbox charity wagers.
   }
   try {
     const habit = await import("./habit-loops-store");

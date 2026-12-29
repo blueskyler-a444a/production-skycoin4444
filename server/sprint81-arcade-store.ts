@@ -273,6 +273,12 @@ async function settleCrash(userId: number, roundId: string, cashoutAt: number, a
   await updateRound(row);
   const revealed = row.serverSeed;
   await rotateSeed(userId);
+  try {
+    const circle = await import("./charity-full-circle-store");
+    await circle.noteGameWin(userId, "skycrash", payout > 0, row.nonce);
+  } catch {
+    // Impact Points stay best-effort after arcade cash-outs.
+  }
   return {
     success: true as const,
     crashed: false,
@@ -351,6 +357,12 @@ export async function playPlinko(input: { userId: number; wager: number; risk: s
     settledAt: new Date(),
   });
   await rotateSeed(input.userId);
+  try {
+    const circle = await import("./charity-full-circle-store");
+    await circle.noteGameWin(input.userId, "plinko", payout > input.wager, nonce);
+  } catch {
+    // Impact Points stay best-effort after arcade rounds.
+  }
   return {
     success: true as const,
     ...path,
@@ -460,6 +472,12 @@ export async function acceptCoinflipChallenge(userId: number, challengeId: strin
     }).where(eq(arcadeCoinflipChallenges.id, challengeId));
     return true;
   }, true);
+  try {
+    const circle = await import("./charity-full-circle-store");
+    await circle.noteGameWin(winnerId, "coinflip", true, row.nonce);
+  } catch {
+    // Impact Points stay best-effort after arcade rounds.
+  }
   return {
     success: true as const,
     side,
@@ -561,6 +579,12 @@ export async function submitTriviaBlitz(input: { userId: number; runId: string; 
     }).where(eq(arcadeTriviaRuns.id, row.id));
     return true;
   }, true);
+  try {
+    const circle = await import("./charity-full-circle-store");
+    await circle.noteGameWin(input.userId, "trivia", score > 0, row.id);
+  } catch {
+    // Impact Points stay best-effort after arcade rounds.
+  }
   return {
     success: true as const,
     score,
