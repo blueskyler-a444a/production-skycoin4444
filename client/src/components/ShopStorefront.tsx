@@ -16,7 +16,7 @@ const CHIPS = [
   { id: "lights", label: "Lights & Room Glow" },
   { id: "bundles", label: "Bundles" },
   { id: "originals", label: "Skycoin Originals" },
-  ...DROPSHIP_CATEGORIES.filter((item) => item.id !== "bags" && item.id !== "lights").map((item) => ({ id: item.id, label: item.label })),
+  ...DROPSHIP_CATEGORIES.filter((item) => item.id !== "bags").map((item) => ({ id: item.id, label: item.label })),
 ];
 
 export function ShopStorefront() {
