@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { DailyQuestsPanel } from "@/components/DailyQuestsPanel";
 import { DailyWheelCard } from "@/components/DailyWheelModal";
 import { StreakChestTrack } from "@/components/StreakChestTrack";
+import { StreakVaultCard } from "@/components/StreakVaultClaimModal";
 import { AntiPhishingPrompt } from "@/components/AntiPhishingPrompt";
 import { KarmaBadge } from "@/components/KarmaBadge";
 import { RoundUpToggle } from "@/components/RoundUpToggle";
@@ -116,6 +117,7 @@ export default function Dashboard() {
 
         <DailyQuestsPanel />
         <DailyWheelCard />
+        <StreakVaultCard />
         <StreakChestTrack />
         <KarmaBadge />
         <div className="flex flex-wrap items-center gap-3">

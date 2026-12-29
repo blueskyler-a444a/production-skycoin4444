@@ -1,6 +1,7 @@
 import express, { type Express } from "express";
 import fs from "fs";
 import path from "path";
+import { injectRouteMeta, requestPathname, requestPublicOrigin } from "../../shared/route-meta";
 import { injectRuntimeSentryMeta } from "../../shared/sentry";
 import { runtimeSentryDsnForHtml } from "./runtime-config";
 
@@ -10,10 +11,14 @@ function distPublicPath() {
     : path.resolve(import.meta.dirname, "public");
 }
 
-export function renderIndexHtml(distPath = distPublicPath()): string {
+export function renderIndexHtml(
+  distPath = distPublicPath(),
+  pathname = "/",
+  origin = "https://skycoin4444.com",
+): string {
   const htmlPath = path.resolve(distPath, "index.html");
   const html = fs.readFileSync(htmlPath, "utf8");
-  return injectRuntimeSentryMeta(html, runtimeSentryDsnForHtml());
+  return injectRuntimeSentryMeta(injectRouteMeta(html, pathname, origin), runtimeSentryDsnForHtml());
 }
 
 export function serveStatic(app: Express) {
@@ -26,9 +31,11 @@ export function serveStatic(app: Express) {
 
   app.use(express.static(distPath, { index: false }));
 
-  app.use("*", (_req, res) => {
+  app.use("*", (req, res) => {
     try {
-      res.status(200).set({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }).send(renderIndexHtml(distPath));
+      res.status(200).set({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }).send(
+        renderIndexHtml(distPath, requestPathname(req), requestPublicOrigin(req)),
+      );
     } catch {
       res.sendFile(path.resolve(distPath, "index.html"));
     }

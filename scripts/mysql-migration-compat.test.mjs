@@ -87,7 +87,9 @@ test('growth sprint migration is journaled as 0034 after 0032 and stays MySQL-co
   assert.equal(tags.includes('0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs'), true);
   assert.equal(tags.includes('0034_referrals_notifications_zaps'), true);
   assert.equal(tags.includes('0035_sprint83_flash_drops_hope_modes_studio'), true);
-  assert.equal(tags.at(-1), '0036_sprint89_guest_play_blackjack');
+  assert.equal(tags.includes('0036_sprint89_guest_play_blackjack'), true);
+  assert.equal(tags.includes('0037_sprint90_email_login'), true);
+  assert.equal(tags.at(-1), '0038_sprint86_comeback_seasons_digest');
   assert.ok(tags.indexOf('0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs') < tags.indexOf('0033_sprint82_squads_chests_bounties_impact_map'));
   assert.ok(tags.indexOf('0033_sprint82_squads_chests_bounties_impact_map') < tags.indexOf('0034_referrals_notifications_zaps'));
   assert.ok(tags.indexOf('0034_referrals_notifications_zaps') < tags.indexOf('0035_sprint83_flash_drops_hope_modes_studio'));
@@ -267,6 +269,44 @@ test('sprint 89 guest play blackjack migration is journaled as 0036 and stays My
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `guest_play_ticker`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `guest_play_jackpot`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `guest_play_progress_claims`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+
+test('sprint 90 email login migration is journaled as 0037 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0037_sprint90_email_login.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0037_sprint90_email_login'), true);
+  assert.ok(tags.indexOf('0036_sprint89_guest_play_blackjack') < tags.indexOf('0037_sprint90_email_login'));
+  const sprint90 = journal.entries.find(entry => entry.tag === '0037_sprint90_email_login');
+  const sprint89 = journal.entries.find(entry => entry.tag === '0036_sprint89_guest_play_blackjack');
+  assert.equal(sprint90.when, 1798135200000);
+  assert.ok(sprint90.when > sprint89.when);
+  assert.match(sql, /password_hash/);
+  assert.match(sql, /email_normalized/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `email_auth_tokens`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `email_auth_attempts`/);
+  assert.match(sql, /information_schema.COLUMNS/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+
+test('sprint 86 comeback seasons digest migration is journaled as 0038 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0038_sprint86_comeback_seasons_digest.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0038_sprint86_comeback_seasons_digest'), true);
+  assert.equal(tags.includes('0036_sprint86_comeback_seasons_digest'), false);
+  assert.equal(tags.includes('0037_sprint90_email_login'), true);
+  assert.ok(tags.indexOf('0036_sprint89_guest_play_blackjack') < tags.indexOf('0037_sprint90_email_login'));
+  assert.ok(tags.indexOf('0037_sprint90_email_login') < tags.indexOf('0038_sprint86_comeback_seasons_digest'));
+  const sprint86 = journal.entries.find(entry => entry.tag === '0038_sprint86_comeback_seasons_digest');
+  const sprint90 = journal.entries.find(entry => entry.tag === '0037_sprint90_email_login');
+  assert.equal(sprint86.when, 1798138800000);
+  assert.ok(sprint86.when > sprint90.when);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `streak_vault_claims`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `player_presence`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `season_trophies`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `charity_xp_ledger`/);
   assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
   assert.match(sql, /--> statement-breakpoint/);
 });

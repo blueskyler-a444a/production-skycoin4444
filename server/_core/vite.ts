@@ -5,6 +5,7 @@ import { nanoid } from "nanoid";
 import path from "path";
 import { createServer as createViteServer } from "vite";
 import viteConfig from "../../vite.config";
+import { injectRouteMeta, requestPathname, requestPublicOrigin } from "../../shared/route-meta";
 import { injectRuntimeSentryMeta } from "../../shared/sentry";
 import { runtimeSentryDsnForHtml } from "./runtime-config";
 
@@ -41,7 +42,7 @@ export async function setupVite(app: Express, server: Server) {
         `src="/src/main.tsx?v=${nanoid()}"`
       );
       const page = injectRuntimeSentryMeta(
-        await vite.transformIndexHtml(url, template),
+        injectRouteMeta(await vite.transformIndexHtml(url, template), requestPathname(req), requestPublicOrigin(req)),
         runtimeSentryDsnForHtml(),
       );
       res.status(200).set({ "Content-Type": "text/html" }).end(page);

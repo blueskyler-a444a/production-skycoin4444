@@ -7,6 +7,9 @@ import { FirstTimePgpOnboarding } from "@/components/FirstTimePgpOnboarding";
 import { AntiPhishingPrompt } from "@/components/AntiPhishingPrompt";
 import { CharityBossGoalCard } from "@/components/CharityBossGoalCard";
 import { MistakeJarQuickButton } from "@/components/MistakeJarQuickButton";
+import { HomeLiveHero } from "@/components/HomeLiveHero";
+import { WhileYouWereAwayDigest } from "@/components/WhileYouWereAwayDigest";
+import { StreakVaultCard } from "@/components/StreakVaultClaimModal";
 
 function useCountUp(target: number, duration = 1500) {
   const [count, setCount] = useState(0);
@@ -104,7 +107,7 @@ export default function Home() {
       {/* ═══════════════════════════════════════════════════════════════
           HERO: LEARN. CREATE. CONNECT. PLAY.
           ═══════════════════════════════════════════════════════════════ */}
-      <section className="relative overflow-hidden py-8 md:py-12">
+      <section className="relative overflow-hidden py-5 sm:py-8 md:py-10">
         <div className="absolute inset-0 cyber-grid opacity-10" />
         <div className="absolute top-1/2 left-1/2 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan-400 opacity-[0.04] blur-[140px]" />
 
@@ -118,7 +121,7 @@ export default function Home() {
             </div>
           </div>
 
-          <h1 className="mb-3 text-4xl font-semibold tracking-tight text-white md:text-6xl">
+          <h1 className="mb-3 text-[2rem] font-semibold tracking-tight text-white sm:text-4xl md:text-6xl">
             SKYCOIN4444
           </h1>
 
@@ -138,6 +141,7 @@ export default function Home() {
               Payments, token functions, and AI actions stay disabled until they are tested and clearly explained.
             </p>
           </div>
+          <HomeLiveHero />
           {/* ═══ LIVE COMMAND SUBMISSION BAR ═══ */}
           <div className="max-w-3xl mx-auto mb-8">
             <form onSubmit={handleHeroSubmit} className="group">
@@ -209,10 +213,6 @@ export default function Home() {
             </form>
           </div>
 
-          <div className="mx-auto mb-8 max-w-3xl text-left">
-            <CharityBossGoalCard />
-          </div>
-
           <div className="mb-8 flex flex-wrap items-center justify-center gap-3">
             <Link href="/game/blackjack">
               <Button size="lg" className="h-11 rounded-xl bg-amber-300 px-6 text-sm font-semibold text-slate-950 hover:bg-amber-200" data-testid="home-blackjack-cta">
@@ -244,6 +244,10 @@ export default function Home() {
             <MistakeJarQuickButton />
           </div>
           <p className="mb-8 text-xs text-slate-500">No purchase required · No promised token rewards</p>
+
+          <div className="mx-auto mb-8 max-w-3xl text-left">
+            <CharityBossGoalCard />
+          </div>
 
           {/* Platform counts from the database. These are not live market figures. */}
           <p className="mb-3 text-xs uppercase tracking-wider text-muted-foreground">Platform counts</p>
@@ -284,6 +288,11 @@ export default function Home() {
             </div>
           </div>
         </div>
+      </section>
+
+      <WhileYouWereAwayDigest />
+      <section className="container relative z-10 mx-auto mb-8 max-w-5xl px-4">
+        <StreakVaultCard />
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════

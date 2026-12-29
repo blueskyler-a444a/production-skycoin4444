@@ -20,11 +20,32 @@ export const PLINKO_ROWS: Record<PlinkoRisk, number> = {
   high: 16,
 };
 
+export const PLINKO_ROW_OPTIONS = [8, 12, 16] as const;
+export type PlinkoRows = (typeof PLINKO_ROW_OPTIONS)[number];
+
 /** Bucket multipliers. Length is rows+1. High risk includes 44x edges. */
 export const PLINKO_BUCKETS: Record<PlinkoRisk, number[]> = {
   low: [5.6, 2.1, 1.1, 1, 0.5, 1, 1.1, 2.1, 5.6],
   medium: [13, 3, 1.3, 0.7, 0.4, 0.2, 0.2, 0.2, 0.4, 0.7, 1.3, 3, 13],
   high: [44, 8, 3, 1.5, 0.3, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.3, 1.5, 3, 8, 44],
+};
+
+const PLINKO_PAYOUTS: Record<PlinkoRisk, Record<PlinkoRows, number[]>> = {
+  low: {
+    8: PLINKO_BUCKETS.low,
+    12: [8, 3, 1.6, 1.2, 1.1, 1, 0.5, 1, 1.1, 1.2, 1.6, 3, 8],
+    16: [16, 9, 2, 1.4, 1.4, 1.2, 1.1, 1, 0.5, 1, 1.1, 1.2, 1.4, 1.4, 2, 9, 16],
+  },
+  medium: {
+    8: [13, 3, 1.3, 0.7, 0.4, 0.7, 1.3, 3, 13],
+    12: PLINKO_BUCKETS.medium,
+    16: [24, 8, 3, 1.5, 1.1, 0.7, 0.5, 0.3, 0.3, 0.3, 0.5, 0.7, 1.1, 1.5, 3, 8, 24],
+  },
+  high: {
+    8: [29, 4, 1.5, 0.3, 0.2, 0.3, 1.5, 4, 29],
+    12: [33, 11, 4, 2, 1.1, 0.6, 0.3, 0.6, 1.1, 2, 4, 11, 33],
+    16: PLINKO_BUCKETS.high,
+  },
 };
 
 export function isMsg2Reaction(value: string): value is Msg2Reaction {
@@ -33,6 +54,14 @@ export function isMsg2Reaction(value: string): value is Msg2Reaction {
 
 export function isPlinkoRisk(value: string): value is PlinkoRisk {
   return (PLINKO_RISKS as readonly string[]).includes(value);
+}
+
+export function isPlinkoRows(value: number): value is PlinkoRows {
+  return (PLINKO_ROW_OPTIONS as readonly number[]).includes(value);
+}
+
+export function plinkoBuckets(risk: PlinkoRisk, rows: PlinkoRows = PLINKO_ROWS[risk] as PlinkoRows) {
+  return PLINKO_PAYOUTS[risk][rows];
 }
 
 export function digestToRoll(digest: string) {
@@ -60,16 +89,16 @@ export function crashElapsedMsForMultiplier(multiplier: number) {
   return Math.ceil((Math.log(clamped) / CRASH_GROWTH_PER_SEC) * 1000);
 }
 
-export function plinkoPathFromDigest(digest: string, risk: PlinkoRisk) {
-  const rows = PLINKO_ROWS[risk];
+export function plinkoPathFromDigest(digest: string, risk: PlinkoRisk, rows?: number) {
+  const safeRows: PlinkoRows = rows != null && isPlinkoRows(rows) ? rows : (PLINKO_ROWS[risk] as PlinkoRows);
   const bits: Array<0 | 1> = [];
-  for (let i = 0; i < rows; i += 1) {
+  for (let i = 0; i < safeRows; i += 1) {
     const nibble = Number.parseInt(digest[(i + 8) % digest.length] ?? "0", 16);
     bits.push((nibble + i) % 2 === 0 ? 0 : 1);
   }
   const bucket = bits.reduce<number>((sum, bit) => sum + bit, 0);
-  const multiplier = PLINKO_BUCKETS[risk][bucket] ?? 0.2;
-  return { rows, bits, bucket, multiplier };
+  const multiplier = plinkoBuckets(risk, safeRows)[bucket] ?? 0.2;
+  return { rows: safeRows, bits, bucket, multiplier };
 }
 
 export function coinflipFromDigest(digest: string): "heads" | "tails" {

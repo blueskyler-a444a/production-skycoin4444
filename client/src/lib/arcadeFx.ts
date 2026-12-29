@@ -1,3 +1,5 @@
+import { isSoundEnabled, prefersReducedMotion } from "@/lib/celebrationFx";
+
 let audioCtx: AudioContext | null = null;
 
 function context() {
@@ -9,7 +11,7 @@ function context() {
 }
 
 export function playArcadeTone(kind: "click" | "win" | "lose" | "quest", enabled: boolean) {
-  if (!enabled) return;
+  if (!enabled || !isSoundEnabled()) return;
   const ctx = context();
   if (!ctx) return;
   const now = ctx.currentTime;
@@ -29,7 +31,7 @@ export function playArcadeTone(kind: "click" | "win" | "lose" | "quest", enabled
 }
 
 export function burstConfetti(root: HTMLElement | null) {
-  if (!root || typeof document === "undefined") return;
+  if (!root || typeof document === "undefined" || prefersReducedMotion()) return;
   const layer = document.createElement("div");
   layer.className = "arcade-burst";
   layer.setAttribute("aria-hidden", "true");

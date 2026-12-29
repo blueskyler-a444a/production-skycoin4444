@@ -55,6 +55,8 @@ import {
   parseJson,
   persistSession,
   publicSession,
+  readCasinoTables,
+  writeCasinoTables,
   recordRound,
   requireSession,
   shoeEntropy,
@@ -63,11 +65,11 @@ import {
 } from "./guest-play-store";
 
 function tablesOf(row: SessionRow): CasinoTablesState {
-  return parseJson<CasinoTablesState>(row.crashJson, {});
+  return readCasinoTables(row, {});
 }
 
 function writeTables(row: SessionRow, tables: CasinoTablesState) {
-  row.crashJson = JSON.stringify(tables);
+  writeCasinoTables(row, tables as Record<string, unknown>);
 }
 
 function pokerOf(tables: CasinoTablesState): VideoPokerTable {

@@ -190,6 +190,10 @@ export const operatorRouter = router({
       boardsThreads: z.boolean().optional(),
       boardsReplies: z.boolean().optional(),
       socialPosts: z.boolean().optional(),
+      socialReplies: z.boolean().optional(),
+      reactions: z.boolean().optional(),
+      reels: z.boolean().optional(),
+      litty: z.boolean().optional(),
       personasEnabled: z.record(z.string(), z.boolean()).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
@@ -198,12 +202,40 @@ export const operatorRouter = router({
     }),
   skyPulseGenerateNow: adminProcedure
     .input(z.object({
-      surface: z.enum(["mix", "boards-thread", "boards-reply", "social"]).default("mix"),
+      surface: z.enum([
+        "mix",
+        "boards-thread",
+        "boards-reply",
+        "social",
+        "social-comment",
+        "social-react",
+        "reel-comment",
+        "litty-thread",
+        "litty-reply",
+        "squads",
+        "gaming",
+        "arcade",
+        "school",
+        "charity",
+        "karma",
+        "board-react",
+      ]).default("mix"),
     }).optional())
     .mutation(async ({ ctx, input }) => {
       const { generateAndPublishPulse } = await import("./services/skyPulseStore");
       return generateAndPublishPulse({
         surface: input?.surface ?? "mix",
+        actorUserId: ctx.user.id,
+      });
+    }),
+  skyPulseBurst: adminProcedure
+    .input(z.object({
+      count: z.number().int().min(1).max(8).default(4),
+    }).optional())
+    .mutation(async ({ ctx, input }) => {
+      const { generateAndPublishBurst } = await import("./services/skyPulseStore");
+      return generateAndPublishBurst({
+        count: input?.count ?? 4,
         actorUserId: ctx.user.id,
       });
     }),

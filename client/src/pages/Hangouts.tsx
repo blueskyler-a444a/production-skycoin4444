@@ -11,6 +11,7 @@ import { JukeboxPanel } from "@/components/JukeboxPanel";
 import { VipClubCard } from "@/components/VipClubCard";
 import { useHangoutRtc } from "@/hooks/useHangoutRtc";
 import { useLittyAgeGate } from "@/components/LittyLounge";
+import { celebrate } from "@/lib/celebrationFx";
 
 function requestId(prefix: string) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -42,7 +43,7 @@ function HangoutHub() {
   });
 
   return (
-    <div className="cyber-shell min-h-screen overflow-x-hidden px-3 py-6 pb-40 text-zinc-100 sm:px-4" data-testid="hangouts-hub">
+    <div className="cyber-shell page-shell-safe min-h-screen overflow-x-hidden px-3 py-6 text-zinc-100 sm:px-4" data-testid="hangouts-hub">
       <header className="mx-auto max-w-5xl space-y-3" aria-labelledby="hangouts-heading">
         <p className="font-mono text-[11px] tracking-[0.28em] text-[#00ff9d]">DROP-IN HANGOUTS</p>
         <h1 id="hangouts-heading" className="text-3xl font-black">Voice and video rooms that stay alive</h1>
@@ -124,7 +125,10 @@ function HangoutRoom({ roomId }: { roomId: number }) {
   const tip = trpc.hangouts.tip.useMutation({
     onSuccess: (result) => {
       if (!result.success) toast.error(result.message);
-      else toast.success(`Tipped ${result.split.amount} SKY444T · 85/10/5`);
+      else {
+        toast.success(`Tipped ${result.split.amount} SKY444T · 85/10/5`);
+        celebrate("tip");
+      }
       void utils.hangouts.get.invalidate({ roomId });
     },
   });
@@ -150,7 +154,7 @@ function HangoutRoom({ roomId }: { roomId: number }) {
   }
 
   return (
-    <div className="cyber-shell min-h-screen overflow-x-hidden px-3 py-6 pb-40 text-zinc-100 sm:px-4" data-testid="hangout-room">
+    <div className="cyber-shell page-shell-safe min-h-screen overflow-x-hidden px-3 py-6 text-zinc-100 sm:px-4" data-testid="hangout-room">
       <div className="mx-auto flex max-w-6xl flex-col gap-4">
         <header className="space-y-2" aria-labelledby="hangout-room-heading">
           <Link href="/hangouts" className="font-mono text-[11px] text-[#00ff9d]">← All hangouts</Link>

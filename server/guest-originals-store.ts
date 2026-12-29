@@ -24,12 +24,13 @@ import {
   bumpJackpot,
   guardPlay,
   nextDigest,
-  parseJson,
   persistSession,
+  readCasinoTables,
   recordRound,
   requireSession,
   shoeEntropy,
   unlockAchievements,
+  writeCasinoTables,
   type SessionRow,
 } from "./guest-play-store";
 
@@ -62,11 +63,11 @@ type TowersState = {
 };
 
 function tablesOf(row: SessionRow): CasinoTablesState {
-  return parseJson<CasinoTablesState>(row.crashJson, {});
+  return readCasinoTables(row, {});
 }
 
 function writeTables(row: SessionRow, tables: CasinoTablesState) {
-  row.crashJson = JSON.stringify(tables);
+  writeCasinoTables(row, tables as Record<string, unknown>);
 }
 
 async function finishOriginal(row: SessionRow, input: {

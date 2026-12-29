@@ -82,7 +82,8 @@ describe("PGP walkthrough", () => {
     expect(html).toContain("Sign in with a PGP key");
     expect(html).toContain("Decrypt-a-Code");
     expectWalkthroughMarkup(html);
-    expect(read("client/src/pages/PgpLogin.tsx")).toContain("PgpAuthFlow");
+    expect(read("client/src/pages/PgpLogin.tsx")).toContain("LoginHub");
+    expect(read("client/src/components/LoginHub.tsx")).toContain("PgpAuthFlow");
     expect(read("client/src/App.tsx")).toContain('path="/login"');
   });
 
@@ -91,6 +92,7 @@ describe("PGP walkthrough", () => {
     expect(html).toContain("Create a PGP account");
     expectWalkthroughMarkup(html);
     expect(read("client/src/pages/SignUp.tsx")).toContain('initialMode="register"');
+    expect(read("client/src/components/LoginHub.tsx")).toContain("PgpAuthFlow");
     expect(read("client/src/App.tsx")).toContain('path="/signup"');
   });
 });

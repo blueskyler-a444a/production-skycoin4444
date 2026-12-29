@@ -65,7 +65,7 @@ test('Sprint 68 runbook, Caddy, and env defaults stay PGP-only and fail-closed',
   assert.match(read('.env.example'), /ENABLE_FINANCIAL_FEATURES=false/);
   assert.match(read('.env.example'), /ENABLE_PGP_REGISTRATION=false/);
   assert.match(read('.env.production.example'), /ENABLE_FINANCIAL_FEATURES=false/);
-  assert.match(read('server/_core/index.ts'), /pgpRegistrationEnabled: false/);
+  assert.match(read('server/_core/index.ts'), /pgpRegistrationEnabled: process\.env\.ENABLE_PGP_REGISTRATION === "true"/);
   assert.match(read('server/_core/oauth.ts'), /status\(410\)/);
 });
 

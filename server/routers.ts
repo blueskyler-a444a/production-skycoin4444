@@ -154,6 +154,7 @@ import { charityKarmaRouter } from "./sprint77-router";
 import { creatorsVipRouter, hangoutsRouter, jukeboxRouter, skyReelsRouter } from "./sprint79-router";
 import { sprint83Router } from "./sprint83-router";
 import { guestPlayRouter } from "./sprint89-router";
+import { sprint86Router } from "./sprint86-router";
 import { translationRouter } from "./translation-router";
 import { teachingRouter } from "./teaching-router";
 import { stripeRouter } from "./stripe-router";
@@ -216,6 +217,7 @@ export const appRouter = router({
   skySchoolLte: skySchoolLteRouter,
   viralShare: viralShareRouter,
   sprint83: sprint83Router,
+  sprint86: sprint86Router,
   translation: translationRouter,
   teaching: teachingRouter,
   stripe: stripeRouter,
@@ -297,6 +299,10 @@ export const appRouter = router({
         onlineUsers: sseManager.getOnlineUsers().length,
         connections: sseManager.getConnectionCount(),
       };
+    }),
+    homePulse: publicProcedure.query(async () => {
+      const { getHomePulse } = await import("./home-pulse");
+      return getHomePulse();
     }),
   }),
 

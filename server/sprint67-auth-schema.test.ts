@@ -75,6 +75,8 @@ describe("Sprint 67 PGP login, fail-closed registration, and schema 0015-0019", 
       "0034_referrals_notifications_zaps",
       "0035_sprint83_flash_drops_hope_modes_studio",
       "0036_sprint89_guest_play_blackjack",
+      "0037_sprint90_email_login",
+      "0038_sprint86_comeback_seasons_digest",
     ]);
   });
 

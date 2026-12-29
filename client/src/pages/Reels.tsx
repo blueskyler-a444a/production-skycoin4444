@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { VipClubCard } from "@/components/VipClubCard";
 import { ZapButton } from "@/components/ZapButton";
+import { celebrate } from "@/lib/celebrationFx";
 
 function requestId() {
   return `reel-tip-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -33,6 +34,7 @@ export default function Reels() {
         setBurst(true);
         window.setTimeout(() => setBurst(false), 900);
         toast.success(`Tip Explosion ${result.split.amount} · 85/10/5`);
+        celebrate("tip");
       }
       void utils.skyReels.feed.invalidate();
     },
@@ -83,7 +85,7 @@ export default function Reels() {
 
   return (
     <div
-      className="relative mx-auto flex min-h-[calc(100dvh-8rem)] max-w-lg flex-col overflow-hidden bg-black pb-44 md:pb-8"
+      className="page-shell-safe relative mx-auto flex min-h-[calc(100dvh-8rem)] w-full max-w-lg flex-col overflow-hidden bg-black"
       data-testid="skyreels-stage"
       onTouchStart={(event) => { touchY.current = event.touches[0]?.clientY ?? null; }}
       onTouchEnd={(event) => {
@@ -151,7 +153,7 @@ export default function Reels() {
       <section className="space-y-2 border-t border-white/10 bg-[#07090d] p-3" aria-labelledby="reel-comments-heading">
         <h2 id="reel-comments-heading" className="flex items-center gap-2 font-mono text-xs text-[#00ff9d]"><MessageCircle className="h-3 w-3" /> COMMENTS</h2>
         <ul className="max-h-24 space-y-1 overflow-y-auto text-xs text-zinc-300">
-          {(comments.data ?? []).map((row) => <li key={row.id}><span className="text-[#00ff9d]">{row.displayName}</span> {row.body}</li>)}
+          {(comments.data ?? []).map((row) => <li key={row.id}><span className="text-[#00ff9d]">{row.displayName}</span> {/community bot/i.test(row.displayName) ? <span className="ml-1 rounded-full border border-white/15 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">community bot</span> : null} {row.body}</li>)}
         </ul>
         <form
           className="flex gap-2"

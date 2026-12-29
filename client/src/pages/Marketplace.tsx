@@ -36,6 +36,10 @@ export default function Marketplace() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [sort, setSort] = useState<SuperShopSort>("featured");
+  useEffect(() => {
+    const next = new URLSearchParams(window.location.search).get("category");
+    if (next && SUPER_SHOP_CATEGORIES.some((item) => item.id === next)) setCategory(next);
+  }, []);
   const [selected, setSelected] = useState<SuperShopProduct | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutNote, setCheckoutNote] = useState("");
@@ -95,7 +99,7 @@ export default function Marketplace() {
   };
 
   return (
-    <div className="cyber-shell min-h-screen overflow-x-hidden text-zinc-100">
+    <div className="cyber-shell page-shell-safe min-h-screen overflow-x-hidden text-zinc-100">
       <div className="border-b border-cyan-500/10 bg-[radial-gradient(ellipse_at_top,rgba(34,211,238,0.12),transparent_55%)]">
         <div className="container mx-auto px-4 py-8 sm:py-10">
           <p className="font-mono text-[11px] tracking-[0.3em] text-cyan-400">ECOSYSTEM SUPER SHOP</p>
@@ -172,8 +176,8 @@ export default function Marketplace() {
                 <Badge className="mb-2 border-white/10 bg-white/5 text-[10px] text-amber-200">{rarityFor(product)}</Badge>
                 <h2 className="text-lg font-semibold">{product.title}</h2>
                 <p className="mt-2 line-clamp-2 text-sm text-zinc-400">{product.description}</p>
-                <div className="mt-4 flex items-center justify-between">
-                  <span className="font-mono text-cyan-300">{formatUsd(product.priceCents)} modeled · {sky444tShopPrice(product.priceCents)} SKY444T</span>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                  <span className="min-w-0 break-words font-mono text-cyan-300">{formatUsd(product.priceCents)} modeled · {sky444tShopPrice(product.priceCents)} SKY444T</span>
                   <span className="flex items-center gap-1 text-xs text-amber-300"><Star className="h-3 w-3" />catalog {product.trustScore}</span>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">

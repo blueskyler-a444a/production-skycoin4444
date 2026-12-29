@@ -11,12 +11,14 @@ export function GuestPlayChrome({
   streak,
   token,
   onLimitsSaved,
+  compact = false,
 }: {
   chips: number;
   handle: string;
   streak: number;
   token: string | null;
   onLimitsSaved?: () => void;
+  compact?: boolean;
 }) {
   const { isAuthenticated } = useAuth();
   const ticker = trpc.guestPlay.ticker.useQuery(undefined, { refetchInterval: 6000 });
@@ -29,11 +31,11 @@ export function GuestPlayChrome({
 
   return (
     <div className="space-y-3" data-testid="guest-play-chrome">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300/20 bg-black/30 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300/20 bg-black/30 px-3 py-2 sm:px-4 sm:py-3">
         <div>
           <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-amber-200">Guest demo chips · $0 cash value</p>
           <p className="text-lg font-black text-white">{chips} chips · {handle}</p>
-          <p className="text-xs text-white/50">Streak {streak} · never converts to SKY444T</p>
+          <p className="hidden text-xs text-white/50 sm:block">Streak {streak} · never converts to SKY444T</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
@@ -51,6 +53,8 @@ export function GuestPlayChrome({
         </div>
       </div>
 
+      {compact ? null : (
+      <>
       <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/5 px-3 py-2" data-testid="guest-win-ticker">
         {ticker.isLoading ? <p className="text-xs text-white/40">Loading recent wins…</p> : ticker.isError ? <p className="text-xs text-amber-200">Ticker could not load.</p> : (ticker.data ?? []).length === 0 ? <p className="text-xs text-white/40">No guest wins yet. Deal a hand to light the ticker.</p> : (
           <div className="flex gap-6 overflow-x-auto text-xs text-amber-100">
@@ -102,6 +106,8 @@ export function GuestPlayChrome({
         <p className="mt-2 text-[11px] leading-5 text-white/40">{GUEST_PLAY_DISCLAIMER}</p>
         {!isAuthenticated && <p className="mt-2 text-xs text-cyan-200">Play now. Sign in with PGP later to keep streaks and achievements.</p>}
       </div>
+      </>
+      )}
     </div>
   );
 }

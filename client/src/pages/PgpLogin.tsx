@@ -1,5 +1,5 @@
-import { PgpAuthFlow } from "@/components/PgpAuthFlow";
+import { LoginHub } from "@/components/LoginHub";
 
 export default function PgpLogin() {
-  return <PgpAuthFlow initialMode="login" />;
+  return <LoginHub initialMode="login" />;
 }

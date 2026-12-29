@@ -29,10 +29,25 @@ export const guestPlayRouter = router({
       wager: z.number().int().min(0).max(50).optional(),
       pick: z.string().max(24).optional(),
       risk: z.string().max(16).optional(),
+      rows: z.number().int().min(8).max(16).optional(),
       cashoutAt: z.number().min(1.01).max(100).optional(),
       clientSeed: z.string().max(64).optional(),
     }))
     .mutation(async ({ input }) => guestPlay.playGuestGame(input)),
+  startCrash: publicProcedure
+    .input(z.object({
+      token: tokenSchema,
+      wager: z.number().int().min(1).max(50),
+      autoCashout: z.number().min(1.01).max(100).optional(),
+      clientSeed: z.string().max(64).optional(),
+    }))
+    .mutation(async ({ input }) => guestPlay.startGuestCrash(input)),
+  cashOutCrash: publicProcedure
+    .input(z.object({ token: tokenSchema }))
+    .mutation(async ({ input }) => guestPlay.cashOutGuestCrash(input.token)),
+  crashState: publicProcedure
+    .input(z.object({ token: tokenSchema }))
+    .query(async ({ input }) => guestPlay.getGuestCrashState(input.token)),
   dealBlackjack: publicProcedure
     .input(z.object({
       token: tokenSchema,

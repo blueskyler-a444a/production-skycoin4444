@@ -41,7 +41,7 @@ export function extractDecryptCode(plaintext: string): string | null {
 }
 
 export function buildDecryptChallengeText(options: {
-  purpose: "login" | "register";
+  purpose: "login" | "register" | "link";
   username?: string | null;
   fingerprint: string;
   code: string;
@@ -50,7 +50,7 @@ export function buildDecryptChallengeText(options: {
 }): string {
   const lines = [
     "SKYCOIN4444 DECRYPT-A-CODE",
-    `Purpose: ${options.purpose === "register" ? "Create this PGP account" : "Authenticate this account only"}`,
+    `Purpose: ${options.purpose === "register" ? "Create this PGP account" : options.purpose === "link" ? "Link this PGP key to the signed-in account" : "Authenticate this account only"}`,
     options.username ? `Handle: @${options.username}` : null,
     `Fingerprint: ${options.fingerprint}`,
     `Code: ${options.code}`,
