@@ -239,7 +239,7 @@ function Router() {
 const AUTH_FOCUS_PATHS = new Set(["/login", "/signup", "/pgp-login"]);
 
 function isGamePlayPath(location: string) {
-  return location === "/arcade" || location.startsWith("/game/") || location === "/gaming-for-charity" || location === "/spin";
+  return location === "/arcade" || location.startsWith("/game/") || location === "/gaming-for-charity" || location === "/gaming" || location === "/spin";
 }
 
 function isAuthFocusPath(location: string) {
