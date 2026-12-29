@@ -30,6 +30,7 @@ const HawkingSwitchScanner = lazy(() => import("./components/HawkingSwitchScanne
 const DwellClickLayer = lazy(() => import("./components/DwellClickLayer").then((mod) => ({ default: mod.DwellClickLayer })));
 const EasterEggHost = lazy(() => import("./components/EasterEggHost").then((mod) => ({ default: mod.EasterEggHost })));
 const StreakVaultClaimModal = lazy(() => import("./components/StreakVaultClaimModal").then((mod) => ({ default: mod.StreakVaultClaimModal })));
+const CelebrationFxLayer = lazy(() => import("./components/CelebrationFxLayer").then((mod) => ({ default: mod.CelebrationFxLayer })));
 
 // Lazy-loaded pages — each becomes its own chunk, preventing OOM at build time
 // Core
@@ -907,6 +908,7 @@ function AppCompanions() {
       <RewardToastLayer />
       <StarterQuestWidget />
       <GuestBonusClaimer />
+      <CelebrationFxLayer />
       <EasterEggHost />
       <StreakVaultClaimModal />
     </Suspense>

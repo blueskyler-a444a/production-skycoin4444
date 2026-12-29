@@ -12,6 +12,7 @@ import {
 import { Sky444tTreasuryBanner } from "@/components/Sky444tTreasuryBanner";
 import { CharityBossGoalCard } from "@/components/CharityBossGoalCard";
 import { CharityKarmaHub } from "@/components/CharityKarmaHub";
+import { CharityImpactCalculator } from "@/components/CharityImpactCalculator";
 import { Link } from "wouter";
 import { GROWTH_DISCLAIMER } from "@shared/growth";
 import { GuestBrowseCta } from "@/components/GuestBrowseCta";
@@ -45,7 +46,7 @@ export default function Charity() {
   ];
 
   return (
-    <div className="min-h-screen overflow-x-hidden">
+    <div className="page-shell-safe min-h-screen overflow-x-hidden">
       {/* ═══ CINEMATIC CHARITY HERO ═══ */}
       <section className="hero-cinematic overflow-hidden border-b border-slate-800/60" style={{ minHeight: 320 }}>
         <div className="glow-orb glow-orb-pink w-96 h-96 -top-20 right-0 animate-hero-float" />
@@ -68,6 +69,8 @@ export default function Charity() {
             <div className="mt-6 max-w-3xl"><CharityBossGoalCard /></div>
             <div className="mt-4 max-w-3xl"><GuestBrowseCta surface="charity" /></div>
             <p className="mt-4 text-sm text-white/70">
+              <Link href="/karma" className="text-emerald-300 underline">Open the Karma pledge calculator</Link>
+              {" · "}
               <Link href="/impact-map" className="text-emerald-300 underline">Open the PGP-signed Proof of Charity Impact Map</Link>
               {" · "}
               <Link href="/squads" className="text-cyan-300 underline">Squad turf wars</Link>
@@ -89,6 +92,7 @@ export default function Charity() {
 
       <section className="border-b border-slate-800/60 py-8">
         <div className="container mx-auto space-y-6 px-4">
+          <CharityImpactCalculator />
           <CharityKarmaHub />
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="card-epic p-5">

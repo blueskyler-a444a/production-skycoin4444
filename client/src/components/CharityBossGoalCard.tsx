@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { celebrate } from "@/lib/celebrationFx";
 
 export function CharityBossGoalCard() {
   const { isAuthenticated } = useAuth();
@@ -22,6 +23,15 @@ export function CharityBossGoalCard() {
   });
   const progress = goal.data?.progress ?? 0;
   const unlocked = Boolean(goal.data?.unlocked);
+  const wasUnlocked = useRef(false);
+  const seenGoal = useRef(false);
+
+  useEffect(() => {
+    if (!goal.data) return;
+    if (seenGoal.current && unlocked && !wasUnlocked.current) celebrate("boss-unlock");
+    wasUnlocked.current = unlocked;
+    seenGoal.current = true;
+  }, [goal.data, unlocked]);
 
   return (
     <section
