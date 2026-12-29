@@ -1,6 +1,8 @@
 export const ENV = {
   appId: process.env.VITE_APP_ID?.trim() || "skycoin4444",
-  cookieSecret: process.env.JWT_SECRET ?? "",
+  get cookieSecret() {
+    return process.env.JWT_SECRET ?? "";
+  },
   databaseUrl: process.env.DATABASE_URL ?? "",
   oAuthServerUrl: process.env.OAUTH_SERVER_URL ?? "",
   ownerOpenId: process.env.OWNER_OPEN_ID ?? "",

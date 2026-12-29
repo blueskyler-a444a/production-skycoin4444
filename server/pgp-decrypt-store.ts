@@ -17,7 +17,7 @@ import { isPgpRegistrationEnabled } from "./_core/pgp-flag";
 
 export type DecryptChallengeRecord = {
   id: string;
-  purpose: "login" | "register";
+  purpose: "login" | "register" | "link";
   userId: number | null;
   username: string | null;
   fingerprint: string;
@@ -43,9 +43,10 @@ export function peekDecryptChallengeForTests(id: string) {
 }
 
 export async function issueDecryptChallenge(options: {
-  purpose: "login" | "register";
+  purpose: "login" | "register" | "link";
   publicKey: string;
   username?: string;
+  userId?: number;
   now?: Date;
   ttlMs?: number;
   code?: string;
@@ -72,6 +73,17 @@ export async function issueDecryptChallenge(options: {
       if (existingFingerprint) throw Object.assign(new Error("This PGP fingerprint is already registered."), { status: 409 });
       const [existingUsername] = await db.select().from(users).where(eq(users.username, username)).limit(1);
       if (existingUsername) throw Object.assign(new Error("That username is already taken."), { status: 409 });
+    }
+  } else if (options.purpose === "link") {
+    if (!options.userId) {
+      throw Object.assign(new Error("Authentication required to link a PGP key."), { status: 401 });
+    }
+    userId = options.userId;
+    if (db) {
+      const [existingFingerprint] = await db.select().from(pgpIdentities).where(eq(pgpIdentities.fingerprint, fingerprint)).limit(1);
+      if (existingFingerprint) throw Object.assign(new Error("This PGP fingerprint is already registered."), { status: 409 });
+      const [existingIdentity] = await db.select().from(pgpIdentities).where(and(eq(pgpIdentities.userId, options.userId), isNull(pgpIdentities.revokedAt))).limit(1);
+      if (existingIdentity) throw Object.assign(new Error("This account already has a PGP key."), { status: 409 });
     }
   } else {
     if (db) {
@@ -145,7 +157,7 @@ async function loadChallenge(challengeId: string): Promise<DecryptChallengeRecor
     if (!row) return memory.get(challengeId) ?? null;
     return {
       id: row.id,
-      purpose: row.purpose === "register" ? "register" : "login",
+      purpose: row.purpose === "register" ? "register" : row.purpose === "link" ? "link" : "login",
       userId: row.userId,
       username: row.username,
       fingerprint: row.fingerprint,

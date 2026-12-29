@@ -39,8 +39,8 @@ test('signup no longer launches a legacy OAuth portal', () => {
   const signup = read('client/src/pages/SignUp.tsx');
   const login = read('client/src/const.ts');
   const nav = read('client/src/components/Navigation.tsx');
-  assert.match(signup, /PGP key signed-challenge login only|PGP signed-challenge authentication only/);
-  assert.match(signup, /PgpAuthFlow/);
+  assert.match(signup, /PGP key signed-challenge login remains supported|PGP signed-challenge authentication only/);
+  assert.match(signup, /LoginHub/);
   assert.match(login, /\/login/);
   assert.doesNotMatch(login, /app-auth/);
   assert.doesNotMatch(signup, /configured OAuth portal/);
