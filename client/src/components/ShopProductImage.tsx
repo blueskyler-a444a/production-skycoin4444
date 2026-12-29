@@ -8,12 +8,14 @@ export function ShopProductImage({
   className,
   width,
   height,
+  loading = "lazy",
 }: {
   src?: string | null;
   alt: string;
   className?: string;
   width?: number;
   height?: number;
+  loading?: "lazy" | "eager";
 }) {
   const [failed, setFailed] = useState(false);
   const resolved = !src || failed ? SHOP_IMAGE_PLACEHOLDER : src;
@@ -23,7 +25,7 @@ export function ShopProductImage({
       alt={alt}
       width={width}
       height={height}
-      loading="lazy"
+      loading={loading}
       className={className}
       onError={() => setFailed(true)}
     />

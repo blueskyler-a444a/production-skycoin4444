@@ -79,6 +79,7 @@ export default function ShopProduct() {
             width={640}
             height={640}
             className="aspect-square w-full rounded-2xl border border-white/10 object-cover"
+            loading="lazy"
           />
           <div className="mt-3 flex gap-2 overflow-x-auto">
             {gallery.map((src, index) => (
