@@ -16,7 +16,7 @@ export function LoginHub({ initialMode }: { initialMode: "login" | "register" })
             {initialMode === "register" ? "Create an account" : "Sign in"}
           </h1>
           <p className="max-w-2xl text-sm text-zinc-300">
-            Email is the simpler default for new users. PGP Decrypt-a-Code stays available as an equal option. Guests can still browse and play demo games without signing in.
+            Email is the simpler default for new users. PGP Decrypt-a-Code stays available as an equal option. If this email already belongs to a PGP account, use the PGP tab or add a password in Settings after signing in with PGP. Admin access stays PGP-only. Guests can still browse and play demo games without signing in.
           </p>
           <p className="text-sm">
             <Link href="/arcade" className="text-[#00ff9d] underline" data-testid="login-guest-play">
