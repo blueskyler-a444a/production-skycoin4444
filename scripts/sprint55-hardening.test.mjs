@@ -9,16 +9,16 @@ test('live storage prefers S3-compatible configuration and keeps Forge as fallba
   const storage = read('server/storage.ts');
   const objectStorage = read('server/_core/objectStorage.ts');
   const proxy = read('server/_core/storageProxy.ts');
-  const upload = read('server/_core/index.ts');
+  const upload = read('server/_core/upload-route.ts');
   assert.match(objectStorage, /S3_BUCKET/);
   assert.match(objectStorage, /R2_ENDPOINT/);
   assert.match(objectStorage, /@aws-sdk\/client-s3/);
-  assert.match(storage, /getObjectStorageBackend\(\) === "s3"/);
-  assert.match(storage, /Object storage is not configured/);
+  assert.match(storage, /getObjectStorageBackend\(\)/);
+  assert.match(storage, /putFallbackObject/);
   assert.match(proxy, /getS3Object/);
-  assert.match(proxy, /Storage proxy not configured/);
-  assert.match(upload, /isObjectStorageConfigured/);
-  assert.match(upload, /File uploads are disabled until object storage is configured/);
+  assert.match(proxy, /Object not found/);
+  assert.match(upload, /canStoreUploads/);
+  assert.match(upload, /Authentication required to upload files/);
   assert.doesNotMatch(read('server/production-integrations.ts'), /Live uploads go through server\/production-integrations/);
   assert.match(read('server/production-integrations.ts'), /In-memory mock used by unit tests/);
 });
@@ -104,7 +104,7 @@ test('live public media and upload gates stay honest when storage is unset', { s
   assert.equal(fallback.status, 200);
 
   const unknown = await fetch(`${base}/manus-storage/not-a-public-asset.png`);
-  assert.equal(unknown.status, 503);
+  assert.equal(unknown.status, 404);
 
   const traversal = await fetch(`${base}/manus-storage/%2e%2e%2fetc/passwd`);
   assert.equal(traversal.status, 400);

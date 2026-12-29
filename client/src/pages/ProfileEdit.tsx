@@ -10,6 +10,8 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { Link, useLocation } from "wouter";
+import { prepareImageForUpload } from "@/lib/imageUpload";
+import { IMAGE_ACCEPT } from "@shared/image-upload";
 import {
   User, Camera, Palette, Wallet, Globe, Twitter,
   Instagram, Youtube, Link2, ArrowLeft, Zap,
@@ -46,6 +48,7 @@ export default function ProfileEdit() {
   });
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [bannerPreview, setBannerPreview] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [savingField, setSavingField] = useState<string | null>(null);
   const [savedFields, setSavedFields] = useState<Set<string>>(new Set());
 
@@ -106,20 +109,18 @@ export default function ProfileEdit() {
 
   const handleImageUpload = useCallback(async (file: File, type: "avatar" | "banner") => {
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Image must be under 5MB");
-      return;
+    try {
+      setUploadProgress(15);
+      const prepared = await prepareImageForUpload(file);
+      setUploadProgress(55);
+      if (type === "avatar") setAvatarPreview(prepared.previewUrl);
+      else setBannerPreview(prepared.previewUrl);
+      await uploadAvatar.mutateAsync({ data: prepared.dataUrl, type, mimeType: prepared.mimeType });
+    } catch (err: any) {
+      toast.error(err?.message || "Could not upload that image.");
+    } finally {
+      setUploadProgress(null);
     }
-    // Show preview immediately
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const dataUrl = e.target?.result as string;
-      if (type === "avatar") setAvatarPreview(dataUrl);
-      else setBannerPreview(dataUrl);
-      // Upload to server
-      uploadAvatar.mutate({ data: dataUrl, type, mimeType: file.type });
-    };
-    reader.readAsDataURL(file);
   }, [uploadAvatar]);
 
   if (!isAuthenticated) {
@@ -155,10 +156,10 @@ export default function ProfileEdit() {
         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all flex items-center justify-center">
           <div className="opacity-0 group-hover:opacity-100 transition-all flex items-center gap-2 px-4 py-2 rounded-xl text-white text-sm font-medium" style={{ background: 'rgba(0,0,0,0.6)' }}>
             <Camera className="w-4 h-4" />
-            {uploadAvatar.isPending && uploadAvatar.variables?.type === "banner" ? "Uploading..." : "Change Banner"}
+            {uploadProgress != null || (uploadAvatar.isPending && uploadAvatar.variables?.type === "banner") ? `Uploading ${uploadProgress ?? 0}%` : "Change Banner"}
           </div>
         </div>
-        <input ref={bannerInputRef} type="file" accept="image/*" className="hidden" onChange={e => e.target.files?.[0] && handleImageUpload(e.target.files[0], "banner")} />
+        <input ref={bannerInputRef} type="file" accept={IMAGE_ACCEPT} className="hidden" onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void handleImageUpload(file, "banner"); }} />
       </div>
 
       <div className="max-w-2xl mx-auto px-4 pb-16">
@@ -185,7 +186,7 @@ export default function ProfileEdit() {
               </div>
             )}
           </div>
-          <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={e => e.target.files?.[0] && handleImageUpload(e.target.files[0], "avatar")} />
+          <input ref={avatarInputRef} type="file" accept={IMAGE_ACCEPT} className="hidden" onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void handleImageUpload(file, "avatar"); }} />
           <div className="pb-2">
             <h1 className="text-2xl font-bold text-white">{form.displayName || (user as any)?.name || "Your Name"}</h1>
             <p className="text-sm" style={{ color: 'oklch(0.55 0.025 275)' }}>@{form.username || "username"}</p>

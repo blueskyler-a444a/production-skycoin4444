@@ -292,6 +292,27 @@
     {
       "idx": 41,
       "version": "5",
+      "when": 1798189200000,
+      "tag": "0046_sprint96_community_voting",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "5",
+      "when": 1798196400000,
+      "tag": "0047_sprint97_trump_doge_hub",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "5",
+      "when": 1798197300000,
+      "tag": "0052_image_upload_fallback",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "5",
       "when": 1798214400000,
       "tag": "0053_sprint102_trade_room",
       "breakpoints": true

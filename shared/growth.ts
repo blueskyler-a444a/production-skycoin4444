@@ -36,7 +36,9 @@ export type NotificationKind =
   | "referralSignup"
   | "affiliatePayout"
   | "streakAtRisk"
-  | "shopOrder";
+  | "shopOrder"
+  | "priceAlert"
+  | "memeTip";
 
 export function shortFingerprint(fingerprint: string | null | undefined): string | null {
   if (!fingerprint) return null;

@@ -1,4 +1,10 @@
-import { int, bigint, mysqlEnum, mysqlTable, text, timestamp, varchar, boolean, json, decimal, index, uniqueIndex } from "drizzle-orm/mysql-core";
+import { int, bigint, mysqlEnum, mysqlTable, text, timestamp, varchar, boolean, json, decimal, index, uniqueIndex, customType } from "drizzle-orm/mysql-core";
+
+const longblob = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType() {
+    return "longblob";
+  },
+});
 
 // ═══════════════════════════════════════════════════════════════
 // USERS & PROFILES
@@ -2267,4 +2273,12 @@ export const emailAuthAttempts = mysqlTable("email_auth_attempts", {
   failCount: int("fail_count").default(0).notNull(),
   windowStartedAt: timestamp("window_started_at").defaultNow().notNull(),
   lockedUntil: timestamp("locked_until"),
+});
+
+export const uploadedObjects = mysqlTable("uploaded_objects", {
+  objectKey: varchar("object_key", { length: 512 }).primaryKey(),
+  contentType: varchar("content_type", { length: 128 }).notNull(),
+  byteSize: int("byte_size").notNull(),
+  bytes: longblob("bytes").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
 });

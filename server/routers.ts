@@ -157,6 +157,8 @@ import { sprint83Router } from "./sprint83-router";
 import { guestPlayRouter } from "./sprint89-router";
 import { tradeRoomRouter } from "./trade-room-router";
 import { sprint86Router } from "./sprint86-router";
+import { memeCoinsRouter } from "./meme-coin-router";
+import { communityVoteRouter, walletsRouter } from "./community-vote-router";
 import { charityFullCircleRouter } from "./charity-full-circle-router";
 import { translationRouter } from "./translation-router";
 import { teachingRouter } from "./teaching-router";
@@ -204,6 +206,7 @@ export const appRouter = router({
   guest: guestSandboxRouter,
   guestPlay: guestPlayRouter,
   tradeRoom: tradeRoomRouter,
+  memeCoins: memeCoinsRouter,
   quests: starterQuestsRouter,
   squads: squadsRouter,
   chests: chestsRouter,
@@ -223,6 +226,8 @@ export const appRouter = router({
   viralShare: viralShareRouter,
   sprint83: sprint83Router,
   sprint86: sprint86Router,
+  wallets: walletsRouter,
+  communityVote: communityVoteRouter,
   charityFullCircle: charityFullCircleRouter,
   translation: translationRouter,
   teaching: teachingRouter,
@@ -428,7 +433,7 @@ export const appRouter = router({
       }),
     create: protectedProcedure
       .input(z.object({
-        content: z.string().min(1).max(5000),
+        content: z.string().max(5000),
         type: z.enum(["text", "image", "video", "reel", "story", "article", "poll"]).default("text"),
         mediaUrl: z.string().optional(),
         visibility: z.enum(["public", "followers", "private", "community"]).default("public"),
@@ -441,6 +446,18 @@ export const appRouter = router({
         // Rate limiting
         const rl = rateLimiter.check(String(ctx.user.id), "api:post.create");
         if (!rl.allowed) return { success: false, error: "Rate limit exceeded. Please wait before posting again." };
+        if (!input.content.trim() && !input.mediaUrl) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Write a caption or attach an image." });
+        }
+        let mediaUrl = input.mediaUrl;
+        if (mediaUrl) {
+          try {
+            const { persistIncomingMediaUrl } = await import("./media-persist");
+            mediaUrl = (await persistIncomingMediaUrl(ctx.user.id, mediaUrl, "posts")) || undefined;
+          } catch (err) {
+            return { success: false, error: err instanceof Error ? err.message : "Image upload failed." };
+          }
+        }
         // AI moderation before posting
         try {
           const modResult = await ai.moderateContent(input.content, "post");
@@ -453,7 +470,7 @@ export const appRouter = router({
         }
         // Sanitize content (strip potential XSS)
         const sanitizedContent = input.content.replace(/<script[^>]*>.*?<\/script>/gi, "").replace(/<[^>]*>/g, "");
-        const result = await db.createPost({ authorId: ctx.user.id, ...input, content: sanitizedContent });
+        const result = await db.createPost({ authorId: ctx.user.id, ...input, content: sanitizedContent || (mediaUrl ? " " : ""), mediaUrl });
         if (!result?.id) {
           return { success: false, error: "Post could not be saved. Please try again." };
         }
@@ -592,7 +609,12 @@ export const appRouter = router({
         visibility: z.enum(["public", "followers", "close_friends"]).default("followers"),
       }))
       .mutation(async ({ ctx, input }) => {
-        return storyService.createStory(ctx.user.id, input.content || input.caption || "", input.mediaUrl || "");
+        let mediaUrl = input.mediaUrl || "";
+        if (mediaUrl) {
+          const { persistIncomingMediaUrl } = await import("./media-persist");
+          mediaUrl = (await persistIncomingMediaUrl(ctx.user.id, mediaUrl, "stories")) || "";
+        }
+        return storyService.createStory(ctx.user.id, input.content || input.caption || "", mediaUrl);
       }),
     view: protectedProcedure
       .input(z.object({ storyId: z.number() }))
@@ -711,7 +733,15 @@ export const appRouter = router({
       }),
     profileByUsername: publicProcedure
       .input(z.object({ username: z.string() }))
-      .query(async ({ input }) => db.getUserByUsername(input.username)),
+      .query(async ({ input }) => {
+        const handle = input.username.trim();
+        const user = /^\d+$/.test(handle)
+          ? await db.getUserProfile(Number(handle))
+          : await db.getUserByUsername(handle);
+        if (!user) return null;
+        const { passwordHash: _passwordHash, email: _email, emailNormalized: _emailNormalized, ...safe } = user as any;
+        return safe;
+      }),
     updateProfile: protectedProcedure
       .input(z.object({
         displayName: z.string().max(100).optional(),
@@ -728,6 +758,7 @@ export const appRouter = router({
       }))
       .mutation(async ({ ctx, input }) => {
         await db.updateUserProfile(ctx.user.id, input);
+        await cache.del(cacheKeys.userProfile(ctx.user.id));
         return { success: true };
       }),
     uploadAvatar: protectedProcedure
@@ -737,20 +768,27 @@ export const appRouter = router({
         mimeType: z.string().default("image/jpeg"),
       }))
       .mutation(async ({ ctx, input }) => {
-        const { storagePut } = await import("./storage");
-        // Strip data URL prefix if present
-        const base64 = input.data.includes(",") ? input.data.split(",")[1] : input.data;
-        const buffer = Buffer.from(base64, "base64");
-        const ext = input.mimeType.split("/")[1] || "jpg";
-        const key = `users/${ctx.user.id}/${input.type}-${Date.now()}.${ext}`;
-        const { url } = await storagePut(key, buffer, input.mimeType);
-        // Update user profile with new avatar/banner URL
-        if (input.type === "avatar") {
-          await db.updateUserProfile(ctx.user.id, { avatar: url });
-        } else {
-          await db.updateUserProfile(ctx.user.id, { banner: url });
+        const { persistImageBuffer, decodeUploadData } = await import("./media-persist");
+        const { ImageUploadError } = await import("./image-process");
+        try {
+          const buffer = decodeUploadData(input.data);
+          const stored = await persistImageBuffer({
+            userId: ctx.user.id,
+            folder: `users/${input.type}`,
+            buffer,
+            declaredMime: input.mimeType,
+          });
+          if (input.type === "avatar") {
+            await db.updateUserProfile(ctx.user.id, { avatar: stored.url });
+          } else {
+            await db.updateUserProfile(ctx.user.id, { banner: stored.url });
+          }
+          await cache.del(cacheKeys.userProfile(ctx.user.id));
+          return { success: true, url: stored.url };
+        } catch (err) {
+          const message = err instanceof ImageUploadError ? err.message : "Upload failed. Please try again.";
+          throw new Error(message);
         }
-        return { success: true, url };
       }),
     follow: protectedProcedure
       .input(z.object({ userId: z.number() }))
