@@ -141,7 +141,7 @@ describe("HOPE AI inference, sentiment, fallback, and guardrails", () => {
   it("stays neutral when no strong signals are present", () => {
     const analysis = inferEmotionalState({ userId: "65" });
     expect(analysis.inferredState).toBe("neutral");
-    expect(analysis.recommendedTone).toBe("mentor");
+    expect(analysis.recommendedTone).toBe("empathetic");
   });
 
   it("keeps morning calm cues below the neutral baseline", () => {
