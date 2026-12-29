@@ -95,5 +95,8 @@ describe("voiceCommandParser", () => {
   it("opens personal Easter eggs from hands-free voice phrases", () => {
     expect(parseVoiceCommand("for my kids")).toMatchObject({ kind: "easter-egg", eggKey: "kids" });
     expect(parseVoiceCommand("for Kaylee")).toMatchObject({ kind: "easter-egg", eggKey: "kaylee" });
+    expect(parseVoiceCommand("for Summer")).toMatchObject({ kind: "easter-egg", eggKey: "summer" });
+    expect(parseVoiceCommand("for Alexis")).toMatchObject({ kind: "easter-egg", eggKey: "alexis" });
+    expect(parseVoiceCommand("for Luna")).toMatchObject({ kind: "easter-egg", eggKey: "luna" });
   });
 });

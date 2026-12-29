@@ -31,6 +31,7 @@ export function RouteMeta() {
     upsertMeta("name", "twitter:description", meta.description);
     upsertMeta("name", "twitter:image", image);
     upsertMeta("name", "twitter:card", "summary_large_image");
+    upsertMeta("name", "robots", meta.robots ?? "index, follow");
   }, [location]);
 
   return null;

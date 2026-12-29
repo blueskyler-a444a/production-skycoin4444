@@ -8,6 +8,7 @@ const LABELS: Record<CelebrationKind, string> = {
   "boss-unlock": "Boss goal unlocked",
   "dating-match": "It's a match",
   "charity-goal": "Community goal unlocked",
+  keepsake: "Keepsake opened",
 };
 
 export function CelebrationFxLayer() {
