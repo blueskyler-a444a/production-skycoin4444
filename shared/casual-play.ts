@@ -20,6 +20,9 @@ export const CASUAL_GAME_IDS = [
   "trivia",
   "memory",
   "sudoku",
+  "cryptohilo",
+  "cryptowheel",
+  "cryptoblackjack",
 ] as const;
 
 export type CasualGameId = (typeof CASUAL_GAME_IDS)[number];
@@ -48,6 +51,9 @@ export const CASUAL_GAMES: CasualGameDef[] = [
   { id: "trivia", title: "Sky Quiz", blurb: "Crypto and DevOps trivia tied to Sky School lessons.", href: "/play/trivia", maxScore: 2_000, minDurationMs: 3_000, maxDurationMs: 20 * 60_000, maxScorePerSecond: 400, milestone: 600, daily: true },
   { id: "memory", title: "Memory Match", blurb: "Flip cards, find matching pairs, and build a streak.", href: "/play/memory", maxScore: 1_000, minDurationMs: 1_500, maxDurationMs: 20 * 60_000, maxScorePerSecond: 1_000, milestone: 600, daily: true },
   { id: "sudoku", title: "Mini Sudoku", blurb: "Solve a compact 4×4 number puzzle with row, column, and box rules.", href: "/play/sudoku", maxScore: 1_000, minDurationMs: 1_500, maxDurationMs: 20 * 60_000, maxScorePerSecond: 1_000, milestone: 600, daily: true },
+  { id: "cryptohilo", title: "Bitcoin High–Low", blurb: "Read a simulated crypto chart and predict the next move.", href: "/play/cryptohilo", maxScore: 800, minDurationMs: 1_500, maxDurationMs: 10 * 60_000, maxScorePerSecond: 800, milestone: 500, daily: true },
+  { id: "cryptowheel", title: "Crypto Wheel", blurb: "Spin for virtual arcade points. No deposits or cash prizes.", href: "/play/cryptowheel", maxScore: 500, minDurationMs: 1_500, maxDurationMs: 10 * 60_000, maxScorePerSecond: 500, milestone: 300, daily: true },
+  { id: "cryptoblackjack", title: "Crypto Blackjack", blurb: "Practice blackjack against the dealer with virtual points only.", href: "/play/cryptoblackjack", maxScore: 500, minDurationMs: 1_500, maxDurationMs: 10 * 60_000, maxScorePerSecond: 500, milestone: 300, daily: true },
 ];
 
 export const CASUAL_ACHIEVEMENTS = [
