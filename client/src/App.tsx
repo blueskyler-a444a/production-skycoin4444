@@ -400,8 +400,8 @@ function LegacyRouter() {
         <Route path="/orders/:id" component={ShopOrderDetail} />
         <Route path="/orders" component={ShopOrders} />
         <Route path="/escrow-shop">{() => <Redirect to="/marketplace" />}</Route>
-        <Route path="/sky-store" component={SkyStore} />
-        <Route path="/store">{() => <Redirect to="/sky-store" />}</Route>
+        <Route path="/sky-store">{() => <Redirect to="/marketplace" />}</Route>
+        <Route path="/store">{() => <Redirect to="/marketplace" />}</Route>
         <Route path="/payments" component={Payments} />
 
         {/* Crypto & DeFi */}
@@ -783,8 +783,8 @@ function LegacyRouter() {
           <Route path="/payout-dashboard" component={PayoutDashboard} />
           <Route path="/server-health" component={ServerHealth} />
           <Route path="/health" component={ServerHealth} />
-          <Route path="/art-store" component={DigitalArtStore} />
-          <Route path="/digital-art" component={DigitalArtStore} />
+          <Route path="/art-store">{() => <Redirect to="/marketplace" />}</Route>
+          <Route path="/digital-art">{() => <Redirect to="/marketplace" />}</Route>
           <Route path="/creator/:handle" component={CreatorProfile} />
           <Route path="/age-gate" component={AgeGate} />
           {/* ─── New Engine Routes ─────────────────────────────────────────── */}
