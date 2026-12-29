@@ -21,7 +21,6 @@ const GameMemory = lazy(() => import("@/games/GameMemory"));
 const GameSudoku = lazy(() => import("@/games/GameSudoku"));
 const GameCryptoHighLow = lazy(() => import("@/games/GameCryptoHighLow"));
 const GameCryptoWheel = lazy(() => import("@/games/GameCryptoWheel"));
-const GameCryptoBlackjack = lazy(() => import("@/games/GameCryptoBlackjack"));
 
 const GAME_VIEW = {
   "2048": Game2048,
@@ -36,7 +35,6 @@ const GAME_VIEW = {
   sudoku: GameSudoku,
   cryptohilo: GameCryptoHighLow,
   cryptowheel: GameCryptoWheel,
-  cryptoblackjack: GameCryptoBlackjack,
 } as const;
 
 export default function PlayGame() {
