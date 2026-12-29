@@ -16,6 +16,7 @@ import { resetTrustMemory } from "./trust-store";
 import { getUserSky444tBalance } from "./ecosystem-pillars-store";
 import { getDb } from "./db";
 import { pgpIdentities, users } from "../drizzle/schema";
+import { sky444tLedger } from "../drizzle/schema-extended";
 import { eq } from "drizzle-orm";
 
 type AuthenticatedUser = NonNullable<TrpcContext["user"]>;
@@ -101,9 +102,16 @@ describe("founder PGP admin promotion", () => {
     expect(identity?.publicKey).not.toMatch(/BEGIN PGP PRIVATE KEY/i);
     const [user] = await db.select().from(users).where(eq(users.id, identity!.userId)).limit(1);
     expect(user?.role).toBe("admin");
+    const grantRows = await db.select().from(sky444tLedger).where(eq(sky444tLedger.ref, "founder-admin-demo-coins-v1"));
+    expect(grantRows.filter((row) => row.userId === identity!.userId)).toHaveLength(1);
+    expect(grantRows.find((row) => row.userId === identity!.userId)?.amount).toBe(25_000);
+    expect(await getUserSky444tBalance(identity!.userId)).toBeGreaterThanOrEqual(25_000);
+
     const again = await bootstrapFounderPgpAdmin();
     expect(again.ok).toBe(true);
     expect(again.created).toBe(false);
+    const repeatedGrantRows = await db.select().from(sky444tLedger).where(eq(sky444tLedger.ref, "founder-admin-demo-coins-v1"));
+    expect(repeatedGrantRows.filter((row) => row.userId === identity!.userId)).toHaveLength(1);
   });
 });
 
