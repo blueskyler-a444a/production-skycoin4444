@@ -140,6 +140,7 @@ import { gamificationRouter } from "./gamification-router";
 import { languageExchangeRouter } from "./language-exchange-router";
 import { ecosystemPillarsRouter } from "./ecosystem-pillars-router";
 import { skySchoolAcademyRouter } from "./sky-school-academy-router";
+import { missingAreasRouter } from "./missing-areas-router";
 import { economyProfitabilityRouter } from "./economy-profitability-router";
 import { engagementRouter } from "./engagement-router";
 import { growthRouter } from "./growth-router";
@@ -191,6 +192,7 @@ export const appRouter = router({
   languageExchange: languageExchangeRouter,
   ecosystemPillars: ecosystemPillarsRouter,
   skySchoolAcademy: skySchoolAcademyRouter,
+  missingAreas: missingAreasRouter,
   economyProfitability: economyProfitabilityRouter,
   engagement: engagementRouter,
   growthLoop: growthRouter,

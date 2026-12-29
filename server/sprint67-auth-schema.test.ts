@@ -83,6 +83,7 @@ describe("Sprint 67 PGP login, fail-closed registration, and schema 0015-0019", 
       "0046_sprint96_community_voting",
       "0047_sprint97_trump_doge_hub",
       "0052_image_upload_fallback",
+      "0053_sky_school_2_missing_areas",
     ]);
   });
 
@@ -146,7 +147,7 @@ describe("Sprint 67 PGP login, fail-closed registration, and schema 0015-0019", 
     expect(boards.length).toBeGreaterThanOrEqual(6);
     expect(shop.products.length).toBeGreaterThan(0);
     expect(shop.financialSandboxEnabled).toBe(process.env.ENABLE_FINANCIAL_FEATURES === "true");
-    expect(school.tracks.length).toBe(5);
+    expect(school.tracks.length).toBe(11);
     expect(economy).toBeTruthy();
   });
 });

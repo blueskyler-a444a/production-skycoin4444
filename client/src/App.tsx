@@ -118,6 +118,7 @@ const SkySchool = lazy(() => import("./pages/SkySchool"));
 const SkySchoolTrack = lazy(() => import("./pages/SkySchoolTrack"));
 const SkySchoolLesson = lazy(() => import("./pages/SkySchoolLesson"));
 const SkySchoolQuiz = lazy(() => import("./pages/SkySchoolQuiz"));
+const SkySchoolCertificate = lazy(() => import("./pages/SkySchoolCertificate"));
 const SkySchoolAcademy = lazy(() => import("./pages/SkySchoolAcademy"));
 const SkySchoolAcademyTrack = lazy(() => import("./pages/SkySchoolAcademyTrack"));
 const SkySchoolAcademyLesson = lazy(() => import("./pages/SkySchoolAcademyLesson"));
@@ -423,6 +424,7 @@ function LegacyRouter() {
         <Route path="/sky-school/track/:id" component={SkySchoolTrack} />
         <Route path="/sky-school/lesson/:id" component={SkySchoolLesson} />
         <Route path="/sky-school/quiz/:id" component={SkySchoolQuiz} />
+        <Route path="/sky-school/certificate/:hash" component={SkySchoolCertificate} />
         <Route path="/sky-school/academy">{() => <Redirect to="/academy" />}</Route>
         <Route path="/trading-terminal" component={TradingTerminal} />
         <Route path="/social-v2">{() => <Redirect to="/social" />}</Route>
@@ -679,6 +681,10 @@ function LegacyRouter() {
           <Route path="/crm" component={CRM} />
           <Route path="/knowledge-base" component={KnowledgeBase} />
           <Route path="/help" component={KnowledgeBase} />
+          <Route path="/faq">{() => <Redirect to="/help" />}</Route>
+          <Route path="/changelog" component={Changelog} />
+          <Route path="/creator-tools" component={CreatorTools} />
+          <Route path="/links/:handle" component={LinkInBio} />
           <Route path="/agent-coordination" component={AgentCoordination} />
           <Route path="/unified-feed">{() => <Redirect to="/social" />}</Route>
           <Route path="/automation-workflows" component={AutomationWorkflows} />
@@ -882,6 +888,9 @@ const NSFWPlatform = lazy(() => import("@/pages/NSFWPlatform"));
 const Trending = lazy(() => import("@/pages/Trending"));
 const Channels = lazy(() => import("@/pages/Channels"));
 const Events = lazy(() => import("@/pages/Events"));
+const Changelog = lazy(() => import("@/pages/Changelog"));
+const CreatorTools = lazy(() => import("@/pages/CreatorTools"));
+const LinkInBio = lazy(() => import("@/pages/LinkInBio"));
 const Portfolio = lazy(() => import("@/pages/Portfolio"));
 const DeFiPage = lazy(() => import("@/pages/DeFi"));
 const Achievements = lazy(() => import("@/pages/Achievements"));

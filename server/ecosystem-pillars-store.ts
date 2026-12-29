@@ -301,6 +301,28 @@ async function grantedFromPool(kind: "community" | "store") {
     .reduce((sum, row) => sum + row.amount, 0));
 }
 
+export async function listUserSky444tLedger(userId: number, limit = 40) {
+  const dbConn = await getDb();
+  if (dbConn) {
+    try {
+      const rows = await dbConn.select().from(sky444tLedger).where(eq(sky444tLedger.userId, userId)).orderBy(desc(sky444tLedger.createdAt)).limit(limit);
+      return rows.map((row) => ({
+        amount: row.amount,
+        reason: row.reason,
+        ref: row.ref,
+        createdAt: row.createdAt,
+      }));
+    } catch {
+      // Fall through to memory when the ledger table is not migrated yet.
+    }
+  }
+  return memory.ledger
+    .filter((row) => row.userId === userId)
+    .slice(-limit)
+    .reverse()
+    .map((row) => ({ amount: row.amount, reason: row.reason, ref: row.ref, createdAt: row.createdAt }));
+}
+
 export async function getUserSky444tBalance(userId: number) {
   const dbConn = await getDb();
   if (dbConn) {

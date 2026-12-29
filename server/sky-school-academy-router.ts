@@ -29,4 +29,8 @@ export const skySchoolAcademyRouter = router({
       message: z.string().min(1).max(1000),
     }))
     .mutation(async ({ input }) => academy.tutorAcademyLesson(input.lessonId, input.message)),
+  certificates: protectedProcedure.query(async ({ ctx }) => academy.listAcademyCertificates(ctx.user.id)),
+  verifyCertificate: publicProcedure
+    .input(z.object({ hash: z.string().min(8).max(80) }))
+    .query(async ({ input }) => academy.getAcademyCertificate(input.hash)),
 });
