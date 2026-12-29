@@ -50,9 +50,15 @@ def mysql_command(binary, config, database=None):
 
 
 def query(binary, config, sql, database=None):
+    command = [
+        binary, f"--host={config['host']}", f"--port={config['port']}",
+        f"--user={config['user']}", "--protocol=TCP",
+        "--batch", "--skip-column-names", "--execute", sql,
+    ]
+    if database:
+        command.append(database)
     return subprocess.check_output(
-        mysql_command(binary, config, database) + ["--batch", "--skip-column-names", "--execute", sql],
-        env=client_env(config), text=True, stderr=subprocess.STDOUT,
+        command, env=client_env(config), text=True, stderr=subprocess.STDOUT,
     ).strip()
 
 
@@ -84,12 +90,13 @@ def main():
         os.chmod(work, 0o700)
         plain = Path(work) / "backup.sql"
         restore_dump = plain
-        subprocess.run(
-            [dump_bin, f"--host={source['host']}", f"--port={source['port']}",
-             f"--user={source['user']}", "--protocol=TCP", "--single-transaction",
-             "--routines", "--triggers", source["database"]],
-            env=client_env(source), check=True, stdout=plain.open("wb"),
-        )
+        with plain.open("wb") as dump_handle:
+            subprocess.run(
+                [dump_bin, f"--host={source['host']}", f"--port={source['port']}",
+                 f"--user={source['user']}", "--protocol=TCP", "--single-transaction",
+                 "--routines", "--triggers", source["database"]],
+                env=client_env(source), check=True, stdout=dump_handle,
+            )
         source_checksum = hashlib.sha256(plain.read_bytes()).hexdigest()
 
         if args.encrypted:
