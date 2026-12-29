@@ -21,6 +21,8 @@ import { FlashDropsGroupBuyPanel } from "@/components/FlashDropsGroupBuyPanel";
 import { BundleCatalog, OriginalsCatalog } from "@/components/OriginalsAndBundles";
 import { ShopStorefront } from "@/components/ShopStorefront";
 import { ShopCartDrawer } from "@/components/ShopCartDrawer";
+import { MemePaymentPanel } from "@/components/MemePaymentPanel";
+import { MemeCoinDisclaimer } from "@/components/MemeCoinDisclaimer";
 import { useShopCart } from "@/hooks/useShopCart";
 import { shopProductImage } from "@shared/shop-checkout";
 import { ShopProductImage } from "@/components/ShopProductImage";
@@ -51,6 +53,17 @@ export default function Marketplace() {
   const [selected, setSelected] = useState<SuperShopProduct | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutNote, setCheckoutNote] = useState("");
+  const [memePayId, setMemePayId] = useState<string | null>(null);
+  const memeOptions = trpc.memeCoins.paymentOptions.useQuery();
+  const memeCheckout = trpc.memeCoins.checkoutShop.useMutation({
+    onSuccess: (result) => {
+      if (!result.success) toast.error(result.message);
+      else {
+        setMemePayId(result.payment.publicId);
+        toast.success("Meme-coin quote locked for 15 minutes.");
+      }
+    },
+  });
   const catalog = trpc.ecosystemPillars.shopCatalog.useQuery({ query, category, sort });
   const economy = trpc.economyProfitability.marketplace.useQuery();
   const cart = trpc.ecosystemPillars.cart.useQuery(undefined, { enabled: isAuthenticated });
@@ -296,6 +309,26 @@ export default function Marketplace() {
                 </Button>
               </div>
               <p className="text-xs text-zinc-500">SKY444T redemption is sandbox-only and uses $0-value Sepolia test tokens. Production checkout stays fail-closed.</p>
+              {(memeOptions.data?.doge || memeOptions.data?.trump) && (
+                <div className="flex flex-wrap gap-2">
+                  {memeOptions.data?.doge ? (
+                    <Button variant="outline" disabled={!isAuthenticated || cartCount === 0 || memeCheckout.isPending} onClick={() => memeCheckout.mutate({
+                      coin: "doge",
+                      usdCents: Math.max(1, (cart.data?.items ?? []).reduce((sum: number, item: any) => sum + (item.product?.priceCents ?? 0) * item.quantity, 0)),
+                      cart: (cart.data?.items ?? []).map((item: any) => ({ sku: item.sku, quantity: item.quantity, title: item.product?.title })),
+                    })}>Pay with DOGE</Button>
+                  ) : null}
+                  {memeOptions.data?.trump ? (
+                    <Button variant="outline" disabled={!isAuthenticated || cartCount === 0 || memeCheckout.isPending} onClick={() => memeCheckout.mutate({
+                      coin: "trump",
+                      usdCents: Math.max(1, (cart.data?.items ?? []).reduce((sum: number, item: any) => sum + (item.product?.priceCents ?? 0) * item.quantity, 0)),
+                      cart: (cart.data?.items ?? []).map((item: any) => ({ sku: item.sku, quantity: item.quantity, title: item.product?.title })),
+                    })}>Pay with TRUMP</Button>
+                  ) : null}
+                </div>
+              )}
+              {memePayId ? <MemePaymentPanel publicId={memePayId} /> : null}
+              <MemeCoinDisclaimer compact />
               {checkoutNote && <p className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-3 text-sm text-emerald-200">{checkoutNote}</p>}
             </div>
           )}

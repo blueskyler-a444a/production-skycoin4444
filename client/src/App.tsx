@@ -99,6 +99,12 @@ const GameDice = lazy(() => import("./pages/GameDice"));
 const GameRoulette = lazy(() => import("./pages/GameRoulette"));
 const GamePlinko = lazy(() => import("./pages/GamePlinko"));
 const GameCoinflip = lazy(() => import("./pages/GameCoinflip"));
+const CoinMarket = lazy(() => import("./pages/CoinMarket"));
+const DogeMoonGame = lazy(() => import("./pages/MemeGames").then((mod) => ({ default: mod.DogeMoonGame })));
+const DogeFlipGame = lazy(() => import("./pages/MemeGames").then((mod) => ({ default: mod.DogeFlipGame })));
+const DogePlinkoGame = lazy(() => import("./pages/MemeGames").then((mod) => ({ default: mod.DogePlinkoGame })));
+const TrumpFlipGame = lazy(() => import("./pages/MemeGames").then((mod) => ({ default: mod.TrumpFlipGame })));
+const TrumpPlinkoGame = lazy(() => import("./pages/MemeGames").then((mod) => ({ default: mod.TrumpPlinkoGame })));
 const GameMines = lazy(() => import("./pages/GameOriginal"));
 const GameLimbo = lazy(() => import("./pages/GameOriginal").then((mod) => ({ default: mod.GameLimbo })));
 const GameHilo = lazy(() => import("./pages/GameOriginal").then((mod) => ({ default: mod.GameHilo })));
@@ -398,6 +404,13 @@ function LegacyRouter() {
         <Route path="/game/roulette" component={GameRoulette} />
         <Route path="/game/plinko" component={GamePlinko} />
         <Route path="/game/coinflip" component={GameCoinflip} />
+        <Route path="/coins/doge" component={CoinMarket} />
+        <Route path="/coins/trump" component={CoinMarket} />
+        <Route path="/game/doge-moon" component={DogeMoonGame} />
+        <Route path="/game/doge-flip" component={DogeFlipGame} />
+        <Route path="/game/doge-plinko" component={DogePlinkoGame} />
+        <Route path="/game/trump-flip" component={TrumpFlipGame} />
+        <Route path="/game/trump-plinko" component={TrumpPlinkoGame} />
         <Route path="/game/mines" component={GameMines} />
         <Route path="/game/limbo" component={GameLimbo} />
         <Route path="/game/hilo" component={GameHilo} />

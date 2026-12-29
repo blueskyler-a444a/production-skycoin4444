@@ -3139,3 +3139,53 @@ export const subscriptionBillingHistory = userSubscriptions; // user_subscriptio
 export const creatorPayouts = commissionRecords;  // commission_records cover creator payouts
 export const platformFeeTransactions = platformFeeEvents;    // platform_fee_events
 
+export const memeCoinPayments = mysqlTable("meme_coin_payments", {
+  id: int("id").autoincrement().primaryKey(),
+  publicId: varchar("public_id", { length: 32 }).notNull(),
+  userId: int("user_id").notNull(),
+  purpose: varchar("purpose", { length: 16 }).notNull(),
+  purposeRef: varchar("purpose_ref", { length: 64 }).notNull(),
+  coin: varchar("coin", { length: 12 }).notNull(),
+  usdCents: int("usd_cents").notNull(),
+  quotedAmount: varchar("quoted_amount", { length: 32 }).notNull(),
+  quotedPriceUsd: varchar("quoted_price_usd", { length: 32 }).notNull(),
+  receiveAddress: varchar("receive_address", { length: 80 }).notNull(),
+  referenceKey: varchar("reference_key", { length: 64 }),
+  status: varchar("status", { length: 16 }).notNull().default("pending"),
+  receivedAmount: varchar("received_amount", { length: 32 }),
+  confirmations: int("confirmations").notNull().default(0),
+  txId: varchar("tx_id", { length: 128 }),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (t) => ({
+  publicUidx: uniqueIndex("meme_coin_payments_public_uidx").on(t.publicId),
+  userIdx: index("meme_coin_payments_user_idx").on(t.userId, t.createdAt),
+  statusIdx: index("meme_coin_payments_status_idx").on(t.status, t.expiresAt),
+}));
+
+export const memeCoinPriceAlerts = mysqlTable("meme_coin_price_alerts", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  coin: varchar("coin", { length: 12 }).notNull(),
+  direction: varchar("direction", { length: 8 }).notNull(),
+  targetUsd: varchar("target_usd", { length: 32 }).notNull(),
+  active: boolean("active").notNull().default(true),
+  triggeredAt: timestamp("triggered_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userIdx: index("meme_coin_price_alerts_user_idx").on(t.userId, t.active),
+}));
+
+export const memeCoinShopOrders = mysqlTable("meme_coin_shop_orders", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  paymentPublicId: varchar("payment_public_id", { length: 32 }).notNull(),
+  cartJson: text("cart_json").notNull(),
+  usdCents: int("usd_cents").notNull(),
+  status: varchar("status", { length: 24 }).notNull().default("pending_payment"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  paymentUidx: uniqueIndex("meme_coin_shop_orders_payment_uidx").on(t.paymentPublicId),
+  userIdx: index("meme_coin_shop_orders_user_idx").on(t.userId, t.createdAt),
+}));
