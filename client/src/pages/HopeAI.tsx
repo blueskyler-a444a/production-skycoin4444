@@ -11,6 +11,7 @@ import { ONBOARDING_HOPE_KEY, markOnboardingFlag } from "@/lib/rewardFx";
 import { Eye, Lock, Unlock, Trash2 } from "lucide-react";
 import { HopeModeSelector } from "@/components/HopeModeSelector";
 import { HOPE_MODE_DISCLAIMER, type HopeAssistantMode } from "@shared/hope-ai-modes";
+import { finalizeHopeFollowUps } from "@shared/hope-ai-reply";
 
 interface GraySignal { feature: string; score: number; label: string; severity: string; }
 const SEVERITY_COLORS: Record<string, string> = {
@@ -79,6 +80,8 @@ export default function HopeAI() {
   const [lastCost, setLastCost] = useState<string | null>(null);
   const [guestRemaining, setGuestRemaining] = useState(3);
   const [guestLocked, setGuestLocked] = useState(false);
+  const [revealId, setRevealId] = useState<string | null>(null);
+  const [revealedText, setRevealedText] = useState("");
   const aiCredits = trpc.dropship.aiCredits.useQuery(undefined, { enabled: !!user });
   const guestTrialQuery = trpc.hopeAI.guestTrial.useQuery(undefined, { enabled: !user });
 
@@ -129,11 +132,12 @@ export default function HopeAI() {
         id: crypto.randomUUID(), role: "assistant",
         content: data.message, tone: data.tone as ToneMode,
         state: data.emotionalState as EmotionalState,
-        followUps: data.followUpPrompts,
+        followUps: finalizeHopeFollowUps(data.followUpPrompts || [], data.message, assistantMode),
         innerThought: data.innerThought,
         ts: Date.now(),
       };
       setMessages(prev => [...prev, msg]);
+      setRevealId(msg.id);
       failedMessageRef.current = "";
       setCurrentState(data.emotionalState as EmotionalState);
       setIsLoading(false);
@@ -154,7 +158,27 @@ export default function HopeAI() {
     },
   });
 
-  useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
+  useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, revealedText]);
+
+  useEffect(() => {
+    const target = messages.find(msg => msg.id === revealId);
+    if (!target) {
+      setRevealedText("");
+      return;
+    }
+    setRevealedText("");
+    let index = 0;
+    const step = Math.max(1, Math.ceil(target.content.length / 48));
+    const timer = window.setInterval(() => {
+      index = Math.min(target.content.length, index + step);
+      setRevealedText(target.content.slice(0, index));
+      if (index >= target.content.length) {
+        window.clearInterval(timer);
+        setRevealId(null);
+      }
+    }, 16);
+    return () => window.clearInterval(timer);
+  }, [revealId, messages]);
 
   useEffect(() => {
     const cmd = new URLSearchParams(window.location.search).get("cmd");
@@ -280,7 +304,11 @@ export default function HopeAI() {
       <div className="border-b border-cyan-500/10 bg-[#070b14] px-4 py-3" data-testid="hope-specialized-modes">
         <div className="mx-auto max-w-4xl space-y-2">
           <p className="font-mono text-[10px] tracking-[0.2em] text-cyan-300">SPECIALIZED MODES</p>
-          <HopeModeSelector value={assistantMode} onChange={setAssistantMode} />
+          <div className="relative">
+            <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-6 bg-gradient-to-r from-[#070b14] to-transparent sm:hidden" />
+            <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 bg-gradient-to-l from-[#070b14] to-transparent sm:hidden" />
+            <HopeModeSelector value={assistantMode} onChange={setAssistantMode} />
+          </div>
           <p className="text-[11px] leading-5 text-zinc-500">{HOPE_MODE_DISCLAIMER}</p>
         </div>
       </div>
@@ -394,7 +422,7 @@ export default function HopeAI() {
                   <div className="w-8 h-8 rounded-full bg-gradient-to-br from-fuchsia-500 to-cyan-500 flex-shrink-0 flex items-center justify-center text-xs font-bold mt-1">H</div>
                   <div className="space-y-2">
                     <div className="bg-white/5 border border-white/10 rounded-2xl rounded-tl-sm px-4 py-3">
-                      <p className="text-sm leading-relaxed whitespace-pre-wrap text-white/90">{msg.content}</p>
+                      <p className="text-sm leading-relaxed whitespace-pre-wrap text-white/90">{msg.id === revealId ? revealedText : msg.content}</p>
                     </div>
                     {/* Tone + State badges */}
                     {(msg.tone || msg.state) && (
@@ -408,14 +436,16 @@ export default function HopeAI() {
                       <div className="text-xs text-white/20 italic pl-1">💭 {msg.innerThought}</div>
                     )}
                     {/* Follow-up prompts */}
-                    {msg.followUps && msg.followUps.length > 0 && (
-                      <div className="flex flex-wrap gap-2 mt-1">
-                        {msg.followUps.map((fp, i) => (
-                          <button key={i} onClick={() => { setInput(fp); textareaRef.current?.focus(); }}
-                            className="text-xs bg-white/5 hover:bg-white/10 border border-white/10 rounded-full px-3 py-1 text-white/60 hover:text-white/90 transition-all">
-                            {fp}
-                          </button>
-                        ))}
+                    {msg.followUps && msg.followUps.length > 0 && msg.id !== revealId && (
+                      <div className="relative mt-1">
+                        <div className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none]">
+                          {msg.followUps.map((fp, i) => (
+                            <button key={i} onClick={() => { setInput(fp); textareaRef.current?.focus(); }}
+                              className="shrink-0 text-xs bg-white/5 hover:bg-white/10 border border-white/10 rounded-full px-3 py-1 text-white/60 hover:text-white/90 transition-all">
+                              {fp}
+                            </button>
+                          ))}
+                        </div>
                       </div>
                     )}
                   </div>
@@ -449,9 +479,12 @@ export default function HopeAI() {
           )}
           {chatError && (
             <div role="alert" className="ml-11 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
-              <p>Message not sent: {chatError}</p>
+              <p>Hope couldn't reply just now. {chatError}</p>
               <p className="text-xs text-red-200/70 mt-1">Your message is back in the input so you can edit it or try again.</p>
-              <button onClick={() => { setChatError(""); textareaRef.current?.focus(); }} className="text-xs underline mt-2">Dismiss</button>
+              <div className="mt-2 flex gap-3">
+                <button onClick={() => { setChatError(""); handleSend(); }} className="text-xs underline">Retry</button>
+                <button onClick={() => { setChatError(""); textareaRef.current?.focus(); }} className="text-xs underline">Dismiss</button>
+              </div>
             </div>
           )}
           {isLoading && (
@@ -480,6 +513,7 @@ export default function HopeAI() {
                 value={input}
                 onChange={handleChange}
                 onKeyDown={handleKeyDown}
+                enterKeyHint="send"
                 placeholder={user ? "Tell Hope what's on your mind..." : guestLocked ? "Sign in to keep talking with Hope..." : `Guest trial · ${guestRemaining} free message${guestRemaining === 1 ? "" : "s"} left`}
                 disabled={isLoading || (!user && guestLocked)}
                 rows={1}
