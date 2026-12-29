@@ -94,21 +94,23 @@ describe("email sign-up, sign-in, and generic errors", () => {
 
   it("registers and signs in with a normalized email", async () => {
     await withApp(async (base) => {
+      const suffix = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
+      const email = `Sprint90.User.${suffix}@Example.COM`;
       const created = await post(base, "/api/auth/email/register", {
-        email: "  Sprint90.User@Example.COM ",
+        email: `  ${email} `,
         password: "CorrectHorse1",
-        username: "sprint90user",
+        username: `s90u${suffix}`.slice(0, 32),
       });
       expect(created.response.status).toBe(200);
       expect(created.body.success).toBe(true);
       expect(created.setCookie).toMatch(/HttpOnly/i);
-      const user = await findUserByEmail("sprint90.user@example.com");
+      const user = await findUserByEmail(email.trim().toLowerCase());
       expect(user?.role).toBe("user");
       expect(user?.loginMethod).toBe("email");
       expect(user?.passwordHash).toMatch(/^\$2[aby]\$12\$/);
 
       const signedIn = await post(base, "/api/auth/email/login", {
-        email: "SPRINT90.USER@example.com",
+        email: email.toUpperCase(),
         password: "CorrectHorse1",
       });
       expect(signedIn.response.status).toBe(200);
@@ -118,13 +120,15 @@ describe("email sign-up, sign-in, and generic errors", () => {
 
   it("rejects a wrong password with a generic error", async () => {
     await withApp(async (base) => {
+      const suffix = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
+      const email = `wrongpass.${suffix}@example.com`;
       await post(base, "/api/auth/email/register", {
-        email: "wrongpass@example.com",
+        email,
         password: "CorrectHorse1",
-        username: "wrongpassuser",
+        username: `s90w${suffix}`.slice(0, 32),
       });
       const failed = await post(base, "/api/auth/email/login", {
-        email: "wrongpass@example.com",
+        email,
         password: "DefinitelyWrong1",
       });
       expect(failed.response.status).toBe(401);
@@ -176,7 +180,7 @@ describe("email auth rate limiting", () => {
       let limited = false;
       for (let i = 0; i < 14; i += 1) {
         const attempt = await post(base, "/api/auth/email/login", {
-          email: "ratelimit@example.com",
+          email: `ratelimit.${Date.now()}@example.com`,
           password: "DefinitelyWrong1",
         });
         if (attempt.response.status === 429) {

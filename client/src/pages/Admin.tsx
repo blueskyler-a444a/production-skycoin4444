@@ -113,7 +113,8 @@ export default function Admin() {
     },
   });
   const generateSkyPulse = trpc.operator.skyPulseGenerateNow.useMutation({ onSuccess: () => skyPulse.refetch() });
-  const [pulseSurface, setPulseSurface] = useState<"mix" | "boards-thread" | "boards-reply" | "social">("mix");
+  const burstSkyPulse = trpc.operator.skyPulseBurst.useMutation({ onSuccess: () => skyPulse.refetch() });
+  const [pulseSurface, setPulseSurface] = useState<"mix" | "boards-thread" | "boards-reply" | "social" | "social-comment" | "social-react" | "reel-comment" | "litty-thread" | "litty-reply" | "squads" | "gaming" | "arcade" | "school" | "charity" | "karma" | "board-react">("mix");
   const [trackingDrafts, setTrackingDrafts] = useState<Record<number, string>>({});
   const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
   const setAiMargin = trpc.dropship.setAiMargin.useMutation();
@@ -370,7 +371,7 @@ export default function Admin() {
 
         <section className="cyber-card space-y-4 p-5" data-testid="skypulse-admin-panel">
           <h2 className="font-mono text-sm text-[#00ff9d]">SkyPulse Engine</h2>
-          <p className="text-xs text-zinc-400">Organic community hosts for /boards and /social. Auto-post stays off until you enable it here or set ENABLE_SKYPULSE_AUTOPOST=true. Every host post is labeled AI Host.</p>
+          <p className="text-xs text-zinc-400">Organic community bots for the feed, boards, Litty Lounge, reels, squads, arcade, school, charity, and karma. Auto-post stays off until you enable it here or set ENABLE_SKYPULSE_AUTOPOST=true. Every persona is labeled community bot and is never presented as a real person.</p>
           {skyPulse.data && (
             <>
               <label className="flex items-center justify-between border border-white/10 p-3 text-sm">
@@ -381,6 +382,10 @@ export default function Admin() {
                   onCheckedChange={value => updateSkyPulse.mutate({ enabled: value })}
                 />
               </label>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" data-testid="skypulse-pause" onClick={() => updateSkyPulse.mutate({ enabled: false })}>Pause</Button>
+                <Button size="sm" variant="outline" data-testid="skypulse-resume" onClick={() => updateSkyPulse.mutate({ enabled: true })}>Resume</Button>
+              </div>
               <div className="flex flex-wrap gap-2">
                 {(["chill", "normal", "lively"] as const).map(cadence => (
                   <Button
@@ -398,6 +403,10 @@ export default function Admin() {
                   ["boardsThreads", "/boards threads"],
                   ["boardsReplies", "/boards replies"],
                   ["socialPosts", "/social posts"],
+                  ["socialReplies", "feed replies"],
+                  ["reactions", "reactions"],
+                  ["reels", "reels"],
+                  ["litty", "Litty Lounge 21+"],
                 ] as const).map(([key, label]) => (
                   <label key={key} className="flex items-center justify-between border border-white/10 p-3 text-sm">
                     {label}
@@ -419,6 +428,18 @@ export default function Admin() {
                   <option value="boards-thread">/boards thread</option>
                   <option value="boards-reply">/boards reply</option>
                   <option value="social">/social post</option>
+                  <option value="social-comment">feed reply</option>
+                  <option value="social-react">feed reaction</option>
+                  <option value="reel-comment">reel comment</option>
+                  <option value="litty-thread">Litty thread</option>
+                  <option value="litty-reply">Litty reply</option>
+                  <option value="squads">squads</option>
+                  <option value="gaming">gaming</option>
+                  <option value="arcade">arcade / blackjack</option>
+                  <option value="school">Sky School</option>
+                  <option value="charity">charity</option>
+                  <option value="karma">karma</option>
+                  <option value="board-react">board reaction</option>
                 </select>
                 <Button
                   size="sm"
@@ -427,6 +448,15 @@ export default function Admin() {
                   disabled={generateSkyPulse.isPending}
                 >
                   Generate & Post One Now
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  data-testid="skypulse-burst"
+                  onClick={() => burstSkyPulse.mutate({ count: 4 })}
+                  disabled={burstSkyPulse.isPending}
+                >
+                  Immediate burst
                 </Button>
               </div>
               <div className="space-y-2">
@@ -442,12 +472,15 @@ export default function Admin() {
                 ))}
               </div>
               <div className="space-y-2">
-                <p className="font-mono text-xs text-zinc-400">Recent SkyPulse history</p>
+                <p className="font-mono text-xs text-zinc-400">Recent pulse log</p>
                 {skyPulse.data.history.length === 0 && <p className="text-xs text-zinc-500">No SkyPulse posts yet.</p>}
                 {skyPulse.data.history.map(entry => (
-                  <p key={entry.id} className="font-mono text-[11px] text-zinc-400">
-                    {new Date(entry.createdAt).toISOString()} · {entry.personaId} · {entry.surface} · {entry.source} · {entry.topicKey}
-                  </p>
+                  <div key={entry.id} className="border border-white/10 p-2">
+                    <p className="font-mono text-[11px] text-zinc-400">
+                      {new Date(entry.createdAt).toISOString()} · {entry.personaId} · {entry.surface} · {entry.source} · {entry.topicKey}
+                    </p>
+                    <p className="mt-1 text-xs text-zinc-300">{entry.content}</p>
+                  </div>
                 ))}
               </div>
             </>
