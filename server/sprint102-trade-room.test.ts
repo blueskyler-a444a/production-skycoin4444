@@ -70,6 +70,23 @@ describe("sprint 102 trade room", () => {
     expect(snap.host.caption).toMatch(/not financial advice/i);
   });
 
+  it("refuses paper orders when the market quote is unavailable", async () => {
+    const unavailable = async () => new Response("upstream unavailable", { status: 503 });
+    setSharedPriceFetch(unavailable);
+    vi.stubGlobal("fetch", unavailable);
+    const caller = appRouter.createCaller(guestContext());
+    const started = await caller.tradeRoom.start();
+    const result = await caller.tradeRoom.order({
+      token: started.token,
+      symbol: "BTC",
+      side: "long",
+      type: "market",
+      qty: 0.01,
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.message).toMatch(/fresh paper quote is unavailable/i);
+  });
+
   it("refuses personalized advice questions", async () => {
     const caller = appRouter.createCaller(guestContext());
     const line = await caller.tradeRoom.ask({ visitorId: "visitor-123", question: "Should I buy BTC with my rent money?" });
