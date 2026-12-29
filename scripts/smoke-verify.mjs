@@ -19,9 +19,27 @@ function pass(message) {
 }
 
 async function get(path) {
-  const response = await fetch(`${base}${path}`, { redirect: 'manual' });
-  const text = await response.text();
-  return { response, text };
+  try {
+    const response = await fetch(`${base}${path}`, {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(12_000),
+    });
+    const text = await response.text();
+    return { response, text };
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    fail(`${path} request failed or timed out: ${reason}`);
+    return { response: { status: 0, headers: new Headers() }, text: '' };
+  }
+}
+
+function parseJson(label, result) {
+  try {
+    return JSON.parse(result.text);
+  } catch {
+    fail(`${label} did not return valid JSON (HTTP ${result.response.status})`);
+    return {};
+  }
 }
 
 function assertNoSecrets(label, text) {
@@ -31,7 +49,7 @@ function assertNoSecrets(label, text) {
 }
 
 const live = await get('/api/live');
-const liveJson = JSON.parse(live.text);
+const liveJson = parseJson('/api/live', live);
 if (live.response.status !== 200 || liveJson.status !== 'live' || !liveJson.timestamp) {
   fail(`/api/live contract ${live.response.status} ${live.text}`);
 } else {
@@ -44,7 +62,7 @@ if (JSON.stringify(Object.keys(liveJson).sort()) !== JSON.stringify(['status', '
 }
 
 const ready = await get('/api/ready');
-const readyJson = JSON.parse(ready.text);
+const readyJson = parseJson('/api/ready', ready);
 if (ready.response.status !== 200 || readyJson.status !== 'ready' || readyJson.database !== 'healthy' || !readyJson.timestamp) {
   fail(`/api/ready contract ${ready.response.status} ${ready.text}`);
 } else {
@@ -54,7 +72,7 @@ assertNoSecrets('/api/ready', ready.text);
 if ((ready.response.headers.get('cache-control') || '') !== 'no-store') fail('/api/ready missing Cache-Control: no-store');
 
 const health = await get('/api/health');
-const healthJson = JSON.parse(health.text);
+const healthJson = parseJson('/api/health', health);
 if (health.response.status !== 200 || healthJson.financialFeaturesEnabled !== false || healthJson.pgpRegistrationEnabled !== false) {
   fail(`/api/health flags ${health.text}`);
 } else {
@@ -64,7 +82,7 @@ assertNoSecrets('/api/health', health.text);
 if ((health.response.headers.get('cache-control') || '') !== 'no-store') fail('/api/health missing Cache-Control: no-store');
 
 const runtime = await get('/api/runtime-config');
-const runtimeJson = JSON.parse(runtime.text);
+const runtimeJson = parseJson('/api/runtime-config', runtime);
 if (runtime.response.status !== 200 || typeof runtimeJson.sentryEnabled !== 'boolean') {
   fail(`/api/runtime-config contract ${runtime.response.status} ${runtime.text}`);
 } else {
@@ -85,7 +103,7 @@ if (home.response.status !== 200 || !/default-src 'self'/.test(csp) || !/frame-a
   pass('CSP headers');
 }
 
-for (const path of ['/dating', '/nsfw-feed', '/age-gate', '/sentiment', '/devops', '/situation-room', '/ai-brain', '/language-partners', '/practice-sessions', '/video-chat', '/webhooks', '/messaging', '/game/dice', '/chat', '/mining', '/signup', '/system-status', '/vesting', '/admin-orders', '/profitability', '/profile-wallet', '/school', '/crm', '/audit-log', '/agents', '/learning', '/economics', '/book', '/token', '/ai-trading', '/cross-chain', '/privacy', '/ghost-mode', '/retention', '/governance-wizard', '/create/drop', '/creator', '/charity-leaderboard', '/ai-persona-feed', '/2fa', '/ai-market-agents', '/blockchain-custody', '/tournament-bracket', '/settings', '/platform-map', '/free-will', '/global-ops', '/power-tools', '/referrals', '/compliance-center', '/ai-tools', '/arcade', '/citizen-passport', '/leaderboard', '/dashboard', '/earn', '/join', '/charity-analytics', '/analytics', '/trust-system', '/behavioral-intelligence', '/product-brain', '/home', '/login', '/whitepaper', '/videos', '/escrow', '/platform-status', '/decentralized-identity', '/trust-safety', '/ecosystem', '/hope-ai', '/admin-advanced', '/explore', '/life-command', '/guilds', '/charity', '/notification-intelligence', '/stories', '/vod-archive', '/create/live', '/streaming', '/about', '/economy', '/boards', '/marketplace', '/sky-school', '/gaming', '/gaming-for-charity', '/wallet', '/messages', '/social', '/video', '/status']) {
+for (const path of ['/dating', '/nsfw-feed', '/age-gate', '/sentiment', '/devops', '/situation-room', '/ai-brain', '/language-partners', '/practice-sessions', '/video-chat', '/webhooks', '/messaging', '/game/dice', '/chat', '/mining', '/signup', '/system-status', '/vesting', '/admin-orders', '/profitability', '/profile-wallet', '/school', '/crm', '/audit-log', '/agents', '/learning', '/economics', '/book', '/token', '/ai-trading', '/cross-chain', '/privacy', '/ghost-mode', '/retention', '/governance-wizard', '/create/drop', '/creator', '/charity-leaderboard', '/ai-persona-feed', '/2fa', '/ai-market-agents', '/blockchain-custody', '/tournament-bracket', '/settings', '/platform-map', '/free-will', '/global-ops', '/power-tools', '/referrals', '/compliance-center', '/ai-tools', '/arcade', '/citizen-passport', '/leaderboard', '/dashboard', '/earn', '/join', '/charity-analytics', '/analytics', '/trust-system', '/behavioral-intelligence', '/product-brain', '/home', '/login', '/whitepaper', '/videos', '/escrow', '/platform-status', '/decentralized-identity', '/trust-safety', '/ecosystem', '/hope-ai', '/admin-advanced', '/explore', '/life-command', '/guilds', '/charity', '/notification-intelligence', '/stories', '/vod-archive', '/create/live', '/streaming', '/about', '/economy', '/boards', '/marketplace', '/trading', '/trade-room', '/sky-school', '/gaming', '/gaming-for-charity', '/wallet', '/messages', '/social', '/video', '/status']) {
   const page = await get(path);
   const pageCsp = page.response.headers.get('content-security-policy') || '';
   if (page.response.status !== 200 || !/default-src 'self'/.test(pageCsp)) {
