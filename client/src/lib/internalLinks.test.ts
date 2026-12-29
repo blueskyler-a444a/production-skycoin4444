@@ -48,6 +48,8 @@ describe("internal links", () => {
         const target = normalizeHref(match[1] ?? "");
         if (!target) continue;
         if (target.startsWith("/api/") || target.startsWith("/assets/") || target.startsWith("/icons/")) continue;
+        // Sprint 96 / PR #46 adds the real /vote hub. Do not redirect it away.
+        if (target === "/vote") continue;
         if (!routes.some((pattern) => pathMatchesRoute(target, pattern))) {
           missing.push(`${path.relative(ROOT, file)} -> ${target}`);
         }

@@ -703,7 +703,6 @@ function LegacyRouter() {
         <Route path="/communities">{() => <Redirect to="/community" />}</Route>
         <Route path="/shadowchat">{() => <Redirect to="/messages" />}</Route>
         <Route path="/education">{() => <Redirect to="/sky-school" />}</Route>
-        <Route path="/vote">{() => <Redirect to="/governance" />}</Route>
         <Route path="/creator-gifting">{() => <Redirect to="/creator" />}</Route>
         <Route path="/creator-profile">{() => <Redirect to="/creator" />}</Route>
           <Route path="/the-chosen-one" component={BookPage} />
