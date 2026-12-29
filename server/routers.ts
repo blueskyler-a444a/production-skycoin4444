@@ -145,6 +145,7 @@ import { engagementRouter } from "./engagement-router";
 import { growthRouter } from "./growth-router";
 import { dropshipRouter } from "./dropship-router";
 import { sprint101Router } from "./sprint101-router";
+import { shopCheckoutRouter } from "./shop-checkout-router";
 import { datingHubRouter, privateInboxRouter, universalTipsRouter } from "./sprint71-router";
 import { activityRouter, charityBossProcedures, leaderboardsRouter, rewardsRouter } from "./habit-loops-router";
 import { guestSandboxRouter, sprint75NotificationsRouter, starterQuestsRouter } from "./sprint75-router";
@@ -194,6 +195,7 @@ export const appRouter = router({
   growthLoop: growthRouter,
   dropship: dropshipRouter,
   sprint101: sprint101Router,
+  shopCheckout: shopCheckoutRouter,
   universalTips: universalTipsRouter,
   privateInbox: privateInboxRouter,
   datingHub: datingHubRouter,

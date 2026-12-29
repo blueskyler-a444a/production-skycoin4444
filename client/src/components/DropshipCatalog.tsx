@@ -9,6 +9,8 @@ import { DROPSHIP_CATEGORIES, DROPSHIP_MARKUP_PERCENT } from "@shared/dropship-c
 import { formatUsd } from "@shared/super-shop-catalog";
 import { SKY444T_UTILITY_CREDIT_USD } from "@shared/sky444t-treasury";
 import { useModalLock } from "@/lib/modalLock";
+import { useShopCart } from "@/hooks/useShopCart";
+import { shopProductImage } from "@shared/shop-checkout";
 
 const METHOD_COPY = {
   sky444t: { label: "SKY444T", detail: "Spend in-app utility credits at $0.44 each. $0 cash-out." },
@@ -18,8 +20,10 @@ const METHOD_COPY = {
 
 export function DropshipCatalog() {
   const { isAuthenticated, user } = useAuth();
+  const shopCart = useShopCart();
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<"featured" | "price_asc" | "price_desc">("featured");
   const [sku, setSku] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<"stripe" | "sky444t" | "crypto">("sky444t");
   const [cryptoToken, setCryptoToken] = useState<"ETH" | "DOGE" | "TRUMP" | "USDC">("USDC");
@@ -40,7 +44,12 @@ export function DropshipCatalog() {
       }
     },
   });
-  const products = catalog.data?.products ?? [];
+  const products = useMemo(() => {
+    const rows = [...(catalog.data?.products ?? [])];
+    if (sort === "price_asc") rows.sort((a, b) => a.retailPriceCents - b.retailPriceCents);
+    if (sort === "price_desc") rows.sort((a, b) => b.retailPriceCents - a.retailPriceCents);
+    return rows;
+  }, [catalog.data?.products, sort]);
   const selected = useMemo(() => products.find((item) => item.sku === sku) ?? null, [products, sku]);
   const sandbox = catalog.data?.financialSandboxEnabled ?? false;
   useModalLock(Boolean(selected));
@@ -57,6 +66,11 @@ export function DropshipCatalog() {
       </div>
       <div className="flex flex-col gap-3 md:flex-row">
         <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search dropship SKU or title" className="border-cyan-500/20 bg-black/40 font-mono" />
+        <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="rounded-md border border-cyan-500/20 bg-black/40 px-3 py-2 font-mono text-sm">
+          <option value="featured">Featured</option>
+          <option value="price_asc">Price ↑</option>
+          <option value="price_desc">Price ↓</option>
+        </select>
       </div>
       <div className="flex gap-2 overflow-x-auto pb-1">
         <button onClick={() => setCategory("all")} className={`whitespace-nowrap rounded-full border px-3 py-1 font-mono text-xs ${category === "all" ? "border-cyan-400 bg-cyan-400/10 text-cyan-200" : "border-white/10 text-zinc-400"}`}>All</button>
@@ -74,19 +88,15 @@ export function DropshipCatalog() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {products.map((product) => (
             <button key={product.sku} onClick={() => setSku(product.sku)} className="rounded-2xl border border-white/10 bg-black/30 p-4 text-left hover:border-cyan-400/40">
-              {(product as any).heroImage ? (
-                <img
-                  src={(product as any).heroImage}
-                  alt=""
-                  loading="lazy"
-                  className="mb-3 h-36 w-full rounded-xl object-cover"
-                />
-              ) : (
-                <div className="mb-3 flex h-24 items-center justify-center rounded-xl" style={{ background: `${product.accent}22`, color: product.accent }}>
-                  <span className="font-mono text-2xl font-black">{product.glyph}</span>
-                </div>
-              )}
-              <Link href={`/shop/item/${product.sku}`} className="mb-2 inline-block text-[11px] text-cyan-300 underline" onClick={(event) => event.stopPropagation()}>Open listing photos</Link>
+              <img
+                src={(product as any).heroImage || shopProductImage(product.sku)}
+                alt={product.title}
+                width={320}
+                height={320}
+                loading="lazy"
+                className="mb-3 aspect-square w-full rounded-xl object-cover"
+              />
+              <Link href={`/shop/product/${product.sku}`} className="mb-2 inline-block text-[11px] text-cyan-300 underline" onClick={(event) => event.stopPropagation()}>Open listing photos</Link>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="font-mono text-[10px] text-cyan-400">{product.sku} · {product.category}</div>
                 <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 font-mono text-[10px] text-amber-200">+{DROPSHIP_MARKUP_PERCENT}% dropship</span>
@@ -154,9 +164,10 @@ export function DropshipCatalog() {
                 <Input value={txHash} onChange={(e) => setTxHash(e.target.value)} placeholder="0x transaction hash" className="font-mono" />
               </div>
             )}
-            {!isAuthenticated && <p className="text-xs text-zinc-400">Sign in with PGP to place a dropship order.</p>}
+            {!isAuthenticated && <p className="text-xs text-zinc-400">Guest checkout is available from the cart with an email. SKY444T still needs a signed-in balance.</p>}
             </div>
             <div className="flex flex-wrap gap-2 border-t border-white/10 bg-[#0b1016] p-4">
+              <Button variant="outline" onClick={() => { shopCart.addItem({ sku: selected.sku, quantity: 1 }); toast.success("Added to cart"); }}>Add to cart</Button>
               <Button
                 disabled={!isAuthenticated || !sandbox || checkout.isPending}
                 onClick={() => checkout.mutate({
