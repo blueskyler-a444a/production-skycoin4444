@@ -534,3 +534,43 @@ INSERT INTO `shop_product_media` (`sku`, `source_listing_url`, `attribution`, `i
 DELETE FROM `shop_product_media` WHERE `sku`='DS-BAG-BROWN';
 --> statement-breakpoint
 DELETE FROM `dropship_products` WHERE `sku`='DS-BAG-BROWN';
+--> statement-breakpoint
+DELETE FROM `shop_product_media` WHERE `sku`='DS-BAG-PINK';
+--> statement-breakpoint
+DELETE FROM `dropship_products` WHERE `sku`='DS-BAG-PINK';
+--> statement-breakpoint
+DELETE FROM `shop_product_media` WHERE `sku`='DS-BAG-UNDERARM';
+--> statement-breakpoint
+DELETE FROM `dropship_products` WHERE `sku`='DS-BAG-UNDERARM';
+--> statement-breakpoint
+DELETE FROM `shop_product_media` WHERE `sku`='DS-BAG-COMMUTE';
+--> statement-breakpoint
+DELETE FROM `dropship_products` WHERE `sku`='DS-BAG-COMMUTE';
+--> statement-breakpoint
+DELETE FROM `shop_product_media` WHERE `sku`='DS-BAG-BOSTON';
+--> statement-breakpoint
+DELETE FROM `dropship_products` WHERE `sku`='DS-BAG-BOSTON';
+--> statement-breakpoint
+DELETE FROM `shop_product_media` WHERE `sku`='DS-PHONECAS-1105099053';
+--> statement-breakpoint
+DELETE FROM `dropship_products` WHERE `sku`='DS-PHONECAS-1105099053';
+--> statement-breakpoint
+DELETE FROM `shop_product_media` WHERE `sku`='DS-TRAVEL-1036800839';
+--> statement-breakpoint
+DELETE FROM `dropship_products` WHERE `sku`='DS-TRAVEL-1036800839';
+--> statement-breakpoint
+DELETE FROM `shop_product_media` WHERE `sku`='DS-TRAVEL-1139793635';
+--> statement-breakpoint
+DELETE FROM `dropship_products` WHERE `sku`='DS-TRAVEL-1139793635';
+--> statement-breakpoint
+DELETE FROM `shop_product_media` WHERE `sku`='DS-SELFCARE-1133557342';
+--> statement-breakpoint
+DELETE FROM `dropship_products` WHERE `sku`='DS-SELFCARE-1133557342';
+--> statement-breakpoint
+DELETE FROM `shop_product_media` WHERE `sku`='DS-SELFCARE-1124586836';
+--> statement-breakpoint
+DELETE FROM `dropship_products` WHERE `sku`='DS-SELFCARE-1124586836';
+--> statement-breakpoint
+DELETE FROM `shop_product_media` WHERE `sku`='DS-SELFCARE-1062179969';
+--> statement-breakpoint
+DELETE FROM `dropship_products` WHERE `sku`='DS-SELFCARE-1062179969';
