@@ -90,6 +90,14 @@ const ROUTE_META: Record<string, RouteMeta> = {
     title: "Super Shop · SKYCOIN4444",
     description: "Cyber-noir catalog for merch, drops, privacy gear, and charity bundles.",
   },
+  "/shop/checkout": {
+    title: "Checkout · Super Shop · SKYCOIN4444",
+    description: "One-page Super Shop checkout with shipping, tax estimate, and Stripe TEST mode.",
+  },
+  "/orders": {
+    title: "Orders · Super Shop · SKYCOIN4444",
+    description: "Super Shop order history and fulfillment status.",
+  },
   "/ai": {
     title: "HOPE AI · SKYCOIN4444",
     description: "HOPE AI tutor, wingman, shopper, and code coach. Sensitive actions stay gated.",
@@ -137,6 +145,10 @@ const ROUTE_META: Record<string, RouteMeta> = {
   "/impact-map": {
     title: "Proof of Charity Map · SKYCOIN4444",
     description: "Public charity receipt explorer for sandbox impact records.",
+  },
+  "/impact": {
+    title: "Community Impact · SKYCOIN4444",
+    description: "Public Impact Points ledger, monthly community goals, and company-entered charity receipts.",
   },
   "/stars": {
     title: "Family Constellation · SKYCOIN4444",

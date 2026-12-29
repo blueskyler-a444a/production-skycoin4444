@@ -7,6 +7,7 @@ import { GuestPlayChrome } from "@/components/guest/GuestPlayChrome";
 import { GuestSignInPrompt } from "@/components/guest/GuestPlayChrome";
 import { useGuestPlay } from "@/hooks/useGuestPlay";
 import type { GuestPlayGame } from "@shared/guest-play";
+import { GameImpactResult } from "@/components/GameImpactResult";
 
 export function GuestQuickGame({
   game,
@@ -111,6 +112,7 @@ export function GuestQuickGame({
               {result.reels && <p className="mt-1 font-mono text-lg">{result.reels.join(" · ")}</p>}
               <p className="mt-2 break-all font-mono text-[11px] text-white/45">Hash {result.serverSeedHash}</p>
               <Link href="/fair" className="mt-2 inline-block text-cyan-200 underline">Verify this round</Link>
+              <GameImpactResult won={Boolean(result.won)} winRef={`${game}:${result.nonce ?? result.outcome}`} />
             </div>
           ) : (
             <p className="mt-3 text-xs text-white/40">Results land instantly. Replay is one tap.</p>

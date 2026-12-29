@@ -7,6 +7,7 @@ import { CASINO_CHARITY_NOTE } from "@shared/guest-casino";
 import { SLOT_SKINS } from "@shared/guest-slots";
 import { GuestSignInPrompt } from "@/components/guest/GuestPlayChrome";
 import { friendlyGuestPlayError } from "@/lib/guestPlayError";
+import { GameImpactResult } from "@/components/GameImpactResult";
 
 export function SlotsMachine({ token, chips, onSettled }: { token: string | null; chips: number; onSettled?: () => void }) {
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -86,6 +87,7 @@ export function SlotsMachine({ token, chips, onSettled }: { token: string | null
           {last.near ? <p className="mt-1 text-amber-200">Near miss — matching reels locked in.</p> : null}
           <p className="mt-2 break-all font-mono text-[11px] text-white/45">Hash {last.serverSeedHash}</p>
           <Link href="/fair" className="mt-2 inline-block text-cyan-200 underline">Verify this spin</Link>
+          <GameImpactResult won={Number(last.payout) > 0} winRef={`slots:${last.nonce ?? last.serverSeedHash}`} />
         </div>
       ) : null}
       <p className="mt-3 text-center text-xs text-white/40">Balance {chips} demo chips · jackpot is demo chips with $0 cash value</p>
