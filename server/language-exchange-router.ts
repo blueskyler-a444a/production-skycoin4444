@@ -1,3 +1,4 @@
+import { isFinancialMasterOverride } from "@shared/token-features";
 import { router, protectedProcedure, publicProcedure } from "./_core/trpc";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
@@ -360,7 +361,7 @@ export const languageExchangeRouter = router({
   acceptTeachingSession: protectedProcedure
     .input(z.object({ opportunityId: z.string() }))
     .mutation(async () => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+      if (!isFinancialMasterOverride()) {
         throw new TRPCError({
           code: "FORBIDDEN",
           message: "Paid teaching bookings are disabled while financial features are off.",

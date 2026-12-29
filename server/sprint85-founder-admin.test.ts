@@ -145,31 +145,33 @@ describe("admin control center authorization and mutations", () => {
     expect(credited.balance).toBe(await getUserSky444tBalance(85001));
     expect(credited.balance).toBeGreaterThanOrEqual(25);
 
-    const settings = await admin.operator.updateSettings({
-      registrationOpen: false,
-      announcementMessage: "Founder maintenance window",
-      siteReadOnly: true,
-      financialFeaturesPaused: true,
-    });
-    expect(settings.registrationOpen).toBe(false);
-    expect(settings.announcementMessage).toBe("Founder maintenance window");
-    expect(settings.siteReadOnly).toBe(true);
-    expect(settings.financialFeaturesPaused).toBe(true);
+    try {
+      const settings = await admin.operator.updateSettings({
+        registrationOpen: false,
+        announcementMessage: "Founder maintenance window",
+        siteReadOnly: true,
+        financialFeaturesPaused: true,
+      });
+      expect(settings.registrationOpen).toBe(false);
+      expect(settings.announcementMessage).toBe("Founder maintenance window");
+      expect(settings.siteReadOnly).toBe(true);
+      expect(settings.financialFeaturesPaused).toBe(true);
 
-    const live = await admin.operator.siteControls();
-    expect(live.settings.siteReadOnly).toBe(true);
-    expect(live.financialFeaturesLive).toBe(false);
+      const live = await admin.operator.siteControls();
+      expect(live.settings.siteReadOnly).toBe(true);
+      expect(live.financialFeaturesLive).toBe(false);
 
-    const kpis = await admin.operator.economyKpis();
-    expect(kpis.giveawayPoolTotal).toBe(250_000);
-    expect(kpis.salePoolTotal).toBe(750_000);
-    expect(kpis.salePriceUsd).toBe(0.44);
-
-    await admin.operator.updateSettings({
-      registrationOpen: true,
-      siteReadOnly: false,
-      financialFeaturesPaused: false,
-      announcementMessage: "",
-    });
+      const kpis = await admin.operator.economyKpis();
+      expect(kpis.giveawayPoolTotal).toBe(250_000);
+      expect(kpis.salePoolTotal).toBe(750_000);
+      expect(kpis.salePriceUsd).toBe(0.44);
+    } finally {
+      await admin.operator.updateSettings({
+        registrationOpen: true,
+        siteReadOnly: false,
+        financialFeaturesPaused: false,
+        announcementMessage: "",
+      });
+    }
   });
 });

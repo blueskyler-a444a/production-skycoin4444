@@ -3,7 +3,11 @@ import { PriceTicker } from "@/components/PriceTicker";
 
 const MARKET_PATHS = [
   "/wallet",
+  "/crypto",
   "/crypto-hub",
+  "/crypto-center",
+  "/trump-mining",
+  "/day-trade",
   "/trading",
   "/mining",
   "/staking",
@@ -20,7 +24,7 @@ const MARKET_PATHS = [
 
 export function MarketDataNotice() {
   const [location] = useLocation();
-  const show = MARKET_PATHS.some(path => location === path || location.startsWith(`${path}/`));
+  const show = location !== "/trading/integrations" && MARKET_PATHS.some(path => location === path || location.startsWith(`${path}/`));
   if (!show) return null;
   return <PriceTicker />;
 }

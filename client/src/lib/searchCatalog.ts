@@ -7,6 +7,7 @@ import { SUPER_SHOP_CATEGORIES } from "@shared/super-shop-catalog";
 import { SKY_SCHOOL_TRACKS } from "@shared/sky-school-catalog";
 import { BOUNTY_CATEGORIES } from "@shared/sprint82";
 import { NAV_ITEMS, type NavItem } from "@/lib/navRegistry";
+import { isUnpublishedPath, unpublishedConcretePaths, unpublishedRouteLabel } from "@shared/unpublished-routes";
 
 export type SearchKind =
   | "route"
@@ -40,12 +41,30 @@ const EXTRA_ROUTES: SearchEntry[] = [
     iconName: "Gamepad2",
   },
   {
+    id: "route-trade-room",
+    kind: "game",
+    label: "Day Trade Room",
+    description: "Paper trading room with a live board and Sky Trader voice host.",
+    href: "/trade-room",
+    keywords: ["trade room", "paper trading", "day trade", "sky trader"],
+    iconName: "BarChart3",
+  },
+  {
     id: "route-arcade",
     kind: "game",
     label: "Arcade",
     description: "Arcade previews, tournaments, and casual games.",
     href: "/arcade",
     keywords: ["arcade", "games", "play"],
+    iconName: "Gamepad2",
+  },
+  {
+    id: "route-quick-play",
+    kind: "game",
+    label: "Quick Play",
+    description: "Casual skill games with daily seeds, streaks, and guest leaderboards.",
+    href: "/play",
+    keywords: ["quick play", "2048", "snake", "casual", "skill games"],
     iconName: "Gamepad2",
   },
   {
@@ -140,13 +159,26 @@ function navToEntry(item: NavItem): SearchEntry {
     href: item.path,
     keywords: [item.shortLabel, item.path, item.category, ...item.voiceAliases],
     iconName: item.iconName,
-    badge: item.badge,
+    badge: isUnpublishedPath(item.path) ? "Coming soon" : item.badge,
     requiresAdmin: item.requiresAdmin,
   };
 }
 
 export function staticSearchCatalog(): SearchEntry[] {
   const routes = NAV_ITEMS.map(navToEntry);
+  const navPaths = new Set(NAV_ITEMS.map((item) => item.path));
+  const beta = unpublishedConcretePaths()
+    .filter((path) => !navPaths.has(path))
+    .map((path) => ({
+      id: `beta-${path}`,
+      kind: "route" as const,
+      label: unpublishedRouteLabel(path),
+      description: "Beta and coming soon preview. Reachable, and kept out of the top navigation.",
+      href: path,
+      keywords: [path, unpublishedRouteLabel(path), "beta", "coming soon"],
+      iconName: "Sparkles",
+      badge: "Coming soon",
+    }));
   const games = IMPACT_GAMES.map((game) => ({
     id: `game-${game.id}`,
     kind: "game" as const,
@@ -196,7 +228,7 @@ export function staticSearchCatalog(): SearchEntry[] {
 
   const seen = new Set<string>();
   const merged: SearchEntry[] = [];
-  for (const entry of [...EXTRA_ROUTES, ...routes, ...games, ...courses, ...shop, ...bountyCategories, ...causes]) {
+  for (const entry of [...EXTRA_ROUTES, ...routes, ...beta, ...games, ...courses, ...shop, ...bountyCategories, ...causes]) {
     if (seen.has(entry.id)) continue;
     seen.add(entry.id);
     merged.push(entry);

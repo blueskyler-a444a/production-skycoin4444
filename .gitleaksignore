@@ -1,0 +1,5 @@
+# Historical documentation examples removed from the current tree.
+# Current working tree scan is clean. Owner must still rotate any credential that was ever real.
+3b3becfb8eb4f310bde73253259ce42d6dbc5d1e:client/src/pages/APIDocs.tsx:curl-auth-header:114
+3b3becfb8eb4f310bde73253259ce42d6dbc5d1e:client/src/pages/EnterpriseAPI.tsx:curl-auth-header:98
+3b3becfb8eb4f310bde73253259ce42d6dbc5d1e:server/security-compliance-upgrades.ts:generic-api-key:8

@@ -34,6 +34,7 @@ import {
   type Sky444tRewardReason,
 } from "@shared/sky444t-treasury";
 import { GAMING_DAILY_CHALLENGES, utcDayStamp } from "@shared/gaming-fairness";
+import { isTokenRewardsEnabled, isTokenWagersEnabled, isWalletEnabled } from "@shared/token-features";
 import {
   charityImpactEvents,
   charityWagerRounds,
@@ -272,7 +273,12 @@ export async function debitSky444t(userId: number, amount: number, reason: strin
   const balance = await getUserSky444tBalance(userId);
   if (balance < amount) return { success: false as const, message: "Insufficient SKY444T test-token balance." };
   await creditLedger(userId, -amount, reason, ref);
-  return { success: true as const, balance: await getUserSky444tBalance(userId) };
+  const next = await getUserSky444tBalance(userId);
+  if (next < 0) {
+    await creditLedger(userId, amount, "debitRepair", ref);
+    return { success: false as const, message: "Insufficient SKY444T test-token balance." };
+  }
+  return { success: true as const, balance: next };
 }
 
 async function distributedSupply() {
@@ -398,7 +404,7 @@ export async function awardSky444tOnce(userId: number, reason: Sky444tRewardReas
 }
 
 export async function grantSandboxStarter(userId: number) {
-  if (!isFinancialSandboxEnabled()) {
+  if (!isWalletEnabled() && !isFinancialSandboxEnabled()) {
     return { success: false as const, message: "SKY444T sandbox grants stay fail-closed while financial features are disabled." };
   }
   const { assertFaucetOpen } = await import("./trust-store");
@@ -588,6 +594,12 @@ export async function recordGameScore(input: { userId: number | null; displayNam
   if (input.userId && points > 0) {
     const awarded = await awardSky444t(input.userId, "gamingMilestone", input.gameId);
     reward = awarded.success ? awarded.amount : 0;
+    try {
+      const { awardEarnSource } = await import("./token-ledger");
+      await awardEarnSource(input.userId, "gameWin", input.gameId);
+    } catch {
+      // Game scores stay recorded if earn-source tables lag.
+    }
     await recordGamingActivity(input.userId, input.gameId, input.score);
     await noteEngagement(input.userId, "gamingPlay", { charityPoints: points });
     try {
@@ -754,9 +766,12 @@ export async function playCharityWager(input: {
   clientSeed?: string;
   pick?: string;
 }) {
-  if (!isFinancialSandboxEnabled()) {
-    return { success: false as const, message: "Charity wager games stay fail-closed while ENABLE_FINANCIAL_FEATURES is false. SKY444T is a $0-value testnet token and real-money wagering is disabled." };
+  if (!isTokenWagersEnabled()) {
+    return { success: false as const, message: "Charity wager games stay fail-closed while ENABLE_TOKEN_WAGERS is false. SKY444T is a $0-value testnet token and real-money wagering is disabled." };
   }
+  const { assertWagerAllowed } = await import("./token-ledger");
+  const wagerGate = await assertWagerAllowed(input.userId);
+  if (!wagerGate.success) return wagerGate;
   const { assertWagerOpen } = await import("./trust-store");
   try {
     await assertWagerOpen();
@@ -900,8 +915,8 @@ async function takeWagerCommit(userId: number) {
 }
 
 export async function commitWagerSeed(userId: number) {
-  if (!isFinancialSandboxEnabled()) {
-    return { success: false as const, message: "Charity wager games stay fail-closed while ENABLE_FINANCIAL_FEATURES is false. SKY444T is a $0-value testnet token and real-money wagering is disabled." };
+  if (!isTokenWagersEnabled()) {
+    return { success: false as const, message: "Charity wager games stay fail-closed while ENABLE_TOKEN_WAGERS is false. SKY444T is a $0-value testnet token and real-money wagering is disabled." };
   }
   const serverSeed = randomBytes(32).toString("hex");
   const serverSeedHash = sha256(serverSeed);

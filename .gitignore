@@ -33,6 +33,11 @@ build/
 ehthumbs.db
 Thumbs.db
 
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+
 # Logs
 logs
 *.log
@@ -41,6 +46,9 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
+
+# Rehosted shop media when S3 is unset
+data/shop-media/
 
 # Runtime data
 pids

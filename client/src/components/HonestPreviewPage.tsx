@@ -26,7 +26,7 @@ export function HonestPreviewPage({
       <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
         <SimulatedPreviewBanner feature={feature} />
         <div className="rounded-2xl border border-white/10 bg-[#111827] p-5 sm:p-8">
-          <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Unpublished</p>
+          <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Coming soon · Unpublished</p>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
           <p className="mt-3 text-sm leading-6 text-slate-400 sm:text-base">{description}</p>
           <p className="mt-4 text-sm leading-7 text-slate-300">{details}</p>

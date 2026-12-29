@@ -94,6 +94,9 @@ describe("Sprint 81 fairness, messaging, school, and viral cards", () => {
 
   it("plays sandbox crash, plinko, and coinflip when the financial sandbox is on", async () => {
     process.env.ENABLE_FINANCIAL_FEATURES = "true";
+    const { attestWagerAge } = await import("./token-ledger");
+    await attestWagerAge(81011, true);
+    await attestWagerAge(81012, true);
     await seedUser(81011);
     await seedUser(81012);
     await creditSandboxAmount(81011, 200, "sandboxStarterGrant", "sprint81-a");
@@ -132,6 +135,8 @@ describe("Sprint 81 fairness, messaging, school, and viral cards", () => {
 
   it("creates a group, records reactions, and posts an in-chat coinflip invite", async () => {
     process.env.ENABLE_FINANCIAL_FEATURES = "true";
+    const { attestWagerAge } = await import("./token-ledger");
+    await attestWagerAge(81031, true);
     await seedUser(81031);
     await seedUser(81032);
     await creditSandboxAmount(81031, 50, "sandboxStarterGrant", "sprint81-msg");

@@ -8,10 +8,11 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Input } from "@/components/ui/input";
 import {
   Compass, TrendingUp, Users, Video, Gamepad2, Coins, Heart,
-  Code2, Globe, Zap, Star, Radio, Search, Hash, Flame
+  Code2, Globe, Zap, Star, Radio, Search, Hash, Flame, Sparkles
 } from "lucide-react";
 import { useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
+import { unpublishedConcretePaths, unpublishedRouteLabel } from "@shared/unpublished-routes";
 
 const CATEGORIES = [
   { icon: TrendingUp, label: "Trending",    desc: "Stored trending posts",           href: "/social",      color: "text-primary",    bg: "bg-primary/10" },
@@ -38,6 +39,11 @@ export default function Explore() {
   const filteredCategories = CATEGORIES.filter(c =>
     !search || c.label.toLowerCase().includes(search.toLowerCase()) || c.desc.toLowerCase().includes(search.toLowerCase())
   );
+  const betaRoutes = unpublishedConcretePaths().filter((path) => {
+    if (!search) return true;
+    const needle = search.toLowerCase();
+    return path.includes(needle) || unpublishedRouteLabel(path).toLowerCase().includes(needle);
+  });
 
   return (
     <div className="container overflow-x-hidden py-8 max-w-6xl animate-page-in space-y-8">
@@ -78,6 +84,30 @@ export default function Explore() {
                   </div>
                   <div className="font-semibold text-xs mb-1">{c.label}</div>
                   <div className="text-xs text-muted-foreground leading-tight">{c.desc}</div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section>
+        <h2 className="text-lg font-bold mb-4 flex items-center gap-2">
+          <Sparkles className="w-5 h-5 text-amber-300" /> Beta &amp; Coming Soon
+        </h2>
+        <p className="mb-4 text-sm text-muted-foreground">These areas are reachable previews. They stay out of the top navigation while they are unfinished.</p>
+        {betaRoutes.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No beta areas match that search.</p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+            {betaRoutes.map((path) => (
+              <Link key={path} href={path}>
+                <div className="surface-card flex items-center justify-between gap-3 p-3 cursor-pointer">
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-semibold">{unpublishedRouteLabel(path)}</div>
+                    <div className="truncate text-xs text-muted-foreground">{path}</div>
+                  </div>
+                  <Badge variant="outline" className="shrink-0 border-amber-400/40 text-amber-200">Coming soon</Badge>
                 </div>
               </Link>
             ))}

@@ -589,6 +589,12 @@ export const notifications = mysqlTable("notifications", {
   targetType: varchar("targetType", { length: 50 }),
   targetId: int("targetId"),
   isRead: boolean("isRead").default(false).notNull(),
+  readAt: timestamp("readAt"),
+  dedupeKey: varchar("dedupeKey", { length: 191 }),
+  href: varchar("href", { length: 200 }),
+  kind: varchar("kind", { length: 64 }),
+  inAppStatus: varchar("inAppStatus", { length: 24 }).default("delivered").notNull(),
+  emailStatus: varchar("emailStatus", { length: 24 }).default("skipped").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
@@ -2275,10 +2281,161 @@ export const emailAuthAttempts = mysqlTable("email_auth_attempts", {
   lockedUntil: timestamp("locked_until"),
 });
 
+export const hopeHubConversations = mysqlTable("hope_hub_conversations", {
+  id: varchar("id", { length: 32 }).primaryKey(),
+  actorKey: varchar("actor_key", { length: 80 }).notNull(),
+  title: varchar("title", { length: 160 }).notNull(),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+}, (t) => ({
+  actorIdx: index("hope_hub_conversations_actor_idx").on(t.actorKey),
+}));
+
+export const hopeHubMessages = mysqlTable("hope_hub_messages", {
+  id: int("id").autoincrement().primaryKey(),
+  conversationId: varchar("conversation_id", { length: 32 }).notNull(),
+  role: varchar("role", { length: 16 }).notNull(),
+  content: text("content").notNull(),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+}, (t) => ({
+  conversationIdx: index("hope_hub_messages_conversation_idx").on(t.conversationId),
+}));
+
+export const hopeHubPrefs = mysqlTable("hope_hub_prefs", {
+  actorKey: varchar("actor_key", { length: 80 }).primaryKey(),
+  historyEnabled: boolean("history_enabled").default(true).notNull(),
+  optedOut: boolean("opted_out").default(false).notNull(),
+  updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+});
+
+export const hopeHubUsageDaily = mysqlTable("hope_hub_usage_daily", {
+  id: int("id").autoincrement().primaryKey(),
+  dayKey: varchar("day_key", { length: 10 }).notNull(),
+  actorKey: varchar("actor_key", { length: 80 }).notNull(),
+  feature: varchar("feature", { length: 32 }).notNull(),
+  tokensIn: int("tokens_in").default(0).notNull(),
+  tokensOut: int("tokens_out").default(0).notNull(),
+  estimatedUsdMicros: int("estimated_usd_micros").default(0).notNull(),
+  requestCount: int("request_count").default(0).notNull(),
+  updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+}, (t) => ({
+  dayFeatureIdx: uniqueIndex("hope_hub_usage_day_actor_feature_uidx").on(t.dayKey, t.actorKey, t.feature),
+}));
+
+export const hopeHubAbuseBlocks = mysqlTable("hope_hub_abuse_blocks", {
+  actorKey: varchar("actor_key", { length: 80 }).primaryKey(),
+  reason: varchar("reason", { length: 240 }).notNull(),
+  untilAt: bigint("until_at", { mode: "number" }).notNull(),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+});
+
+export const hopeHubBlockList = mysqlTable("hope_hub_block_list", {
+  id: int("id").autoincrement().primaryKey(),
+  pattern: varchar("pattern", { length: 160 }).notNull(),
+  kind: varchar("kind", { length: 32 }).notNull(),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+});
+
+export const onboardingProgress = mysqlTable("onboarding_progress", {
+  actorKey: varchar("actor_key", { length: 80 }).primaryKey(),
+  userId: int("user_id"),
+  step: varchar("step", { length: 32 }).notNull(),
+  interests: json("interests").$type<string[]>().notNull(),
+  completed: boolean("completed").default(false).notNull(),
+  skipped: boolean("skipped").default(false).notNull(),
+  firstActivityHref: varchar("first_activity_href", { length: 200 }),
+  updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+});
+
+export const investorPortalContent = mysqlTable("investor_portal_content", {
+  section: varchar("section", { length: 64 }).primaryKey(),
+  body: text("body").notNull(),
+  updatedBy: int("updated_by"),
+  updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+});
+
+export const investorOperatingCosts = mysqlTable("investor_operating_costs", {
+  id: int("id").autoincrement().primaryKey(),
+  label: varchar("label", { length: 120 }).notNull(),
+  amountUsd: decimal("amount_usd", { precision: 12, scale: 2 }).notNull(),
+  period: varchar("period", { length: 40 }).notNull(),
+  notes: varchar("notes", { length: 400 }),
+  updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+});
+
+export const skyPlusSubscriptions = mysqlTable("sky_plus_subscriptions", {
+  userId: int("user_id").primaryKey(),
+  status: varchar("status", { length: 32 }).notNull(),
+  stripeCustomerId: varchar("stripe_customer_id", { length: 80 }),
+  stripeSubscriptionId: varchar("stripe_subscription_id", { length: 80 }),
+  currentPeriodEnd: bigint("current_period_end", { mode: "number" }),
+  cancelAtPeriodEnd: boolean("cancel_at_period_end").default(false).notNull(),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+});
+
+export const developerApiKeys = mysqlTable("developer_api_keys", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  name: varchar("name", { length: 80 }).notNull(),
+  keyPrefix: varchar("key_prefix", { length: 24 }).notNull(),
+  keyHash: varchar("key_hash", { length: 64 }).notNull(),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  lastUsedAt: bigint("last_used_at", { mode: "number" }),
+  revokedAt: bigint("revoked_at", { mode: "number" }),
+}, (t) => ({
+  hashIdx: uniqueIndex("developer_api_keys_hash_uidx").on(t.keyHash),
+  userIdx: index("developer_api_keys_user_idx").on(t.userId),
+}));
+
+export const developerApiUsage = mysqlTable("developer_api_usage", {
+  id: int("id").autoincrement().primaryKey(),
+  keyId: int("key_id").notNull(),
+  path: varchar("path", { length: 80 }).notNull(),
+  status: int("status").notNull(),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+}, (t) => ({
+  keyIdx: index("developer_api_usage_key_idx").on(t.keyId),
+}));
+
 export const uploadedObjects = mysqlTable("uploaded_objects", {
   objectKey: varchar("object_key", { length: 512 }).primaryKey(),
   contentType: varchar("content_type", { length: 128 }).notNull(),
   byteSize: int("byte_size").notNull(),
   bytes: longblob("bytes").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const emailTotp = mysqlTable("email_totp", {
+  userId: int("user_id").primaryKey(),
+  secretEnc: text("secret_enc").notNull(),
+  enabled: boolean("enabled").default(false).notNull(),
+  confirmedAt: timestamp("confirmed_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const emailTotpChallenges = mysqlTable("email_totp_challenges", {
+  id: varchar("id", { length: 64 }).primaryKey(),
+  userId: int("user_id").notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+  consumedAt: timestamp("consumed_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userIdx: index("email_totp_challenges_user_idx").on(t.userId),
+}));
+
+export const ecosystemAnnouncements = mysqlTable("ecosystem_announcements", {
+  id: int("id").autoincrement().primaryKey(),
+  title: varchar("title", { length: 160 }).notNull(),
+  body: text("body").notNull(),
+  published: boolean("published").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const scorecardNotes = mysqlTable("scorecard_notes", {
+  category: varchar("category", { length: 40 }).primaryKey(),
+  notes: text("notes").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
 });

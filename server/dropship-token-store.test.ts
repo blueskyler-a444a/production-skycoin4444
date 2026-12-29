@@ -92,13 +92,13 @@ describe("dropship catalog markup and categories", () => {
   it("computes +44% retail from supplier cost", () => {
     expect(retailPriceCents(1800)).toBe(Math.round(1800 * 1.44));
     expect(retailPriceCents(1000)).toBe(1440);
-    expect(DROPSHIP_CATALOG.every((item) => item.retailPriceCents === retailPriceCents(item.supplierCostCents))).toBe(true);
+    expect(DROPSHIP_CATALOG.every((item) => item.listedRetailPriceCents ? item.retailPriceCents === item.listedRetailPriceCents : item.retailPriceCents === retailPriceCents(item.supplierCostCents))).toBe(true);
     expect(sky444tDropshipPrice(4400)).toBe(100);
   });
 
-  it("seeds at least 24 unbranded products across all 8 categories", async () => {
+  it("seeds at least 24 unbranded products across all shop categories", async () => {
     expect(DROPSHIP_CATALOG.length).toBeGreaterThanOrEqual(24);
-    expect(DROPSHIP_CATEGORIES).toHaveLength(8);
+    expect(DROPSHIP_CATEGORIES).toHaveLength(25);
     expect(categoryCoverage().every((row) => row.count >= 3)).toBe(true);
     expect(DROPSHIP_CATALOG.every((item) => item.unbranded && item.supplierUrl.startsWith("https://www.dhgate.com/"))).toBe(true);
     const listed = await listDropshipProducts();

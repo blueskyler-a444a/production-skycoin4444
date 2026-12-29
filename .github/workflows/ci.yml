@@ -39,6 +39,12 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Secret scan full history
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz | tar -xz gitleaks
+          ./gitleaks detect --source . --redact --no-banner --config .gitleaks.toml
       - name: Set up pinned pnpm
         uses: pnpm/action-setup@v4
         with:
@@ -59,6 +65,8 @@ jobs:
         run: echo "JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
       - name: Apply database migrations
         run: pnpm db:migrate
+      - name: Verify migrated schema
+        run: pnpm test:db
       - name: Run release regression tests
         run: pnpm release:gate:test
       - name: Run full static regression suite
@@ -73,3 +81,11 @@ jobs:
         run: pnpm build
       - name: Check bundle-size budget
         run: pnpm bundle:budget
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Run Playwright smoke subset
+        run: pnpm test:e2e:smoke
+        env:
+          ENABLE_EMAIL_LOGIN: "true"
+          EMAIL_TEST_CAPTURE: "1"
+          PORT: "3010"

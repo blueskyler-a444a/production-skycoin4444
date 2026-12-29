@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
+import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
+import { calculateProposedMarketplaceSplit } from "@shared/supplier-catalog-policy";
+import { listSupplierProfiles } from "@shared/dhgate-shop-imports";
 import { CRYPTO_PAYMENT_TOKENS } from "@shared/dropship-catalog";
 import { getShopSellable, listShopSellables, relatedShopProducts, SHOP_RETURNS_POLICY } from "@shared/shop-checkout";
 import * as store from "./shop-checkout-store";
@@ -81,6 +83,35 @@ export const shopCheckoutRouter = router({
       email: input.email,
     })),
   myOrders: protectedProcedure.query(({ ctx }) => store.listShopOrdersForUser(ctx.user.id)),
+  track: publicProcedure
+    .input(z.object({ orderId: z.number().int().positive(), email: z.string().email().max(320) }))
+    .query(({ input }) => store.trackShopOrder(input)),
+  requestDispute: publicProcedure
+    .input(z.object({
+      orderId: z.number().int().positive(),
+      email: z.string().email().max(320),
+      reason: z.string().trim().min(8).max(1000),
+      token: z.string().max(80).optional(),
+    }))
+    .mutation(({ ctx, input }) => store.requestShopDispute({
+      orderId: input.orderId,
+      email: input.email,
+      reason: input.reason,
+      userId: ctx.user?.id ?? null,
+      guestToken: input.token,
+    })),
+  supplierProfiles: publicProcedure.query(() => listSupplierProfiles()),
+  adminDisputes: adminProcedure.query(() => store.listShopDisputes()),
+  adminCommission: adminProcedure.query(async () => {
+    const { listAdminDropshipOrders } = await import("./dropship-store");
+    const orders = (await listAdminDropshipOrders()).orders;
+    const itemSubtotalCents = orders.reduce((sum, order) => sum + (order.retailTotalCents ?? 0), 0);
+    return {
+      ...calculateProposedMarketplaceSplit(itemSubtotalCents),
+      note: "Calculation only. 44% admin / 56% supplier is not a payout, escrow, or settlement.",
+      suppliers: listSupplierProfiles(),
+    };
+  }),
   addReview: protectedProcedure
     .input(z.object({
       sku: z.string().min(1).max(64),

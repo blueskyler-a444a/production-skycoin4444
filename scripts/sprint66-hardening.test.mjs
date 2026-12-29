@@ -55,11 +55,13 @@ test('HOPE AI chat stays bounded and moderation stays admin-only', () => {
 
 test('gaming rewards stay fail-closed unless financial features are enabled', () => {
   const gaming = read('server/skyschool-gaming-router.ts');
-  assert.match(gaming, /ENABLE_FINANCIAL_FEATURES === "true"/);
+  assert.match(gaming, /isTokenRewardsEnabled/);
   assert.match(gaming, /submitScore: protectedProcedure/);
   assert.match(gaming, /score: z\.number\(\)\.min\(0\)/);
   assert.match(gaming, /executeMysql/);
-  assert.match(gaming, /ach\.reward > 0 && process\.env\.ENABLE_FINANCIAL_FEATURES === "true"/);
+  assert.match(gaming, /ach\.reward > 0 && isTokenRewardsEnabled\(\)/);
+  assert.match(read('shared/token-features.ts'), /ENABLE_TOKEN_REWARDS/);
+  assert.match(read('.env.example'), /ENABLE_TOKEN_REWARDS=false/);
 });
 
 test('messaging authorization checks blocks before private DMs', () => {
@@ -83,7 +85,7 @@ test('fail-closed production defaults and PGP registration stay locked', () => {
 
 test('schema journal still includes supplier migration 0014 and ends at 0019', () => {
   const journal = JSON.parse(read('drizzle/meta/_journal.json'));
-  assert.equal(journal.entries.length, 44);
+  assert.equal(journal.entries.length, 53);
   assert.equal(journal.entries[14].tag, '0014_supplier_product_submissions');
   assert.equal(journal.entries[19].tag, '0019_economy_profitability_model');
   assert.equal(journal.entries[20].tag, '0020_engagement_fun_sprint');
@@ -110,6 +112,24 @@ test('schema journal still includes supplier migration 0014 and ends at 0019', (
   assert.equal(journal.entries[41].tag, '0046_sprint96_community_voting');
   assert.equal(journal.entries[42].tag, '0047_sprint97_trump_doge_hub');
   assert.equal(journal.entries[43].tag, '0052_image_upload_fallback');
+  assert.equal(journal.entries[44].tag, '0050_sprint100_living_feed_charity_bot');
+  assert.equal(journal.entries[45].tag, '0040_sprint92_casual_play');
+  assert.equal(journal.entries[46].tag, '0045_sprint95_messaging_calling');
+  assert.equal(journal.entries[47].tag, '0051_sprint101_shop_photos_originals');
+  assert.equal(journal.entries[48].tag, '0053_sprint102_trade_room');
+  assert.equal(journal.entries[49].tag, '0055_sprint104_foundation');
+  assert.equal(journal.entries[50].tag, '0056_sprint105_hope_onboarding');
+  assert.equal(journal.entries[51].tag, '0054_sprint103_ecosystem');
+  assert.equal(journal.entries[52].tag, '0057_sprint106_token_features');
+  assert.equal(journal.entries[50].tag, '0056_sprint105_hope_onboarding');
+  assert.equal(journal.entries[51].tag, '0054_sprint103_ecosystem');
+  assert.equal(journal.entries[52].tag, '0057_sprint106_token_features');
+  assert.equal(journal.entries[50].tag, '0056_sprint105_hope_onboarding');
+  assert.equal(journal.entries[51].tag, '0054_sprint103_ecosystem');
+  assert.equal(journal.entries[52].tag, '0057_sprint106_token_features');
+  assert.equal(journal.entries[50].tag, '0056_sprint105_hope_onboarding');
+  assert.equal(journal.entries[51].tag, '0054_sprint103_ecosystem');
+  assert.equal(journal.entries[50].tag, '0056_sprint105_hope_onboarding');
   assert.match(read('drizzle/0014_supplier_product_submissions.sql'), /--> statement-breakpoint/);
 });
 

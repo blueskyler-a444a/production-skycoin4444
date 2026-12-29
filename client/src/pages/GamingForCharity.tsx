@@ -36,6 +36,11 @@ export default function GamingForCharity() {
   const guest = useGuestPlay();
   const guestPlay = trpc.guestPlay.play.useMutation();
   const [ageConfirmed, setAgeConfirmed] = useState(false);
+  const attest = trpc.tokenFeatures.attestWagerAge.useMutation();
+  const attestation = trpc.tokenFeatures.wagerAttestation.useQuery(undefined, { enabled: isAuthenticated });
+  useEffect(() => {
+    if (attestation.data?.attested) setAgeConfirmed(true);
+  }, [attestation.data?.attested]);
   const [causeId, setCauseId] = useState(CHARITY_CAUSES[0].id);
   const [wager, setWager] = useState("5");
   const [boost, setBoost] = useState("0");
@@ -188,11 +193,18 @@ export default function GamingForCharity() {
             </div>
           </div>
           <p className="text-sm text-white/50">Each wager splits a platform sustainability share, a charity pool share, and a player reward pool, plus optional charity boost. Losing playable stake joins the unclaimed pool and also funds impact. Token sinks recycle SKY444T so the 1,000,000 treasury stays balanced. Commit a server seed hash, then play. Seeds are revealed after each round.</p>
-          {!sandbox && <p className="text-sm text-amber-300">Wager games stay fail-closed while ENABLE_FINANCIAL_FEATURES is false.</p>}
+          {!sandbox && <p className="text-sm text-amber-300">SKY444T wagers stay off until ENABLE_TOKEN_WAGERS is true. Demo chips stay available.</p>}
           {isAuthenticated && (
             <label className="flex items-center gap-2 text-xs text-white/70">
-              <input type="checkbox" checked={ageConfirmed} onChange={(event) => setAgeConfirmed(event.target.checked)} />
-              I confirm I am 18+ before any SKY444T sandbox wager.
+              <input
+                type="checkbox"
+                checked={ageConfirmed}
+                onChange={(event) => {
+                  setAgeConfirmed(event.target.checked);
+                  if (event.target.checked) attest.mutate({ attestedAdult: true });
+                }}
+              />
+              I confirm I am 18+ before my first SKY444T wager. Demo chips stay ungated.
             </label>
           )}
           <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
@@ -274,7 +286,7 @@ export default function GamingForCharity() {
               </Button>
             ))}
           </div>
-          {!isAuthenticated && <p className="text-sm text-white/50">Guest charity rounds use demo chips with zero cash value. <Link href="/login" className="text-cyan-300 underline">Sign in with PGP</Link> to keep streaks. Real SKY444T wagers stay behind sign-in, 18+ confirmation, and ENABLE_FINANCIAL_FEATURES.</p>}
+          {!isAuthenticated && <p className="text-sm text-white/50">Guest charity rounds use demo chips with zero cash value. <Link href="/signup" className="text-cyan-300 underline">Sign up</Link> with email or PGP to keep streaks. SKY444T wagers need a one-time 18+ confirmation.</p>}
           {lastResult?.success && (
             <div className={`wager-result-burst rounded-xl border p-4 font-mono text-xs space-y-1 ${lastResult.won ? "border-emerald-400/40 bg-emerald-400/10" : "border-amber-400/30 bg-amber-400/5"}`}>
               <p className="text-sm font-semibold text-white">{lastResult.won ? "Win burst · sandbox payout recorded" : "Round settled · charity take recorded"}</p>

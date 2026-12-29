@@ -1,3 +1,4 @@
+import { isTokenStakingEnabled, isFinancialMasterOverride } from "@shared/token-features";
 /**
  * AI Marketplace Coin Economics Engine
  * Dynamic pricing, fee routing, treasury accumulation, profit sharing, yield distribution
@@ -162,7 +163,7 @@ export const coinEconomicsRouter = router({
       token: z.string().default("SKY444"),
     }))
     .mutation(async ({ ctx, input }) => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Coin-economy ledger actions are disabled in this preview." };
+      if (!isFinancialMasterOverride()) return { success: false, message: "Coin-economy ledger actions are disabled in this preview." };
       await ensureCoinEconomicsTables();
       const db = await getDb();
       if (!db) return { success: false };
@@ -241,7 +242,7 @@ export const coinEconomicsRouter = router({
   distributeToStakers: adminProcedure
     .input(z.object({ amount: z.number().min(1), epoch: z.number() }))
     .mutation(async ({ input }) => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, message: "Staker distributions are disabled in this preview." };
+      if (!isTokenStakingEnabled()) return { success: false, message: "Staker distributions are disabled in this preview." };
       await ensureCoinEconomicsTables();
       const db = await getDb();
       if (!db) return { success: false };
@@ -284,7 +285,7 @@ export const coinEconomicsRouter = router({
   getPricePrediction: publicProcedure
     .input(z.object({ token: z.string().default("SKY444"), horizon: z.enum(["1d", "7d", "30d", "90d"]).default("30d") }))
     .mutation(async ({ input }) => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { prediction: "Price predictions are disabled because no verified market-data source is connected.", token: input.token, horizon: input.horizon, return: null };
+      if (!isFinancialMasterOverride()) return { prediction: "Price predictions are disabled because no verified market-data source is connected.", token: input.token, horizon: input.horizon, return: null };
       const response = await invokeLLM({
         messages: [
           {

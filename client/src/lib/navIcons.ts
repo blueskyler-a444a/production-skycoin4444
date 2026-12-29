@@ -25,6 +25,7 @@ import {
   UserCircle2,
   Users,
   Vote,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 
@@ -55,6 +56,7 @@ const ICONS: Record<string, LucideIcon> = {
   UserCircle2,
   Shield,
   Vote,
+  Wallet,
 };
 
 export function navIcon(iconName: string): LucideIcon {

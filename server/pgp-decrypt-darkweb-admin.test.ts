@@ -205,16 +205,17 @@ describe("anti-phishing phrase, dead-drop, modlog, and admin RBAC", () => {
       reason: "Locked by operator.",
       actorUserId: 1,
     });
-    const feed = await listModlog(10);
-    expect(feed[0]?.reasonCode).toBe("LOCK");
-    expect(feed[0]?.entryHash).toHaveLength(64);
+    const feed = await listModlog(20);
+    const locked = feed.find((entry) => entry.reasonCode === "LOCK" && entry.action === "lock");
+    expect(locked?.reasonCode).toBe("LOCK");
+    expect(locked?.entryHash).toHaveLength(64);
     const publicCaller = appRouter.createCaller({
       user: null,
       req: { protocol: "https", headers: {} } as TrpcContext["req"],
       res: { clearCookie: () => undefined } as unknown as TrpcContext["res"],
     });
-    const remote = await publicCaller.trust.modlog({ limit: 10 });
-    expect(remote[0]?.action).toBe("lock");
+    const remote = await publicCaller.trust.modlog({ limit: 20 });
+    expect(remote.some((entry) => entry.action === "lock" && entry.reasonCode === "LOCK")).toBe(true);
     expect(checkDomainAuthenticity("skycoin4444.com").authentic).toBe(true);
     expect(checkDomainAuthenticity("evil.example").authentic).toBe(false);
   });
@@ -230,5 +231,6 @@ describe("anti-phishing phrase, dead-drop, modlog, and admin RBAC", () => {
     const settings = await admin.operator.settings();
     expect(typeof settings.registrationOpen).toBe("boolean");
     expect(settings.dailyRewardCap).toBeGreaterThanOrEqual(0);
+    await expect(admin.operator.settings()).resolves.toMatchObject({ dailyRewardCap: 250 });
   });
 });

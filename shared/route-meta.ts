@@ -4,6 +4,7 @@
  */
 
 import { jsonLdScriptTag } from "./seo";
+import { isUnpublishedPath } from "./unpublished-routes";
 
 export const SITE_NAME = "SKYCOIN4444";
 export const DEFAULT_TITLE = "SKYCOIN4444 — Learn, Create, Connect & Play";
@@ -35,6 +36,10 @@ const ROUTE_META: Record<string, RouteMeta> = {
   "/live": {
     title: "Live & Streams · SKYCOIN4444",
     description: "Live rooms, stored streams, and watch-along sessions.",
+  },
+  "/live/charity-bot": {
+    title: "Lucky the Charity Bot · SKYCOIN4444",
+    description: "Watch a labeled community bot play demo-chip blackjack for community impact points. Not a user wager.",
   },
   "/hangouts": {
     title: "Hangout Rooms · SKYCOIN4444",
@@ -68,6 +73,26 @@ const ROUTE_META: Record<string, RouteMeta> = {
     title: "Arcade · SKYCOIN4444",
     description: "Arcade previews, tournaments, and casual games. Token payouts stay disabled.",
   },
+  "/crypto": {
+    title: "Sky Trading Center · SKYCOIN4444",
+    description: "Crypto hub for delayed and public quotes, paper trading, and the Day Trade Room. Educational and simulated only.",
+  },
+  "/crypto/lessons": {
+    title: "Trading lessons · SKYCOIN4444",
+    description: "Short lessons on candles, RSI, MACD, risk, and position sizing, linked to Sky School.",
+  },
+  "/trading/integrations": {
+    title: "Planned trading integrations · SKYCOIN4444",
+    description: "Alpaca, Coinbase, and Kraken are planned only. Real trading requires legal and compliance review.",
+  },
+  "/trade-room": {
+    title: "Day Trade Room · SKYCOIN4444",
+    description: "Paper trading room with a live market board, Sky Trader voice host, and demo P&L. Education and fun only — not financial advice.",
+  },
+  "/day-trade": {
+    title: "Day Trade Room · SKYCOIN4444",
+    description: "Paper trading room with a live market board, Sky Trader voice host, and demo P&L. Education and fun only — not financial advice.",
+  },
   "/coins/doge": {
     title: "DOGE Desk · SKYCOIN4444",
     description: "Live Dogecoin price, 24h change, and charts. Informational only, not an investment.",
@@ -75,6 +100,10 @@ const ROUTE_META: Record<string, RouteMeta> = {
   "/coins/trump": {
     title: "TRUMP Desk · SKYCOIN4444",
     description: "Live TRUMP price and charts. Generic coin desk, not an endorsement or investment.",
+  },
+  "/play": {
+    title: "Quick Play · SKYCOIN4444",
+    description: "Guest-friendly casual skill games with daily seeds, streaks, and leaderboards. Not wagering.",
   },
   "/game/blackjack": {
     title: "Blackjack · SKYCOIN4444",
@@ -140,6 +169,18 @@ const ROUTE_META: Record<string, RouteMeta> = {
     title: "Super Shop · SKYCOIN4444",
     description: "Cyber-noir catalog for merch, drops, privacy gear, and charity bundles.",
   },
+  "/shop/originals": {
+    title: "Skycoin Originals · SKYCOIN4444",
+    description: "Useful digital packs with instant download after Stripe TEST checkout.",
+  },
+  "/downloads": {
+    title: "My Downloads · SKYCOIN4444",
+    description: "Signed, expiring download links for purchased Skycoin Originals.",
+  },
+  "/shop/product": {
+    title: "Product · Super Shop · SKYCOIN4444",
+    description: "Super Shop product page with gallery, variants, and Stripe TEST checkout.",
+  },
   "/shop/checkout": {
     title: "Checkout · Super Shop · SKYCOIN4444",
     description: "One-page Super Shop checkout with shipping, tax estimate, and Stripe TEST mode.",
@@ -155,6 +196,26 @@ const ROUTE_META: Record<string, RouteMeta> = {
   "/hope-ai": {
     title: "HOPE AI · SKYCOIN4444",
     description: "HOPE AI tutor, wingman, shopper, and code coach. Sensitive actions stay gated.",
+  },
+  "/hope": {
+    title: "HOPE Hub · SKYCOIN4444",
+    description: "HOPE AI hub for ecosystem search, shop help, lessons, and short replies.",
+  },
+  "/investors": {
+    title: "Investors · SKYCOIN4444",
+    description: "Public investor briefing with real metrics. Not a securities offering.",
+  },
+  "/plus": {
+    title: "Sky Plus · SKYCOIN4444",
+    description: "Sky Plus TEST subscription. Cancel anytime. Core content stays free.",
+  },
+  "/developers": {
+    title: "Developers · SKYCOIN4444",
+    description: "Create read-only developer API keys.",
+  },
+  "/developers/docs": {
+    title: "Developer API docs · SKYCOIN4444",
+    description: "OpenAPI docs for the read-only SKYCOIN4444 developer API.",
   },
   "/school": {
     title: "Sky School · SKYCOIN4444",
@@ -215,11 +276,26 @@ function normalizePath(pathname: string): string {
 
 export function routeMetaForPath(pathname: string): RouteMeta {
   const path = normalizePath(pathname);
+  if (isUnpublishedPath(path)) {
+    const known = ROUTE_META[path];
+    return {
+      title: known?.title ?? "Coming soon · SKYCOIN4444",
+      description: known?.description ?? "This area is unpublished and stays reachable as a coming-soon preview.",
+      robots: "noindex, nofollow",
+    };
+  }
   if (ROUTE_META[path]) return ROUTE_META[path];
   if (path.startsWith("/hangouts/")) return ROUTE_META["/hangouts"];
   if (path.startsWith("/boards/litty")) return ROUTE_META["/boards/litty"];
   if (path.startsWith("/boards/")) return ROUTE_META["/boards"];
   if (path.startsWith("/sky-school/")) return ROUTE_META["/sky-school"];
+  if (path.startsWith("/play/")) {
+    const game = path.slice("/play/".length).replace(/-/g, " ");
+    return {
+      title: `${game.replace(/\b\w/g, (c) => c.toUpperCase())} · SKYCOIN4444`,
+      description: "Quick Play skill game. Demo chips have no cash value.",
+    };
+  }
   if (path.startsWith("/game/")) {
     const game = path.slice("/game/".length).replace(/-/g, " ");
     return {

@@ -3,7 +3,11 @@
  * Canonical host is always https://skycoin4444.com unless a staging origin is configured.
  */
 
+import { isUnpublishedPath } from "./unpublished-routes";
+
 const SITE_NAME = "SKYCOIN4444";
+const FOUNDER_TAGLINE =
+  "Building interconnected digital ecosystems. Exploring the intersection of AI, blockchain, technology, education, and entrepreneurship.";
 const OG_IMAGE_PATH = "/og-image.png";
 const DEFAULT_DESCRIPTION =
   "An independent digital community for learning, games, language exchange, creators, stored video rooms, and HOPE AI.";
@@ -76,7 +80,7 @@ export function robotsTxt(origin = CANONICAL_SITE_ORIGIN): string {
 
 export function sitemapXml(origin = CANONICAL_SITE_ORIGIN, lastmod = new Date().toISOString().slice(0, 10)): string {
   const safeOrigin = origin.replace(/\/$/, "") || CANONICAL_SITE_ORIGIN;
-  const urls = PUBLIC_SITEMAP_PATHS.map((path) => {
+  const urls = PUBLIC_SITEMAP_PATHS.filter((path) => !isUnpublishedPath(path)).map((path) => {
     const loc = `${safeOrigin}${path === "/" ? "/" : path}`;
     const priority = path === "/" ? "1.0" : path.startsWith("/game/") || path === "/arcade" || path === "/shop" ? "0.8" : "0.6";
     return `  <url>\n    <loc>${escapeXml(loc)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>${priority}</priority>\n  </url>`;
@@ -102,6 +106,17 @@ export function jsonLdForPath(
       url: `${safeOrigin}/`,
       logo: `${safeOrigin}/icons/icon-512.png`,
       image: `${safeOrigin}${OG_IMAGE_PATH}`,
+      slogan: FOUNDER_TAGLINE,
+      founder: { "@id": `${safeOrigin}/#founder` },
+    },
+    {
+      "@type": "Person",
+      "@id": `${safeOrigin}/#founder`,
+      name: "Skyler Blue Spillers",
+      jobTitle: "Founder & Ecosystem Architect of SKYCOIN4444",
+      description: FOUNDER_TAGLINE,
+      url: `${safeOrigin}/investors`,
+      image: `${safeOrigin}/media/founder-1-glasses.jpg`,
     },
     {
       "@type": "WebSite",

@@ -19,6 +19,7 @@ import { permissionsPolicyHeader, securityHeaders } from "./security-headers";
 import { csrfOriginGuard } from "./csrf-origin";
 import { canonicalHostRedirect, corsAllowlist } from "./canonical-origin";
 import { liveProbeBody, readyFailureBody, readySuccessBody, PROBE_CACHE_CONTROL } from "./health-probes";
+import { mysqlRateLimitStore } from "./rate-limit-store";
 import { publicRuntimeConfig } from "./runtime-config";
 import { captureServerException, initServerSentry } from "./sentry";
 
@@ -41,17 +42,18 @@ const globalLimiter = rateLimit({
   max: 1000,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: "Too many requests." },
+  store: mysqlRateLimitStore("global"),
+  message: { error: "Too many requests.", code: "RATE_LIMITED" },
   skip: (req) => {
-    if (req.path === "/api/health" || req.path === "/api/live" || req.path === "/api/ready") return true;
+    if (req.path === "/api/health" || req.path === "/api/live" || req.path === "/api/ready" || req.path === "/healthz") return true;
     // SPA documents and static assets must stay reachable while browsing.
     if (req.method === "GET" && !req.path.startsWith("/api")) return true;
     return false;
   },
 });
-const authLimiter = rateLimit({ windowMs: 15*60*1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { error: "Too many auth attempts." } });
-const uploadLimiter = rateLimit({ windowMs: 60*1000, max: 20, message: { error: "Upload rate limit exceeded." } });
-const apiLimiter = rateLimit({ windowMs: 60*1000, max: 300, standardHeaders: true, legacyHeaders: false, message: { error: "API rate limit exceeded." } });
+const authLimiter = rateLimit({ windowMs: 15*60*1000, max: 30, standardHeaders: true, legacyHeaders: false, store: mysqlRateLimitStore("auth"), message: { error: "Too many auth attempts.", code: "RATE_LIMITED" } });
+const uploadLimiter = rateLimit({ windowMs: 60*1000, max: 20, store: mysqlRateLimitStore("upload"), message: { error: "Upload rate limit exceeded.", code: "RATE_LIMITED" } });
+const apiLimiter = rateLimit({ windowMs: 60*1000, max: 300, standardHeaders: true, legacyHeaders: false, store: mysqlRateLimitStore("api"), message: { error: "API rate limit exceeded.", code: "RATE_LIMITED" } });
 
 function requestTimeout(ms: number) {
   return (_req: Request, res: Response, next: NextFunction) => {
@@ -100,6 +102,8 @@ async function startServer() {
     app.set("trust proxy", 1); // Enable only behind a known reverse proxy so clients cannot spoof rate-limit IPs.
   }
   const server = createServer(app);
+  const { attachMessagingRealtime } = await import("../sprint95-realtime");
+  attachMessagingRealtime(server);
   const isDev = process.env.NODE_ENV === "development";
 
   app.use(securityHeaders());
@@ -108,7 +112,7 @@ async function startServer() {
   app.use(corsAllowlist);
   app.use(csrfOriginGuard);
   app.use(compression({ level: 6, threshold: 1024 }) as any);
-  app.use(isDev ? morgan("dev") : morgan("combined", { skip: (req) => req.path === "/api/health" || req.path === "/api/live" || req.path === "/api/ready" }));
+  app.use(isDev ? morgan("dev") : morgan("combined", { skip: (req) => req.path === "/api/health" || req.path === "/api/live" || req.path === "/api/ready" || req.path === "/healthz" }));
   app.use(globalLimiter);
   app.use((req, res, next) => {
     const timeoutMs = req.path === "/api/upload" ? 120_000 : 30_000;
@@ -140,6 +144,40 @@ async function startServer() {
   app.get("/api/runtime-config", (_req: Request, res: Response) => {
     res.set("Cache-Control", PROBE_CACHE_CONTROL);
     res.json(publicRuntimeConfig());
+  });
+
+  app.get("/healthz", async (_req: Request, res: Response) => {
+    res.set("Cache-Control", PROBE_CACHE_CONTROL);
+    const checks: Record<string, { ok: boolean; detail?: string }> = {};
+    try {
+      const { getDb } = await import("../db");
+      const db = await getDb();
+      if (!db) {
+        checks.database = { ok: false, detail: "unavailable" };
+      } else {
+        await db.execute(sql`SELECT 1`);
+        checks.database = { ok: true };
+        try {
+          const [rows] = await db.execute(sql`SELECT COUNT(*) AS n FROM __drizzle_migrations`) as unknown as [Array<{ n: number }>];
+          const applied = Number(Array.isArray(rows) ? rows[0]?.n : 0);
+          checks.migrations = { ok: applied > 0, detail: `${applied} applied` };
+        } catch {
+          checks.migrations = { ok: false, detail: "migration table missing" };
+        }
+      }
+    } catch {
+      checks.database = { ok: false, detail: "degraded" };
+    }
+    checks.financialFeatures = {
+      ok: process.env.ENABLE_FINANCIAL_FEATURES !== "true",
+      detail: process.env.ENABLE_FINANCIAL_FEATURES === "true" ? "enabled" : "disabled",
+    };
+    const ok = Object.values(checks).every((check) => check.ok);
+    res.status(ok ? 200 : 503).json({
+      status: ok ? "ok" : "degraded",
+      timestamp: new Date().toISOString(),
+      checks,
+    });
   });
 
   app.get("/api/health", async (_req: Request, res: Response) => {
@@ -215,12 +253,23 @@ async function startServer() {
         return;
       }
       const session = event.type === "checkout.session.completed" ? event.data.object as any : null;
-      if (session?.metadata?.kind === "shop" || session?.metadata?.kind === "dropship") {
+      if (session?.metadata?.kind === "shop" || session?.metadata?.kind === "dropship" || session?.metadata?.kind === "originals" || session?.metadata?.kind === "bundle") {
         await handleShopStripeEvent(event as any);
+        if (session?.metadata?.kind === "originals") {
+          const { fulfillOriginalsSession } = await import("../sprint101-store");
+          await fulfillOriginalsSession(session);
+        }
+      } else if (session?.metadata?.kind === "sky-plus" || event.type.startsWith("customer.subscription.")) {
+        const { applySkyPlusStripeEvent } = await import("../sky-plus-store");
+        await applySkyPlusStripeEvent(event as any);
+        const { rememberStripeWebhookEvent } = await import("../shop-checkout-store");
+        await rememberStripeWebhookEvent(event.id, event.type);
       } else {
         if (event.type === "checkout.session.completed") {
           const { handleCheckoutSessionCompleted } = await import("../stripe-skycoin");
           await handleCheckoutSessionCompleted(session);
+          const { fulfillOriginalsSession } = await import("../sprint101-store");
+          await fulfillOriginalsSession(session);
         }
         const { rememberStripeWebhookEvent } = await import("../shop-checkout-store");
         await rememberStripeWebhookEvent(event.id, event.type);
@@ -235,6 +284,50 @@ async function startServer() {
   app.use(express.json({ limit: "10mb" }));
   app.use(express.urlencoded({ limit: "10mb", extended: true }));
   registerStorageProxy(app);
+  app.get("/shop-media/*", async (req: Request, res: Response) => {
+    const key = (req.params as Record<string, string>)[0];
+    if (!key || key.includes("..") || key.startsWith("/") || key.includes("\\") || key.includes("\0")) {
+      res.status(400).send("Invalid media key");
+      return;
+    }
+    try {
+      const { readLocalMedia } = await import("../product-media");
+      const body = await readLocalMedia(key);
+      res.set("Cache-Control", "public, max-age=86400");
+      res.set("Content-Type", key.endsWith(".webp") ? "image/webp" : "application/octet-stream");
+      res.send(body);
+    } catch {
+      res.status(404).send("Media not found");
+    }
+  });
+  app.get("/api/downloads", async (req: Request, res: Response) => {
+    try {
+      const { verifyDownloadClaims } = await import("@shared/download-signing");
+      const { userOwnsOriginal } = await import("../sprint101-store");
+      const { buildOriginalFile } = await import("../originals-files");
+      const sku = String(req.query.sku || "");
+      const file = String(req.query.file || "");
+      const userId = Number(req.query.uid);
+      const exp = Number(req.query.exp);
+      const sig = String(req.query.sig || "");
+      const verdict = verifyDownloadClaims({ sku, userId, file, exp }, sig);
+      if (!verdict.ok) {
+        res.status(verdict.reason === "expired" ? 410 : 403).json({ error: "Download link is invalid or expired." });
+        return;
+      }
+      if (!(await userOwnsOriginal(userId, sku))) {
+        res.status(403).json({ error: "This account does not own that Original." });
+        return;
+      }
+      const built = await buildOriginalFile(sku, file);
+      res.set("Content-Type", built.mime);
+      res.set("Content-Disposition", `attachment; filename="${file.replace(/"/g, "")}"`);
+      res.set("Cache-Control", "private, no-store");
+      res.send(built.body);
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : "Download failed" });
+    }
+  });
   app.use("/api/oauth", authLimiter);
   registerOAuthRoutes(app);
   app.use("/api/auth/pgp", authLimiter);
@@ -344,6 +437,9 @@ async function startServer() {
     const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
     clients.forEach(c => { if (!c.writableEnded) c.write(payload); });
   };
+
+  const { registerDeveloperApiRoutes } = await import("../developer-api");
+  registerDeveloperApiRoutes(app);
 
   app.use("/api/trpc", apiLimiter, createExpressMiddleware({
     router: appRouter,

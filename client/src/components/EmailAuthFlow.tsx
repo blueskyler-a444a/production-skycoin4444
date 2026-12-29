@@ -47,6 +47,8 @@ export function EmailAuthFlow({ initialMode }: { initialMode: "login" | "registe
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
   const [token, setToken] = useState("");
+  const [totpChallenge, setTotpChallenge] = useState("");
+  const [totpCode, setTotpCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -96,7 +98,17 @@ export function EmailAuthFlow({ initialMode }: { initialMode: "login" | "registe
         return;
       }
       if (mode === "signin") {
-        await postJson("/api/auth/email/login", { email, password });
+        if (totpChallenge) {
+          await postJson("/api/auth/email/totp", { challengeId: totpChallenge, code: totpCode });
+          window.location.assign("/dashboard");
+          return;
+        }
+        const result = await postJson("/api/auth/email/login", { email, password });
+        if (result.requiresTotp && result.challengeId) {
+          setTotpChallenge(result.challengeId);
+          setMessage("Enter the 6-digit code from your authenticator app.");
+          return;
+        }
         window.location.assign("/dashboard");
         return;
       }
@@ -119,7 +131,17 @@ export function EmailAuthFlow({ initialMode }: { initialMode: "login" | "registe
         setMessage(result.message || "If that email can receive mail, a sign-in code is on the way.");
         return;
       }
-      await postJson("/api/auth/email/magic/consume", { email, token });
+      if (totpChallenge) {
+        await postJson("/api/auth/email/totp", { challengeId: totpChallenge, code: totpCode });
+        window.location.assign("/dashboard");
+        return;
+      }
+      const magicResult = await postJson("/api/auth/email/magic/consume", { email, token });
+      if (magicResult.requiresTotp && magicResult.challengeId) {
+        setTotpChallenge(magicResult.challengeId);
+        setMessage("Enter the 6-digit code from your authenticator app.");
+        return;
+      }
       window.location.assign("/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Request failed.");
@@ -145,7 +167,7 @@ export function EmailAuthFlow({ initialMode }: { initialMode: "login" | "registe
   const livePolicyError = (mode === "signup" || (mode === "reset" && Boolean(token))) && password
     ? clientPasswordPolicyError(password)
     : null;
-  const submitDisabled = busy || !enabled || !email || (needsPassword && !password) || ((mode === "reset" || mode === "magic") && Boolean(token) && token.length < 6);
+  const submitDisabled = busy || !enabled || !email || (needsPassword && !password && !totpChallenge) || ((mode === "reset" || mode === "magic") && Boolean(token) && token.length < 6 && !totpChallenge) || (Boolean(totpChallenge) && totpCode.length < 6);
 
   return (
     <section className="cyber-card max-w-full space-y-4 overflow-x-hidden p-4 sm:p-5" data-testid="email-auth-card">
@@ -170,6 +192,12 @@ export function EmailAuthFlow({ initialMode }: { initialMode: "login" | "registe
           <label className="block space-y-1 text-sm">
             Handle (optional)
             <Input data-testid="email-username" name="username" autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} className="bg-black/50 font-mono" placeholder="sky_user" />
+          </label>
+        )}
+        {totpChallenge && (
+          <label className="block space-y-1 text-sm">
+            Authenticator code
+            <Input data-testid="email-totp" name="totp" inputMode="numeric" value={totpCode} onChange={(event) => setTotpCode(event.target.value)} className="bg-black/50 font-mono" />
           </label>
         )}
         {needsPassword && (

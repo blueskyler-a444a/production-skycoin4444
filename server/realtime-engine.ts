@@ -365,8 +365,6 @@ export class TypingIndicatorService {
 // ═══════════════════════════════════════════════════════════════
 
 export class NotificationPipeline {
-  private notifications: Map<number, NotificationItem[]> = new Map();
-  private notificationCounter = 0;
   private sseManager: SSEConnectionManager;
   private eventBus: EventBus;
 
@@ -381,35 +379,29 @@ export class NotificationPipeline {
     metadata?: Record<string, unknown>;
     expiresAt?: Date;
   }): Promise<NotificationItem> {
-    this.notificationCounter++;
+    const { createNotification } = await import("./notification-service");
+    const stored = await createNotification({
+      userId,
+      type: String(type),
+      title,
+      message: body,
+      href: options?.actionUrl,
+    });
 
     const notification: NotificationItem = {
-      id: `notif_${this.notificationCounter}`,
+      id: String(stored.id),
       userId,
       type,
       title,
       body,
       actionUrl: options?.actionUrl,
-      read: false,
+      read: Boolean(stored.readAt),
       priority: options?.priority || "normal",
-      createdAt: new Date(),
+      createdAt: stored.createdAt,
       expiresAt: options?.expiresAt,
       metadata: options?.metadata,
     };
 
-    // Store
-    if (!this.notifications.has(userId)) {
-      this.notifications.set(userId, []);
-    }
-    const userNotifs = this.notifications.get(userId)!;
-    userNotifs.push(notification);
-
-    // Keep last 200 per user
-    if (userNotifs.length > 200) {
-      this.notifications.set(userId, userNotifs.slice(-200));
-    }
-
-    // Push via SSE if user is online
     this.sseManager.sendToUser(userId, {
       id: notification.id,
       type: "notification",
@@ -419,7 +411,6 @@ export class NotificationPipeline {
       priority: notification.priority === "high" ? "high" : "normal",
     });
 
-    // Publish to event bus
     this.eventBus.publish("notification:new", `user:${userId}`, notification);
 
     return notification;
@@ -434,44 +425,38 @@ export class NotificationPipeline {
     return sent;
   }
 
-  getNotifications(userId: number, unreadOnly = false, limit = 50): NotificationItem[] {
-    const notifs = this.notifications.get(userId) || [];
-    let filtered = notifs;
-    if (unreadOnly) {
-      filtered = filtered.filter(n => !n.read);
-    }
-    return filtered.slice(-limit).reverse();
+  async getNotifications(userId: number, unreadOnly = false, limit = 50): Promise<NotificationItem[]> {
+    const { listNotifications } = await import("./notification-service");
+    const rows = await listNotifications(userId, { unreadOnly, limit });
+    return rows.map((row) => ({
+      id: String(row.id),
+      userId: row.userId,
+      type: (row.type as NotificationItem["type"]) || "system",
+      title: row.title,
+      body: row.message || "",
+      actionUrl: row.href || undefined,
+      read: Boolean(row.readAt),
+      priority: "normal",
+      createdAt: row.createdAt,
+    }));
   }
 
-  markAsRead(userId: number, notificationId: string): boolean {
-    const notifs = this.notifications.get(userId);
-    if (!notifs) return false;
-
-    const notif = notifs.find(n => n.id === notificationId);
-    if (notif) {
-      notif.read = true;
-      return true;
-    }
-    return false;
+  async markAsRead(userId: number, notificationId: string): Promise<boolean> {
+    const { markNotificationRead } = await import("./notification-service");
+    const id = Number(notificationId);
+    if (!Number.isFinite(id)) return false;
+    const row = await markNotificationRead(userId, id);
+    return Boolean(row);
   }
 
-  markAllAsRead(userId: number): number {
-    const notifs = this.notifications.get(userId);
-    if (!notifs) return 0;
-
-    let count = 0;
-    notifs.forEach(n => {
-      if (!n.read) {
-        n.read = true;
-        count++;
-      }
-    });
-    return count;
+  async markAllAsRead(userId: number): Promise<number> {
+    const { markAllNotificationsRead } = await import("./notification-service");
+    return markAllNotificationsRead(userId);
   }
 
-  getUnreadCount(userId: number): number {
-    const notifs = this.notifications.get(userId) || [];
-    return notifs.filter(n => !n.read).length;
+  async getUnreadCount(userId: number): Promise<number> {
+    const { unreadNotificationCount } = await import("./notification-service");
+    return unreadNotificationCount(userId);
   }
 }
 

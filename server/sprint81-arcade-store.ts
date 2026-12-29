@@ -25,6 +25,7 @@ import {
 } from "@shared/sprint81-fair";
 import { pickTriviaSprint, publicTriviaQuestion, TRIVIA_BLITZ_QUESTIONS } from "@shared/sprint81-trivia";
 import { SKY444T_TOKEN, isFinancialSandboxEnabled } from "@shared/sky444t-treasury";
+import { isTokenWagersEnabled } from "@shared/token-features";
 import { utcDayStamp } from "@shared/gaming-fairness";
 import { creditSandboxAmount, debitSky444t, getUserSky444tBalance, recordArcadeCharityImpact } from "./ecosystem-pillars-store";
 import { arcadeDigest, createArcadeSeed, hashArcadeSeed } from "./sprint81-crypto";
@@ -100,9 +101,18 @@ async function withDb<T>(fn: (db: NonNullable<Awaited<ReturnType<typeof getDb>>>
 }
 
 function failClosed() {
-  if (!isFinancialSandboxEnabled()) {
-    return { success: false as const, message: "Charity arcade wagers stay fail-closed while ENABLE_FINANCIAL_FEATURES is false. SKY444T is a $0-value testnet token and real-money wagering is disabled." };
+  if (!isTokenWagersEnabled()) {
+    return { success: false as const, message: "Charity arcade wagers stay fail-closed while ENABLE_TOKEN_WAGERS is false. SKY444T is a $0-value testnet token and real-money wagering is disabled." };
   }
+  return null;
+}
+
+async function requireWagerReady(userId: number) {
+  const closed = failClosed();
+  if (closed) return closed;
+  const { assertWagerAllowed } = await import("./token-ledger");
+  const gate = await assertWagerAllowed(userId);
+  if (!gate.success) return gate;
   return null;
 }
 
@@ -161,7 +171,7 @@ export async function getArcadeFairState(userId: number) {
     clientSeed: seed.clientSeed,
     nonce: seed.nonce,
     disclaimer: SKY444T_TOKEN.disclaimer,
-    financialSandboxEnabled: isFinancialSandboxEnabled(),
+    financialSandboxEnabled: isTokenWagersEnabled(),
     balance: await getUserSky444tBalance(userId),
   };
 }
@@ -187,7 +197,7 @@ async function updateRound(row: RoundRow) {
 }
 
 export async function startCrashRound(input: { userId: number; wager: number; autoCashout?: number; clientSeed?: string }) {
-  const closed = failClosed();
+  const closed = await requireWagerReady(input.userId);
   if (closed) return closed;
   if (!validWager(input.wager)) return { success: false as const, message: "Wager must be a whole SKY444T amount between 1 and 500." };
   const live = memory.rounds.find((row) => row.userId === input.userId && row.game === "crash" && row.status === "live");
@@ -322,7 +332,7 @@ export async function crashRoundState(userId: number, roundId: string) {
 }
 
 export async function playPlinko(input: { userId: number; wager: number; risk: string; rows?: number; clientSeed?: string }) {
-  const closed = failClosed();
+  const closed = await requireWagerReady(input.userId);
   if (closed) return closed;
   if (!validWager(input.wager)) return { success: false as const, message: "Wager must be a whole SKY444T amount between 1 and 500." };
   if (!isPlinkoRisk(input.risk)) return { success: false as const, message: "Choose Low, Medium, or High risk." };
@@ -392,7 +402,7 @@ export async function createCoinflipChallenge(input: {
   roomId?: number;
   clientSeed?: string;
 }) {
-  const closed = failClosed();
+  const closed = await requireWagerReady(input.userId);
   if (closed) return closed;
   if (!validWager(input.stake)) return { success: false as const, message: "Stake must be a whole SKY444T amount between 1 and 500." };
   if (input.opponentId && input.opponentId === input.userId) return { success: false as const, message: "You cannot challenge yourself." };
@@ -441,7 +451,7 @@ async function findFlip(id: string) {
 }
 
 export async function acceptCoinflipChallenge(userId: number, challengeId: string) {
-  const closed = failClosed();
+  const closed = await requireWagerReady(userId);
   if (closed) return closed;
   const row = await findFlip(challengeId);
   if (!row || row.status !== "open") return { success: false as const, message: "That coinflip is no longer open." };

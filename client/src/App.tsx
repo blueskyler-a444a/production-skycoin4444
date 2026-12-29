@@ -19,6 +19,7 @@ import { GlobalActivityTicker } from "./components/GlobalActivityTicker";
 import { InstallAppPrompt } from "./components/InstallAppPrompt";
 import { AreaShortcutBar } from "./components/AreaShortcutBar";
 import { CommunityPotBar } from "./components/CommunityPotBar";
+import { Sky444tValueLabel } from "./components/Sky444tValueLabel";
 
 const OSShell = lazy(() => import("./shells/os/OSShell").then((mod) => ({ default: mod.OSShell })));
 const AlwaysOnVoice = lazy(() => import("./components/AlwaysOnVoice").then((mod) => ({ default: mod.AlwaysOnVoice })));
@@ -37,6 +38,15 @@ const ShopCartSync = lazy(() => import("./components/ShopCartSync").then((mod) =
 // Lazy-loaded pages — each becomes its own chunk, preventing OOM at build time
 // Core
 const Home = lazy(() => import("./pages/Home"));
+const MarketHub = lazy(() => import("./pages/MarketHub"));
+const LearnHub = lazy(() => import("./pages/LearnHub"));
+const CommunityHub = lazy(() => import("./pages/CommunityHub"));
+const GamesHub = lazy(() => import("./pages/GamesHub"));
+const Originals = lazy(() => import("./pages/Originals"));
+const Privacy = lazy(() => import("./pages/Privacy"));
+const Terms = lazy(() => import("./pages/Terms"));
+const ProductionScorecard = lazy(() => import("./pages/ProductionScorecard"));
+const AdminFinance = lazy(() => import("./pages/AdminFinance"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Profile = lazy(() => import("./pages/Profile"));
 const Settings = lazy(() => import("./pages/Settings"));
@@ -53,6 +63,7 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 
 // Social
 const Social = lazy(() => import("./pages/Social"));
+const CharityBotLive = lazy(() => import("./pages/CharityBotLive"));
 const Boards = lazy(() => import("./pages/Boards"));
 const SocialMedia = lazy(() => import("./pages/SocialMedia"));
 const Community = lazy(() => import("./pages/Community"));
@@ -68,23 +79,34 @@ const CreatorStudio = lazy(() => import("./pages/CreatorStudio"));
 
 // Marketplace & Commerce
 const Marketplace = lazy(() => import("./pages/Marketplace"));
+const ShopItem = lazy(() => import("./pages/ShopItem"));
+const OriginalsCatalogPage = lazy(() => import("./pages/OriginalsCatalog"));
+const OriginalProduct = lazy(() => import("./pages/OriginalProduct"));
+const MyDownloads = lazy(() => import("./pages/MyDownloads"));
 const EscrowShop = lazy(() => import("./pages/EscrowShop"));
 const Payments = lazy(() => import("./pages/Payments"));
 const SkyStore = lazy(() => import("./pages/SkyStore"));
 
 // Crypto & DeFi
 const Crypto = lazy(() => import("./pages/Crypto"));
+const CryptoWallet = lazy(() => import("./pages/CryptoWallet"));
+const TradingLessons = lazy(() => import("./pages/TradingLessons"));
+const TradingIntegrations = lazy(() => import("./pages/TradingIntegrations"));
 const TokenDashboard = lazy(() => import("./pages/TokenDashboard"));
 const TokenSwap = lazy(() => import("./pages/TokenSwap"));
 const StakingPortal = lazy(() => import("./pages/StakingPortal"));
 const Farming = lazy(() => import("./pages/Farming"));
 const Wallet = lazy(() => import("./pages/Wallet"));
+const Transfer = lazy(() => import("./pages/Transfer"));
 const Trading = lazy(() => import("./pages/Trading"));
 const AITrading = lazy(() => import("./pages/AITrading"));
 const DayTradeRoom = lazy(() => import("./pages/DayTradeRoom"));
+const TradeRoom = lazy(() => import("./pages/TradeRoom"));
 
 // GameFi
 const Arcade = lazy(() => import("./pages/Arcade"));
+const PlayHub = lazy(() => import("./pages/PlayHub"));
+const PlayGame = lazy(() => import("./pages/PlayGame"));
 const CasinoLobby = lazy(() => import("./pages/CasinoLobby"));
 const GameVideoPoker = lazy(() => import("./pages/GameVideoPoker"));
 const Gaming = lazy(() => import("./pages/Gaming"));
@@ -111,6 +133,11 @@ const GameDiamonds = lazy(() => import("./pages/GameOriginal").then((mod) => ({ 
 const FairVerify = lazy(() => import("./pages/FairVerify"));
 const TrumpMining = lazy(() => import("./pages/TrumpMining"));
 const HopeAI = lazy(() => import("./pages/HopeAI"));
+const HopeHub = lazy(() => import("./pages/HopeHub"));
+const Investors = lazy(() => import("./pages/Investors"));
+const SkyPlus = lazy(() => import("./pages/SkyPlus"));
+const Developers = lazy(() => import("./pages/Developers"));
+const DeveloperDocs = lazy(() => import("./pages/DeveloperDocs"));
 const MissionControl = lazy(() => import("./pages/MissionControl"));
 const GlobalOperationsCenter = lazy(() => import("./pages/GlobalOperationsCenter"));
 const AIToolsHub = lazy(() => import("./pages/AIToolsHub"));
@@ -339,7 +366,8 @@ function LegacyRouter() {
         <Route path="/boards" component={Boards} />
         <Route path="/feed" component={SocialMedia} />
         <Route path="/social-media">{() => <Redirect to="/social" />}</Route>
-        <Route path="/community" component={Community} />
+        <Route path="/community" component={CommunityHub} />
+        <Route path="/communities" component={Community} />
         <Route path="/guilds" component={Guilds} />
         <Route path="/stories" component={Stories} />
         <Route path="/explore" component={Explore} />
@@ -347,6 +375,7 @@ function LegacyRouter() {
 
         {/* Streaming & Video */}
         <Route path="/streaming" component={Streaming} />
+        <Route path="/live/charity-bot" component={CharityBotLive} />
         <Route path="/live" component={VideoLiveHub} />
         <Route path="/video" component={VideoLiveHub} />
         <Route path="/videos">{() => <Redirect to="/video" />}</Route>
@@ -355,8 +384,14 @@ function LegacyRouter() {
         <Route path="/creator-studio" component={CreatorStudio} />
 
         {/* Marketplace */}
+        <Route path="/market" component={MarketHub} />
+        <Route path="/originals" component={Originals} />
         <Route path="/marketplace" component={Marketplace} />
         <Route path="/escrow">{() => <Redirect to="/marketplace" />}</Route>
+        <Route path="/shop/item/:sku" component={ShopItem} />
+        <Route path="/shop/originals/:sku" component={OriginalProduct} />
+        <Route path="/shop/originals" component={OriginalsCatalogPage} />
+        <Route path="/downloads" component={MyDownloads} />
         <Route path="/shop" component={Marketplace} />
         <Route path="/shop/cart" component={ShopCartPage} />
         <Route path="/shop/checkout" component={ShopCheckout} />
@@ -371,6 +406,9 @@ function LegacyRouter() {
 
         {/* Crypto & DeFi */}
         <Route path="/crypto" component={Crypto} />
+        <Route path="/crypto/wallet" component={CryptoWallet} />
+        <Route path="/crypto/lessons" component={TradingLessons} />
+        <Route path="/trading/integrations" component={TradingIntegrations} />
         <Route path="/token" component={TokenDashboard} />
         <Route path="/token-dashboard" component={TokenDashboard} />
         <Route path="/swap" component={TokenSwap} />
@@ -379,15 +417,19 @@ function LegacyRouter() {
         <Route path="/farming" component={Farming} />
         <Route path="/launchpad" component={Farming} />
         <Route path="/wallet" component={Wallet} />
+        <Route path="/transfer" component={Transfer} />
         <Route path="/trading" component={Trading} />
         <Route path="/ai-trading" component={AITrading} />
         <Route path="/day-trade" component={DayTradeRoom} />
+        <Route path="/trade-room" component={TradeRoom} />
 
         {/* GameFi */}
         <Route path="/arcade" component={Arcade} />
+        <Route path="/play/:gameId" component={PlayGame} />
+        <Route path="/play" component={PlayHub} />
         <Route path="/casino" component={CasinoLobby} />
         <Route path="/gaming" component={GamingHub} />
-        <Route path="/games" component={GamingHub} />
+        <Route path="/games" component={GamesHub} />
         <Route path="/game/crash" component={GameCrash} />
         <Route path="/game/slots" component={GameSlots} />
         <Route path="/game/blackjack" component={GameBlackjack} />
@@ -413,6 +455,7 @@ function LegacyRouter() {
         <Route path="/fair" component={FairVerify} />
         <Route path="/trump-mining" component={TrumpMining} />
         <Route path="/hope-ai" component={HopeAI} />
+        <Route path="/hope" component={HopeHub} />
         <Route path="/mission-control" component={MissionControl} />
         <Route path="/command-center">{() => <Redirect to="/mission-control" />}</Route>
         <Route path="/global-ops" component={GlobalOperationsCenter} />
@@ -452,7 +495,8 @@ function LegacyRouter() {
         <Route path="/bounties" component={Bounties} />
         <Route path="/impact-map" component={ImpactMap} />
           <Route path="/referrals" component={Referrals} />
-          <Route path="/status" component={PlatformStatus} />
+          <Route path="/status" component={ProductionScorecard} />
+          <Route path="/scorecard" component={ProductionScorecard} />
           <Route path="/platform-status">{() => <Redirect to="/status" />}</Route>
           <Route path="/security" component={SecurityDashboard} />
           <Route path="/security-panel" component={Security} />
@@ -467,6 +511,10 @@ function LegacyRouter() {
         <Route path="/analytics" component={Analytics} />
         <Route path="/investor" component={InvestorPortal} />
         <Route path="/investor-portal" component={InvestorPortal} />
+        <Route path="/investors" component={Investors} />
+        <Route path="/plus" component={SkyPlus} />
+        <Route path="/developers/docs" component={DeveloperDocs} />
+        <Route path="/developers" component={Developers} />
         <Route path="/ai-market-agents" component={AIMarketAgents} />
         <Route path="/ai-agents-market" component={AIMarketAgents} />
         <Route path="/ecosystem" component={Ecosystem} />
@@ -492,6 +540,7 @@ function LegacyRouter() {
 
         {/* Admin & Dev */}
         <Route path="/admin" component={Admin} />
+        <Route path="/admin/finance" component={AdminFinance} />
         <Route path="/admin-dashboard">{() => <Redirect to="/admin" />}</Route>
         <Route path="/admin-panel">{() => <Redirect to="/admin" />}</Route>
         <Route path="/admin/moderation" component={AIModerationQueue} />
@@ -506,6 +555,7 @@ function LegacyRouter() {
         <Route path="/gallery" component={GeneratedGallery} />
 
         {/* Education & Features */}
+        <Route path="/learn" component={LearnHub} />
         <Route path="/school">{() => <Redirect to="/sky-school" />}</Route>
         <Route path="/academy" component={SkySchoolAcademy} />
         <Route path="/academy/track/:id" component={SkySchoolAcademyTrack} />
@@ -665,7 +715,9 @@ function LegacyRouter() {
           <Route path="/trust-system" component={TrustSystem} />
           <Route path="/dhgate">{() => <Redirect to="/marketplace" />}</Route>
           <Route path="/dhgate-shop">{() => <Redirect to="/marketplace" />}</Route>
-          <Route path="/privacy" component={PrivacyVault} />
+          <Route path="/privacy" component={Privacy} />
+          <Route path="/privacy-policy">{() => <Redirect to="/privacy" />}</Route>
+          <Route path="/terms" component={Terms} />
           <Route path="/privacy-vault" component={PrivacyVault} />
           <Route path="/ghost-mode" component={GhostMode} />
           <Route path="/shadow-relay" component={ShadowRelay} />
@@ -756,6 +808,11 @@ function LegacyRouter() {
       </ErrorBoundary>
     </Suspense>
       </main>
+      {!authFocus && (
+        <div className="px-3 pb-2">
+          <Sky444tValueLabel />
+        </div>
+      )}
       {!authFocus && <TrustFooterBadge />}
       {!authFocus && <MobileBottomNav />}
     </div>

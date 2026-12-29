@@ -77,7 +77,9 @@ test('core routes keep honest disabled or empty states', () => {
   assert.match(social, /surface="social-post"/);
   assert.doesNotMatch(social, /Tips off/);
   assert.match(social, /No stories yet/);
-  assert.match(social, /tab === "trending"/);
+  assert.match(social, /tab === "live"/);
+  assert.match(social, /For You/);
+  assert.match(social, /Following/);
   assert.doesNotMatch(messages, /coming soon/);
   assert.match(messages, /Start voice call/);
   assert.match(profile, /Creator analytics are not published/);

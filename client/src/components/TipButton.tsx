@@ -112,7 +112,7 @@ export function TipModal({
         </div>
         <Input value={note} onChange={(event) => setNote(event.target.value)} placeholder="Optional note" className="border-white/10 bg-white/5 text-white" />
         {!isAuthenticated ? (
-          <a href={getLoginUrl()}><Button className="w-full">Sign in with PGP to tip</Button></a>
+          <a href="/signup"><Button className="w-full">Sign up to tip</Button></a>
         ) : (
           <Button
             className="w-full bg-[#00ff9d] text-[#07090d] hover:bg-[#00ff9d]/90"

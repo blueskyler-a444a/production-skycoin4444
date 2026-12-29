@@ -3,6 +3,7 @@ import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Sky444tTreasuryBanner } from "@/components/Sky444tTreasuryBanner";
 import { SKY444T_TOKEN } from "@shared/sky444t-treasury";
+import { SKY_PLUS_COPY, courseRequiresSkyPlus } from "@shared/sky-plus";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
@@ -45,6 +46,7 @@ export default function SkySchool() {
 
         <div>
           <h2 className="text-lg font-semibold">Core tracks stay free. Sky School Pro and Certification tiers are optional.</h2>
+          <p className="mt-2 text-xs text-white/50">{SKY_PLUS_COPY.freeStaysFree} Paid-course hooks: {courseRequiresSkyPlus("sky-school-pro") ? "Pro and Certification can require Sky Plus." : ""} <Link href="/plus" className="text-cyan-300 underline">Sky Plus</Link></p>
         </div>
         {pricing.isLoading && <p className="text-sm text-white/50">Loading school tiers…</p>}
         {pricing.isError && (

@@ -1,3 +1,4 @@
+import { isTokenFiatSalesEnabled } from "@shared/token-features";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
@@ -160,7 +161,7 @@ export const stripeRouter = router({
       })
     )
     .mutation(async () => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+      if (!isTokenFiatSalesEnabled()) {
         throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Payment webhooks are disabled in this preview." });
       }
       throw new TRPCError({ code: "BAD_REQUEST", message: "Unsigned Stripe events are not accepted. Use the signed /api/stripe/webhook endpoint." });

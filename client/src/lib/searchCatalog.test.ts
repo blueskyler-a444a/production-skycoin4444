@@ -8,6 +8,7 @@ describe("searchCatalog", () => {
     for (const item of NAV_ITEMS) {
       expect(catalog.some((entry) => entry.href === item.path), item.path).toBe(true);
     }
+    expect(filterSearchCatalog("quest", catalog).some((entry) => entry.href === "/quests")).toBe(true);
     expect(catalog.some((entry) => entry.href === "/game/blackjack")).toBe(true);
     expect(catalog.some((entry) => entry.kind === "course")).toBe(true);
     expect(catalog.some((entry) => entry.kind === "shop")).toBe(true);

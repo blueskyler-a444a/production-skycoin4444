@@ -8,8 +8,32 @@ import { getLoginUrl } from "@/const";
 import { Lock } from "lucide-react";
 import { UnifiedProfitCard } from "@/components/UnifiedProfitCard";
 import { AdminEasterEggs, AdminWishlistQueue } from "@/components/AdminSprint80Panels";
+import { AdminSprint101Panels } from "@/components/AdminSprint101Panels";
 import { AdminVotePanel } from "@/components/AdminVotePanel";
 import { AdminCharityFullCircle } from "@/components/AdminCharityFullCircle";
+import { AdminOrdersQueue } from "@/components/AdminOrdersQueue";
+import { AdminHopeHubPanel } from "@/components/AdminHopeHubPanel";
+import { Link } from "wouter";
+
+function AdminHomepageAnnouncements() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+  const list = trpc.ecosystem.announcements.useQuery(undefined, { enabled: isAdmin });
+  const save = trpc.ecosystem.saveAnnouncement.useMutation({ onSuccess: () => list.refetch() });
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  return (
+    <div className="space-y-2" data-testid="admin-homepage-announcements">
+      <p className="text-xs text-zinc-400">Homepage announcements. Only published items appear on Home.</p>
+      <Input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Announcement title" className="bg-black/50" />
+      <Input value={body} onChange={(event) => setBody(event.target.value)} placeholder="Announcement body" className="bg-black/50" />
+      <Button size="sm" onClick={() => save.mutate({ title, body, published: true })}>Publish homepage announcement</Button>
+      {(list.data ?? []).map((item) => (
+        <p key={item.id} className="text-xs text-zinc-300">{item.title}: {item.body}</p>
+      ))}
+    </div>
+  );
+}
 
 function AdminBossGoal() {
   const { user } = useAuth();
@@ -93,6 +117,9 @@ export default function Admin() {
   const suspend = trpc.operator.suspend.useMutation({ onSuccess: () => utils.operator.directory.invalidate() });
   const warnUser = trpc.operator.warnUser.useMutation();
   const adjustBalance = trpc.operator.adjustBalance.useMutation({ onSuccess: () => utils.operator.directory.invalidate() });
+  const freezeAccount = trpc.tokenFeatures.freeze.useMutation();
+  const reverseLedger = trpc.tokenFeatures.reverse.useMutation();
+  const tokenAudit = trpc.tokenFeatures.audit.useQuery({ limit: 20 }, { enabled: isAdmin });
   const revoke = trpc.operator.revokeSessions.useMutation();
   const moderateThread = trpc.operator.moderateThread.useMutation();
   const moderateListing = trpc.operator.moderateListing.useMutation({ onSuccess: () => utils.operator.shopQueue.invalidate() });
@@ -125,6 +152,9 @@ export default function Admin() {
   });
   const generateSkyPulse = trpc.operator.skyPulseGenerateNow.useMutation({ onSuccess: () => skyPulse.refetch() });
   const burstSkyPulse = trpc.operator.skyPulseBurst.useMutation({ onSuccess: () => skyPulse.refetch() });
+  const charityBot = trpc.sprint100.adminStatus.useQuery(undefined, { enabled: isAdmin, refetchInterval: 8000 });
+  const updateCharityBot = trpc.sprint100.adminUpdate.useMutation({ onSuccess: () => charityBot.refetch() });
+  const dealCharityBot = trpc.sprint100.adminDealNow.useMutation({ onSuccess: () => charityBot.refetch() });
   const [pulseSurface, setPulseSurface] = useState<"mix" | "boards-thread" | "boards-reply" | "social" | "social-comment" | "social-react" | "reel-comment" | "litty-thread" | "litty-reply" | "squads" | "gaming" | "arcade" | "school" | "charity" | "karma" | "board-react">("mix");
   const [trackingDrafts, setTrackingDrafts] = useState<Record<number, string>>({});
   const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
@@ -167,14 +197,19 @@ export default function Admin() {
           <a href="/admin/charity-review" className="text-[#00ff9d] underline">Charity application review</a>
           <a href="/economy" className="text-[#00ff9d] underline">Economy dashboard</a>
           <a href="/token-store" className="text-[#00ff9d] underline">Token store</a>
+          <Link href="/admin/finance" className="text-[#00ff9d] underline">Commission calculator</Link>
+          <Link href="/status" className="text-[#00ff9d] underline">Production Scorecard</Link>
         </div>
 
         <UnifiedProfitCard />
         <AdminTipMargin />
         <AdminWishlistQueue />
         <AdminEasterEggs />
+        <AdminOrdersQueue />
+        <AdminSprint101Panels />
         <AdminBossGoal />
         <AdminCharityFullCircle />
+        <AdminHopeHubPanel />
 
         <section className="cyber-card space-y-3 p-5" data-testid="admin-users-roles">
           <h2 className="font-mono text-sm text-[#00ff9d]">Users and roles</h2>
@@ -206,6 +241,28 @@ export default function Admin() {
               delta: Number.parseInt(balanceDelta, 10),
               reason: balanceReason,
             })}>Adjust SKY444T Balance</Button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => freezeAccount.mutate({
+              userId: Number.parseInt(balanceUserId, 10),
+              frozen: true,
+              reason: balanceReason || "Admin freeze",
+            })}>Freeze SKY444T account</Button>
+            <Button size="sm" variant="outline" onClick={() => freezeAccount.mutate({
+              userId: Number.parseInt(balanceUserId, 10),
+              frozen: false,
+              reason: balanceReason || "Admin unfreeze",
+            })}>Unfreeze</Button>
+            <Button size="sm" variant="outline" onClick={() => reverseLedger.mutate({
+              userId: Number.parseInt(balanceUserId, 10),
+              amount: Number.parseInt(balanceDelta, 10),
+              reason: balanceReason || "Admin reverse",
+            })}>Reverse SKY444T</Button>
+          </div>
+          <div className="space-y-1 text-xs text-zinc-400">
+            {(tokenAudit.data ?? []).slice(0, 8).map((row) => (
+              <p key={row.id}>{row.action} · user {row.targetUserId ?? "—"} · {row.amount} · {row.detail}</p>
+            ))}
           </div>
         </section>
 
@@ -249,6 +306,7 @@ export default function Admin() {
               Publish announcement
             </Button>
           </div>
+          <AdminHomepageAnnouncements />
         </section>
 
         <section className="cyber-card space-y-3 p-5" data-testid="admin-meme-coin-payments">
@@ -523,6 +581,29 @@ export default function Admin() {
                   </div>
                 ))}
               </div>
+            </>
+          )}
+        </section>
+
+        <section className="cyber-card space-y-4 p-5" data-testid="charity-bot-admin-panel">
+          <h2 className="font-mono text-sm text-[#00ff9d]">Lucky the Charity Bot</h2>
+          <p className="text-xs text-zinc-400">Labeled community bot. Plays the existing provably fair blackjack engine with house demo chips. Wins add impact points. Not a user wager. Kill switch stays fail-closed unless ENABLE_CHARITY_BOT=true or you enable it here.</p>
+          {charityBot.data && (
+            <>
+              <label className="flex items-center justify-between border border-white/10 p-3 text-sm">
+                Charity bot live play
+                <Switch
+                  data-testid="charity-bot-master-toggle"
+                  checked={charityBot.data.enabled}
+                  onCheckedChange={value => updateCharityBot.mutate({ enabled: value })}
+                />
+              </label>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" data-testid="charity-bot-pause" onClick={() => updateCharityBot.mutate({ enabled: false })}>Pause</Button>
+                <Button size="sm" variant="outline" data-testid="charity-bot-resume" onClick={() => updateCharityBot.mutate({ enabled: true })}>Resume</Button>
+                <Button size="sm" data-testid="charity-bot-deal-now" onClick={() => dealCharityBot.mutate()} disabled={dealCharityBot.isPending}>Deal a hand now</Button>
+              </div>
+              <p className="text-xs text-zinc-500">Env default: {charityBot.data.envDefault ? "on" : "off"} · phase {charityBot.data.live.phase} · impact {charityBot.data.live.totalRaisedPoints} pts</p>
             </>
           )}
         </section>

@@ -17,7 +17,7 @@ import {
   type MemePaymentStatus,
 } from "@shared/meme-coin-payments";
 import { MEME_COINS, MEME_COIN_DISCLAIMER, isPayableMemeCoin, type PayableMemeCoinId } from "@shared/meme-coins";
-import { isFinancialSandboxEnabled } from "@shared/sky444t-treasury";
+import { isFinancialMasterOverride } from "@shared/token-features";
 import { getLiveMemeUsdPrice } from "./meme-coin-prices";
 import {
   findSolanaIncoming,
@@ -103,7 +103,7 @@ export function resetMemeCoinMemory() {
 export function memePaymentOptions(env: NodeJS.ProcessEnv = process.env) {
   const configured = memeReceiveConfigured(env);
   return {
-    financialFeaturesEnabled: isFinancialSandboxEnabled(env.ENABLE_FINANCIAL_FEATURES),
+    financialFeaturesEnabled: isFinancialMasterOverride(env),
     doge: configured.doge,
     trump: configured.trump,
     needsConfig: {
@@ -180,7 +180,7 @@ export async function createMemePayment(input: {
   if (!isPayableMemeCoin(input.coin)) {
     return { success: false as const, message: "Choose DOGE or TRUMP." };
   }
-  if (!isFinancialSandboxEnabled()) {
+  if (!isFinancialMasterOverride()) {
     return { success: false as const, message: "Meme-coin checkout stays fail-closed while ENABLE_FINANCIAL_FEATURES is false." };
   }
   const receiveAddress = memeReceiveAddress(input.coin);

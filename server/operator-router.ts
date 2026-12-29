@@ -1,3 +1,4 @@
+import { isFinancialMasterOverride } from "@shared/token-features";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { adminProcedure, router } from "./_core/trpc";
@@ -74,8 +75,8 @@ export const operatorRouter = router({
       settings,
       pgpRegistrationEnvEnabled: isPgpRegistrationEnabled(),
       pgpRegistrationLive: isPgpRegistrationEnabled() && settings.registrationOpen,
-      financialFeaturesEnvEnabled: process.env.ENABLE_FINANCIAL_FEATURES === "true",
-      financialFeaturesLive: process.env.ENABLE_FINANCIAL_FEATURES === "true" && !settings.financialFeaturesPaused,
+      financialFeaturesEnvEnabled: isFinancialMasterOverride(),
+      financialFeaturesLive: isFinancialMasterOverride() && !settings.financialFeaturesPaused,
       skyPulseAutopostEnvEnabled: process.env.ENABLE_SKYPULSE_AUTOPOST === "true",
       skyPulseAutopostLive: Boolean(skyPulse.enabled),
     };

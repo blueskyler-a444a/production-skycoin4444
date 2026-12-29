@@ -1,3 +1,4 @@
+import { isTokenRewardsEnabled } from "@shared/token-features";
 /**
  * SKYSCHOOL + CRYPTO MINE — HARDENED UNIFIED ENGINE
  * ─────────────────────────────────────────────────
@@ -325,11 +326,11 @@ export const skyschoolMineHardenedRouter = router({
 
         // Check daily cap
         const dailyEarned = await getDailyEarned(ctx.user.id);
-        if (process.env.ENABLE_FINANCIAL_FEATURES === "true" && dailyEarned >= DAILY_EARN_CAP) {
+        if (isTokenRewardsEnabled() && dailyEarned >= DAILY_EARN_CAP) {
           return { success: true, correct: true, reward: 0, message: "Daily earn cap reached" };
         }
 
-        const reward = process.env.ENABLE_FINANCIAL_FEATURES === "true" ? ENGAGEMENT_REWARDS.quiz : 0;
+        const reward = isTokenRewardsEnabled() ? ENGAGEMENT_REWARDS.quiz : 0;
         const dbInst = await import('./db');
         if (reward > 0) {
           await dbInst.upsertTokenBalance(ctx.user.id, "SKY444", reward);
@@ -360,7 +361,7 @@ export const skyschoolMineHardenedRouter = router({
         if ((alreadyDone as any).rows?.length > 0) return { success: true, alreadyCompleted: true, reward: 0 };
 
         const dailyEarned = await getDailyEarned(ctx.user.id);
-        const reward = process.env.ENABLE_FINANCIAL_FEATURES === "true" && dailyEarned < DAILY_EARN_CAP ? 5 : 0;
+        const reward = isTokenRewardsEnabled() && dailyEarned < DAILY_EARN_CAP ? 5 : 0;
 
         if (reward > 0) {
           const dbInst = await import('./db');
@@ -449,13 +450,13 @@ export const skyschoolMineHardenedRouter = router({
 
         // Check daily cap
         const dailyEarned = await getDailyEarned(ctx.user.id);
-        if (process.env.ENABLE_FINANCIAL_FEATURES === "true" && dailyEarned >= DAILY_EARN_CAP) {
+        if (isTokenRewardsEnabled() && dailyEarned >= DAILY_EARN_CAP) {
           return { success: false, reward: 0, error: "Daily earn cap reached" };
         }
 
         // Reward based on score (capped)
         const baseReward = Math.min(30, Math.floor(input.score / 100) * 0.5 + 5);
-        const reward = process.env.ENABLE_FINANCIAL_FEATURES === "true" ? Math.min(baseReward, DAILY_EARN_CAP - dailyEarned) : 0;
+        const reward = isTokenRewardsEnabled() ? Math.min(baseReward, DAILY_EARN_CAP - dailyEarned) : 0;
 
         const dbInst = await import('./db');
         if (reward > 0) {
@@ -478,7 +479,7 @@ export const skyschoolMineHardenedRouter = router({
 
         // Check daily cap
         const dailyEarned = await getDailyEarned(ctx.user.id);
-        if (process.env.ENABLE_FINANCIAL_FEATURES === "true" && dailyEarned >= DAILY_EARN_CAP) {
+        if (isTokenRewardsEnabled() && dailyEarned >= DAILY_EARN_CAP) {
           return { success: false, reward: 0, error: "Daily earn cap reached", dailyEarned, dailyCap: DAILY_EARN_CAP };
         }
 
@@ -493,7 +494,7 @@ export const skyschoolMineHardenedRouter = router({
           }
         }
 
-        const reward = process.env.ENABLE_FINANCIAL_FEATURES === "true" ? Math.min(ENGAGEMENT_REWARDS[input.action] ?? 1, DAILY_EARN_CAP - dailyEarned) : 0;
+        const reward = isTokenRewardsEnabled() ? Math.min(ENGAGEMENT_REWARDS[input.action] ?? 1, DAILY_EARN_CAP - dailyEarned) : 0;
         const dbInst = await import('./db');
         if (reward > 0) {
           await dbInst.upsertTokenBalance(ctx.user.id, input.token, reward);
@@ -512,7 +513,7 @@ export const skyschoolMineHardenedRouter = router({
         durationMs: z.number().min(1000).max(MAX_DURATION_MS), // client input capped
       }))
       .mutation(async ({ ctx, input }) => {
-        if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, reward: 0, message: "Cryptocurrency mining rewards are disabled in this preview.", blocksFound: 0, hashRate: "0 GH/s" };
+        if (!isTokenRewardsEnabled()) return { success: false, reward: 0, message: "Cryptocurrency mining rewards are disabled in this preview.", blocksFound: 0, hashRate: "0 GH/s" };
         await ensureQuestTables();
 
         // Check daily cap for SKY444
@@ -658,7 +659,7 @@ export const skyschoolMineHardenedRouter = router({
 
     /** Daily login streak update */
     dailyLogin: protectedProcedure.mutation(async ({ ctx }) => {
-      if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") return { success: false, reward: 0, message: "Daily token rewards are disabled in this preview." };
+      if (!isTokenRewardsEnabled()) return { success: false, reward: 0, message: "Daily token rewards are disabled in this preview." };
       await ensureQuestTables();
       const db = await getDb();
       if (!db) return { success: false };

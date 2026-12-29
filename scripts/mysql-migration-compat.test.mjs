@@ -95,7 +95,7 @@ test('growth sprint migration is journaled as 0034 after 0032 and stays MySQL-co
   assert.equal(tags.includes('0044_sprint94_super_shop_checkout'), true);
   assert.equal(tags.includes('0046_sprint96_community_voting'), true);
   assert.equal(tags.includes('0047_sprint97_trump_doge_hub'), true);
-  assert.equal(tags.at(-1), '0052_image_upload_fallback');
+  assert.equal(tags.includes('0052_image_upload_fallback'), true);
   assert.ok(tags.indexOf('0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs') < tags.indexOf('0033_sprint82_squads_chests_bounties_impact_map'));
   assert.ok(tags.indexOf('0033_sprint82_squads_chests_bounties_impact_map') < tags.indexOf('0034_referrals_notifications_zaps'));
   assert.ok(tags.indexOf('0034_referrals_notifications_zaps') < tags.indexOf('0035_sprint83_flash_drops_hope_modes_studio'));
@@ -392,6 +392,8 @@ test('sprint 97 trump doge hub migration is journaled as 0047 and stays MySQL-co
   assert.equal(sprint97.when, 1798196400000);
   assert.ok(sprint97.when > sprint96.when);
   assert.equal(tags.includes('0052_image_upload_fallback'), true);
+  assert.ok(tags.indexOf('0047_sprint97_trump_doge_hub') < tags.indexOf('0052_image_upload_fallback'));
+  assert.ok(tags.indexOf('0052_image_upload_fallback') < tags.indexOf('0050_sprint100_living_feed_charity_bot'));
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `meme_coin_payments`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `meme_coin_price_alerts`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `meme_coin_shop_orders`/);
@@ -399,12 +401,13 @@ test('sprint 97 trump doge hub migration is journaled as 0047 and stays MySQL-co
   assert.match(sql, /--> statement-breakpoint/);
 });
 
-test('image upload fallback migration is journaled as 0052 and stays last', () => {
+test('image upload fallback migration is journaled as 0052 and stays MySQL-compatible', () => {
   const sql = readFileSync(new URL('../drizzle/0052_image_upload_fallback.sql', import.meta.url), 'utf8');
   const tags = journal.entries.map(entry => entry.tag);
   const entry = journal.entries.find(item => item.tag === '0052_image_upload_fallback');
   assert.equal(tags.includes('0052_image_upload_fallback'), true);
-  assert.equal(tags.at(-1), '0052_image_upload_fallback');
+  assert.ok(tags.indexOf('0047_sprint97_trump_doge_hub') < tags.indexOf('0052_image_upload_fallback'));
+  assert.ok(tags.indexOf('0052_image_upload_fallback') < tags.indexOf('0050_sprint100_living_feed_charity_bot'));
   assert.equal(entry.when, 1798197300000);
   assert.ok(entry.when > 1798196400000);
   assert.ok(entry.when < 1798198200000);
@@ -412,3 +415,123 @@ test('image upload fallback migration is journaled as 0052 and stays last', () =
   assert.match(sql, /longblob/);
   assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
 });
+
+test('sprint 100 living feed migration is journaled as 0050 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0050_sprint100_living_feed_charity_bot.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0050_sprint100_living_feed_charity_bot'), true);
+  assert.ok(tags.indexOf('0052_image_upload_fallback') < tags.indexOf('0050_sprint100_living_feed_charity_bot'));
+  const sprint100 = journal.entries.find(entry => entry.tag === '0050_sprint100_living_feed_charity_bot');
+  const upload = journal.entries.find(entry => entry.tag === '0052_image_upload_fallback');
+  assert.ok(sprint100.when > upload.when);
+  assert.equal(sprint100.when, 1798198200000);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `charity_bot_hands`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `skypulse_persona_memory`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+
+test('sprint 92 casual play migration is journaled as 0040 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0040_sprint92_casual_play.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0040_sprint92_casual_play'), true);
+  assert.ok(tags.indexOf('0038_sprint86_comeback_seasons_digest') < tags.indexOf('0040_sprint92_casual_play'));
+  assert.ok(tags.indexOf('0050_sprint100_living_feed_charity_bot') < tags.indexOf('0040_sprint92_casual_play'));
+  const sprint92 = journal.entries.find(entry => entry.tag === '0040_sprint92_casual_play');
+  assert.equal(sprint92.when, 1798200000000);
+  assert.ok(sprint92.when > 1798198200000);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `casual_play_runs`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `casual_play_scores`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `casual_play_profiles`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `casual_play_rewards`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+
+test('sprint 95 messaging calling migration is journaled as 0045 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0045_sprint95_messaging_calling.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0045_sprint95_messaging_calling'), true);
+  assert.ok(tags.indexOf('0040_sprint92_casual_play') < tags.indexOf('0045_sprint95_messaging_calling'));
+  const sprint95 = journal.entries.find(entry => entry.tag === '0045_sprint95_messaging_calling');
+  assert.equal(sprint95.when, 1798203600000);
+  assert.ok(sprint95.when > 1798200000000);
+  assert.match(sql, /msg95_thread_prefs/);
+  assert.match(sql, /information_schema.COLUMNS/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+
+test('sprint 101 shop photos migration is journaled as 0051 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0051_sprint101_shop_photos_originals.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0051_sprint101_shop_photos_originals'), true);
+  assert.ok(tags.indexOf('0045_sprint95_messaging_calling') < tags.indexOf('0051_sprint101_shop_photos_originals'));
+  const sprint101 = journal.entries.find(entry => entry.tag === '0051_sprint101_shop_photos_originals');
+  assert.equal(sprint101.when, 1798207200000);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `shop_product_media`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+
+test('sprint 102 trade room migration is journaled as 0053 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0053_sprint102_trade_room.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0053_sprint102_trade_room'), true);
+  assert.ok(tags.indexOf('0051_sprint101_shop_photos_originals') < tags.indexOf('0053_sprint102_trade_room'));
+  const sprint102 = journal.entries.find(entry => entry.tag === '0053_sprint102_trade_room');
+  assert.equal(sprint102.when, 1798214400000);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `trade_room_accounts`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+
+test('sprint 104 foundation migration is journaled as 0055 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0055_sprint104_foundation.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0055_sprint104_foundation'), true);
+  assert.ok(tags.indexOf('0053_sprint102_trade_room') < tags.indexOf('0055_sprint104_foundation'));
+  const sprint104 = journal.entries.find(entry => entry.tag === '0055_sprint104_foundation');
+  assert.equal(sprint104.when, 1798221600000);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `notification_preferences`/);
+  assert.match(sql, /information_schema.COLUMNS/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+
+test('sprint 105 hope onboarding migration is journaled as 0056 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0056_sprint105_hope_onboarding.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0056_sprint105_hope_onboarding'), true);
+  assert.ok(tags.indexOf('0055_sprint104_foundation') < tags.indexOf('0056_sprint105_hope_onboarding'));
+  const sprint105 = journal.entries.find(entry => entry.tag === '0056_sprint105_hope_onboarding');
+  assert.equal(sprint105.when, 1798225200000);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `hope_hub_conversations`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+
+test('sprint 103 ecosystem migration is journaled as 0054 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0054_sprint103_ecosystem.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0054_sprint103_ecosystem'), true);
+  assert.ok(tags.indexOf('0056_sprint105_hope_onboarding') < tags.indexOf('0054_sprint103_ecosystem'));
+  const sprint103 = journal.entries.find(entry => entry.tag === '0054_sprint103_ecosystem');
+  assert.ok(sprint103.when > 1798225200000);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `email_totp`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+
+test('sprint 106 token features migration is journaled as 0057 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0057_sprint106_token_features.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0057_sprint106_token_features'), true);
+  assert.ok(tags.indexOf('0054_sprint103_ecosystem') < tags.indexOf('0057_sprint106_token_features'));
+  const sprint106 = journal.entries.find(entry => entry.tag === '0057_sprint106_token_features');
+  assert.equal(sprint106.when, 1798228800000);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `sky444t_idempotency`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+

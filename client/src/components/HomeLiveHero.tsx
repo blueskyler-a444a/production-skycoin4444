@@ -18,6 +18,7 @@ import { trpc } from "@/lib/trpc";
 const PILLS = [
   { href: "/game/blackjack", label: "Play Blackjack", icon: Spade, testId: "pill-blackjack" },
   { href: "/arcade", label: "Arcade", icon: Gamepad2, testId: "pill-arcade" },
+  { href: "/play", label: "Quick Play", icon: Gamepad2, testId: "pill-quick-play" },
   { href: "/gaming", label: "Daily Wheel", icon: Zap, testId: "pill-daily-wheel" },
   { href: "/hangouts", label: "Hangouts", icon: Users, testId: "pill-hangouts" },
   { href: "/reels", label: "Reels", icon: Clapperboard, testId: "pill-reels" },

@@ -1,6 +1,6 @@
 import { and, desc, eq, gt } from "drizzle-orm";
 import { nanoid } from "nanoid";
-import { getDb, areUsersBlocked } from "./db";
+import { getDb } from "./db";
 import { users } from "../drizzle/schema";
 import {
   msg2GroupMembers,
@@ -11,11 +11,15 @@ import {
   msg2PartySignals,
   msg2Typing,
 } from "../drizzle/schema-extended";
-import { isMsg2Reaction, MSG2_REACTIONS } from "@shared/sprint81-fair";
+import { MSG2_REACTIONS } from "@shared/sprint81-fair";
+import { isSprint95Reaction, SPRINT95_REACTIONS } from "@shared/sprint95";
 import { sendInboxMessage } from "./private-inbox-store";
+import { checkMessagingRate, guardOutboundText, messagingBlocked } from "./sprint95-safety";
+import { broadcastMessagingEvent } from "./sprint95-realtime";
+import { sanitizeMessageText } from "@shared/sprint95";
 
 type RoomRow = { id: number; name: string; inviteCode: string; createdBy: number; vanishSeconds: number; createdAt: Date };
-type MemberRow = { id: number; roomId: number; userId: number; role: string; joinedAt: Date };
+type MemberRow = { id: number; roomId: number; userId: number; role: string; muted?: boolean; lastReadAt?: Date | null; joinedAt: Date };
 type GroupMessageRow = {
   id: number;
   roomId: number;
@@ -27,6 +31,10 @@ type GroupMessageRow = {
   vanishSeconds: number;
   readAt: Date | null;
   burnedAt: Date | null;
+  replyToId?: number | null;
+  attachmentUrl?: string | null;
+  attachmentMime?: string | null;
+  attachmentName?: string | null;
   createdAt: Date;
 };
 type ReactionRow = { id: number; scope: string; messageId: number; userId: number; emoji: string; createdAt: Date };
@@ -146,7 +154,7 @@ export async function inviteHandleToGroup(input: { userId: number; roomId: numbe
   if (!room || !(await memberOf(room.id, input.userId))) return { success: false as const, message: "Join the group before inviting." };
   const peer = await lookupUserByHandle(input.handle);
   if (!peer) return { success: false as const, message: "No user matched that handle." };
-  if (await areUsersBlocked(input.userId, peer.id)) return { success: false as const, message: "Cannot invite this user due to a block." };
+  if (await messagingBlocked(input.userId, peer.id)) return { success: false as const, message: "Cannot invite this user due to a block." };
   const joined = await joinGroupRoom({ userId: peer.id, roomId: room.id });
   return { ...joined, invitedUserId: peer.id, invitePath: `/messages?group=${encodeURIComponent(room.inviteCode)}` };
 }
@@ -168,10 +176,14 @@ export async function listGroupRooms(userId: number) {
   for (const room of rooms) {
     const messages = await listGroupMessages(userId, room.id);
     const last = messages[messages.length - 1];
+    const membership = await memberOf(room.id, userId);
+    const unreadCount = messages.filter((message) => message.senderId !== userId && !message.readAt).length;
     listed.push({
       ...room,
-      lastMessage: last?.kind === "voice" ? "Voice note" : last?.content ?? "Group created",
+      lastMessage: last?.kind === "voice" ? "Voice note" : last?.kind === "image" ? "Photo" : last?.content ?? "Group created",
       memberCount: (await listGroupMembers(room.id)).length,
+      unreadCount,
+      muted: Boolean(membership?.muted),
     });
   }
   return listed;
@@ -207,10 +219,12 @@ export async function listGroupMessages(userId: number, roomId: number) {
   const visible = rows.filter((row) => !row.burnedAt);
   const withReactions = [];
   for (const message of visible) {
+    const reply = message.replyToId ? visible.find((item) => item.id === message.replyToId) : null;
     withReactions.push({
       ...message,
       senderName: await displayName(message.senderId),
       reactions: await listReactions("group", message.id),
+      replyPreview: reply ? { id: reply.id, senderId: reply.senderId, content: reply.content.slice(0, 140) } : null,
     });
   }
   return withReactions;
@@ -220,30 +234,45 @@ export async function sendGroupMessage(input: {
   userId: number;
   roomId: number;
   content?: string;
-  kind?: "text" | "voice" | "game_invite";
+  kind?: "text" | "voice" | "game_invite" | "image";
   voicePayload?: string;
   durationMs?: number;
+  replyToId?: number | null;
+  attachmentUrl?: string | null;
+  attachmentMime?: string | null;
+  attachmentName?: string | null;
 }) {
+  const rate = checkMessagingRate(input.userId, "api:dm.send");
+  if (!rate.allowed) return { success: false as const, message: "Message rate limit exceeded." };
   const room = await getRoom(input.roomId);
   if (!room || !(await memberOf(room.id, input.userId))) return { success: false as const, message: "Join the group to send messages." };
   const kind = input.kind ?? "text";
-  const content = (input.content ?? "").trim();
+  const content = sanitizeMessageText(input.content ?? "");
   if (kind === "text" && !content) return { success: false as const, message: "Message cannot be empty." };
-  if (kind === "voice" && !(input.voicePayload && input.voicePayload.length > 8)) {
+  if (kind === "text") {
+    const spam = guardOutboundText(input.userId, `group:${room.id}`, content);
+    if (!spam.ok) return { success: false as const, message: spam.message };
+  }
+  if (kind === "voice" && !(input.voicePayload && input.voicePayload.length > 8) && !input.attachmentUrl) {
     return { success: false as const, message: "Voice note payload is missing." };
   }
+  if (kind === "image" && !input.attachmentUrl) return { success: false as const, message: "Image attachment is missing." };
   if ((input.voicePayload?.length ?? 0) > 400_000) return { success: false as const, message: "Voice note is too large." };
   const row: GroupMessageRow = {
     id: memory.nextMessageId++,
     roomId: room.id,
     senderId: input.userId,
     kind,
-    content: kind === "voice" ? (content || "Voice note") : content.slice(0, 4000),
+    content: kind === "voice" ? (content || "Voice note") : kind === "image" ? (content || "Photo") : content.slice(0, 4000),
     voicePayload: input.voicePayload ?? null,
     durationMs: input.durationMs ?? null,
     vanishSeconds: room.vanishSeconds,
     readAt: null,
     burnedAt: null,
+    replyToId: input.replyToId ?? null,
+    attachmentUrl: input.attachmentUrl ?? null,
+    attachmentMime: input.attachmentMime ?? null,
+    attachmentName: input.attachmentName ?? null,
     createdAt: new Date(),
   };
   memory.messages.push(row);
@@ -256,10 +285,31 @@ export async function sendGroupMessage(input: {
       voicePayload: row.voicePayload,
       durationMs: row.durationMs,
       vanishSeconds: row.vanishSeconds,
+      replyToId: row.replyToId,
+      attachmentUrl: row.attachmentUrl,
+      attachmentMime: row.attachmentMime,
+      attachmentName: row.attachmentName,
     });
     return readInsertId(inserted) || row.id;
   }, row.id);
   row.id = dbId || row.id;
+  const members = await listGroupMembers(room.id);
+  broadcastMessagingEvent(members.map((member) => member.userId), { type: "group", roomId: room.id, messageId: row.id });
+  try {
+    const growth = await import("./growth-store");
+    for (const member of members) {
+      if (member.userId === input.userId || member.muted) continue;
+      await growth.pushNotification({
+        userId: member.userId,
+        kind: "directMessage",
+        title: room.name,
+        body: "New group message",
+        href: "/messages",
+      });
+    }
+  } catch {
+    // Group delivery stays available if the activity inbox is unavailable.
+  }
   return { success: true as const, message: row };
 }
 
@@ -275,8 +325,11 @@ export async function markGroupRead(userId: number, roomId: number) {
       if (row.senderId === userId || row.readAt) continue;
       await db.update(msg2GroupMessages).set({ readAt: now }).where(eq(msg2GroupMessages.id, row.id));
     }
+    await db.update(msg2GroupMembers).set({ lastReadAt: now }).where(and(eq(msg2GroupMembers.roomId, roomId), eq(msg2GroupMembers.userId, userId)));
     return true;
   }, true);
+  const membership = memory.members.find((row) => row.roomId === roomId && row.userId === userId);
+  if (membership) membership.lastReadAt = now;
   return { success: true as const };
 }
 
@@ -300,13 +353,14 @@ export async function listReactions(scope: "dm" | "group", messageId: number) {
   }, [] as ReactionRow[]);
   const rows = dbRows.length > 0 ? dbRows : memory.reactions.filter((row) => row.scope === scope && row.messageId === messageId);
   const counts: Record<string, number> = {};
-  for (const emoji of MSG2_REACTIONS) counts[emoji] = 0;
+  for (const emoji of SPRINT95_REACTIONS) counts[emoji] = 0;
+  for (const emoji of MSG2_REACTIONS) counts[emoji] = counts[emoji] ?? 0;
   for (const row of rows) counts[row.emoji] = (counts[row.emoji] ?? 0) + 1;
   return { counts, mine: rows.filter((row) => row.userId).map((row) => ({ userId: row.userId, emoji: row.emoji })) };
 }
 
 export async function reactToMessage(input: { userId: number; scope: "dm" | "group"; messageId: number; emoji: string }) {
-  if (!isMsg2Reaction(input.emoji)) return { success: false as const, message: "Unsupported reaction." };
+  if (!isSprint95Reaction(input.emoji)) return { success: false as const, message: "Unsupported reaction." };
   const existing = memory.reactions.find((row) => row.scope === input.scope && row.messageId === input.messageId && row.userId === input.userId && row.emoji === input.emoji);
   if (existing) {
     memory.reactions = memory.reactions.filter((row) => row !== existing);
@@ -420,17 +474,49 @@ export async function listPartySignals(userId: number, callId: string, afterId: 
   return { success: true as const, signals, call };
 }
 
-export async function sendDirectVoiceNote(input: { senderId: number; threadId: number; voicePayload: string; durationMs: number; burnAfterReading?: boolean }) {
+export async function sendDirectVoiceNote(input: { senderId: number; threadId: number; voicePayload: string; durationMs: number; burnAfterReading?: boolean; attachmentUrl?: string | null }) {
   if (input.voicePayload.length > 400_000) return { success: false as const, message: "Voice note is too large." };
   return sendInboxMessage({
     senderId: input.senderId,
     threadId: input.threadId,
     content: `Voice note · ${Math.max(1, Math.round(input.durationMs / 1000))}s`,
-    ciphertext: input.voicePayload,
+    ciphertext: input.attachmentUrl ? null : input.voicePayload,
     encrypted: false,
     burnAfterReading: input.burnAfterReading,
     kind: "voice",
+    attachmentUrl: input.attachmentUrl ?? (input.voicePayload.startsWith("data:") ? input.voicePayload : null),
+    attachmentMime: "audio/webm",
+    attachmentName: "voice-note.webm",
   });
+}
+
+export async function setGroupMuted(userId: number, roomId: number, muted: boolean) {
+  const membership = await memberOf(roomId, userId);
+  if (!membership) return { success: false as const, message: "Not a member." };
+  membership.muted = muted;
+  const mem = memory.members.find((row) => row.roomId === roomId && row.userId === userId);
+  if (mem) mem.muted = muted;
+  await withDb(async (db) => {
+    await db.update(msg2GroupMembers).set({ muted }).where(and(eq(msg2GroupMembers.roomId, roomId), eq(msg2GroupMembers.userId, userId)));
+    return true;
+  }, true);
+  return { success: true as const, muted };
+}
+
+export async function searchGroupMessages(userId: number, query: string) {
+  const needle = sanitizeMessageText(query, 80).toLowerCase();
+  if (needle.length < 2) return [];
+  const rooms = await listGroupRooms(userId);
+  const hits = [];
+  for (const room of rooms) {
+    const messages = await listGroupMessages(userId, room.id);
+    for (const message of messages) {
+      if (message.content.toLowerCase().includes(needle)) {
+        hits.push({ roomId: room.id, messageId: message.id, roomName: room.name, preview: message.content.slice(0, 140), createdAt: message.createdAt });
+      }
+    }
+  }
+  return hits.slice(0, 40);
 }
 
 export function resetMessaging2MemoryForTests() {

@@ -38,7 +38,10 @@ export type NotificationKind =
   | "streakAtRisk"
   | "shopOrder"
   | "priceAlert"
-  | "memeTip";
+  | "memeTip"
+  | "directMessage"
+  | "missedCall"
+  | "conversationRequest";
 
 export function shortFingerprint(fingerprint: string | null | undefined): string | null {
   if (!fingerprint) return null;

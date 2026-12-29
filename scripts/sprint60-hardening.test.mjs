@@ -84,7 +84,7 @@ test('live invented commerce, analytics, token, and ICO figures stay unpublished
   assert.match(read('server/defi-engine.ts'), /Seed liquidity pools stay empty/);
   assert.doesNotMatch(read('server/defi-engine.ts'), /apy: 45\.2|currentPrice = 0\.05/);
   assert.match(read('server/ico-economics-engine.ts'), /No ICO, presale, whitelist, or public token offering is open/);
-  assert.match(read('server/routers.ts'), /ENABLE_FINANCIAL_FEATURES !== "true"\) return \[\]/);
+  assert.match(read('server/routers.ts'), /if \(!isFinancialMasterOverride\(\)\) return \[\]/);
   assert.match(read('server/routers.ts'), /NFT minting is disabled in this preview/);
   assert.match(read('server/routers.ts'), /Yield farming is disabled in this preview/);
   assert.doesNotMatch(read('server/price-feed.ts'), /using fallback/);

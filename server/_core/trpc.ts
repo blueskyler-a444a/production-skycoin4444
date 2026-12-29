@@ -1,10 +1,23 @@
 import { NOT_ADMIN_ERR_MSG, UNAUTHED_ERR_MSG } from '@shared/const';
 import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
+import { codeFromTrpc } from "@shared/api-error";
 import type { TrpcContext } from "./context";
 
 const t = initTRPC.context<TrpcContext>().create({
   transformer: superjson,
+  errorFormatter({ shape, error }) {
+    return {
+      ...shape,
+      data: {
+        ...shape.data,
+        code: error.code,
+        apiCode: codeFromTrpc(error.code),
+        httpStatus: shape.data.httpStatus,
+      },
+      message: shape.message,
+    };
+  },
 });
 
 export const router = t.router;
@@ -48,11 +61,34 @@ const PUBLIC_MUTATIONS = new Set([
   "guestPlay.cashoutTowers",
   "guestPlay.playWheel",
   "guestPlay.playDiamonds",
+  "tradeRoom.start",
+  "tradeRoom.order",
+  "tradeRoom.close",
+  "tradeRoom.cancel",
+  "tradeRoom.reset",
+  "tradeRoom.heartbeat",
+  "tradeRoom.chat",
+  "tradeRoom.react",
+  "tradeRoom.copy",
+  "tradeRoom.ask",
+  "tradeRoom.charityPick",
+  "tradeRoom.explain",
+  "tradeRoom.watchlist",
+  "tradeRoom.customSymbol",
+  "tradeRoom.alert",
   "translation.translateText",
   "translation.batchTranslate",
   "translation.translateWithMetrics",
   "hopeAI.chat",
+  "sprint105.hubChat",
+  "sprint105.hubSetPrefs",
+  "sprint105.hubDeleteHistory",
+  "sprint105.hubConfirmCart",
+  "sprint105.onboardingSave",
   "easterEggs.unlock",
+  "casualPlay.startGuest",
+  "casualPlay.startRun",
+  "casualPlay.submitScore",
   "shopCheckout.checkout",
 ]);
 

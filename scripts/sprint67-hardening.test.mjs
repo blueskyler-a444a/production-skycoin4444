@@ -27,7 +27,7 @@ test('hardening still fail-closes legacy login, Sentry, SQL binding, and session
   assert.match(read('package.json'), /@sentry\/react/);
   assert.match(read('shared/sentry.ts'), /scrubSentryEvent/);
   assert.match(read('server/skyschool-gaming-router.ts'), /executeMysql/);
-  assert.match(read('server/skyschool-gaming-router.ts'), /ENABLE_FINANCIAL_FEATURES === "true"/);
+  assert.match(read('server/skyschool-gaming-router.ts'), /isTokenRewardsEnabled/);
   assert.match(read('server/_core/sdk.ts'), /options\.name\?\.trim\(\) \|\| openId/);
   assert.match(read('server/_core/pgp-auth.ts'), /user\.name \|\| user\.openId/);
   assert.match(read('server/_core/index.ts'), /pgpRegistrationEnabled: process\.env\.ENABLE_PGP_REGISTRATION === "true"/);
@@ -40,7 +40,7 @@ test('production defaults stay fail-closed after the main merge', () => {
   assert.match(read('.env.example'), /ENABLE_PGP_REGISTRATION=false/);
   assert.match(read('server/_core/pgp-flag.ts'), /flag === "true"/);
   assert.match(read('shared/economy-model.ts'), /ENABLE_FINANCIAL_FEATURES is false/);
-  assert.match(read('client/src/pages/GamingForCharity.tsx'), /ENABLE_FINANCIAL_FEATURES is false/);
+  assert.match(read('client/src/pages/GamingForCharity.tsx'), /ENABLE_TOKEN_WAGERS is true/);
   assert.match(read('client/src/pages/Marketplace.tsx'), /Checkout fail-closed|checkout stays disabled|Checkout disabled/);
 });
 
@@ -76,6 +76,15 @@ test('journaled migrations 0015 through 0024 stay sequential and MySQL-compatibl
     '0046_sprint96_community_voting',
     '0047_sprint97_trump_doge_hub',
     '0052_image_upload_fallback',
+    '0050_sprint100_living_feed_charity_bot',
+    '0040_sprint92_casual_play',
+    '0045_sprint95_messaging_calling',
+    '0051_sprint101_shop_photos_originals',
+    '0053_sprint102_trade_room',
+    '0055_sprint104_foundation',
+    '0056_sprint105_hope_onboarding',
+    '0054_sprint103_ecosystem',
+    '0057_sprint106_token_features',
   ]);
   for (const tag of journal.entries.slice(15).map((entry) => entry.tag)) {
     const sql = read(`drizzle/${tag}.sql`);

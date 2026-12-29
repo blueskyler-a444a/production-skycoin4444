@@ -18,8 +18,8 @@ export function DailyQuestWidget() {
           <Zap className="w-4 h-4 text-yellow-500" />
           <span className="text-sm font-semibold">Daily Quests</span>
         </div>
-        <Link href="/quests">
-          <span className="text-xs text-primary hover:underline cursor-pointer">View all</span>
+        <Link href="/arcade">
+          <span className="text-xs text-primary hover:underline cursor-pointer">Open arcade</span>
         </Link>
       </div>
 

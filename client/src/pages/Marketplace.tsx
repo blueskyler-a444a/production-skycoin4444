@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -11,17 +11,24 @@ import { SUPER_SHOP_CATEGORIES, formatUsd, type SuperShopProduct, type SuperShop
 import { sky444tShopPrice } from "@shared/sky444t-treasury";
 import { modeledShopImpactLabel } from "@shared/charity-full-circle";
 import { Search, Shield, ShoppingCart, Lock, Star } from "lucide-react";
-import { DropshipCatalog } from "@/components/DropshipCatalog";
+import { MobileSection } from "@/components/MobileSection";
+
 import { ONBOARDING_SHOP_KEY, emitRewardBurst, markOnboardingFlag } from "@/lib/rewardFx";
 import { useModalLock } from "@/lib/modalLock";
 import { GuestBrowseCta } from "@/components/GuestBrowseCta";
-import { WishlistPanel } from "@/components/WishlistPanel";
 import { RoundUpToggle } from "@/components/RoundUpToggle";
-import { FlashDropsGroupBuyPanel } from "@/components/FlashDropsGroupBuyPanel";
 import { MemePaymentPanel } from "@/components/MemePaymentPanel";
 import { MemeCoinDisclaimer } from "@/components/MemeCoinDisclaimer";
+import { BundleCatalog, OriginalsCatalog } from "@/components/OriginalsAndBundles";
+import { ShopStorefront } from "@/components/ShopStorefront";
+import { ShopCartDrawer } from "@/components/ShopCartDrawer";
 import { useShopCart } from "@/hooks/useShopCart";
 import { shopProductImage } from "@shared/shop-checkout";
+import { ShopProductImage } from "@/components/ShopProductImage";
+
+const DropshipCatalog = lazy(() => import("@/components/DropshipCatalog").then((mod) => ({ default: mod.DropshipCatalog })));
+const FlashDropsGroupBuyPanel = lazy(() => import("@/components/FlashDropsGroupBuyPanel").then((mod) => ({ default: mod.FlashDropsGroupBuyPanel })));
+const WishlistPanel = lazy(() => import("@/components/WishlistPanel").then((mod) => ({ default: mod.WishlistPanel })));
 
 export default function Marketplace() {
   const { isAuthenticated, user } = useAuth();
@@ -47,6 +54,10 @@ export default function Marketplace() {
     if (next && SUPER_SHOP_CATEGORIES.some((item) => item.id === next)) setCategory(next);
   }, []);
   const [selected, setSelected] = useState<SuperShopProduct | null>(null);
+  const [visibleCount, setVisibleCount] = useState(4);
+  useEffect(() => {
+    setVisibleCount(4);
+  }, [query, category, sort]);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutNote, setCheckoutNote] = useState("");
   const [memePayId, setMemePayId] = useState<string | null>(null);
@@ -118,50 +129,25 @@ export default function Marketplace() {
   return (
     <div className="cyber-shell page-shell-safe min-h-screen overflow-x-hidden text-zinc-100">
       <div className="border-b border-cyan-500/10 bg-[radial-gradient(ellipse_at_top,rgba(34,211,238,0.12),transparent_55%)]">
-        <div className="container mx-auto px-4 py-8 sm:py-10">
+        <div className="container mx-auto px-4 py-4 sm:py-10">
           <p className="font-mono text-[11px] tracking-[0.3em] text-cyan-400">ECOSYSTEM SUPER SHOP</p>
           <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Cyber-noir catalog</h1>
-          <div className="mt-4"><GuestBrowseCta surface="shop" /></div>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">
-            Lawful privacy hardware, creator editions, and charity supporter bundles. Visual language is terminal-noir; every listing is an ethical product. Live fiat checkout remains Unpublished. Card checkout uses Stripe TEST mode only.
-          </p>
-          <p className="mt-2 max-w-2xl text-xs leading-5 text-cyan-200/80">
-            Transparent take-rate: 5% platform fee + 2% charity allocation + 93% vendor payout. Featured slots and verified PGP vendor badge tiers are listed below. USD figures are catalog preview prices, not a live checkout quote. Trust and escrow scores are catalog preview labels. SKY444T remains a $0-value Sepolia test token with no fiat cash-out.
-            In-app utility credit value is $0.44 per SKY444T. Dropship listings add a +44% markup and route paid orders to admin fulfillment.
-          </p>
-          <p className="mt-2 text-xs"><Link href="/token-store" className="text-cyan-300 underline">Buy SKY444T utility credits</Link></p>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <GuestBrowseCta surface="shop" />
+            <Button size="sm" variant="outline" onClick={() => setCartOpen(true)} data-testid="open-shop-cart">Cart drawer</Button>
+          </div>
           <div className="mt-3 flex flex-wrap gap-2">
             <Link href="/shop/cart" className="rounded-full border border-cyan-400/40 bg-cyan-400/10 px-3 py-1 font-mono text-xs text-cyan-200">Cart ({shopCart.count})</Link>
             <Link href="/shop/checkout" className="rounded-full border border-white/10 px-3 py-1 font-mono text-xs text-zinc-300">Checkout</Link>
             <Link href="/orders" className="rounded-full border border-white/10 px-3 py-1 font-mono text-xs text-zinc-300">Orders</Link>
             <Link href="/shop/returns" className="rounded-full border border-white/10 px-3 py-1 font-mono text-xs text-zinc-300">Returns</Link>
           </div>
-          <div className="mt-6"><Sky444tTreasuryBanner /></div>
-          <div className="mt-4"><RoundUpToggle amount={cart.data?.totalSky444t || 10} /></div>
-          {flashDrop && (
-            <button
-              type="button"
-              onClick={() => setSelected(flashDrop)}
-              className="mt-6 w-full rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 text-left"
-            >
-              <p className="font-mono text-[10px] tracking-[0.25em] text-amber-200">FLASH DROPS</p>
-              <div className="mt-1 flex flex-wrap items-center gap-2">
-                <span className="text-lg font-semibold">{flashDrop.title}</span>
-                <Badge className="border-amber-400/40 bg-amber-400/10 text-amber-200">{rarityFor(flashDrop)}</Badge>
-              </div>
-              <p className="mt-1 text-xs text-zinc-400">Rotating highlight · sandbox SKY444T only · no fiat checkout</p>
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div className="container mx-auto px-4 py-8 space-y-6">
-        <div className="flex flex-col gap-3 md:flex-row">
+          <div className="mt-4 flex flex-row gap-2 md:gap-3">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-cyan-500/70" />
             <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search SKU, vendor, or tag" className="border-cyan-500/20 bg-black/40 pl-9 font-mono" />
           </div>
-          <select value={sort} onChange={(e) => setSort(e.target.value as SuperShopSort)} className="rounded-md border border-cyan-500/20 bg-black/40 px-3 py-2 font-mono text-sm">
+          <select value={sort} onChange={(e) => setSort(e.target.value as SuperShopSort)} className="max-w-[7.5rem] rounded-md border border-cyan-500/20 bg-black/40 px-2 py-2 font-mono text-xs sm:max-w-none sm:px-3 sm:text-sm">
             <option value="featured">Featured</option>
             <option value="price_asc">Price ↑</option>
             <option value="price_desc">Price ↓</option>
@@ -170,7 +156,7 @@ export default function Marketplace() {
           </select>
         </div>
 
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
           {SUPER_SHOP_CATEGORIES.map((item) => (
             <button
               key={item.id}
@@ -181,7 +167,10 @@ export default function Marketplace() {
             </button>
           ))}
         </div>
+        </div>
+      </div>
 
+      <div className="container mx-auto px-4 py-6 space-y-6">
         {catalog.isLoading ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-48 animate-pulse rounded-2xl bg-white/5" />)}</div>
         ) : catalog.isError ? (
@@ -190,16 +179,16 @@ export default function Marketplace() {
           <div className="rounded-2xl border border-white/10 p-10 text-center text-zinc-400">No listings match this filter.</div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {products.map((product) => (
-              <button key={product.sku} onClick={() => setSelected(product)} className="rounded-2xl border border-white/10 bg-[#0b1016] p-4 text-left hover:border-cyan-400/40">
-                <img src={shopProductImage(product.sku)} alt={product.title} width={320} height={320} loading="lazy" className="mb-3 aspect-square w-full rounded-xl object-cover" />
+            {products.slice(0, visibleCount).map((product) => (
+              <button key={product.sku} onClick={() => setSelected(product)} className="rounded-2xl border border-white/10 bg-[#0b1016] p-3 text-left hover:border-cyan-400/40 sm:p-4">
+                <h2 className="mb-2 text-base font-semibold sm:order-none sm:mb-0 sm:text-lg">{product.title}</h2>
+                <ShopProductImage src={shopProductImage(product.sku)} alt={product.title} width={320} height={320} className="mb-2 h-24 w-full rounded-xl object-cover sm:mb-3 sm:h-auto sm:aspect-square" />
                 <div className="mb-3 flex items-center justify-between font-mono text-[10px] text-cyan-400">
                   <span>{product.sku}</span>
                   <span className="text-emerald-300">{product.glyph}</span>
                 </div>
                 <Badge className="mb-2 border-white/10 bg-white/5 text-[10px] text-amber-200">{rarityFor(product)}</Badge>
-                <h2 className="text-lg font-semibold">{product.title}</h2>
-                <p className="mt-2 line-clamp-2 text-sm text-zinc-400">{product.description}</p>
+                <p className="mt-2 hidden line-clamp-2 text-sm text-zinc-400 sm:block">{product.description}</p>
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
                   <span className="min-w-0 break-words font-mono text-cyan-300">{formatUsd(product.priceCents)} modeled · {sky444tShopPrice(product.priceCents)} SKY444T</span>
                   <span className="flex items-center gap-1 text-xs text-amber-300"><Star className="h-3 w-3" />catalog {product.trustScore}</span>
@@ -214,7 +203,45 @@ export default function Marketplace() {
             ))}
           </div>
         )}
+        {products.length > visibleCount ? (
+          <Button variant="outline" className="w-full" onClick={() => setVisibleCount((count) => count + 4)}>
+            Show more listings
+          </Button>
+        ) : null}
 
+        <MobileSection title="Shop notes and guest preview">
+          <div className="mt-4"><GuestBrowseCta surface="shop" /></div>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">
+            Lawful privacy hardware, creator editions, and charity supporter bundles. Visual language is terminal-noir; every listing is an ethical product. Live fiat checkout remains Unpublished. Card checkout uses Stripe TEST mode only.
+          </p>
+          <p className="mt-2 max-w-2xl text-xs leading-5 text-cyan-200/80">
+            Transparent take-rate: 5% platform fee + 2% charity allocation + 93% vendor payout. Featured slots and verified PGP vendor badge tiers are listed below. USD figures are catalog preview prices, not a live checkout quote. Trust and escrow scores are catalog preview labels. SKY444T remains a $0-value Sepolia test token with no fiat cash-out.
+            In-app utility credit value is $0.44 per SKY444T. Dropship listings add a +44% markup and route paid orders to admin fulfillment.
+          </p>
+          <p className="mt-2 text-xs"><Link href="/token-store" className="text-cyan-300 underline">Buy SKY444T utility credits</Link></p>
+        </MobileSection>
+        <MobileSection title="Treasury and round-up">
+          <div className="mt-6"><Sky444tTreasuryBanner /></div>
+          <div className="mt-4"><RoundUpToggle amount={cart.data?.totalSky444t || 10} /></div>
+        </MobileSection>
+        {flashDrop && (
+          <MobileSection title="Flash drop">
+            <button
+              type="button"
+              onClick={() => setSelected(flashDrop)}
+              className="mt-6 w-full rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 text-left"
+            >
+              <p className="font-mono text-[10px] tracking-[0.25em] text-amber-200">FLASH DROPS</p>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <span className="text-lg font-semibold">{flashDrop.title}</span>
+                <Badge className="border-amber-400/40 bg-amber-400/10 text-amber-200">{rarityFor(flashDrop)}</Badge>
+              </div>
+              <p className="mt-1 text-xs text-zinc-400">Rotating highlight · sandbox SKY444T only · no fiat checkout</p>
+            </button>
+          </MobileSection>
+        )}
+
+        <MobileSection title="Vendor badges and featured slots">
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="rounded-2xl border border-white/10 bg-[#0b1016] p-5">
             <h2 className="font-semibold">Verified PGP vendor badges</h2>
@@ -250,12 +277,20 @@ export default function Marketplace() {
             </div>
           </div>
         </div>
+        </MobileSection>
 
-        <FlashDropsGroupBuyPanel />
+        <MobileSection title="Flash drops and group buys">
+        <Suspense fallback={null}>
+          <FlashDropsGroupBuyPanel />
+        </Suspense>
+        </MobileSection>
 
         {isAuthenticated && user?.id ? (
+          <MobileSection title="Wishlist and shipping">
           <div className="space-y-3">
-            <WishlistPanel userId={user.id} canEdit />
+            <Suspense fallback={null}>
+              <WishlistPanel userId={user.id} canEdit />
+            </Suspense>
             <div className="rounded-2xl border border-white/10 bg-[#0b1016] p-4" data-testid="wishlist-shipping-form">
               <h2 className="font-semibold">Private gift shipping</h2>
               <p className="mt-1 text-xs text-zinc-500">Saved only for /admin fulfillment. Spoil-from-Shop buyers never see this address.</p>
@@ -270,10 +305,22 @@ export default function Marketplace() {
               <Button className="mt-3" size="sm" onClick={() => saveShipping.mutate(shipping)}>Save private address</Button>
             </div>
           </div>
+          </MobileSection>
         ) : null}
 
-        <DropshipCatalog />
+        <ShopStorefront />
 
+        <OriginalsCatalog compact />
+
+        <BundleCatalog />
+
+        <MobileSection title="Dropship catalog">
+        <Suspense fallback={null}>
+          <DropshipCatalog />
+        </Suspense>
+        </MobileSection>
+
+        <MobileSection title="Sandbox cart">
         <div className="rounded-2xl border border-white/10 bg-[#0b1016] p-5">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-2 font-semibold"><ShoppingCart className="h-4 w-4 text-cyan-300" /> Sandbox cart ({cartCount})</h2>
@@ -320,25 +367,10 @@ export default function Marketplace() {
             </div>
           )}
         </div>
+        </MobileSection>
       </div>
 
-      {cartOpen && (
-        <div className="fixed inset-y-0 right-0 z-[140] w-full max-w-sm overflow-y-auto border-l border-cyan-500/20 bg-[#070b10] p-4 pb-8 shadow-2xl">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold">Cart drawer ({cartCount})</h2>
-            <Button variant="outline" size="sm" onClick={() => setCartOpen(false)}>Close</Button>
-          </div>
-          {(cart.data?.items ?? []).length === 0 ? <p className="text-sm text-zinc-500">Cart is empty.</p> : cart.data?.items.map((item: any) => (
-            <div key={item.sku} className="mb-2 flex justify-between font-mono text-sm">
-              <span>{item.product.title} × {item.quantity}</span>
-              <span>{item.lineSky444t} SKY444T</span>
-            </div>
-          ))}
-          <Button className="mt-4 w-full" onClick={() => checkout.mutate()} disabled={!sandbox || checkout.isPending || cartCount === 0}>
-            Instant sandbox checkout
-          </Button>
-        </div>
-      )}
+      <ShopCartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
 
       {selected && (
         <div className="fixed inset-0 z-[140] flex items-center justify-center bg-black/80 p-4" onClick={() => setSelected(null)}>

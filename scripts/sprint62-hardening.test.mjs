@@ -14,7 +14,7 @@ test('remaining live leftover mocks now present honest unpublished or disabled s
   assert.match(read('client/src/pages/GlobalOperationsCenter.tsx'), /Capabilities unpublished/);
   assert.match(read('client/src/pages/GlobalOperationsCenter.tsx'), /Regional activity stays unpublished/);
   assert.doesNotMatch(read('client/src/pages/GlobalOperationsCenter.tsx'), /Genesis Vote #001|Stakeable|Earnable|Swappable/);
-  assert.match(read('server/goc-router.ts'), /ENABLE_FINANCIAL_FEATURES !== "true"\) return \[\]/);
+  assert.match(read('server/goc-router.ts'), /isFinancialMasterOverride\(\)/);
   assert.match(read('client/src/pages/PowerUserTools.tsx'), /Feature flags are unpublished/);
   assert.match(read('client/src/pages/PowerUserTools.tsx'), /Account export is unpublished/);
   assert.doesNotMatch(read('client/src/pages/PowerUserTools.tsx'), /FEATURE_FLAGS|shadowchat-export|Beta DM Encryption/);
@@ -27,7 +27,7 @@ test('remaining live leftover mocks now present honest unpublished or disabled s
   assert.match(read('client/src/components/MobileBottomNav.tsx'), /More \/ All/);
   assert.match(read('client/src/lib/navRegistry.ts'), /path: "\/boards"/);
   assert.match(read('client/src/App.tsx'), /path="\/staking"/);
-  assert.match(read('client/src/pages/StakingPortal.tsx'), /Staking is disabled/);
+  assert.match(read('client/src/pages/StakingPortal.tsx'), /TOKEN_STAKING_APR_LABEL/);
   assert.match(read('client/src/App.tsx'), /path="\/join"/);
   assert.match(read('client/src/App.tsx'), /path="\/charity-analytics"/);
   assert.match(read('client/src/pages/PlatformMap.tsx'), /href: "\/charity"/);
@@ -44,8 +44,8 @@ test('remaining live leftover mocks now present honest unpublished or disabled s
   assert.doesNotMatch(read('client/src/pages/Leaderboard.tsx'), /Top creators, earners/);
   assert.match(read('client/src/pages/Leaderboards.tsx'), /Earnings unpublished/);
   assert.doesNotMatch(read('client/src/pages/Leaderboards.tsx'), /toFixed\(2\)\} SKY/);
-  assert.match(read('client/src/shells/os/TopCommandBar.tsx'), /Swaps are disabled/);
-  assert.match(read('client/src/shells/os/TopCommandBar.tsx'), /Staking rewards are disabled/);
+  assert.match(read('client/src/shells/os/TopCommandBar.tsx'), /SKY444T testnet swap/);
+  assert.match(read('client/src/shells/os/TopCommandBar.tsx'), /Testnet rewards, no cash value/);
   assert.doesNotMatch(read('client/src/shells/os/TopCommandBar.tsx'), /Swap tokens instantly|Earn staking rewards|Compete & win prizes|Invite & earn/);
   assert.match(read('client/src/pages/About.tsx'), /FOUNDER_GALLERY/);
 });

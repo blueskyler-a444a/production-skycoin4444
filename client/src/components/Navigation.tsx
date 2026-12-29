@@ -8,16 +8,19 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import {
   Zap, Search, Command, ChevronDown, Menu, X,
-  Compass, LogIn, UserCircle2, Shield, Moon,
+  Compass, LogIn, UserCircle2, Shield, MessageSquare, Moon,
 } from "lucide-react";
 const CommandPalette = lazy(() => import("@/components/CommandPalette").then((mod) => ({ default: mod.CommandPalette })));
 import { getLoginUrl } from "@/const";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { VoiceMuteButton } from "@/components/AlwaysOnVoice";
 import { CelebrationMuteToggle } from "@/components/CelebrationMuteToggle";
+import { LowPowerToggle } from "@/components/LowPowerToggle";
 import { HeaderAccessibilityButton } from "@/components/VoiceControlBar";
 import { QUICK_GROUPS } from "@/shells/os/QuickLaunchBar";
 import { NotificationBell } from "@/components/NotificationBell";
+import { MessagesUnreadBadge } from "@/components/MessagesUnreadBadge";
+import { trpc } from "@/lib/trpc";
 import { ExploreAreasDrawer } from "@/components/ExploreAreasDrawer";
 import {
   CLOSE_EXPLORE_EVENT,
@@ -33,6 +36,13 @@ const PRIMARY_CTA = {
 };
 
 const PRIMARY_LINKS = primaryNavItems();
+
+function AdminOrderCount() {
+  const queue = trpc.dropship.adminQueue.useQuery(undefined, { refetchInterval: 20_000 });
+  const count = (queue.data?.orders ?? []).filter((order: any) => order.fulfillmentStatus === "pending").length;
+  if (!count) return null;
+  return <span className="rounded-full bg-[#f59e0b] px-1.5 text-[10px] font-bold text-black">{count}</span>;
+}
 
 export function Navigation() {
   const { user, logout } = useAuth();
@@ -170,6 +180,7 @@ export function Navigation() {
 
               <div className="mx-1 h-6 w-px bg-slate-700/60" />
 
+              <LowPowerToggle />
               <CelebrationMuteToggle />
               <VoiceMuteButton />
               <HeaderAccessibilityButton />
@@ -184,6 +195,10 @@ export function Navigation() {
               </button>
               <ThemeSwitcher compact />
               <NotificationBell />
+              <Link href="/messages" aria-label="Open messages" className="relative rounded-lg border border-[#00ff9d]/25 bg-black/40 p-2 text-[#00ff9d] hover:bg-[#00ff9d]/10">
+                <MessageSquare className="h-4 w-4" />
+                <MessagesUnreadBadge className="absolute -right-1 -top-1" />
+              </Link>
 
               <button
                 type="button"
@@ -209,6 +224,7 @@ export function Navigation() {
                       >
                         <Shield className="h-3.5 w-3.5" />
                         Admin
+                        <AdminOrderCount />
                       </span>
                     </Link>
                   )}
@@ -259,6 +275,10 @@ export function Navigation() {
                 <Search className="h-5 w-5" />
               </button>
               <NotificationBell />
+              <Link href="/messages" aria-label="Open messages" className="relative rounded-xl p-2 text-[#00ff9d]">
+                <MessageSquare className="h-5 w-5" />
+                <MessagesUnreadBadge className="absolute right-0 top-0" />
+              </Link>
               <CelebrationMuteToggle />
               <VoiceMuteButton />
               <HeaderAccessibilityButton />
