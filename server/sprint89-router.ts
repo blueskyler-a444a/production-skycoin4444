@@ -51,7 +51,7 @@ export const guestPlayRouter = router({
       token: tokenSchema,
       wager: z.number().int().min(1).max(50),
       autoCashout: z.number().min(1.01).max(100).optional(),
-      clientSeed: z.string().max(64).optional(),
+      clientSeed: clientSeedSchema.optional(),
     }))
     .mutation(async ({ input }) => guestPlay.startGuestCrash(input)),
   cashOutCrash: publicProcedure
