@@ -705,7 +705,12 @@ function LegacyRouter() {
         <Route path="/legal/token-sale-agreement">{() => <Redirect to="/privacy" />}</Route>
         <Route path="/legal/risk-disclosures">{() => <Redirect to="/privacy" />}</Route>
         <Route path="/legal/kyc-aml-policy">{() => <Redirect to="/privacy" />}</Route>
-        <Route path="/study-groups">{() => <Redirect to="/school" />}</Route>
+        <Route path="/study-groups">{() => <Redirect to="/sky-school" />}</Route>
+        <Route path="/creator-economy">{() => <Redirect to="/creator" />}</Route>
+        <Route path="/security-dashboard">{() => <Redirect to="/security" />}</Route>
+        <Route path="/communities">{() => <Redirect to="/community" />}</Route>
+        <Route path="/shadowchat">{() => <Redirect to="/messages" />}</Route>
+        <Route path="/education">{() => <Redirect to="/sky-school" />}</Route>
         <Route path="/creator-gifting">{() => <Redirect to="/creator" />}</Route>
         <Route path="/creator-profile">{() => <Redirect to="/creator" />}</Route>
           <Route path="/the-chosen-one" component={BookPage} />

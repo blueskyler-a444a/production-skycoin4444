@@ -18,8 +18,8 @@ export default function GameRoulette() {
         </div>
         {guest.start.isPending && !guest.session ? <p className="text-sm text-white/45">Opening roulette…</p> : null}
         {guest.start.isError ? <p className="text-sm text-amber-200">Roulette could not start. Refresh to retry.</p> : null}
-        <GuestPlayChrome chips={guest.session?.chips ?? 0} handle={guest.session?.handle ?? "Guest"} streak={guest.session?.streak ?? 0} token={guest.token} onLimitsSaved={() => guest.refresh()} />
         <RouletteTable token={guest.token} chips={guest.session?.chips ?? 0} onSettled={() => guest.refresh()} />
+        <GuestPlayChrome chips={guest.session?.chips ?? 0} handle={guest.session?.handle ?? "Guest"} streak={guest.session?.streak ?? 0} token={guest.token} onLimitsSaved={() => guest.refresh()} />
       </div>
     </div>
   );

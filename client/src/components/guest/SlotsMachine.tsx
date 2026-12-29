@@ -6,6 +6,7 @@ import { prefersReducedMotion, readMutePreference } from "@/lib/guestPlay";
 import { CASINO_CHARITY_NOTE } from "@shared/guest-casino";
 import { SLOT_SKINS } from "@shared/guest-slots";
 import { GuestSignInPrompt } from "@/components/guest/GuestPlayChrome";
+import { friendlyGuestPlayError } from "@/lib/guestPlayError";
 import { GameImpactResult } from "@/components/GameImpactResult";
 
 export function SlotsMachine({ token, chips, onSettled }: { token: string | null; chips: number; onSettled?: () => void }) {
@@ -24,8 +25,15 @@ export function SlotsMachine({ token, chips, onSettled }: { token: string | null
   const run = async () => {
     if (!token) return;
     setSpinning(true);
-    const result = await spin.mutateAsync({ token, wager, reels, skin, clientSeed: "guest-slots" });
-    setLast(result);
+    let result;
+    try {
+      result = await spin.mutateAsync({ token, wager, reels, skin, clientSeed: "guest-slots" });
+      setLast(result);
+    } catch (error) {
+      setLast({ success: false, message: friendlyGuestPlayError(error) });
+      setSpinning(false);
+      return;
+    }
     if (result.success) {
       playArcadeTone(result.payout > 0 ? "win" : "lose", soundOn);
       if (result.payout > 0) burstConfetti(stageRef.current);

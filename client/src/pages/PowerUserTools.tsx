@@ -144,7 +144,7 @@ export default function PowerUserTools() {
           {[
             { label: "System Observability", path: "/system-observability", icon: Activity  },
             { label: "Automation Engine",     path: "/automation-engine",    icon: Zap       },
-            { label: "Security Dashboard",    path: "/security-dashboard",   icon: Shield    },
+            { label: "Security Dashboard",    path: "/security",   icon: Shield    },
             { label: "Unhidden Mode",         path: "/unhidden",             icon: Wrench    },
           ].map(link => {
             const Icon = link.icon;

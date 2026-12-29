@@ -77,7 +77,10 @@ export function EmailAuthFlow({ initialMode }: { initialMode: "login" | "registe
   const helper = useMemo(() => {
     if (!status) return "Checking whether email login is enabled on this host.";
     if (!enabled) return "Email login stays off until ENABLE_EMAIL_LOGIN=true. PGP sign-in remains available.";
-    return "Use email and a password. PGP accounts without a password should use the PGP tab, then add email login in Settings. Admin access stays PGP-only.";
+    if (status.emailProviderConfigured) {
+      return "Use email and a password. Password reset and email codes are available on this host. PGP accounts without a password should use the PGP tab, then add email login in Settings. Admin access stays PGP-only.";
+    }
+    return "Use email and a password. Password reset and email codes stay unavailable until an email provider is configured. PGP remains available on the PGP tab.";
   }, [enabled, status]);
 
   const submit = async () => {
