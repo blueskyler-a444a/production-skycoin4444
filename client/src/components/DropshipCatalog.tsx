@@ -67,8 +67,8 @@ export function DropshipCatalog() {
         <p className="font-mono text-[11px] tracking-[0.3em] text-cyan-400">DHGATE FASHION · CURATED IMPORTS</p>
         <h2 className="mt-1 text-2xl font-bold">Fashion & accessories</h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-zinc-400">
-          Generic lawful goods only. Cards show rehosted supplier listing photos after an admin import or upload; until then they keep the in-app glyph. Checkout routes to the admin fulfillment queue with the original DHgate supplier link.
-          SKY444T spends use the $0.44 in-app utility credit value. Retail already includes the +{DROPSHIP_MARKUP_PERCENT}% dropship markup.
+          Only exact imported DHgate listings appear here; no placeholder products or invented prices. Belts, shoes, pants, shirts, watches, bags, and accessories are organized in one storefront. A category stays empty until a real listing is reviewed and imported. Confirm the supplier's current price, options, and availability before fulfillment.
+          Displayed retail prices include the +{DROPSHIP_MARKUP_PERCENT}% markup. SKY444T remains an in-app utility credit, not cash.
         </p>
       </div>
       <div className="flex flex-col gap-3 md:flex-row">
