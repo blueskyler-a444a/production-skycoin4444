@@ -99,6 +99,8 @@ async function startServer() {
     app.set("trust proxy", 1); // Enable only behind a known reverse proxy so clients cannot spoof rate-limit IPs.
   }
   const server = createServer(app);
+  const { attachMessagingRealtime } = await import("../sprint95-realtime");
+  attachMessagingRealtime(server);
   const isDev = process.env.NODE_ENV === "development";
 
   app.use(securityHeaders());
@@ -244,7 +246,7 @@ async function startServer() {
       res.status(400).json({ error: "Invalid filename" });
       return;
     }
-    if (!/^(image\/(png|jpeg|jpg|webp|gif)|application\/pdf|text\/plain|application\/octet-stream)$/.test(contentType)) {
+    if (!/^(image\/(png|jpeg|jpg|webp|gif)|audio\/(webm|ogg|mpeg|mp4|wav)|application\/pdf|text\/plain|application\/octet-stream)$/.test(contentType)) {
       res.status(400).json({ error: "Unsupported content type" });
       return;
     }

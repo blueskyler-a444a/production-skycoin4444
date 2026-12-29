@@ -1623,6 +1623,9 @@ export const privateInboxThreads = mysqlTable("private_inbox_threads", {
   userLowId: int("user_low_id").notNull(),
   userHighId: int("user_high_id").notNull(),
   lastMessageAt: timestamp("last_message_at"),
+  requestStatus: varchar("request_status", { length: 16 }).default("accepted").notNull(),
+  initiatorId: int("initiator_id"),
+  context: varchar("context", { length: 24 }).default("dm").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (t) => ({
   pairUidx: uniqueIndex("private_inbox_pair_uidx").on(t.userLowId, t.userHighId),
@@ -1641,6 +1644,10 @@ export const privateInboxMessages = mysqlTable("private_inbox_messages", {
   burnedAt: timestamp("burned_at"),
   pinned: boolean("pinned").default(false).notNull(),
   kind: varchar("kind", { length: 24 }).default("text").notNull(),
+  replyToId: int("reply_to_id"),
+  attachmentUrl: varchar("attachment_url", { length: 512 }),
+  attachmentMime: varchar("attachment_mime", { length: 80 }),
+  attachmentName: varchar("attachment_name", { length: 120 }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (t) => ({
   threadIdx: index("private_inbox_messages_thread_idx").on(t.threadId, t.createdAt),
@@ -2221,6 +2228,8 @@ export const msg2GroupMembers = mysqlTable("msg2_group_members", {
   roomId: int("room_id").notNull(),
   userId: int("user_id").notNull(),
   role: varchar("role", { length: 16 }).default("member").notNull(),
+  muted: boolean("muted").default(false).notNull(),
+  lastReadAt: timestamp("last_read_at"),
   joinedAt: timestamp("joined_at").defaultNow().notNull(),
 }, (t) => ({
   roomUserUidx: uniqueIndex("msg2_group_members_room_user_uidx").on(t.roomId, t.userId),
@@ -2238,6 +2247,10 @@ export const msg2GroupMessages = mysqlTable("msg2_group_messages", {
   vanishSeconds: int("vanish_seconds").default(0).notNull(),
   readAt: timestamp("read_at"),
   burnedAt: timestamp("burned_at"),
+  replyToId: int("reply_to_id"),
+  attachmentUrl: varchar("attachment_url", { length: 512 }),
+  attachmentMime: varchar("attachment_mime", { length: 80 }),
+  attachmentName: varchar("attachment_name", { length: 120 }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (t) => ({
   roomIdx: index("msg2_group_messages_room_idx").on(t.roomId, t.createdAt),
@@ -2836,6 +2849,33 @@ export const hopeAiModeEvents = mysqlTable("hope_ai_mode_events", {
 
 // ─── COMMANDMENT ALIAS EXPORTS ───────────────────────────────────────────────
 // The test suite imports specific names; re-export with those exact names.
+
+export const msg95ThreadPrefs = mysqlTable("msg95_thread_prefs", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  threadId: int("thread_id").notNull(),
+  muted: boolean("muted").default(false).notNull(),
+  lastReadAt: timestamp("last_read_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  uniq: uniqueIndex("msg95_thread_prefs_uidx").on(t.userId, t.threadId),
+  threadIdx: index("msg95_thread_prefs_thread_idx").on(t.threadId),
+}));
+
+export const msg95Reports = mysqlTable("msg95_reports", {
+  id: int("id").autoincrement().primaryKey(),
+  reporterId: int("reporter_id").notNull(),
+  targetUserId: int("target_user_id").notNull(),
+  threadId: int("thread_id"),
+  roomId: int("room_id"),
+  messageId: int("message_id"),
+  reason: varchar("reason", { length: 32 }).notNull(),
+  details: varchar("details", { length: 500 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  reporterIdx: index("msg95_reports_reporter_idx").on(t.reporterId, t.createdAt),
+  targetIdx: index("msg95_reports_target_idx").on(t.targetUserId),
+}));
 
 // GameFi aliases
 export const tournamentWagers = wagers;           // wagers table covers tournament wagers

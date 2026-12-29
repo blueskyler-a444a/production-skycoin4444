@@ -9,6 +9,7 @@ import {
   type NavItem,
 } from "@/lib/navRegistry";
 import { navIcon } from "@/lib/navIcons";
+import { MessagesUnreadBadge } from "@/components/MessagesUnreadBadge";
 
 type ExploreAreasDrawerProps = {
   open: boolean;
@@ -142,6 +143,7 @@ export function ExploreAreasDrawer({ open, onClose, variant }: ExploreAreasDrawe
                               <div className="flex items-center gap-2">
                                 <p className="truncate text-sm font-medium text-white">{item.label}</p>
                                 <NavBadge badge={item.badge} />
+                                {item.id === "messages" && <MessagesUnreadBadge />}
                               </div>
                               <p className="text-[11px] leading-4 text-slate-400">{item.description}</p>
                             </div>
