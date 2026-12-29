@@ -39,3 +39,11 @@
 - Link new sprint notes from the project documentation index.
 - Continue the game reliability sprint with reproducible tests and clear acceptance criteria.
 - Verify staging and production behavior independently before announcing deployment completion.
+
+
+## Commercial-readiness sprint
+
+- Sprint 1 business plan and evidence gates: [docs/business/100k-business-sprint-01.md](./business/100k-business-sprint-01.md).
+- Keep the initial commercial focus on a verified onboarding → learning/language practice → bounded HOPE AI journey.
+- Treat credential rotation, the live financial-feature flag, MySQL backups/restore, PGP review, payment operations, and staging parity as explicit release gates.
+- Pricing, customer counts, revenue, retention, and valuation figures are hypotheses until supported by measured evidence.
