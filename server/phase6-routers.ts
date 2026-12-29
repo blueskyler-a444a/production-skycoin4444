@@ -180,6 +180,15 @@ export const hopeAIRouter = router({
     }),
 
   // Transparency and privacy controls
+  guestTrial: publicProcedure.query(async ({ ctx }) => {
+    if (ctx.user) return { used: 0, remaining: 0, limit: 0, exhausted: false, signedIn: true as const };
+    const { ensureGuestTrialCookie, peekGuestHopeTrial } = await import("./hope-ai-guest-trial");
+    const trialId = ensureGuestTrialCookie(
+      ctx.req.headers.cookie,
+      typeof ctx.res?.cookie === "function" ? ctx.res.cookie.bind(ctx.res) : undefined,
+    );
+    return { ...peekGuestHopeTrial(`cookie:${trialId}`), signedIn: false as const };
+  }),
   disclosure: publicProcedure.query(() => ({
     isAI: true,
     model: "HOPE AI (emotionally adaptive companion)",
@@ -210,6 +219,30 @@ export const hopeAIRouter = router({
     .mutation(async ({ input, ctx }) => {
       const { inferEmotionalState, generateHopeResponse } = await import("./hope-ai-engine");
       const inputSignals = input.signals || {};
+      let guestTrial: { used: number; remaining: number; limit: number; exhausted: boolean } | null = null;
+      if (!ctx.user) {
+        const { consumeGuestHopeTrial, ensureGuestTrialCookie, peekGuestHopeTrial } = await import("./hope-ai-guest-trial");
+        const trialId = ensureGuestTrialCookie(
+          ctx.req.headers.cookie,
+          typeof ctx.res?.cookie === "function" ? ctx.res.cookie.bind(ctx.res) : undefined,
+        );
+        const key = `cookie:${trialId}`;
+        const preview = peekGuestHopeTrial(key);
+        if (preview.exhausted) {
+          return {
+            message: "Your free HOPE AI trial is used up. Sign in with PGP to keep chatting. Signed-in turns stay metered.",
+            tone: "empathetic" as const,
+            emotionalState: "neutral" as const,
+            followUpPrompts: ["Sign in to continue", "Open Sky School"],
+            innerThought: "Guest trial exhausted.",
+            signalsRead: inputSignals,
+            assistantMode: input.assistantMode ?? "companion",
+            guestTrial: preview,
+            requiresSignIn: true,
+          };
+        }
+        guestTrial = consumeGuestHopeTrial(key);
+      }
       // For authenticated users, inject persistent DB-grounded digital-twin
       // memory so Hope "remembers" goals/projects/learning across sessions.
       // Anonymous callers are unaffected (fully backwards compatible).
@@ -277,6 +310,8 @@ export const hopeAIRouter = router({
         aiCredits: metering.remaining,
         assistantMode: modeTurn.mode,
         charitySplit: modeTurn.split,
+        guestTrial,
+        requiresSignIn: Boolean(guestTrial?.exhausted),
       };
     }),
   // ─── Chat History Persistence ─────────────────────────────────────────────

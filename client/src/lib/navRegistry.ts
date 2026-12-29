@@ -388,7 +388,7 @@ export const NAV_ITEMS: NavItem[] = [
     description: "HOPE AI with Wingman, Tutor, Shopper, and Code Coach modes.",
     iconName: "Bot",
     voiceAliases: ["hope ai", "hope", "go to hope ai", "open hope", "open hope ai", "go to ai"],
-    showInPrimaryNav: false,
+    showInPrimaryNav: true,
     showInMobileBar: false,
   },
   {
