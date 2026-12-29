@@ -681,6 +681,7 @@ function LegacyRouter() {
           <Route path="/central-bank" component={SKY444CentralBank} />
           <Route path="/citizen-passport" component={CitizenPassport} />
           <Route path="/memory-constellation" component={MemoryConstellation} />
+          <Route path="/stars" component={FamilyConstellation} />
           <Route path="/agent-city" component={AgentCity} />
           <Route path="/civilization" component={CivilizationSimulator} />
           <Route path="/investor-metrics" component={InvestorMetrics} />
@@ -883,6 +884,7 @@ const DestinyEngine = lazy(() => import("./pages/DestinyEngine"));
 const SKY444CentralBank = lazy(() => import("./pages/SKY444CentralBank"));
 const CitizenPassport = lazy(() => import("./pages/CitizenPassport"));
 const MemoryConstellation = lazy(() => import("./pages/MemoryConstellation"));
+const FamilyConstellation = lazy(() => import("./pages/FamilyConstellation"));
 const AgentCity = lazy(() => import("./pages/AgentCity"));
 const CivilizationSimulator = lazy(() => import("./pages/CivilizationSimulator"));
 const InvestorMetrics = lazy(() => import("./pages/InvestorMetrics"));
