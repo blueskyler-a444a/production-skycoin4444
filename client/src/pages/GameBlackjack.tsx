@@ -23,7 +23,7 @@ export default function GameBlackjack() {
         {guest.start.isPending && !guest.session ? <p className="text-sm text-white/45">Opening a guest table…</p> : null}
         {guest.start.isError ? <p className="text-sm text-amber-200">Guest table could not start. Refresh to retry.</p> : null}
         <GuestPlayChrome compact chips={chips} handle={handle} streak={streak} token={guest.token} onLimitsSaved={() => guest.refresh()} />
-        <BlackjackTable token={guest.token} chips={chips} onSettled={() => guest.refresh()} />
+        <BlackjackTable token={guest.token} chips={chips} initialTable={guest.session && "blackjack" in guest.session ? guest.session.blackjack : undefined} onSettled={() => guest.refresh()} />
         <GuestPlayChrome chips={chips} handle={handle} streak={streak} token={guest.token} onLimitsSaved={() => guest.refresh()} />
       </div>
     </div>
