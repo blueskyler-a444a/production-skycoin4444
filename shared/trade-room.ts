@@ -141,6 +141,15 @@ export type TradeCandle = {
   volume: number;
 };
 
+/** Reject malformed or impossible OHLCV rows before they reach chart consumers. */
+export function isValidTradeCandle(candle: TradeCandle): boolean {
+  const values = [candle.t, candle.open, candle.high, candle.low, candle.close, candle.volume];
+  if (!values.every(Number.isFinite)) return false;
+  if (candle.t <= 0 || candle.open <= 0 || candle.high <= 0 || candle.low <= 0 || candle.close <= 0 || candle.volume < 0) return false;
+  return candle.high >= Math.max(candle.open, candle.close, candle.low)
+    && candle.low <= Math.min(candle.open, candle.close, candle.high);
+}
+
 export type RoomChatMessage = {
   id: string;
   handle: string;
