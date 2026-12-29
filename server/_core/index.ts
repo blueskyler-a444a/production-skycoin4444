@@ -9,6 +9,7 @@ import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { sql } from "drizzle-orm";
 import { registerOAuthRoutes } from "./oauth";
 import { registerPgpAuthRoutes } from "./pgp-auth";
+import { registerEmailAuthRoutes } from "./email-auth";
 import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
@@ -203,6 +204,8 @@ async function startServer() {
   registerOAuthRoutes(app);
   app.use("/api/auth/pgp", authLimiter);
   registerPgpAuthRoutes(app);
+  app.use("/api/auth/email", authLimiter);
+  registerEmailAuthRoutes(app);
   app.use("/api/upload", uploadLimiter);
   app.post("/api/upload", async (req: Request, res: Response) => {
     try {
