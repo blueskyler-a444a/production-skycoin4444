@@ -6,6 +6,7 @@ import { utcDayStamp } from "@shared/gaming-fairness";
 import {
   getCasualProfile,
   listCasualLeaderboard,
+  refillCasualDemoChips,
   resolveCasualIdentity,
   startCasualGuest,
   startCasualRun,
@@ -80,6 +81,16 @@ export const casualPlayRouter = router({
       });
       if ("error" in identity) return getCasualProfile(null);
       return getCasualProfile(identity);
+    }),
+  refillDemoChips: publicProcedure
+    .input(z.object({ guestToken: z.string().min(20).max(512).optional() }).optional())
+    .mutation(async ({ ctx, input }) => {
+      const identity = identityOrThrow({
+        userId: ctx.user?.id ?? null,
+        displayName: ctx.user?.name ?? ctx.user?.username ?? null,
+        guestToken: input?.guestToken,
+      });
+      return refillCasualDemoChips(identity);
     }),
   claimHint: protectedProcedure.query(() => ({
     message: "Signed-in Quick Play rewards stay rate-limited sandbox SKY444T and charity XP.",

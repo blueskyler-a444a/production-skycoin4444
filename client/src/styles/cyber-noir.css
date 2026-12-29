@@ -331,6 +331,15 @@ h1, h2, h3, .font-mono, code, kbd, samp {
   animation: quick-play-shake 0.28s ease-in-out;
 }
 
+.quick-play-pop {
+  animation: quick-play-pop 0.18s ease-out;
+}
+
+@keyframes quick-play-pop {
+  0% { transform: scale(0.92); }
+  100% { transform: scale(1); }
+}
+
 @keyframes quick-play-shake {
   0%, 100% { transform: translateX(0); }
   25% { transform: translateX(-4px); }
@@ -356,7 +365,8 @@ h1, h2, h3, .font-mono, code, kbd, samp {
 
 @media (prefers-reduced-motion: reduce) {
   .quick-play-shake,
-  .quick-play-burst span {
+  .quick-play-burst span,
+  .quick-play-pop {
     animation: none;
   }
 }

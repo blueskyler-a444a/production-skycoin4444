@@ -17,6 +17,9 @@ const GameMatch3 = lazy(() => import("@/games/GameMatch3"));
 const GameRunner = lazy(() => import("@/games/GameRunner"));
 const GameWord = lazy(() => import("@/games/GameWord"));
 const GameTrivia = lazy(() => import("@/games/GameTrivia"));
+const GameMines = lazy(() => import("@/games/GameMines"));
+const GameHilo = lazy(() => import("@/games/GameHilo"));
+const GameDice = lazy(() => import("@/games/GameDice"));
 
 const GAME_VIEW = {
   "2048": Game2048,
@@ -27,6 +30,9 @@ const GAME_VIEW = {
   runner: GameRunner,
   word: GameWord,
   trivia: GameTrivia,
+  mines: GameMines,
+  hilo: GameHilo,
+  dice: GameDice,
 } as const;
 
 export default function PlayGame() {
@@ -40,6 +46,7 @@ export default function PlayGame() {
   const [runKey, setRunKey] = useState(0);
   const [seed, setSeed] = useState<number | null>(null);
   const [runId, setRunId] = useState<string | null>(null);
+  const [startError, setStartError] = useState<string | null>(null);
   const [hud, setHud] = useState({ score: 0, combo: 0, moves: 0 });
   const [result, setResult] = useState<null | {
     score: number;
@@ -48,6 +55,8 @@ export default function PlayGame() {
     streak: number;
     sky444t: number;
     charityXp: number;
+    demoChips: number;
+    chipsEarned: number;
     signInToSave: boolean;
     achievements: Array<{ id: string; title: string }>;
   }>(null);
@@ -59,6 +68,7 @@ export default function PlayGame() {
   const startGuest = trpc.casualPlay.startGuest.useMutation();
   const startRun = trpc.casualPlay.startRun.useMutation();
   const submitScore = trpc.casualPlay.submitScore.useMutation();
+  const refill = trpc.casualPlay.refillDemoChips.useMutation();
   const profile = trpc.casualPlay.profile.useQuery({ guestToken: guestToken ?? undefined });
   const board = trpc.casualPlay.leaderboard.useQuery(
     { gameId: isCasualGameId(gameId) ? gameId : "2048", period },
@@ -70,7 +80,7 @@ export default function PlayGame() {
     void startGuest.mutateAsync().then((session) => {
       writeCasualGuestToken(session.token);
       setGuestToken(session.token);
-    });
+    }).catch(() => setStartError("Could not start a guest session. Tap Play again."));
   }, [guestToken, isAuthenticated, startGuest]);
 
   const begin = useCallback(async () => {
@@ -78,17 +88,25 @@ export default function PlayGame() {
     if (!isAuthenticated && !guestToken) return;
     finished.current = false;
     setResult(null);
+    setStartError(null);
     setHud({ score: 0, combo: 0, moves: 0 });
-    const run = await startRun.mutateAsync({
-      gameId: game.id,
-      daily,
-      guestToken: isAuthenticated ? undefined : guestToken ?? undefined,
-    });
-    if (!run.success) return;
-    setRunId(run.runId);
-    setSeed(run.seed);
-    startedAt.current = Date.now();
-    setRunKey((value) => value + 1);
+    try {
+      const run = await startRun.mutateAsync({
+        gameId: game.id,
+        daily,
+        guestToken: isAuthenticated ? undefined : guestToken ?? undefined,
+      });
+      if (!run.success) {
+        setStartError(run.message);
+        return;
+      }
+      setRunId(run.runId);
+      setSeed(run.seed);
+      startedAt.current = Date.now();
+      setRunKey((value) => value + 1);
+    } catch (error) {
+      setStartError(error instanceof Error ? error.message : "Could not start a run.");
+    }
   }, [daily, game, guestToken, isAuthenticated, startRun]);
 
   useEffect(() => {
@@ -116,6 +134,8 @@ export default function PlayGame() {
         streak: saved.streak,
         sky444t: saved.sky444t,
         charityXp: saved.charityXp,
+        demoChips: saved.demoChips,
+        chipsEarned: saved.chipsEarned,
         signInToSave: saved.signInToSave,
         achievements: saved.achievements,
       });
@@ -129,6 +149,8 @@ export default function PlayGame() {
         streak: profile.data?.streak ?? 0,
         sky444t: 0,
         charityXp: 0,
+        demoChips: profile.data?.demoChips ?? 80,
+        chipsEarned: 0,
         signInToSave: !isAuthenticated,
         achievements: [],
       });
@@ -164,22 +186,45 @@ export default function PlayGame() {
             <p className="text-xs text-white/50">{game.blurb}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" variant="outline" onClick={() => { const next = !muted; setMuted(next); setPlayMuted(next); }}>
+            <Button type="button" size="sm" variant="outline" data-testid="play-mute" onClick={() => { const next = !muted; setMuted(next); setPlayMuted(next); }}>
               {muted ? "Unmute" : "Mute"}
             </Button>
             <Button type="button" size="sm" variant="outline" onClick={() => setDaily((value) => !value)}>
               {daily ? "Daily seed" : "Free play"}
             </Button>
-            <Button type="button" size="sm" data-testid="play-restart" onClick={() => void begin()}>Restart</Button>
+            <Button type="button" size="sm" data-testid="play-restart" onClick={() => void begin()}>Play again</Button>
           </div>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           <Hud label="Score" value={hud.score} />
           <Hud label="Combo" value={hud.combo} />
           <Hud label="Best" value={profile.data?.bests[game.id] ?? 0} />
           <Hud label="Streak" value={profile.data?.streak ?? 0} />
+          <Hud label="Chips" value={profile.data?.demoChips ?? 80} />
         </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 p-3">
+          <p className="text-xs text-white/55">Demo chips have $0 cash value. Daily streaks add bonus chips.</p>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            data-testid="play-refill"
+            onClick={() => {
+              void refill.mutateAsync({ guestToken: isAuthenticated ? undefined : guestToken ?? undefined }).then(() => profile.refetch());
+            }}
+          >
+            Free chip refill
+          </Button>
+        </div>
+
+        {startError && (
+          <div className="rounded-2xl border border-rose-400/30 bg-rose-400/10 p-3 text-sm">
+            {startError}{" "}
+            <button type="button" className="underline" onClick={() => void begin()}>Play again</button>
+          </div>
+        )}
 
         <div className="mx-auto w-full max-w-[420px] rounded-3xl border border-white/10 bg-black/30 p-3 sm:p-4">
           <Suspense fallback={<div className="skeleton h-64 w-full" />}>
@@ -191,6 +236,7 @@ export default function PlayGame() {
           <div className="space-y-3 rounded-2xl border border-amber-300/20 bg-amber-300/5 p-4" data-testid="play-result">
             <p className="text-lg font-bold">Run over · {result.score}</p>
             <p className="text-sm text-white/60">Personal best {result.personalBest} · streak {result.streak} days</p>
+            {result.chipsEarned > 0 && <p className="text-xs text-amber-200">+{result.chipsEarned} demo chips · balance {result.demoChips}</p>}
             {result.sky444t > 0 && <p className="text-xs text-amber-200">+{result.sky444t} sandbox SKY444T · +{result.charityXp} charity XP</p>}
             {result.achievements.length > 0 && (
               <p className="text-xs text-cyan-200">Badges: {result.achievements.map((item) => item.title).join(", ")}</p>
@@ -201,7 +247,7 @@ export default function PlayGame() {
               </p>
             )}
             <PlayShareCard gameTitle={game.title} score={result.score} streak={result.streak} />
-            <Button type="button" onClick={() => void begin()}>One-tap restart</Button>
+            <Button type="button" data-testid="play-again" onClick={() => void begin()}>Play again</Button>
           </div>
         )}
 
@@ -231,6 +277,7 @@ export default function PlayGame() {
           {CASUAL_GAMES.filter((item) => item.id !== game.id).map((item) => (
             <Link key={item.id} href={item.href} className="rounded-full border border-white/10 px-3 py-1 text-xs">{item.title}</Link>
           ))}
+          <Link href="/play" className="rounded-full border border-cyan-400/30 px-3 py-1 text-xs text-cyan-200">All cabinets</Link>
         </div>
       </div>
     </div>
