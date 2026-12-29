@@ -23,6 +23,7 @@ describe("route-meta", () => {
     expect(html).toContain('name="twitter:card" content="summary_large_image"');
     expect(html).toContain('property="og:url" content="https://skycoin4444.com/charity"');
     expect(html).toContain('rel="canonical" href="https://skycoin4444.com/charity"');
+    expect(html).toContain("application/ld+json");
   });
 
   it("reads the original request path instead of an Express mount path", () => {

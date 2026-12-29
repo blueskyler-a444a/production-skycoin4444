@@ -26,7 +26,8 @@
     "preflight:test": "node --test scripts/env-utils.test.mjs scripts/pgp-expiry-guard.test.mjs scripts/charity-safety.test.mjs scripts/preflight.test.mjs scripts/hope-ai-privacy.test.mjs scripts/hope-ai-onboarding.test.mjs scripts/pgp-registration-guard.test.mjs scripts/dependency-audit.test.mjs scripts/ci-workflow.test.mjs scripts/first-user-journey.test.mjs scripts/ecosystem-preview-integrity.test.mjs scripts/school-course-integrity.test.mjs scripts/social-feed-integrity.test.mjs scripts/social-reporting-safety.test.mjs scripts/social-blocking.test.mjs",
     "hope-ai:privacy:test": "node --test scripts/hope-ai-privacy.test.mjs",
     "hope-ai:onboarding:test": "node --test scripts/hope-ai-onboarding.test.mjs",
-    "deps:audit": "node scripts/dependency-audit.mjs"
+    "deps:audit": "node scripts/dependency-audit.mjs",
+    "bundle:budget": "node scripts/bundle-budget.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.105.0",

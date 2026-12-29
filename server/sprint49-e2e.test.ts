@@ -13,7 +13,7 @@ function createAuthContext(overrides?: Partial<AuthenticatedUser>): { ctx: TrpcC
     openId: "sprint49-user",
     email: "sprint49@example.com",
     name: "Sprint 49 User",
-    loginMethod: "manus",
+    loginMethod: "pgp",
     role: "user",
     createdAt: new Date(),
     updatedAt: new Date(),
