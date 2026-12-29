@@ -11,12 +11,12 @@ export default function GameBlackjack() {
 
   return (
     <div className="cyber-shell min-h-screen overflow-x-hidden text-white">
-      <div className="container mx-auto max-w-3xl space-y-3 px-4 py-4 pb-44">
+      <div className="container mx-auto max-w-3xl space-y-2 px-4 py-3 pb-44">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="font-mono text-[10px] tracking-[0.28em] text-amber-300">FEATURED TABLE</p>
             <h1 className="mt-1 text-2xl font-black sm:text-4xl">Blackjack</h1>
-            <p className="mt-1 max-w-xl text-sm text-white/55">Pays 3:2. Guests play immediately with demo chips. Real-money wagering is disabled.</p>
+            <p className="mt-1 hidden max-w-xl text-sm text-white/55 sm:block">Pays 3:2. Guests play immediately with demo chips. Real-money wagering is disabled.</p>
           </div>
           <Link href="/arcade" className="rounded-full border border-white/10 px-3 py-1.5 text-sm">All games</Link>
         </div>

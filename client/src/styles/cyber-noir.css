@@ -371,8 +371,8 @@ h1, h2, h3, .font-mono, code, kbd, samp {
 }
 
 @media (max-width: 390px) {
-  .bj-card { width: 48px; height: 68px; }
-  .bj-felt { padding-left: 0.6rem; padding-right: 0.6rem; padding-top: 0.6rem; padding-bottom: 0.6rem; }
+  .bj-card { width: 44px; height: 62px; }
+  .bj-felt { padding-left: 0.5rem; padding-right: 0.5rem; padding-top: 0.45rem; padding-bottom: 0.45rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

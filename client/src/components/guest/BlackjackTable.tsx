@@ -71,11 +71,11 @@ export function BlackjackTable({ token, chips, onSettled }: { token: string | nu
     <section ref={stageRef} className="relative overflow-hidden rounded-[28px] border border-emerald-300/20 bg-[#07150f] p-3 pb-6 sm:p-5" data-testid="blackjack-table">
       <div className="bj-felt relative overflow-hidden rounded-[24px] px-3 py-3 sm:px-6 sm:py-8">
         <div className="pointer-events-none absolute inset-6 rounded-[40%] border border-emerald-200/15" />
-        <p className="text-center font-mono text-[10px] tracking-[0.28em] text-emerald-100/70">BLACKJACK PAYS 3:2 · DEALER STANDS ON 17</p>
+        <p className="text-center font-mono text-[10px] tracking-[0.28em] text-emerald-100/70">PAYS 3:2 · DEALER STANDS ON 17</p>
 
         <div className="mt-3 text-center sm:mt-5">
           <p className="text-xs uppercase tracking-[0.2em] text-emerald-100/60">Dealer {table ? `· ${table.dealerTotal}` : ""}</p>
-          <div className="mt-2 flex min-h-[72px] justify-center gap-2 sm:mt-3 sm:min-h-[92px]">
+          <div className="mt-2 flex min-h-[62px] justify-center gap-2 sm:mt-3 sm:min-h-[92px]">
             {(table?.dealer ?? []).map((card: CardView, index: number) => (
               <PlayingCard key={`${card.id}-${index}`} card={card} delay={index * 90} />
             ))}
@@ -91,7 +91,7 @@ export function BlackjackTable({ token, chips, onSettled }: { token: string | nu
         </div>
 
         <div className="text-center">
-          <div className="flex min-h-[72px] flex-wrap justify-center gap-4 sm:min-h-[92px]">
+          <div className="flex min-h-[62px] flex-wrap justify-center gap-4 sm:min-h-[92px]">
             {(table?.hands ?? []).map((hand: any, handIndex: number) => (
               <div key={handIndex} className={`rounded-2xl px-2 py-1 ${table.activeHand === handIndex && playerTurn ? "ring-2 ring-amber-300/70" : ""}`}>
                 <div className="flex justify-center gap-2">

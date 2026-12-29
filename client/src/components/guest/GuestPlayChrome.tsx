@@ -31,11 +31,11 @@ export function GuestPlayChrome({
 
   return (
     <div className="space-y-3" data-testid="guest-play-chrome">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300/20 bg-black/30 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300/20 bg-black/30 px-3 py-2 sm:px-4 sm:py-3">
         <div>
           <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-amber-200">Guest demo chips · $0 cash value</p>
           <p className="text-lg font-black text-white">{chips} chips · {handle}</p>
-          <p className="text-xs text-white/50">Streak {streak} · never converts to SKY444T</p>
+          <p className="hidden text-xs text-white/50 sm:block">Streak {streak} · never converts to SKY444T</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
