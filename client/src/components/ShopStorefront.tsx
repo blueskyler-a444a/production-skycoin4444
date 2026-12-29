@@ -47,8 +47,21 @@ export function ShopStorefront() {
   useEffect(() => {
     const next = new URLSearchParams(window.location.search).get("dept");
     if (next) setCategory(next);
-    if (next) document.getElementById("shop-storefront")?.scrollIntoView({ block: "start" });
   }, []);
+
+  useEffect(() => {
+    const next = new URLSearchParams(window.location.search).get("dept");
+    if (!next || catalog.isLoading) return;
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      const section = document.getElementById("shop-storefront");
+      const top = section?.getBoundingClientRect().top ?? 9999;
+      if (top < 0 || top > 160) section?.scrollIntoView({ block: "start" });
+      tries += 1;
+      if (tries >= 8) window.clearInterval(timer);
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [catalog.isLoading, catalog.data]);
 
   const products = useMemo(() => {
     const rows = [...(catalog.data?.products ?? [])] as any[];
