@@ -12,6 +12,7 @@ import { AdminSprint101Panels } from "@/components/AdminSprint101Panels";
 import { AdminVotePanel } from "@/components/AdminVotePanel";
 import { AdminCharityFullCircle } from "@/components/AdminCharityFullCircle";
 import { AdminOrdersQueue } from "@/components/AdminOrdersQueue";
+import { AdminHopeHubPanel } from "@/components/AdminHopeHubPanel";
 
 function AdminBossGoal() {
   const { user } = useAuth();
@@ -182,6 +183,7 @@ export default function Admin() {
         <AdminSprint101Panels />
         <AdminBossGoal />
         <AdminCharityFullCircle />
+        <AdminHopeHubPanel />
 
         <section className="cyber-card space-y-3 p-5" data-testid="admin-users-roles">
           <h2 className="font-mono text-sm text-[#00ff9d]">Users and roles</h2>

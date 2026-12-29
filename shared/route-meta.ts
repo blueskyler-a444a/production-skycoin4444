@@ -196,6 +196,26 @@ const ROUTE_META: Record<string, RouteMeta> = {
     title: "HOPE AI · SKYCOIN4444",
     description: "HOPE AI tutor, wingman, shopper, and code coach. Sensitive actions stay gated.",
   },
+  "/hope": {
+    title: "HOPE Hub · SKYCOIN4444",
+    description: "HOPE AI hub for ecosystem search, shop help, lessons, and short replies.",
+  },
+  "/investors": {
+    title: "Investors · SKYCOIN4444",
+    description: "Public investor briefing with real metrics. Not a securities offering.",
+  },
+  "/plus": {
+    title: "Sky Plus · SKYCOIN4444",
+    description: "Sky Plus TEST subscription. Cancel anytime. Core content stays free.",
+  },
+  "/developers": {
+    title: "Developers · SKYCOIN4444",
+    description: "Create read-only developer API keys.",
+  },
+  "/developers/docs": {
+    title: "Developer API docs · SKYCOIN4444",
+    description: "OpenAPI docs for the read-only SKYCOIN4444 developer API.",
+  },
   "/school": {
     title: "Sky School · SKYCOIN4444",
     description: "Tracks, lessons, and quizzes. Guests can browse every lesson.",

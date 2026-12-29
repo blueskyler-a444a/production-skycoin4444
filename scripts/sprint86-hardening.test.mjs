@@ -37,8 +37,8 @@ test("Sprint 86 wires streak vault, weekly seasons, return digest, and guest-saf
   assert.equal(journal.entries.find((entry) => entry.tag === "0047_sprint97_trump_doge_hub")?.when, 1798196400000);
   assert.equal(journal.entries.some((entry) => entry.tag === "0052_image_upload_fallback"), true);
   assert.equal(journal.entries.find((entry) => entry.tag === "0052_image_upload_fallback")?.when, 1798197300000);
-  assert.equal(journal.entries.at(-1).tag, "0055_sprint104_foundation");
-  assert.equal(journal.entries.at(-1).when, 1798221600000);
+  assert.equal(journal.entries.at(-1).tag, "0056_sprint105_hope_onboarding");
+  assert.equal(journal.entries.at(-1).when, 1798225200000);
   assert.match(read(".env.example"), /ENABLE_FINANCIAL_FEATURES=false/);
   assert.match(read("server/_core/oauth.ts"), /status\(410\)/);
   assert.match(about, /Founder of SKYCOIN4444 and Innovative Information Technology Resolutions LLC\./);
