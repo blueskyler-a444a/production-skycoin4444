@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { findBlockedBrands } from "@shared/brand-blocklist";
 import { parseDhgateListingHtml, parseDhgateProductApi, reviewParsedListing } from "@shared/dhgate-listing";
-import { quoteBundle, getShopBundle } from "@shared/shop-bundles";
+import { quoteBundle, getShopBundle, listQuotedBundles } from "@shared/shop-bundles";
 import { signDownloadClaims, verifyDownloadClaims } from "@shared/download-signing";
 import { renderTextPdf, buildStoreZip } from "./pdf-zip";
 import { BAG_IMPORTS, DHGATE_SHOP_IMPORTS, LIGHT_IMPORTS, charmPriceCentsFromCostUsd, listSupplierProfiles } from "@shared/dhgate-shop-imports";
@@ -74,14 +74,11 @@ describe("download link signing and expiry", () => {
 });
 
 describe("bundle pricing", () => {
-  it("applies the bundle discount and adds the combined shipping estimate", () => {
+  it("hides bundles until every included supplier SKU has verified stock", () => {
     const bundle = getShopBundle("home-office-upgrade");
     expect(bundle).toBeTruthy();
-    const quote = quoteBundle(bundle!);
-    expect(quote.discountCents).toBe(Math.round(quote.retailSubtotalCents * bundle!.discountBps / 10_000));
-    expect(quote.bundlePriceCents).toBe(quote.retailSubtotalCents - quote.discountCents);
-    expect(quote.estimatedTotalCents).toBe(quote.bundlePriceCents + quote.shippingEstimateCents);
-    expect(quote.items).toHaveLength(4);
+    expect(listQuotedBundles()).toEqual([]);
+    expect(() => quoteBundle(bundle!)).toThrow(/unavailable SKU/);
   });
 });
 
