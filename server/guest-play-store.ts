@@ -56,7 +56,7 @@ import { migrateGuestArcadeProgress } from "./engagement-store";
 import { getUserSky444tBalance } from "./ecosystem-pillars-store";
 
 type Limits = { dailyCap: number; sessionMinutes: number };
-type SessionRow = {
+export type SessionRow = {
   nonce: string;
   handle: string;
   chips: number;
@@ -81,7 +81,7 @@ type SessionRow = {
   expiresAt: Date;
   createdAt: Date;
 };
-type RoundRow = {
+export type RoundRow = {
   id: string;
   nonce: string;
   handle: string;
@@ -118,7 +118,7 @@ async function withDb<T>(fn: (db: NonNullable<Awaited<ReturnType<typeof getDb>>>
   }
 }
 
-function parseJson<T>(raw: string | null, fallback: T): T {
+export function parseJson<T>(raw: string | null, fallback: T): T {
   if (!raw) return fallback;
   try {
     return JSON.parse(raw) as T;
@@ -134,7 +134,7 @@ function limitsOf(row: SessionRow): Limits {
   });
 }
 
-function publicSession(row: SessionRow, token?: string) {
+export function publicSession(row: SessionRow, token?: string) {
   const today = utcDayStamp();
   const limits = limitsOf(row);
   const elapsedMin = Math.max(0, Math.floor((Date.now() - row.sessionStartedAt.getTime()) / 60_000));
@@ -165,7 +165,7 @@ function publicSession(row: SessionRow, token?: string) {
   };
 }
 
-async function persistSession(row: SessionRow) {
+export async function persistSession(row: SessionRow) {
   memory.sessions.set(row.nonce, row);
   await withDb(async (db) => {
     await db.insert(guestPlaySessions).values(row).onDuplicateKeyUpdate({
@@ -221,20 +221,20 @@ function applyDailyRefill(row: SessionRow) {
   return refill.refilled;
 }
 
-function nextDigest(row: SessionRow, clientSeed?: string) {
+export function nextDigest(row: SessionRow, clientSeed?: string) {
   if (clientSeed) row.clientSeed = clientSeed.slice(0, 64);
   row.seedNonce += 1;
   const digest = arcadeDigest(row.serverSeed, row.clientSeed, row.seedNonce);
   return { digest, nonce: row.seedNonce, clientSeed: row.clientSeed, serverSeed: row.serverSeed, serverSeedHash: row.serverSeedHash };
 }
 
-function shoeEntropy(row: SessionRow) {
+export function shoeEntropy(row: SessionRow) {
   return [0, 1, 2, 3, 4, 5, 6, 7]
     .map((offset) => arcadeDigest(row.serverSeed, `${row.clientSeed}:shoe`, row.seedNonce + offset))
     .join("");
 }
 
-function guardPlay(row: SessionRow, wager: number) {
+export function guardPlay(row: SessionRow, wager: number) {
   const limits = limitsOf(row);
   const elapsedMin = Math.max(0, Math.floor((Date.now() - row.sessionStartedAt.getTime()) / 60_000));
   if (elapsedMin >= limits.sessionMinutes) {
@@ -249,19 +249,21 @@ function guardPlay(row: SessionRow, wager: number) {
   return null;
 }
 
-function unlockAchievements(row: SessionRow, game: string, outcome: string) {
+export function unlockAchievements(row: SessionRow, game: string, outcome: string) {
   const earned = new Set(parseJson<string[]>(row.achievementsJson, []));
   const games = new Set(parseJson<string[]>(row.gamesJson, []));
   games.add(game);
   row.gamesJson = JSON.stringify([...games]);
   if (game === "blackjack") earned.add("first-deal");
   if (outcome.includes("blackjack")) earned.add("natural-21");
+  if (game === "video-poker" && !outcome.includes("none")) earned.add("poker-jacks");
+  if (game === "roulette" && outcome.includes("straight")) earned.add("roulette-straight");
   if (row.streak >= 3) earned.add("hot-streak");
   if (games.size >= 5) earned.add("arcade-regular");
   row.achievementsJson = JSON.stringify([...earned]);
 }
 
-async function bumpJackpot(amount: number) {
+export async function bumpJackpot(amount: number) {
   memory.jackpot = Math.max(GUEST_PLAY_JACKPOT_SEED, memory.jackpot + amount);
   await withDb(async (db) => {
     const [row] = await db.select().from(guestPlayJackpot).where(eq(guestPlayJackpot.id, "charity")).limit(1);
@@ -272,7 +274,7 @@ async function bumpJackpot(amount: number) {
   }, memory.jackpot);
 }
 
-async function recordRound(row: SessionRow, round: RoundRow) {
+export async function recordRound(row: SessionRow, round: RoundRow) {
   memory.rounds.push(round);
   if (memory.rounds.length > 400) memory.rounds.splice(0, memory.rounds.length - 400);
   await withDb(async (db) => {
@@ -366,7 +368,7 @@ export async function setGuestPlayLimits(token: string, input: { dailyCap?: numb
   return { success: true as const, ...publicSession(state.row, token) };
 }
 
-async function requireSession(token: string, rateLimit = true) {
+export async function requireSession(token: string, rateLimit = true) {
   const verified = verifyGuestToken(token);
   if (!verified) return { success: false as const, message: "Guest session expired. Refresh to keep playing." };
   if (rateLimit) {
@@ -391,15 +393,47 @@ type LiveGuestCrash = {
   seedNonce: number;
 };
 
-function readLiveCrash(row: SessionRow): LiveGuestCrash | null {
-  if (!row.crashJson) return null;
+type CrashEnvelope = {
+  liveCrash?: LiveGuestCrash | null;
+  casino?: Record<string, unknown>;
+};
+
+function readCrashEnvelope(row: SessionRow): CrashEnvelope {
+  if (!row.crashJson) return {};
   try {
-    const parsed = JSON.parse(row.crashJson) as LiveGuestCrash;
-    if (!parsed?.roundId || !Number.isFinite(parsed.crashPoint) || !Number.isFinite(parsed.startedAt)) return null;
-    return parsed;
+    const parsed = JSON.parse(row.crashJson) as LiveGuestCrash & CrashEnvelope;
+    if (parsed?.roundId && Number.isFinite(parsed.crashPoint) && Number.isFinite(parsed.startedAt)) {
+      return { liveCrash: parsed };
+    }
+    if (parsed && (parsed.liveCrash || parsed.casino)) return parsed;
+    return { casino: parsed as Record<string, unknown> };
   } catch {
-    return null;
+    return {};
   }
+}
+
+function writeCrashEnvelope(row: SessionRow, envelope: CrashEnvelope) {
+  if (!envelope.liveCrash && !envelope.casino) {
+    row.crashJson = null;
+    return;
+  }
+  row.crashJson = JSON.stringify(envelope);
+}
+
+export function readCasinoTables<T>(row: SessionRow, fallback: T): T {
+  const casino = readCrashEnvelope(row).casino;
+  return (casino as T | undefined) ?? fallback;
+}
+
+export function writeCasinoTables(row: SessionRow, casino: Record<string, unknown>) {
+  const envelope = readCrashEnvelope(row);
+  writeCrashEnvelope(row, { ...envelope, casino });
+}
+
+function readLiveCrash(row: SessionRow): LiveGuestCrash | null {
+  const live = readCrashEnvelope(row).liveCrash;
+  if (!live?.roundId || !Number.isFinite(live.crashPoint) || !Number.isFinite(live.startedAt)) return null;
+  return live;
 }
 
 async function settleGuestCrash(row: SessionRow, live: LiveGuestCrash, cashoutAt: number | null) {
@@ -419,7 +453,7 @@ async function settleGuestCrash(row: SessionRow, live: LiveGuestCrash, cashoutAt
   const outcome = `crash:${live.crashPoint.toFixed(2)}:${crashed ? "bust" : multiplier.toFixed(2)}`;
   unlockAchievements(row, "crash", outcome);
   const nearMiss = nearMissNote("crash", outcome, won);
-  row.crashJson = null;
+  writeCrashEnvelope(row, { casino: readCrashEnvelope(row).casino, liveCrash: null });
   const revealedSeed = live.serverSeed;
   const revealedHash = live.serverSeedHash;
   await persistSession(row);
@@ -492,7 +526,7 @@ export async function startGuestCrash(input: { token: string; wager: number; aut
     clientSeed: seeds.clientSeed,
     seedNonce: seeds.nonce,
   };
-  row.crashJson = JSON.stringify(live);
+  writeCrashEnvelope(row, { ...readCrashEnvelope(row), liveCrash: live });
   await persistSession(row);
   return {
     success: true as const,
@@ -952,6 +986,21 @@ export async function readGuestCrashPointForTests(token: string) {
   if (!verified) return null;
   const row = await loadSession(verified.nonce);
   return row ? readLiveCrash(row)?.crashPoint ?? null : null;
+}
+
+export async function listGuestPlaySessionRows() {
+  const dbRows = await withDb(async (db) => {
+    const rows = await db.select().from(guestPlaySessions).orderBy(desc(guestPlaySessions.bestStreak)).limit(80);
+    return rows as SessionRow[];
+  }, [] as SessionRow[]);
+  const merged = new Map<string, SessionRow>();
+  for (const row of dbRows) merged.set(row.nonce, row);
+  for (const row of memory.sessions.values()) merged.set(row.nonce, row);
+  return [...merged.values()];
+}
+
+export function listGuestPlayRoundRows() {
+  return [...memory.rounds];
 }
 
 export function resetGuestPlayMemoryForTests() {

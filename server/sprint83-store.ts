@@ -173,7 +173,7 @@ function safeCheckoutOrigin(origin?: string) {
 }
 
 function llmConfigured() {
-  return Boolean((process.env.BUILT_IN_FORGE_API_KEY || process.env.OPENAI_API_KEY || "").trim());
+  return Boolean((process.env.BUILT_IN_FORGE_API_KEY || process.env.GROQ_API_KEY || process.env.OPENAI_API_KEY || "").trim());
 }
 
 export async function seedSprint83Catalog() {
@@ -567,7 +567,12 @@ export async function translateTextCached(input: {
     } catch {
       translated = deterministicTranslateFallback(text, target);
       provider = "fallback";
+      const { recordLlmFallback } = await import("./_core/llm-stats");
+      recordLlmFallback();
     }
+  } else if (!llmConfigured()) {
+    const { recordLlmFallback } = await import("./_core/llm-stats");
+    recordLlmFallback();
   }
 
   const row: CacheRow = {

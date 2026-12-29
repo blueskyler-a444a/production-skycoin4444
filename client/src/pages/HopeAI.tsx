@@ -77,7 +77,10 @@ export default function HopeAI() {
   const [topicHistory, setTopicHistory] = useState<string[]>([]);
   const [msgCount, setMsgCount] = useState(0);
   const [lastCost, setLastCost] = useState<string | null>(null);
+  const [guestRemaining, setGuestRemaining] = useState(3);
+  const [guestLocked, setGuestLocked] = useState(false);
   const aiCredits = trpc.dropship.aiCredits.useQuery(undefined, { enabled: !!user });
+  const guestTrialQuery = trpc.hopeAI.guestTrial.useQuery(undefined, { enabled: !user });
 
   const grayAreaMutation = trpc.hopeAI.grayArea.useMutation({
     onSuccess(data) {
@@ -136,6 +139,10 @@ export default function HopeAI() {
       setIsLoading(false);
       const billed = data.metering && "displayCost" in data.metering ? data.metering.displayCost : data.metering && "meter" in data.metering ? data.metering.meter.displayCost : null;
       if (billed) setLastCost(billed);
+      if (data.guestTrial) {
+        setGuestRemaining(data.guestTrial.remaining);
+        setGuestLocked(Boolean(data.requiresSignIn || data.guestTrial.exhausted));
+      }
       aiCredits.refetch();
       // Persist assistant message to DB
       if (user) saveMessage.mutate({ role: "assistant", content: data.message, tone: data.tone, emotionalState: data.emotionalState, sessionId });
@@ -148,6 +155,18 @@ export default function HopeAI() {
   });
 
   useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
+
+  useEffect(() => {
+    const cmd = new URLSearchParams(window.location.search).get("cmd");
+    if (cmd?.trim()) setInput(cmd.trim());
+  }, []);
+
+  useEffect(() => {
+    if (!user && guestTrialQuery.data && !guestTrialQuery.data.signedIn) {
+      setGuestRemaining(guestTrialQuery.data.remaining);
+      setGuestLocked(guestTrialQuery.data.exhausted);
+    }
+  }, [user, guestTrialQuery.data]);
 
   useEffect(() => {
     if (messages.length === 0) {
@@ -170,7 +189,7 @@ export default function HopeAI() {
   };
 
   const handleSend = useCallback(() => {
-    if (!input.trim() || isLoading) return;
+    if (!input.trim() || isLoading || (!user && guestLocked)) return;
     const userMsg: Message = { id: crypto.randomUUID(), role: "user", content: input.trim(), ts: Date.now() };
     const history = messages.filter(m => m.role !== "assistant" || m.id !== "welcome").slice(-10).map(m => ({ role: m.role, content: m.content }));
     setMessages(prev => [...prev, userMsg]);
@@ -205,7 +224,7 @@ export default function HopeAI() {
       // Do not collect or transmit keystroke cadence, backspaces, or behavioral telemetry.
       signals: { lastEmotionalState: currentState },
     });
-  }, [input, isLoading, messages, selectedTone, sessionStartMs, currentState, showGrayArea, msgCount, topicHistory, user, sessionId, saveMessage, grayAreaMutation, chatMutation, assistantMode]);
+  }, [input, isLoading, messages, selectedTone, sessionStartMs, currentState, showGrayArea, msgCount, topicHistory, user, sessionId, saveMessage, grayAreaMutation, chatMutation, assistantMode, guestLocked]);
 
   const sm = STATE_META[currentState];
   const activeTones = (Object.keys(TONE_META) as ToneMode[]);
@@ -461,14 +480,14 @@ export default function HopeAI() {
                 value={input}
                 onChange={handleChange}
                 onKeyDown={handleKeyDown}
-                placeholder={user ? "Tell Hope what's on your mind..." : "Sign in to talk with Hope..."}
-                disabled={!user || isLoading}
+                placeholder={user ? "Tell Hope what's on your mind..." : guestLocked ? "Sign in to keep talking with Hope..." : `Guest trial · ${guestRemaining} free message${guestRemaining === 1 ? "" : "s"} left`}
+                disabled={isLoading || (!user && guestLocked)}
                 rows={1}
                 className="resize-none bg-white/5 border-white/20 text-white placeholder:text-white/30 rounded-2xl pr-4 min-h-[48px] max-h-[200px] focus:border-fuchsia-500/50 transition-all"
                 style={{ height: "auto" }}
               />
             </div>
-            <Button onClick={handleSend} disabled={!input.trim() || isLoading || !user}
+            <Button onClick={handleSend} disabled={!input.trim() || isLoading || (!user && guestLocked)}
               className="bg-gradient-to-r from-fuchsia-600 to-cyan-600 hover:from-fuchsia-500 hover:to-cyan-500 text-white rounded-2xl px-5 h-12 font-medium transition-all">
               {isLoading ? "..." : "Send"}
             </Button>
@@ -480,7 +499,7 @@ export default function HopeAI() {
           </p>
           <div className="flex items-center justify-between mt-2 px-1">
             <p className="text-xs text-white/45">Enter to send · Shift+Enter for a new line. Hope responds to the words you choose to share.</p>
-            {!user && <Link href={getLoginUrl()} className="text-xs text-fuchsia-400 hover:text-fuchsia-300">Sign in to unlock →</Link>}
+            {!user && <Link href={getLoginUrl()} className="text-xs text-fuchsia-400 hover:text-fuchsia-300">{guestLocked ? "Sign in to continue →" : `${guestRemaining} guest messages left · Sign in for saved history →`}</Link>}
           </div>
         </div>
       </div>

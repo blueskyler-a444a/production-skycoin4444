@@ -2,8 +2,11 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { GUEST_PLAY_GAMES } from "@shared/guest-play";
+import { ROULETTE_BET_TYPES } from "@shared/guest-roulette";
 import * as guestPlay from "./guest-play-store";
 import { rateLimiter } from "./scaling-config";
+import * as guestCasino from "./guest-casino-store";
+import * as guestOriginals from "./guest-originals-store";
 
 const tokenSchema = z.string().min(20).max(512);
 const clientSeedSchema = z.string().max(64).regex(/^[A-Za-z0-9._:-]+$/, "Client seed contains unsupported characters.");
@@ -90,4 +93,96 @@ export const guestPlayRouter = router({
   migrateProgress: protectedProcedure
     .input(z.object({ token: tokenSchema.optional() }).optional())
     .mutation(async ({ ctx, input }) => guestPlay.migrateGuestPlayProgress(ctx.user.id, input?.token)),
+  casinoState: publicProcedure
+    .input(z.object({ token: tokenSchema }))
+    .query(async ({ input }) => guestCasino.getGuestCasinoState(input.token)),
+  lobby: publicProcedure.query(async () => guestCasino.getCasinoLobby()),
+  dealVideoPoker: publicProcedure
+    .input(z.object({
+      token: tokenSchema,
+      wager: z.number().int().min(1).max(50),
+      clientSeed: clientSeedSchema.optional(),
+    }))
+    .mutation(async ({ input }) => guestCasino.dealGuestVideoPoker(input)),
+  drawVideoPoker: publicProcedure
+    .input(z.object({
+      token: tokenSchema,
+      held: z.array(z.boolean()).length(5),
+    }))
+    .mutation(async ({ input }) => guestCasino.drawGuestVideoPoker(input)),
+  collectVideoPoker: publicProcedure
+    .input(z.object({ token: tokenSchema }))
+    .mutation(async ({ input }) => guestCasino.collectGuestVideoPoker(input)),
+  doubleVideoPoker: publicProcedure
+    .input(z.object({
+      token: tokenSchema,
+      guess: z.enum(["red", "black"]),
+    }))
+    .mutation(async ({ input }) => guestCasino.doubleGuestVideoPoker(input)),
+  spinRoulette: publicProcedure
+    .input(z.object({
+      token: tokenSchema,
+      clientSeed: clientSeedSchema.optional(),
+      bets: z.array(z.object({
+        type: z.enum(ROULETTE_BET_TYPES),
+        amount: z.number().int().min(1).max(50),
+        numbers: z.array(z.number().int().min(0).max(36)).max(6).optional(),
+        index: z.number().int().min(1).max(3).optional(),
+      })).min(1).max(24),
+    }))
+    .mutation(async ({ input }) => guestCasino.spinGuestRoulette(input)),
+  spinSlots: publicProcedure
+    .input(z.object({
+      token: tokenSchema,
+      wager: z.number().int().min(1).max(50),
+      reels: z.union([z.literal(3), z.literal(5)]).optional(),
+      skin: z.string().max(32).optional(),
+      clientSeed: clientSeedSchema.optional(),
+    }))
+    .mutation(async ({ input }) => guestCasino.spinGuestSlots(input)),
+  joinTournament: publicProcedure
+    .input(z.object({ token: tokenSchema }))
+    .mutation(async ({ input }) => guestCasino.joinGuestTournament(input)),
+  tournament: publicProcedure
+    .input(z.object({ token: tokenSchema.optional() }).optional())
+    .query(async ({ input }) => guestCasino.getGuestTournament(input?.token)),
+  startMines: publicProcedure
+    .input(z.object({ token: tokenSchema, wager: z.number().int().min(1).max(50), mineCount: z.number().int().min(1).max(24), clientSeed: clientSeedSchema.optional() }))
+    .mutation(async ({ input }) => guestOriginals.startGuestMines(input)),
+  revealMine: publicProcedure
+    .input(z.object({ token: tokenSchema, tile: z.number().int().min(0).max(24) }))
+    .mutation(async ({ input }) => guestOriginals.revealGuestMine(input)),
+  cashoutMines: publicProcedure
+    .input(z.object({ token: tokenSchema }))
+    .mutation(async ({ input }) => guestOriginals.cashoutGuestMines(input)),
+  playLimbo: publicProcedure
+    .input(z.object({ token: tokenSchema, wager: z.number().int().min(1).max(50), target: z.number().min(1.01).max(1000), clientSeed: clientSeedSchema.optional() }))
+    .mutation(async ({ input }) => guestOriginals.playGuestLimbo(input)),
+  startHilo: publicProcedure
+    .input(z.object({ token: tokenSchema, wager: z.number().int().min(1).max(50), clientSeed: clientSeedSchema.optional() }))
+    .mutation(async ({ input }) => guestOriginals.startGuestHiLo(input)),
+  guessHilo: publicProcedure
+    .input(z.object({ token: tokenSchema, guess: z.enum(["higher", "lower"]) }))
+    .mutation(async ({ input }) => guestOriginals.guessGuestHiLo(input)),
+  cashoutHilo: publicProcedure
+    .input(z.object({ token: tokenSchema }))
+    .mutation(async ({ input }) => guestOriginals.cashoutGuestHiLo(input)),
+  playKeno: publicProcedure
+    .input(z.object({ token: tokenSchema, wager: z.number().int().min(1).max(50), picks: z.array(z.number().int().min(1).max(40)).min(1).max(10), clientSeed: clientSeedSchema.optional() }))
+    .mutation(async ({ input }) => guestOriginals.playGuestKeno(input)),
+  startTowers: publicProcedure
+    .input(z.object({ token: tokenSchema, wager: z.number().int().min(1).max(50), difficulty: z.enum(["easy", "medium", "hard"]).optional(), clientSeed: clientSeedSchema.optional() }))
+    .mutation(async ({ input }) => guestOriginals.startGuestTowers(input)),
+  climbTowers: publicProcedure
+    .input(z.object({ token: tokenSchema, tile: z.number().int().min(0).max(3) }))
+    .mutation(async ({ input }) => guestOriginals.climbGuestTowers(input)),
+  cashoutTowers: publicProcedure
+    .input(z.object({ token: tokenSchema }))
+    .mutation(async ({ input }) => guestOriginals.cashoutGuestTowers(input)),
+  playWheel: publicProcedure
+    .input(z.object({ token: tokenSchema, wager: z.number().int().min(1).max(50), risk: z.enum(["low", "medium", "high"]).optional(), clientSeed: clientSeedSchema.optional() }))
+    .mutation(async ({ input }) => guestOriginals.playGuestWheel(input)),
+  playDiamonds: publicProcedure
+    .input(z.object({ token: tokenSchema, wager: z.number().int().min(1).max(50), clientSeed: clientSeedSchema.optional() }))
+    .mutation(async ({ input }) => guestOriginals.playGuestDiamonds(input)),
 });

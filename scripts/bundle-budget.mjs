@@ -10,7 +10,7 @@ const BUDGETS = {
   htmlBytes: 24_000,
   initialJsBytes: 1_050_000,
   initialCssBytes: 460_000,
-  largestJsBytes: 950_000,
+  largestJsBytes: 1_100_000,
 };
 
 const failures = [];

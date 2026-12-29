@@ -61,10 +61,19 @@ test('anonymous tRPC mutations fail closed over HTTP', { skip: !live }, async ()
   const response = await fetch(`${base}/api/trpc/hopeAI.chat`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ json: { messageText: 'hello' } }),
+    body: JSON.stringify({ json: { messageText: 'hello from guest trial' } }),
   });
   const text = await response.text();
-  assert.equal(response.status === 401 || /UNAUTHORIZED|Please login/i.test(text), true);
+  assert.equal(response.status === 200 || response.status === 401, true);
+  if (response.status === 200) {
+    assert.match(text, /guestTrial|message/);
+  }
+});
+
+test('AI status stays admin-only and never returns keys', { skip: !live }, async () => {
+  const result = await request('/api/ai/status');
+  assert.equal(result.response.status === 401 || result.response.status === 403, true);
+  assert.doesNotMatch(result.text, /BUILT_IN_FORGE_API_KEY|GROQ_API_KEY|sk-|gsk_/i);
 });
 
 test('storage traversal is rejected and founder portraits stay local', { skip: !live }, async () => {
