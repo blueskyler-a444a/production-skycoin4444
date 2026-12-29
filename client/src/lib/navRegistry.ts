@@ -5,6 +5,7 @@
 
 import { ECOSYSTEM_HUBS, hubForPath } from "@shared/ecosystem-hubs";
 import { featureStatusFor } from "@shared/feature-status";
+import { isUnpublishedPath } from "@shared/unpublished-routes";
 
 export const NAV_CATEGORIES = [
   "Home",
@@ -739,7 +740,7 @@ export function getNavItemByPath(path: string): NavItem | undefined {
 }
 
 export function visibleNavItems(isAdmin = false): NavItem[] {
-  return NAV_ITEMS.filter((item) => !item.requiresAdmin || isAdmin);
+  return NAV_ITEMS.filter((item) => (!item.requiresAdmin || isAdmin) && !isUnpublishedPath(item.path));
 }
 
 const HUB_CATEGORY: Record<string, NavCategory> = {
