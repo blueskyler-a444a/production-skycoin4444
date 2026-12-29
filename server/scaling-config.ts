@@ -52,6 +52,7 @@ export const rateLimiter = {
     "api:community.vote": { windowMs: 60_000, maxRequests: 12, blockDurationMs: 60_000 },
     "api:community.propose": { windowMs: 3_600_000, maxRequests: 6, blockDurationMs: 3_600_000 },
     "api:wallet.link": { windowMs: 60_000, maxRequests: 8, blockDurationMs: 120_000 },
+    "api:guest.start": { windowMs: 60_000, maxRequests: 12, blockDurationMs: 120_000 },
     // WebSocket
     "ws:connect": { windowMs: 60_000, maxRequests: 10, blockDurationMs: 300_000 },
     "ws:message": { windowMs: 1_000, maxRequests: 20, blockDurationMs: 5_000 },

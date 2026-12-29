@@ -14,7 +14,7 @@ function createAuthContext(overrides?: Partial<AuthenticatedUser>): TrpcContext 
     openId: "sprint64-user",
     email: "sprint64@example.com",
     name: "Sprint 64 User",
-    loginMethod: "manus",
+    loginMethod: "pgp",
     role: "user",
     createdAt: new Date(),
     updatedAt: new Date(),
