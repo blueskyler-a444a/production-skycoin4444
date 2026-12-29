@@ -5,6 +5,7 @@ import { burstConfetti, playArcadeTone } from "@/lib/arcadeFx";
 import { prefersReducedMotion, readMutePreference } from "@/lib/guestPlay";
 import { VIDEO_POKER_PAYTABLE_ROWS } from "@shared/guest-video-poker";
 import { GuestSignInPrompt } from "@/components/guest/GuestPlayChrome";
+import { friendlyGuestPlayError } from "@/lib/guestPlayError";
 
 type CardView = { rank: string; suit: string; id: string };
 
@@ -93,13 +94,13 @@ export function VideoPokerTable({ token, chips, onSettled }: { token: string | n
       </div>
 
       <div className="sticky bottom-20 z-10 mt-4 grid grid-cols-2 gap-2 sm:static sm:grid-cols-4">
-        <button type="button" data-testid="vp-deal" disabled={!token || deal.isPending || table?.phase === "hold" || table?.phase === "double"} onClick={() => token && void deal.mutateAsync({ token, wager, clientSeed: "guest-video-poker" }).then(apply)} className="h-12 rounded-xl bg-amber-300 font-black text-black disabled:opacity-40">
+        <button type="button" data-testid="vp-deal" disabled={!token || deal.isPending || table?.phase === "hold" || table?.phase === "double"} onClick={() => token && void deal.mutateAsync({ token, wager, clientSeed: "guest-video-poker" }).then(apply).catch((error) => setLast({ success: false, message: friendlyGuestPlayError(error) }))} className="h-12 rounded-xl bg-amber-300 font-black text-black disabled:opacity-40">
           {table?.phase === "settled" ? "Deal again" : "Deal"}
         </button>
-        <button type="button" data-testid="vp-draw" disabled={table?.phase !== "hold" || draw.isPending} onClick={() => token && void draw.mutateAsync({ token, held }).then(apply)} className="h-12 rounded-xl bg-white/10 font-semibold disabled:opacity-40">Draw</button>
-        <button type="button" data-testid="vp-collect" disabled={!table?.canCollect || collect.isPending} onClick={() => token && void collect.mutateAsync({ token }).then(apply)} className="h-12 rounded-xl bg-white/10 font-semibold disabled:opacity-40">Collect</button>
-        <button type="button" data-testid="vp-double-red" disabled={!table?.canDouble || doubleUp.isPending} onClick={() => token && void doubleUp.mutateAsync({ token, guess: "red" }).then(apply)} className="h-12 rounded-xl bg-rose-500/80 font-semibold disabled:opacity-40">Double red</button>
-        <button type="button" data-testid="vp-double-black" disabled={!table?.canDouble || doubleUp.isPending} onClick={() => token && void doubleUp.mutateAsync({ token, guess: "black" }).then(apply)} className="col-span-2 h-12 rounded-xl bg-slate-800 font-semibold disabled:opacity-40 sm:col-span-4">Double black</button>
+        <button type="button" data-testid="vp-draw" disabled={table?.phase !== "hold" || draw.isPending} onClick={() => token && void draw.mutateAsync({ token, held }).then(apply).catch((error) => setLast({ success: false, message: friendlyGuestPlayError(error) }))} className="h-12 rounded-xl bg-white/10 font-semibold disabled:opacity-40">Draw</button>
+        <button type="button" data-testid="vp-collect" disabled={!table?.canCollect || collect.isPending} onClick={() => token && void collect.mutateAsync({ token }).then(apply).catch((error) => setLast({ success: false, message: friendlyGuestPlayError(error) }))} className="h-12 rounded-xl bg-white/10 font-semibold disabled:opacity-40">Collect</button>
+        <button type="button" data-testid="vp-double-red" disabled={!table?.canDouble || doubleUp.isPending} onClick={() => token && void doubleUp.mutateAsync({ token, guess: "red" }).then(apply).catch((error) => setLast({ success: false, message: friendlyGuestPlayError(error) }))} className="h-12 rounded-xl bg-rose-500/80 font-semibold disabled:opacity-40">Double red</button>
+        <button type="button" data-testid="vp-double-black" disabled={!table?.canDouble || doubleUp.isPending} onClick={() => token && void doubleUp.mutateAsync({ token, guess: "black" }).then(apply).catch((error) => setLast({ success: false, message: friendlyGuestPlayError(error) }))} className="col-span-2 h-12 rounded-xl bg-slate-800 font-semibold disabled:opacity-40 sm:col-span-4">Double black</button>
       </div>
 
       {last && !last.success ? <p className="mt-3 text-sm text-amber-200">{last.message}</p> : null}

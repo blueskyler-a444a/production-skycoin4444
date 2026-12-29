@@ -127,12 +127,19 @@ export function GuestCrashGame({ embedded = false, skinTitle }: { embedded?: boo
     if (!guest.token) return;
     setError(null);
     setResult(null);
-    const created = await start.mutateAsync({
-      token: guest.token,
-      wager,
-      autoCashout: Number(autoCashout) || undefined,
-      clientSeed: "guest-crash",
-    });
+    let created;
+    try {
+      created = await start.mutateAsync({
+        token: guest.token,
+        wager,
+        autoCashout: Number(autoCashout) || undefined,
+        clientSeed: "guest-crash",
+      });
+    } catch (error) {
+      const { friendlyGuestPlayError } = await import("@/lib/guestPlayError");
+      setError(friendlyGuestPlayError(error, "SkyCrash could not start. Try again."));
+      return;
+    }
     if (!created.success) {
       setError(created.message);
       return;
@@ -145,7 +152,14 @@ export function GuestCrashGame({ embedded = false, skinTitle }: { embedded?: boo
 
   const cash = async () => {
     if (!guest.token || !live) return;
-    const settled = await cashOut.mutateAsync({ token: guest.token });
+    let settled;
+    try {
+      settled = await cashOut.mutateAsync({ token: guest.token });
+    } catch (error) {
+      const { friendlyGuestPlayError } = await import("@/lib/guestPlayError");
+      setError(friendlyGuestPlayError(error, "Cash-out could not settle. Try again."));
+      return;
+    }
     if (!settled.success) {
       setError(settled.message);
       return;

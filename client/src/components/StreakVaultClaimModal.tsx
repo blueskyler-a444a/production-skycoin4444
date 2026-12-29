@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { Flame, Snowflake, Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -8,11 +9,51 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { STREAK_VAULT_DAYS } from "@shared/sprint86";
 
+const VAULT_SHOWN_KEY = "skycoin4444.streakVault.shownDay";
+
+function utcDayStamp() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function vaultBlockedPath(location: string) {
+  return (
+    location.startsWith("/game/") ||
+    location === "/arcade" ||
+    location === "/gaming" ||
+    location === "/gaming-for-charity" ||
+    location.startsWith("/hope") ||
+    location === "/ai" ||
+    location.startsWith("/checkout") ||
+    location === "/login" ||
+    location === "/signup" ||
+    location === "/register" ||
+    location === "/pgp-login"
+  );
+}
+
+function readVaultShownToday() {
+  try {
+    return localStorage.getItem(VAULT_SHOWN_KEY) === utcDayStamp();
+  } catch {
+    return false;
+  }
+}
+
+function writeVaultShownToday() {
+  try {
+    localStorage.setItem(VAULT_SHOWN_KEY, utcDayStamp());
+  } catch {
+    // Ignore storage failures; the in-memory open flag still prevents repeat opens this session.
+  }
+}
+
 export function StreakVaultClaimModal() {
   const { isAuthenticated } = useAuth();
+  const [location] = useLocation();
   const vault = trpc.sprint86.vault.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: 20000 });
   const utils = trpc.useUtils();
   const [open, setOpen] = useState(false);
+  const [dismissedToday, setDismissedToday] = useState(readVaultShownToday);
   const claim = trpc.sprint86.claimVault.useMutation({
     onSuccess: (result) => {
       if (!result.success) {
@@ -37,14 +78,27 @@ export function StreakVaultClaimModal() {
   });
 
   useEffect(() => {
-    if (vault.data?.signedIn && vault.data.shouldShowClaimModal) setOpen(true);
-  }, [vault.data?.signedIn, vault.data?.shouldShowClaimModal]);
+    if (!vault.data?.signedIn || !vault.data.shouldShowClaimModal) return;
+    if (dismissedToday || vaultBlockedPath(location) || readVaultShownToday()) return;
+    writeVaultShownToday();
+    setDismissedToday(true);
+    setOpen(true);
+  }, [vault.data?.signedIn, vault.data?.shouldShowClaimModal, dismissedToday, location]);
 
   if (!isAuthenticated) return null;
   const data = vault.data?.signedIn ? vault.data : null;
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) {
+          writeVaultShownToday();
+          setDismissedToday(true);
+        }
+      }}
+    >
       <DialogContent className="max-w-lg overflow-hidden border-amber-300/30 bg-[#0b0914] text-white" data-testid="streak-vault-modal">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-xl font-black">
@@ -134,7 +188,7 @@ export function StreakVaultCard() {
         ))}
       </div>
       {!isAuthenticated ? (
-        <p className="mt-3 text-xs text-cyan-200">Sign in with PGP to claim. Guests cannot touch real balances.</p>
+        <p className="mt-3 text-xs text-cyan-200">Sign in to claim. Guests cannot touch real balances.</p>
       ) : data?.signedIn && data.comebackMultiplier > 1 ? (
         <p className="mt-3 text-xs text-amber-200">Comeback multiplier {data.comebackMultiplier}x is ready on today&apos;s claim.</p>
       ) : null}

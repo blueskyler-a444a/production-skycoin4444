@@ -15,7 +15,7 @@ export default function Notifications() {
 
   const { data: notifications, isLoading, refetch } = trpc.user.notifications.useQuery(
     undefined,
-    { refetchInterval: 30000 }
+    { enabled: Boolean(user), refetchInterval: 30000 }
   );
 
   const markRead = trpc.user.markNotificationRead.useMutation({
@@ -39,6 +39,17 @@ export default function Notifications() {
   }) || [];
 
   const unreadCount = notifications?.filter((n: any) => !n.isRead).length || 0;
+
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-background p-6">
+        <div className="mx-auto max-w-lg rounded-xl border border-border p-6 text-center">
+          <h1 className="text-2xl font-bold">Notifications</h1>
+          <p className="mt-2 text-sm text-muted-foreground">Sign in to open your notification inbox.</p>
+        </div>
+      </div>
+    );
+  }
 
   const getNotificationIcon = (type: string) => {
     switch (type) {

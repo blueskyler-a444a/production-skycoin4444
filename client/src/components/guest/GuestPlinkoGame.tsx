@@ -114,14 +114,22 @@ export function GuestPlinkoGame({ embedded = false, skinTitle }: { embedded?: bo
     setError(null);
     setDropping(true);
     setResult(null);
-    const next = await play.mutateAsync({
-      token: guest.token,
-      game: "plinko",
-      wager,
-      risk,
-      rows,
-      clientSeed: "guest-plinko",
-    });
+    let next;
+    try {
+      next = await play.mutateAsync({
+        token: guest.token,
+        game: "plinko",
+        wager,
+        risk,
+        rows,
+        clientSeed: "guest-plinko",
+      });
+    } catch (error) {
+      const { friendlyGuestPlayError } = await import("@/lib/guestPlayError");
+      setError(friendlyGuestPlayError(error, "That drop could not settle. Try again."));
+      setDropping(false);
+      return;
+    }
     if (!next.success) {
       setError(next.message);
       setDropping(false);
