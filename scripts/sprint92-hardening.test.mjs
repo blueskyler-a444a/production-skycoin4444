@@ -36,10 +36,10 @@ test("Sprint 92 adds guest-friendly Quick Play skill games without casino routes
   assert.match(read("package.json"), /"pixi.js": "8.24.0"/);
   assert.match(read("drizzle/0040_sprint92_casual_play.sql"), /casual_play_scores/);
   assert.match(read("drizzle/meta/_journal.json"), /0040_sprint92_casual_play/);
-  assert.match(read("drizzle/meta/_journal.json"), /1798185600000/);
+  assert.match(read("drizzle/meta/_journal.json"), /1798189200000/);
   const journal = JSON.parse(read("drizzle/meta/_journal.json"));
   assert.equal(journal.entries.at(-1).tag, "0040_sprint92_casual_play");
-  assert.equal(journal.entries.at(-1).when, 1798185600000);
+  assert.equal(journal.entries.at(-1).when, 1798189200000);
   assert.ok(journal.entries.at(-1).when > Math.max(...journal.entries.slice(0, -1).map((entry) => entry.when)));
   const blob = execSync("git hash-object client/src/pages/About.tsx", { encoding: "utf8" }).trim();
   assert.equal(blob, "d6ef3cb4a8bdd5a6ec53b362e17c63c1d74c29d7");

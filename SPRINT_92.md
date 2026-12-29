@@ -12,7 +12,7 @@ Add highly replayable casual skill games that guests can play without signing in
 - Daily challenge seeds, streaks, combos, personal bests, guest leaderboards (daily / weekly / all-time), achievements, share cards, mute, reduced motion, haptics, and one-tap restart.
 - Server-validated scores with sanity bounds, rate limits, and small signed-in sandbox SKY444T / charity XP rewards.
 - PixiJS 8.24.0 (MIT) for canvas cabinets. See `THIRD_PARTY_NOTICES`.
-- Migration `0040_sprint92_casual_play` is the last journal entry, with `when` `1798185600000` (one hour after main's then-latest `1798182000000`).
+- Migration `0040_sprint92_casual_play` is the last journal entry, with `when` `1798189200000` (one hour after main's then-latest `1798185600000`).
 
 ## Guardrails
 - SKY444T remains a $0-value Sepolia testnet / in-app utility credit. No fiat cash-out.

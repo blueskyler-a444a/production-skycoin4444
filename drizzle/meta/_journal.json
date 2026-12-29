@@ -286,6 +286,13 @@
       "idx": 40,
       "version": "5",
       "when": 1798185600000,
+      "tag": "0044_sprint94_super_shop_checkout",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "5",
+      "when": 1798189200000,
       "tag": "0040_sprint92_casual_play",
       "breakpoints": true
     }

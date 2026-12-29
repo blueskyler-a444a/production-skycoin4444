@@ -54,6 +54,7 @@ const PUBLIC_MUTATIONS = new Set([
   "casualPlay.startGuest",
   "casualPlay.startRun",
   "casualPlay.submitScore",
+  "shopCheckout.checkout",
 ]);
 
 const requireAuthForMutations = t.middleware(async opts => {
