@@ -11,6 +11,7 @@ import { getLoginUrl } from "@/const";
 import { useModalLock } from "@/lib/modalLock";
 import { RoundUpToggle } from "@/components/RoundUpToggle";
 import { MemePaymentPanel } from "@/components/MemePaymentPanel";
+import { celebrate } from "@/lib/celebrationFx";
 
 export function TipModal({
   open,
@@ -54,6 +55,7 @@ export function TipModal({
         return;
       }
       toast.success(`Tipped ${result.split.amount} SKY444T · ${result.split.recipient} to recipient`);
+      celebrate("tip");
       onOpenChange(false);
       onTipped?.();
     },

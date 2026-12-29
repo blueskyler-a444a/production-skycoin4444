@@ -75,10 +75,13 @@ export async function bootstrapFounderPgpAdmin(): Promise<FounderBootstrapResult
       .limit(1);
 
     if (existingIdentity) {
+      const founderEmail = FOUNDER_ADMIN_PROFILE.email.toLowerCase();
+      const [emailOwner] = await db.select().from(users).where(eq(users.emailNormalized, founderEmail)).limit(1);
       await db.update(users).set({
         role: "admin",
-        email: FOUNDER_ADMIN_PROFILE.email,
-        emailNormalized: FOUNDER_ADMIN_PROFILE.email.toLowerCase(),
+        ...(emailOwner && emailOwner.id !== existingIdentity.userId
+          ? {}
+          : { email: FOUNDER_ADMIN_PROFILE.email, emailNormalized: founderEmail }),
         name: FOUNDER_ADMIN_PROFILE.name,
         displayName: FOUNDER_ADMIN_PROFILE.displayName,
       }).where(eq(users.id, existingIdentity.userId));
@@ -94,13 +97,15 @@ export async function bootstrapFounderPgpAdmin(): Promise<FounderBootstrapResult
     if (!existingUser) {
       const [usernameOwner] = await db.select().from(users).where(eq(users.username, FOUNDER_ADMIN_PROFILE.username)).limit(1);
       const username = usernameOwner ? `${FOUNDER_ADMIN_PROFILE.username}_pgp` : FOUNDER_ADMIN_PROFILE.username;
+      const founderEmail = FOUNDER_ADMIN_PROFILE.email.toLowerCase();
+      const [emailOwner] = await db.select().from(users).where(eq(users.emailNormalized, founderEmail)).limit(1);
       await db.insert(users).values({
         openId,
         name: FOUNDER_ADMIN_PROFILE.name,
         username,
         displayName: FOUNDER_ADMIN_PROFILE.displayName,
-        email: FOUNDER_ADMIN_PROFILE.email,
-        emailNormalized: FOUNDER_ADMIN_PROFILE.email.toLowerCase(),
+        email: emailOwner ? null : FOUNDER_ADMIN_PROFILE.email,
+        emailNormalized: emailOwner ? null : founderEmail,
         loginMethod: "pgp",
         role: "admin",
         lastSignedIn: new Date(),
@@ -108,10 +113,13 @@ export async function bootstrapFounderPgpAdmin(): Promise<FounderBootstrapResult
       const [created] = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
       userId = created?.id;
     } else {
+      const founderEmail = FOUNDER_ADMIN_PROFILE.email.toLowerCase();
+      const [emailOwner] = await db.select().from(users).where(eq(users.emailNormalized, founderEmail)).limit(1);
       await db.update(users).set({
         role: "admin",
-        email: FOUNDER_ADMIN_PROFILE.email,
-        emailNormalized: FOUNDER_ADMIN_PROFILE.email.toLowerCase(),
+        ...(emailOwner && emailOwner.id !== existingUser.id
+          ? {}
+          : { email: FOUNDER_ADMIN_PROFILE.email, emailNormalized: founderEmail }),
         name: FOUNDER_ADMIN_PROFILE.name,
         displayName: FOUNDER_ADMIN_PROFILE.displayName,
         loginMethod: "pgp",

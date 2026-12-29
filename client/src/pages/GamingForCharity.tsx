@@ -12,6 +12,7 @@ import { SKY444T_TOKEN } from "@shared/sky444t-treasury";
 import { WAGER_MAX_AMOUNT, WAGER_PRESET_CHIPS } from "@shared/engagement";
 import { verifyFairRoundClient } from "@/lib/fairness";
 import { burstConfetti, playArcadeTone } from "@/lib/arcadeFx";
+import { celebrate } from "@/lib/celebrationFx";
 import { emitRewardBurst } from "@/lib/rewardFx";
 import { GuestSandboxPanel } from "@/components/GuestSandboxPanel";
 import { GuestBrowseCta } from "@/components/GuestBrowseCta";
@@ -75,7 +76,10 @@ export default function GamingForCharity() {
         history.refetch();
         hud.refetch();
         playArcadeTone(result.won ? "win" : "lose", soundOn);
-        if (result.won) burstConfetti(stageRef.current);
+        if (result.won) {
+          burstConfetti(stageRef.current);
+          celebrate("arcade-win", stageRef.current);
+        }
         emitRewardBurst({
           xp: 10,
           sky444t: result.won ? Math.max(0, result.payout ?? 0) : undefined,

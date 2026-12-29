@@ -107,6 +107,7 @@ export default function Admin() {
   const verifyCrypto = trpc.dropship.verifyCrypto.useMutation({ onSuccess: () => dropshipQueue.refetch() });
   const approveToken = trpc.dropship.approveTokenPurchase.useMutation({ onSuccess: () => tokenPurchases.refetch() });
   const skyPulse = trpc.operator.skyPulseStatus.useQuery(undefined, { enabled: isAdmin });
+  const aiStatus = trpc.operator.aiStatus.useQuery(undefined, { enabled: isAdmin, refetchInterval: 15_000 });
   const updateSkyPulse = trpc.operator.skyPulseUpdate.useMutation({
     onSuccess: () => {
       skyPulse.refetch();
@@ -379,6 +380,21 @@ export default function Admin() {
               <Button size="sm" variant="outline" onClick={() => reviewReport.mutate({ reportId: report.id, action: "warn", targetUserId: report.targetUserId ?? undefined, reason: "Warned from content report." })}>Warn user</Button>
             </div>
           ))}
+        </section>
+
+        <section className="cyber-card space-y-3 p-5" data-testid="admin-ai-status">
+          <h2 className="font-mono text-sm text-[#00ff9d]">AI provider status</h2>
+          <p className="text-xs text-zinc-400">Shared LLM client for HOPE AI, SkyPulse, translation, and Sky School. Keys stay on the server and are never shown here.</p>
+          <div className="grid gap-2 font-mono text-xs text-zinc-300 sm:grid-cols-2">
+            <p>Configured: {aiStatus.data?.configured ? "yes" : "no"}</p>
+            <p>Model: {aiStatus.data?.model || "—"}</p>
+            <p>Requested model: {aiStatus.data?.requestedModel || "—"}</p>
+            <p>Remapped from: {aiStatus.data?.remappedFrom || "—"}</p>
+            <p>Provider host: {aiStatus.data?.providerHost || "—"}</p>
+            <p>Key source: {aiStatus.data?.keySource || "—"}</p>
+            <p>Last success: {aiStatus.data?.lastSuccessAt ?? "never"}</p>
+            <p>Fallback rate: {aiStatus.data ? `${Math.round((aiStatus.data.fallbackRate ?? 0) * 100)}%` : "—"}</p>
+          </div>
         </section>
 
         <section className="cyber-card space-y-4 p-5" data-testid="skypulse-admin-panel">

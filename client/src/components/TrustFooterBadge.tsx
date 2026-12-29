@@ -4,7 +4,7 @@ import { trpc } from "@/lib/trpc";
 export function TrustFooterBadge() {
   const { data } = trpc.trust.canary.useQuery();
   return (
-    <div className="border-t border-[#00ff9d]/20 bg-black/40 px-4 py-3 text-center font-mono text-[11px] text-zinc-400" data-testid="trust-footer-badge">
+    <div className="border-t border-[#00ff9d]/20 bg-black/40 px-4 py-3 pb-40 text-center font-mono text-[11px] text-zinc-400 md:pb-3" data-testid="trust-footer-badge">
       <Link href="/canary" className="text-[#00ff9d] underline">Warrant canary</Link>
       {" · "}
       <Link href="/modlog" className="text-[#00ff9d] underline">Mod log</Link>

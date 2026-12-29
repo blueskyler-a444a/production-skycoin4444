@@ -33,7 +33,16 @@ export const GUEST_PLAY_GAMES = [
   "dice",
   "coinflip",
   "slots",
+  "slots-5",
   "roulette",
+  "video-poker",
+  "mines",
+  "limbo",
+  "hilo",
+  "keno",
+  "towers",
+  "wheel",
+  "diamonds",
   "charity-dice",
   "charity-wheel",
   "charity-coinflip",
@@ -46,12 +55,20 @@ export type GuestPlayGame = (typeof GUEST_PLAY_GAMES)[number];
 
 export const GUEST_ARCADE_CATALOG = [
   { id: "blackjack", title: "Blackjack", href: "/game/blackjack", blurb: "Felt table, 3:2 blackjack, Hit Stand Double Split.", featured: true },
+  { id: "video-poker", title: "Jacks or Better", href: "/game/video-poker", blurb: "Hold, draw, paytable, and double-or-nothing.", featured: false },
+  { id: "roulette", title: "European Roulette", href: "/game/roulette", blurb: "Animated wheel with inside and outside chip bets.", featured: false },
+  { id: "slots", title: "Casino Slots", href: "/game/slots", blurb: "3-reel and 5-reel skins with a demo charity pot.", featured: false },
   { id: "crash", title: "SkyCrash", href: "/game/crash", blurb: "Ride the rocket and cash out before it flies away.", featured: false },
   { id: "plinko", title: "Neon Plinko", href: "/game/plinko", blurb: "Drop a ball through pegs into multiplier buckets.", featured: false },
   { id: "dice", title: "Dice", href: "/game/dice", blurb: "Call over or under with a one-tap roll.", featured: false },
   { id: "coinflip", title: "Coin Flip", href: "/game/coinflip", blurb: "Heads or tails, instant reveal.", featured: false },
-  { id: "slots", title: "Slots", href: "/game/slots", blurb: "Three-reel demo spin with near-miss flashes.", featured: false },
-  { id: "roulette", title: "Roulette", href: "/game/roulette", blurb: "Pick a color or lucky number.", featured: false },
+  { id: "mines", title: "Mines", href: "/game/mines", blurb: "Clear gems and cash out before a mine.", featured: false },
+  { id: "limbo", title: "Limbo", href: "/game/limbo", blurb: "Beat the target multiplier.", featured: false },
+  { id: "hilo", title: "Hi-Lo", href: "/game/hilo", blurb: "Call higher or lower and ride the streak.", featured: false },
+  { id: "keno", title: "Keno", href: "/game/keno", blurb: "Pick numbers and match the draw.", featured: false },
+  { id: "towers", title: "Dragon Tower", href: "/game/towers", blurb: "Climb rows and cash out before a trap.", featured: false },
+  { id: "wheel", title: "Multiplier Wheel", href: "/game/wheel", blurb: "Spin a risk wheel for demo multipliers.", featured: false },
+  { id: "diamonds", title: "Diamonds", href: "/game/diamonds", blurb: "Match gem colors on a five-stone draw.", featured: false },
   { id: "daily-wheel", title: "Daily Wheel", href: "/spin", blurb: "One free demo spin every UTC day.", featured: false },
   { id: "doge-moon", title: "Doge to the Moon", href: "/game/doge-moon", blurb: "Crash variant with original Shiba-style art. Demo chips only.", featured: false },
   { id: "doge-flip", title: "Doge Coin Flip", href: "/game/doge-flip", blurb: "Coin-flip skin. Demo chips only.", featured: false },
@@ -65,6 +82,11 @@ export const GUEST_PLAY_ACHIEVEMENTS = [
   { id: "natural-21", title: "Natural 21", summary: "Hit a guest blackjack." },
   { id: "hot-streak", title: "Hot Streak", summary: "Won three guest rounds in a row." },
   { id: "arcade-regular", title: "Arcade Regular", summary: "Played five different guest games." },
+  { id: "poker-jacks", title: "Jacks or Better", summary: "Hit a paying video poker hand." },
+  { id: "roulette-straight", title: "Straight Up", summary: "Hit a straight European roulette number." },
+  { id: "tournament-gold", title: "Daily Gold", summary: "Finished first in a daily guest tournament." },
+  { id: "tournament-silver", title: "Daily Silver", summary: "Finished second in a daily guest tournament." },
+  { id: "tournament-bronze", title: "Daily Bronze", summary: "Finished third in a daily guest tournament." },
 ] as const;
 
 export type GuestPlayAchievementId = (typeof GUEST_PLAY_ACHIEVEMENTS)[number]["id"];
@@ -111,6 +133,8 @@ export function nearMissNote(game: string, outcome: string, won: boolean) {
   if (game === "slots" && outcome.includes("near")) return "Near miss — two matching reels locked in.";
   if (game === "crash" && outcome.includes("1.0")) return "Near miss — the rocket left just after launch.";
   if (game === "blackjack" && outcome.includes("lose")) return "Close hand — the dealer edged it.";
+  if (game === "video-poker" && outcome.includes("none")) return "Near miss — one card off a paying hand.";
+  if ((game === "slots" || game === "slots-5") && outcome.includes("near")) return "Near miss — matching reels locked in.";
   return null;
 }
 

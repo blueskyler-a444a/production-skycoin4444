@@ -148,7 +148,7 @@ describe("SkyPulse personas and anti-cliche engine", () => {
     expect(draft?.source).toBe("groq");
     expect(draft?.content).toMatch(/ntp was the whole bug/);
     const [, init] = fetchImpl.mock.calls[0]!;
-    expect(JSON.parse(String(init?.body)).model).toBe("llama-3.1-8b-instant");
+    expect(JSON.parse(String(init?.body)).model).toBe("openai/gpt-oss-20b");
   });
 });
 

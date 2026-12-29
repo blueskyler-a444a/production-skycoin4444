@@ -27,6 +27,7 @@ import { HawkingSwitchScanner } from "./components/HawkingSwitchScanner";
 import { DwellClickLayer } from "./components/DwellClickLayer";
 import { AreaShortcutBar } from "./components/AreaShortcutBar";
 import { EasterEggHost } from "./components/EasterEggHost";
+import { CelebrationFxLayer } from "./components/CelebrationFxLayer";
 import { RouteMeta } from "./components/RouteMeta";
 import { StreakVaultClaimModal } from "./components/StreakVaultClaimModal";
 
@@ -81,6 +82,8 @@ const DayTradeRoom = lazy(() => import("./pages/DayTradeRoom"));
 
 // GameFi
 const Arcade = lazy(() => import("./pages/Arcade"));
+const CasinoLobby = lazy(() => import("./pages/CasinoLobby"));
+const GameVideoPoker = lazy(() => import("./pages/GameVideoPoker"));
 const Gaming = lazy(() => import("./pages/Gaming"));
 const GameCrash = lazy(() => import("./pages/GameCrash"));
 const GameSlots = lazy(() => import("./pages/GameSlots"));
@@ -95,6 +98,13 @@ const DogeFlipGame = lazy(() => import("./pages/MemeGames").then((mod) => ({ def
 const DogePlinkoGame = lazy(() => import("./pages/MemeGames").then((mod) => ({ default: mod.DogePlinkoGame })));
 const TrumpFlipGame = lazy(() => import("./pages/MemeGames").then((mod) => ({ default: mod.TrumpFlipGame })));
 const TrumpPlinkoGame = lazy(() => import("./pages/MemeGames").then((mod) => ({ default: mod.TrumpPlinkoGame })));
+const GameMines = lazy(() => import("./pages/GameOriginal"));
+const GameLimbo = lazy(() => import("./pages/GameOriginal").then((mod) => ({ default: mod.GameLimbo })));
+const GameHilo = lazy(() => import("./pages/GameOriginal").then((mod) => ({ default: mod.GameHilo })));
+const GameKeno = lazy(() => import("./pages/GameOriginal").then((mod) => ({ default: mod.GameKeno })));
+const GameTowers = lazy(() => import("./pages/GameOriginal").then((mod) => ({ default: mod.GameTowers })));
+const GameWheel = lazy(() => import("./pages/GameOriginal").then((mod) => ({ default: mod.GameWheel })));
+const GameDiamonds = lazy(() => import("./pages/GameOriginal").then((mod) => ({ default: mod.GameDiamonds })));
 const FairVerify = lazy(() => import("./pages/FairVerify"));
 const TrumpMining = lazy(() => import("./pages/TrumpMining"));
 const HopeAI = lazy(() => import("./pages/HopeAI"));
@@ -349,11 +359,13 @@ function LegacyRouter() {
 
         {/* GameFi */}
         <Route path="/arcade" component={Arcade} />
+        <Route path="/casino" component={CasinoLobby} />
         <Route path="/gaming" component={GamingHub} />
         <Route path="/games" component={GamingHub} />
         <Route path="/game/crash" component={GameCrash} />
         <Route path="/game/slots" component={GameSlots} />
         <Route path="/game/blackjack" component={GameBlackjack} />
+        <Route path="/game/video-poker" component={GameVideoPoker} />
         <Route path="/game/dice" component={GameDice} />
         <Route path="/game/roulette" component={GameRoulette} />
         <Route path="/game/plinko" component={GamePlinko} />
@@ -365,6 +377,13 @@ function LegacyRouter() {
         <Route path="/game/doge-plinko" component={DogePlinkoGame} />
         <Route path="/game/trump-flip" component={TrumpFlipGame} />
         <Route path="/game/trump-plinko" component={TrumpPlinkoGame} />
+        <Route path="/game/mines" component={GameMines} />
+        <Route path="/game/limbo" component={GameLimbo} />
+        <Route path="/game/hilo" component={GameHilo} />
+        <Route path="/game/keno" component={GameKeno} />
+        <Route path="/game/towers" component={GameTowers} />
+        <Route path="/game/wheel" component={GameWheel} />
+        <Route path="/game/diamonds" component={GameDiamonds} />
         <Route path="/fair" component={FairVerify} />
         <Route path="/trump-mining" component={TrumpMining} />
         <Route path="/hope-ai" component={HopeAI} />
@@ -913,6 +932,7 @@ function AppCompanions() {
       <RewardToastLayer />
       <StarterQuestWidget />
       <GuestBonusClaimer />
+      <CelebrationFxLayer />
       <EasterEggHost />
       <StreakVaultClaimModal />
     </>

@@ -5,6 +5,7 @@ import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { ZAP_PRESETS } from "@shared/growth";
+import { celebrate } from "@/lib/celebrationFx";
 
 export function ZapButton({
   toUserId,
@@ -23,7 +24,10 @@ export function ZapButton({
   const zap = trpc.growthLoop.zap.useMutation({
     onSuccess: (result) => {
       if (!result.success) toast.error(result.message);
-      else toast.success(`Zap sent · ${result.split.creator} creator / ${result.split.charity} charity / ${result.split.platform} platform`);
+      else {
+        toast.success(`Zap sent · ${result.split.creator} creator / ${result.split.charity} charity / ${result.split.platform} platform`);
+        celebrate("tip");
+      }
       setOpen(false);
     },
     onError: (error) => toast.error(error.message || "Could not send zap"),

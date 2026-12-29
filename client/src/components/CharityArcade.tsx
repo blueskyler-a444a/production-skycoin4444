@@ -11,6 +11,7 @@ import { GuestPlinkoGame } from "@/components/guest/GuestPlinkoGame";
 import { voiceActionBus } from "@/lib/voiceActionBus";
 import { ViralShareCard } from "@/components/ViralShareCard";
 import { burstConfetti, playArcadeTone } from "@/lib/arcadeFx";
+import { celebrate } from "@/lib/celebrationFx";
 import { Link } from "wouter";
 
 type ArcadeTab = "crash" | "plinko" | "coinflip" | "trivia";
@@ -137,6 +138,7 @@ function SkyCrashPanel({ wager, enabled }: { wager: number; enabled: boolean }) 
     if ("crashed" in created) {
       setResult(created);
       playArcadeTone(created.crashed ? "lose" : "win", true);
+      if (!created.crashed) celebrate("arcade-win");
       return;
     }
     setResult(null);
@@ -156,7 +158,10 @@ function SkyCrashPanel({ wager, enabled }: { wager: number; enabled: boolean }) 
     setRoundId(null);
     setStartedAt(null);
     playArcadeTone(settled.crashed ? "lose" : "win", true);
-    if (!settled.crashed) burstConfetti(canvasRef.current);
+    if (!settled.crashed) {
+      burstConfetti(canvasRef.current);
+      celebrate("arcade-win", canvasRef.current);
+    }
   };
 
   useEffect(() => {
@@ -182,7 +187,7 @@ function SkyCrashPanel({ wager, enabled }: { wager: number; enabled: boolean }) 
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_240px]">
-      <canvas ref={canvasRef} width={640} height={220} className="h-48 w-full rounded-2xl border border-white/10 bg-black/50" data-testid="skycrash-canvas" />
+      <canvas ref={canvasRef} width={640} height={220} className="h-48 w-full max-w-full rounded-2xl border border-white/10 bg-black/50" data-testid="skycrash-canvas" />
       <div className="space-y-2 pb-32 md:pb-0">
         <Input value={autoCashout} onChange={(event) => setAutoCashout(event.target.value)} placeholder="Auto cash-out" className="border-white/10 bg-white/5" />
         <Button className="w-full" data-hawking-target="crash-launch" disabled={!enabled || start.isPending || Boolean(roundId)} onClick={() => void launch()}>Launch rocket</Button>
@@ -227,6 +232,7 @@ function PlinkoPanel({ wager, enabled }: { wager: number; enabled: boolean }) {
     setDrop(result);
     setFalling(false);
     playArcadeTone(result.payout > wager ? "win" : "lose", true);
+    if (result.payout > wager) celebrate("arcade-win");
   };
 
   useEffect(() => {
@@ -301,7 +307,10 @@ function CoinflipPanel({ wager, enabled }: { wager: number; enabled: boolean }) 
     const result = await accept.mutateAsync({ challengeId: id });
     window.setTimeout(() => setSpinning(false), 900);
     if (!result.success) toast.error(result.message);
-    else setFlip(result);
+    else {
+      setFlip(result);
+      if (result.youWon) celebrate("arcade-win");
+    }
   };
 
   useEffect(() => {
@@ -322,8 +331,8 @@ function CoinflipPanel({ wager, enabled }: { wager: number; enabled: boolean }) 
       <div className="space-y-2">
         {(open.data ?? []).length === 0 && <p className="text-sm text-white/45">No open coinflips. Create one or challenge a friend from Messages.</p>}
         {(open.data ?? []).map((row) => (
-          <div key={row.id} className="flex items-center justify-between rounded-xl border border-white/10 p-3 text-sm">
-            <span>#{row.id.slice(0, 6)} · {row.stake} SKY444T · hash {row.serverSeedHash.slice(0, 10)}</span>
+          <div key={row.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 p-3 text-sm">
+            <span className="min-w-0 break-all">#{row.id.slice(0, 6)} · {row.stake} SKY444T · hash {row.serverSeedHash.slice(0, 10)}</span>
             <Button size="sm" data-hawking-target="coinflip-accept" disabled={!enabled} onClick={() => void take(row.id)}>Flip coin</Button>
           </div>
         ))}
@@ -365,7 +374,10 @@ function TriviaPanel({ enabled }: { enabled: boolean }) {
     const ordered = run.questions.map((question: { id: string }) => answers[question.id] ?? -1);
     const settled = await submit.mutateAsync({ runId: run.runId, answers: ordered });
     if (!settled.success) toast.error(settled.message);
-    else setResult(settled);
+    else {
+      setResult(settled);
+      if ((settled.score ?? 0) > 0) celebrate("arcade-win");
+    }
     setRun(null);
   };
 

@@ -26,8 +26,8 @@ export default function GamingHub() {
   const impact = trpc.ecosystemPillars.impact.useQuery(undefined, { refetchInterval: 8000 });
 
   return (
-    <div className="cyber-shell min-h-screen overflow-x-hidden text-white">
-      <div className="container mx-auto space-y-6 px-4 py-8">
+    <div className="cyber-shell page-shell-safe min-h-screen overflow-x-hidden text-white">
+      <div className="container mx-auto max-w-full space-y-6 px-4 py-8">
         <div>
           <p className="font-mono text-xs tracking-[0.25em] text-amber-300">ARCADE / CYBER-NOIR</p>
           <h1 className="mt-2 text-3xl font-black sm:text-4xl md:text-5xl">Playable arcade, stored scores, daily streaks</h1>
@@ -100,6 +100,7 @@ export default function GamingHub() {
 
         <div className="flex flex-wrap gap-3">
           <Link href="/gaming-for-charity" className="rounded-full bg-amber-400/15 px-4 py-2 text-sm text-amber-200">Open play-to-impact hub</Link>
+          <Link href="/casino" className="rounded-full border border-white/10 px-4 py-2 text-sm">Open casino lobby</Link>
           <Link href="/arcade" className="rounded-full border border-white/10 px-4 py-2 text-sm">Open guest arcade</Link>
           <Link href="/game/blackjack" className="rounded-full bg-emerald-400/15 px-4 py-2 text-sm text-emerald-100">Play Blackjack</Link>
         </div>

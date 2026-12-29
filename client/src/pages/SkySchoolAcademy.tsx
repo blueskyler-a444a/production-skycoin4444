@@ -10,7 +10,7 @@ export default function SkySchoolAcademy() {
   const certs = trpc.skySchoolLte.certificates.useQuery(undefined, { enabled: isAuthenticated });
 
   return (
-    <div className="cyber-shell min-h-screen overflow-x-hidden pb-24 text-white md:pb-8" data-testid="sky-school-academy">
+    <div className="cyber-shell page-shell-safe min-h-screen overflow-x-hidden text-white" data-testid="sky-school-academy">
       <div className="container mx-auto space-y-6 px-4 py-8">
         <p className="font-mono text-xs tracking-[0.28em] text-cyan-300">SKY SCHOOL ACADEMY</p>
         <h1 className="text-3xl font-black sm:text-5xl">Learn-to-earn, four bite-sized tracks</h1>
