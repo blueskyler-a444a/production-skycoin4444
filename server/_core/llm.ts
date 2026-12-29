@@ -1,4 +1,10 @@
-import { ENV } from "./env";
+import {
+  groqApiKey as resolveSharedApiKey,
+  resolveLlmConfig,
+} from "./llm-config";
+import { recordLlmFailure, recordLlmSuccess } from "./llm-stats";
+
+export { resolveOpenAiCompatibleUrl } from "./llm-config";
 
 export type Role = "system" | "user" | "assistant" | "tool" | "function";
 
@@ -212,34 +218,17 @@ const normalizeToolChoice = (
   return toolChoice;
 };
 
-export function resolveOpenAiCompatibleUrl(baseUrl: string, path: "chat/completions" | "models") {
-  const trimmed = baseUrl.trim().replace(/\/+$/, "");
-  if (!trimmed) {
-    return path === "models"
-      ? "https://forge.manus.im/v1/models"
-      : "https://forge.manus.im/v1/chat/completions";
-  }
-  if (trimmed.endsWith(`/${path}`)) return trimmed;
-  if (trimmed.endsWith("/v1")) return `${trimmed}/${path}`;
-  return `${trimmed}/v1/${path}`;
-}
-
-const forgeBaseUrl = () => (process.env.BUILT_IN_FORGE_API_URL ?? ENV.forgeApiUrl ?? "").trim();
-const forgeApiKey = () => (process.env.BUILT_IN_FORGE_API_KEY || process.env.OPENAI_API_KEY || ENV.forgeApiKey || "").trim();
-
-const resolveApiUrl = () => resolveOpenAiCompatibleUrl(forgeBaseUrl(), "chat/completions");
+const forgeApiKey = () => resolveSharedApiKey();
 
 const assertApiKey = () => {
   if (!forgeApiKey()) {
-    throw new Error("OPENAI_API_KEY is not configured");
+    throw new Error("LLM API key is not configured");
   }
 };
 
 const resolveDefaultModel = (explicit?: string) => {
-  if (explicit) return explicit;
-  if (process.env.LLM_MODEL?.trim()) return process.env.LLM_MODEL.trim();
-  if (/groq\.com/i.test(forgeBaseUrl())) return "llama-3.1-8b-instant";
-  return undefined;
+  const config = resolveLlmConfig(explicit);
+  return config.model || undefined;
 };
 
 const normalizeResponseFormat = ({
@@ -287,9 +276,10 @@ const normalizeResponseFormat = ({
   };
 };
 
-const RETRY_MAX_RETRIES = 4;
-const RETRY_BASE_DELAY_MS = 500;
-const RETRY_MAX_DELAY_MS = 30_000;
+const RETRY_MAX_RETRIES = 3;
+const RETRY_BASE_DELAY_MS = 400;
+const RETRY_MAX_DELAY_MS = 8_000;
+const REQUEST_TIMEOUT_MS = 20_000;
 
 type FetchInit = NonNullable<Parameters<typeof fetch>[1]>;
 
@@ -304,9 +294,6 @@ const parseRetryAfter = (value: string | null): number | undefined => {
   return Number.isNaN(at) ? undefined : Math.max(0, at - Date.now());
 };
 
-// Equal-jitter exponential backoff. The cap/2 floor guarantees a minimum
-// delay so a misbehaving caller loop slows down instead of hammering the
-// upstream while it keeps returning errors.
 const computeBackoffDelay = (
   attempt: number,
   retryAfterMs?: number
@@ -316,8 +303,14 @@ const computeBackoffDelay = (
   return Math.min(Math.max(jittered, retryAfterMs ?? 0), RETRY_MAX_DELAY_MS);
 };
 
-// Retries non-2xx responses and network errors with exponential backoff, then
-// returns the final Response so callers keep their existing error handling.
+const isRetryableStatus = (status: number) =>
+  status === 408 || status === 409 || status === 425 || status === 429 || status >= 500;
+
+const withTimeout = (init: FetchInit): FetchInit => {
+  if (init.signal) return init;
+  return { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) };
+};
+
 const fetchWithBackoff = async (
   url: string,
   init: FetchInit
@@ -326,8 +319,8 @@ const fetchWithBackoff = async (
 
   for (let attempt = 0; attempt <= RETRY_MAX_RETRIES; attempt++) {
     try {
-      const response = await fetch(url, init);
-      if (response.ok || attempt === RETRY_MAX_RETRIES) {
+      const response = await fetch(url, withTimeout(init));
+      if (response.ok || !isRetryableStatus(response.status) || attempt === RETRY_MAX_RETRIES) {
         return response;
       }
 
@@ -358,6 +351,15 @@ const fetchWithBackoff = async (
     : new Error("LLM request failed after exhausting retries");
 };
 
+const stringifyMessageContent = (content: InvokeResult["choices"][number]["message"]["content"]): string => {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content
+    .map((part) => (part && typeof part === "object" && "text" in part ? String(part.text ?? "") : ""))
+    .join("")
+    .trim();
+};
+
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   assertApiKey();
 
@@ -384,6 +386,13 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   const resolvedModel = resolveDefaultModel(model);
   if (resolvedModel) {
     payload.model = resolvedModel;
+  }
+
+  if (resolvedModel && /gpt-oss/i.test(resolvedModel)) {
+    payload.reasoning_effort = "low";
+    if (typeof (max_tokens ?? maxTokens) !== "number") {
+      payload.max_tokens = 1024;
+    }
   }
 
   if (tools && tools.length > 0) {
@@ -421,23 +430,36 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     payload.response_format = normalizedResponseFormat;
   }
 
-  const response = await fetchWithBackoff(resolveApiUrl(), {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      authorization: `Bearer ${forgeApiKey()}`,
-    },
-    body: JSON.stringify(payload),
-  });
+  const config = resolveLlmConfig(model);
+  let response: Response;
+  try {
+    response = await fetchWithBackoff(config.chatUrl, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${forgeApiKey()}`,
+      },
+      body: JSON.stringify(payload),
+    });
+  } catch (error) {
+    recordLlmFailure(null);
+    throw error;
+  }
 
   if (!response.ok) {
     const errorText = await response.text();
+    recordLlmFailure(response.status);
     throw new Error(
-      `LLM invoke failed: ${response.status} ${response.statusText} – ${errorText}`
+      `LLM invoke failed: ${response.status} ${response.statusText} – ${errorText.slice(0, 300)}`
     );
   }
 
   const result = (await response.json()) as InvokeResult;
+  const first = result.choices?.[0]?.message;
+  if (first && typeof first.content !== "string") {
+    first.content = stringifyMessageContent(first.content);
+  }
+  recordLlmSuccess();
   if (result.usage) {
     console.info("[LLM] provider usage", {
       model: result.model || resolvedModel || "unknown",
@@ -464,7 +486,7 @@ export type ModelsResponse = {
 export async function listLLMModels(): Promise<ModelsResponse> {
   assertApiKey();
 
-  const url = resolveOpenAiCompatibleUrl(forgeBaseUrl(), "models");
+  const url = resolveLlmConfig().modelsUrl;
 
   const response = await fetchWithBackoff(url, {
     headers: { authorization: `Bearer ${forgeApiKey()}` },
@@ -472,8 +494,9 @@ export async function listLLMModels(): Promise<ModelsResponse> {
 
   if (!response.ok) {
     const errorText = await response.text();
+    recordLlmFailure(response.status);
     throw new Error(
-      `List LLM models failed: ${response.status} ${response.statusText} – ${errorText}`
+      `List LLM models failed: ${response.status} ${response.statusText} – ${errorText.slice(0, 300)}`
     );
   }
 

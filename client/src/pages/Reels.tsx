@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { VipClubCard } from "@/components/VipClubCard";
 import { ZapButton } from "@/components/ZapButton";
+import { celebrate } from "@/lib/celebrationFx";
 
 function requestId() {
   return `reel-tip-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -33,6 +34,7 @@ export default function Reels() {
         setBurst(true);
         window.setTimeout(() => setBurst(false), 900);
         toast.success(`Tip Explosion ${result.split.amount} · 85/10/5`);
+        celebrate("tip");
       }
       void utils.skyReels.feed.invalidate();
     },
@@ -83,7 +85,7 @@ export default function Reels() {
 
   return (
     <div
-      className="relative mx-auto flex min-h-[calc(100dvh-8rem)] max-w-lg flex-col overflow-hidden bg-black pb-44 md:pb-8"
+      className="page-shell-safe relative mx-auto flex min-h-[calc(100dvh-8rem)] w-full max-w-lg flex-col overflow-hidden bg-black"
       data-testid="skyreels-stage"
       onTouchStart={(event) => { touchY.current = event.touches[0]?.clientY ?? null; }}
       onTouchEnd={(event) => {

@@ -377,7 +377,9 @@ Format: conversational, not listy. Feel like a real person, not a chatbot.`;
       usage: response.usage ?? null,
     };
   } catch (err) {
-    console.error("[HopeAI] LLM error:", err);
+    console.error("[HopeAI] LLM error:", err instanceof Error ? err.message : "provider unavailable");
+    const { recordLlmFallback } = await import("./_core/llm-stats");
+    recordLlmFallback();
     return {
       message: mode === "companion" ? getFallbackResponse(tone, analysis.inferredState) : hopeModeFallback(mode, signals.messageText || ""),
       tone,

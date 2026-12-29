@@ -218,12 +218,6 @@ export async function startCrashRound(input: { userId: number; wager: number; au
     settledAt: null,
   };
   await persistRound(row);
-  if (autoCashout && autoCashout < crashPoint) {
-    return settleCrash(input.userId, row.id, autoCashout, true);
-  }
-  if (autoCashout && autoCashout >= crashPoint) {
-    return bustCrash(row);
-  }
   return {
     success: true as const,
     roundId: row.id,
@@ -305,6 +299,10 @@ export async function crashRoundState(userId: number, roundId: string) {
     const elapsed = Date.now() - outcome.startedAt;
     const multiplier = crashMultiplierAt(elapsed);
     if (multiplier >= outcome.crashPoint) return bustCrash(row);
+    const autoCashout = (outcome as { autoCashout?: number | null }).autoCashout;
+    if (autoCashout && multiplier >= autoCashout && autoCashout < outcome.crashPoint) {
+      return settleCrash(userId, roundId, autoCashout, true);
+    }
     return { success: true as const, status: "live" as const, multiplier, elapsedMs: elapsed, serverSeedHash: row.serverSeedHash };
   }
   return {
@@ -317,7 +315,7 @@ export async function crashRoundState(userId: number, roundId: string) {
   };
 }
 
-export async function playPlinko(input: { userId: number; wager: number; risk: string; clientSeed?: string }) {
+export async function playPlinko(input: { userId: number; wager: number; risk: string; rows?: number; clientSeed?: string }) {
   const closed = failClosed();
   if (closed) return closed;
   if (!validWager(input.wager)) return { success: false as const, message: "Wager must be a whole SKY444T amount between 1 and 500." };
@@ -328,7 +326,7 @@ export async function playPlinko(input: { userId: number; wager: number; risk: s
   await recordArcadeCharityImpact(input.userId, split.charity, "plinko");
   const seed = await nextSeed(input.userId, input.clientSeed);
   const digest = arcadeDigest(seed.serverSeed, seed.clientSeed, seed.nonce);
-  const path = plinkoPathFromDigest(digest, input.risk as PlinkoRisk);
+  const path = plinkoPathFromDigest(digest, input.risk as PlinkoRisk, input.rows);
   const payout = plinkoPayout(split.remainder, path.multiplier);
   if (payout > 0) await creditSandboxAmount(input.userId, payout, "arcadePlinkoPayout", input.risk);
   const revealed = seed.serverSeed;

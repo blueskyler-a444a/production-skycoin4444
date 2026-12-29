@@ -3,11 +3,16 @@ import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
+function queryValue(name: string, fallback = "") {
+  if (typeof window === "undefined") return fallback;
+  return new URLSearchParams(window.location.search).get(name) || fallback;
+}
+
 export default function FairVerify() {
-  const [serverSeed, setServerSeed] = useState("");
-  const [serverSeedHash, setServerSeedHash] = useState("");
-  const [clientSeed, setClientSeed] = useState("guest-blackjack");
-  const [nonce, setNonce] = useState("1");
+  const [serverSeed, setServerSeed] = useState(() => queryValue("serverSeed"));
+  const [serverSeedHash, setServerSeedHash] = useState(() => queryValue("serverSeedHash"));
+  const [clientSeed, setClientSeed] = useState(() => queryValue("clientSeed", "guest-blackjack"));
+  const [nonce, setNonce] = useState(() => queryValue("nonce", "1"));
   const verify = trpc.guestPlay.verify.useQuery(
     { serverSeed, serverSeedHash, clientSeed, nonce: Number(nonce) || 1 },
     { enabled: false },

@@ -48,7 +48,7 @@ import {
   type BlackjackTable,
 } from "@shared/guest-blackjack";
 import { utcDayStamp } from "@shared/gaming-fairness";
-import { digestToRoll } from "@shared/sprint81-fair";
+import { crashMultiplierAt, crashPointFromDigest, digestToRoll } from "@shared/sprint81-fair";
 import { arcadeDigest, createArcadeSeed, hashArcadeSeed } from "./sprint81-crypto";
 import { issueGuestToken, verifyGuestToken } from "./guest-sandbox-store";
 import { rateLimiter } from "./scaling-config";
@@ -56,7 +56,7 @@ import { migrateGuestArcadeProgress } from "./engagement-store";
 import { getUserSky444tBalance } from "./ecosystem-pillars-store";
 
 type Limits = { dailyCap: number; sessionMinutes: number };
-type SessionRow = {
+export type SessionRow = {
   nonce: string;
   handle: string;
   chips: number;
@@ -81,7 +81,7 @@ type SessionRow = {
   expiresAt: Date;
   createdAt: Date;
 };
-type RoundRow = {
+export type RoundRow = {
   id: string;
   nonce: string;
   handle: string;
@@ -118,7 +118,7 @@ async function withDb<T>(fn: (db: NonNullable<Awaited<ReturnType<typeof getDb>>>
   }
 }
 
-function parseJson<T>(raw: string | null, fallback: T): T {
+export function parseJson<T>(raw: string | null, fallback: T): T {
   if (!raw) return fallback;
   try {
     return JSON.parse(raw) as T;
@@ -134,7 +134,7 @@ function limitsOf(row: SessionRow): Limits {
   });
 }
 
-function publicSession(row: SessionRow, token?: string) {
+export function publicSession(row: SessionRow, token?: string) {
   const today = utcDayStamp();
   const limits = limitsOf(row);
   const elapsedMin = Math.max(0, Math.floor((Date.now() - row.sessionStartedAt.getTime()) / 60_000));
@@ -165,7 +165,7 @@ function publicSession(row: SessionRow, token?: string) {
   };
 }
 
-async function persistSession(row: SessionRow) {
+export async function persistSession(row: SessionRow) {
   memory.sessions.set(row.nonce, row);
   await withDb(async (db) => {
     await db.insert(guestPlaySessions).values(row).onDuplicateKeyUpdate({
@@ -221,20 +221,20 @@ function applyDailyRefill(row: SessionRow) {
   return refill.refilled;
 }
 
-function nextDigest(row: SessionRow, clientSeed?: string) {
+export function nextDigest(row: SessionRow, clientSeed?: string) {
   if (clientSeed) row.clientSeed = clientSeed.slice(0, 64);
   row.seedNonce += 1;
   const digest = arcadeDigest(row.serverSeed, row.clientSeed, row.seedNonce);
   return { digest, nonce: row.seedNonce, clientSeed: row.clientSeed, serverSeed: row.serverSeed, serverSeedHash: row.serverSeedHash };
 }
 
-function shoeEntropy(row: SessionRow) {
+export function shoeEntropy(row: SessionRow) {
   return [0, 1, 2, 3, 4, 5, 6, 7]
     .map((offset) => arcadeDigest(row.serverSeed, `${row.clientSeed}:shoe`, row.seedNonce + offset))
     .join("");
 }
 
-function guardPlay(row: SessionRow, wager: number) {
+export function guardPlay(row: SessionRow, wager: number) {
   const limits = limitsOf(row);
   const elapsedMin = Math.max(0, Math.floor((Date.now() - row.sessionStartedAt.getTime()) / 60_000));
   if (elapsedMin >= limits.sessionMinutes) {
@@ -249,19 +249,21 @@ function guardPlay(row: SessionRow, wager: number) {
   return null;
 }
 
-function unlockAchievements(row: SessionRow, game: string, outcome: string) {
+export function unlockAchievements(row: SessionRow, game: string, outcome: string) {
   const earned = new Set(parseJson<string[]>(row.achievementsJson, []));
   const games = new Set(parseJson<string[]>(row.gamesJson, []));
   games.add(game);
   row.gamesJson = JSON.stringify([...games]);
   if (game === "blackjack") earned.add("first-deal");
   if (outcome.includes("blackjack")) earned.add("natural-21");
+  if (game === "video-poker" && !outcome.includes("none")) earned.add("poker-jacks");
+  if (game === "roulette" && outcome.includes("straight")) earned.add("roulette-straight");
   if (row.streak >= 3) earned.add("hot-streak");
   if (games.size >= 5) earned.add("arcade-regular");
   row.achievementsJson = JSON.stringify([...earned]);
 }
 
-async function bumpJackpot(amount: number) {
+export async function bumpJackpot(amount: number) {
   memory.jackpot = Math.max(GUEST_PLAY_JACKPOT_SEED, memory.jackpot + amount);
   await withDb(async (db) => {
     const [row] = await db.select().from(guestPlayJackpot).where(eq(guestPlayJackpot.id, "charity")).limit(1);
@@ -272,7 +274,7 @@ async function bumpJackpot(amount: number) {
   }, memory.jackpot);
 }
 
-async function recordRound(row: SessionRow, round: RoundRow) {
+export async function recordRound(row: SessionRow, round: RoundRow) {
   memory.rounds.push(round);
   if (memory.rounds.length > 400) memory.rounds.splice(0, memory.rounds.length - 400);
   await withDb(async (db) => {
@@ -366,19 +368,221 @@ export async function setGuestPlayLimits(token: string, input: { dailyCap?: numb
   return { success: true as const, ...publicSession(state.row, token) };
 }
 
-async function requireSession(token: string) {
+export async function requireSession(token: string, rateLimit = true) {
   const verified = verifyGuestToken(token);
   if (!verified) return { success: false as const, message: "Guest session expired. Refresh to keep playing." };
-  const limited = rateLimitGuest(verified.nonce);
-  if (limited) return limited;
+  if (rateLimit) {
+    const limited = rateLimitGuest(verified.nonce);
+    if (limited) return limited;
+  }
   const row = await loadSession(verified.nonce);
   if (!row || row.expiresAt.getTime() < Date.now()) return { success: false as const, message: "Guest session expired. Refresh to keep playing." };
   applyDailyRefill(row);
   return { success: true as const, row };
 }
 
+type LiveGuestCrash = {
+  roundId: string;
+  wager: number;
+  crashPoint: number;
+  startedAt: number;
+  autoCashout: number | null;
+  serverSeed: string;
+  serverSeedHash: string;
+  clientSeed: string;
+  seedNonce: number;
+};
+
+type CrashEnvelope = {
+  liveCrash?: LiveGuestCrash | null;
+  casino?: Record<string, unknown>;
+};
+
+function readCrashEnvelope(row: SessionRow): CrashEnvelope {
+  if (!row.crashJson) return {};
+  try {
+    const parsed = JSON.parse(row.crashJson) as LiveGuestCrash & CrashEnvelope;
+    if (parsed?.roundId && Number.isFinite(parsed.crashPoint) && Number.isFinite(parsed.startedAt)) {
+      return { liveCrash: parsed };
+    }
+    if (parsed && (parsed.liveCrash || parsed.casino)) return parsed;
+    return { casino: parsed as Record<string, unknown> };
+  } catch {
+    return {};
+  }
+}
+
+function writeCrashEnvelope(row: SessionRow, envelope: CrashEnvelope) {
+  if (!envelope.liveCrash && !envelope.casino) {
+    row.crashJson = null;
+    return;
+  }
+  row.crashJson = JSON.stringify(envelope);
+}
+
+export function readCasinoTables<T>(row: SessionRow, fallback: T): T {
+  const casino = readCrashEnvelope(row).casino;
+  return (casino as T | undefined) ?? fallback;
+}
+
+export function writeCasinoTables(row: SessionRow, casino: Record<string, unknown>) {
+  const envelope = readCrashEnvelope(row);
+  writeCrashEnvelope(row, { ...envelope, casino });
+}
+
+function readLiveCrash(row: SessionRow): LiveGuestCrash | null {
+  const live = readCrashEnvelope(row).liveCrash;
+  if (!live?.roundId || !Number.isFinite(live.crashPoint) || !Number.isFinite(live.startedAt)) return null;
+  return live;
+}
+
+async function settleGuestCrash(row: SessionRow, live: LiveGuestCrash, cashoutAt: number | null) {
+  const crashed = cashoutAt == null || cashoutAt >= live.crashPoint;
+  const multiplier = crashed ? 0 : cashoutAt;
+  const payout = crashed ? 0 : guestPayout(live.wager, multiplier);
+  const won = !crashed && payout > 0;
+  row.chips += payout;
+  row.plays += 1;
+  if (won) {
+    row.wins += 1;
+    row.streak += 1;
+    row.bestStreak = Math.max(row.bestStreak, row.streak);
+  } else {
+    row.streak = 0;
+  }
+  const outcome = `crash:${live.crashPoint.toFixed(2)}:${crashed ? "bust" : multiplier.toFixed(2)}`;
+  unlockAchievements(row, "crash", outcome);
+  const nearMiss = nearMissNote("crash", outcome, won);
+  writeCrashEnvelope(row, { casino: readCrashEnvelope(row).casino, liveCrash: null });
+  const revealedSeed = live.serverSeed;
+  const revealedHash = live.serverSeedHash;
+  await persistSession(row);
+  await bumpJackpot(1);
+  await recordRound(row, {
+    id: live.roundId,
+    nonce: row.nonce,
+    handle: row.handle,
+    game: "crash",
+    wager: live.wager,
+    payout,
+    won,
+    outcome,
+    nearMiss,
+    serverSeedHash: revealedHash,
+    serverSeed: revealedSeed,
+    clientSeed: live.clientSeed,
+    seedNonce: live.seedNonce,
+    createdAt: new Date(),
+  });
+  row.serverSeed = createArcadeSeed();
+  row.serverSeedHash = hashArcadeSeed(row.serverSeed);
+  await persistSession(row);
+  return {
+    success: true as const,
+    status: crashed ? "crashed" as const : "cashed" as const,
+    crashed,
+    crashPoint: live.crashPoint,
+    cashoutAt: crashed ? 0 : multiplier,
+    payout,
+    won,
+    wager: live.wager,
+    chips: row.chips,
+    streak: row.streak,
+    nearMiss,
+    serverSeed: revealedSeed,
+    serverSeedHash: revealedHash,
+    clientSeed: live.clientSeed,
+    nonce: live.seedNonce,
+    promptSignIn: won || row.streak >= 3,
+    cashValue: 0,
+    sky444t: 0,
+    disclaimer: GUEST_PLAY_DISCLAIMER,
+  };
+}
+
+export async function startGuestCrash(input: { token: string; wager: number; autoCashout?: number; clientSeed?: string }) {
+  const state = await requireSession(input.token);
+  if (!state.success) return state;
+  const row = state.row;
+  if (readLiveCrash(row)) return { success: false as const, message: "Finish the live SkyCrash round before launching another." };
+  const wager = clampGuestWager(input.wager);
+  if (wager == null) return { success: false as const, message: "Demo wager must be a whole chip amount between 1 and 50." };
+  const blocked = guardPlay(row, wager);
+  if (blocked) return blocked;
+  const seeds = nextDigest(row, input.clientSeed);
+  const crashPoint = crashPointFromDigest(seeds.digest);
+  const autoCashout = input.autoCashout && input.autoCashout >= 1.01 ? Math.min(100, input.autoCashout) : null;
+  row.chips -= wager;
+  row.dailyWagered += wager;
+  row.wagerDay = utcDayStamp();
+  const live: LiveGuestCrash = {
+    roundId: nanoid(16),
+    wager,
+    crashPoint,
+    startedAt: Date.now(),
+    autoCashout,
+    serverSeed: seeds.serverSeed,
+    serverSeedHash: seeds.serverSeedHash,
+    clientSeed: seeds.clientSeed,
+    seedNonce: seeds.nonce,
+  };
+  writeCrashEnvelope(row, { ...readCrashEnvelope(row), liveCrash: live });
+  await persistSession(row);
+  return {
+    success: true as const,
+    status: "live" as const,
+    roundId: live.roundId,
+    startedAt: live.startedAt,
+    wager,
+    chips: row.chips,
+    serverSeedHash: live.serverSeedHash,
+    clientSeed: live.clientSeed,
+    nonce: live.seedNonce,
+    cashValue: 0,
+    sky444t: 0,
+  };
+}
+
+export async function getGuestCrashState(token: string) {
+  const state = await requireSession(token, false);
+  if (!state.success) return state;
+  const row = state.row;
+  const live = readLiveCrash(row);
+  if (!live) return { success: true as const, status: "idle" as const, chips: row.chips };
+  const elapsedMs = Math.max(0, Date.now() - live.startedAt);
+  const multiplier = crashMultiplierAt(elapsedMs);
+  if (multiplier >= live.crashPoint) return settleGuestCrash(row, live, null);
+  if (live.autoCashout && multiplier >= live.autoCashout && live.autoCashout < live.crashPoint) {
+    return settleGuestCrash(row, live, live.autoCashout);
+  }
+  return {
+    success: true as const,
+    status: "live" as const,
+    roundId: live.roundId,
+    multiplier,
+    elapsedMs,
+    startedAt: live.startedAt,
+    wager: live.wager,
+    chips: row.chips,
+    serverSeedHash: live.serverSeedHash,
+  };
+}
+
+export async function cashOutGuestCrash(token: string) {
+  const state = await requireSession(token);
+  if (!state.success) return state;
+  const row = state.row;
+  const live = readLiveCrash(row);
+  if (!live) return { success: false as const, message: "Launch SkyCrash before cashing out." };
+  const multiplier = crashMultiplierAt(Date.now() - live.startedAt);
+  if (multiplier >= live.crashPoint) return settleGuestCrash(row, live, null);
+  return settleGuestCrash(row, live, multiplier);
+}
+
 async function settleInstant(row: SessionRow, game: GuestPlayGame, wager: number, resolved: { outcome: string; won: boolean; payoutMultiplier: number }, seeds: ReturnType<typeof nextDigest>) {
-  const payout = resolved.won ? guestPayout(wager, resolved.payoutMultiplier) : 0;
+  const payout = game === "plinko"
+    ? guestPayout(wager, resolved.payoutMultiplier)
+    : resolved.won ? guestPayout(wager, resolved.payoutMultiplier) : 0;
   row.chips = row.chips - wager + payout;
   row.plays += 1;
   row.dailyWagered += wager;
@@ -446,6 +650,7 @@ export async function playGuestGame(input: {
   wager?: number;
   pick?: string;
   risk?: string;
+  rows?: number;
   cashoutAt?: number;
   clientSeed?: string;
 }) {
@@ -477,7 +682,7 @@ export async function playGuestGame(input: {
   else if (input.game === "slots") resolved = resolveGuestSlots(seeds.digest);
   else if (input.game === "roulette") resolved = resolveGuestRoulette(roll, input.pick);
   else if (input.game === "crash") resolved = resolveGuestCrash(seeds.digest, input.cashoutAt ?? 2);
-  else if (input.game === "plinko") resolved = resolveGuestPlinko(seeds.digest, input.risk ?? "medium");
+  else if (input.game === "plinko") resolved = resolveGuestPlinko(seeds.digest, input.risk ?? "medium", input.rows);
   else resolved = resolveGuestDailyWheel(roll);
   if (input.game === "daily-wheel") {
     const chipsWon = Number((resolved as { demoChips?: number }).demoChips ?? 12);
@@ -755,6 +960,28 @@ export async function migrateGuestPlayProgress(userId: number, token?: string) {
     migrated,
     disclaimer: GUEST_PLAY_DISCLAIMER,
   };
+}
+
+export async function readGuestCrashPointForTests(token: string) {
+  const verified = verifyGuestToken(token);
+  if (!verified) return null;
+  const row = await loadSession(verified.nonce);
+  return row ? readLiveCrash(row)?.crashPoint ?? null : null;
+}
+
+export async function listGuestPlaySessionRows() {
+  const dbRows = await withDb(async (db) => {
+    const rows = await db.select().from(guestPlaySessions).orderBy(desc(guestPlaySessions.bestStreak)).limit(80);
+    return rows as SessionRow[];
+  }, [] as SessionRow[]);
+  const merged = new Map<string, SessionRow>();
+  for (const row of dbRows) merged.set(row.nonce, row);
+  for (const row of memory.sessions.values()) merged.set(row.nonce, row);
+  return [...merged.values()];
+}
+
+export function listGuestPlayRoundRows() {
+  return [...memory.rounds];
 }
 
 export function resetGuestPlayMemoryForTests() {
