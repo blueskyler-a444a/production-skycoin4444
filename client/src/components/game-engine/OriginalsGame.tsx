@@ -4,6 +4,7 @@ import { burstConfetti } from "@/lib/arcadeFx";
 import { AutoBetPanel, BetControls, Celebration, FairnessPanel, GuestSignInPrompt, HistoryFeed } from "@/components/game-engine/GameEngineShell";
 import { playGameSound } from "@/components/game-engine/gameSound";
 import { TOWER_LAYOUT, WHEEL_SEGMENTS, type TowerDifficulty, type WheelRisk } from "@shared/guest-originals";
+import { friendlyGuestPlayError } from "@/lib/guestPlayError";
 
 type OriginalId = "mines" | "limbo" | "hilo" | "keno" | "towers" | "wheel" | "diamonds";
 
@@ -64,6 +65,9 @@ export function OriginalsGame({ game, token, chips, onSettled }: { game: Origina
 
   const playOnce = async () => {
     if (!token) return null;
+    if (game === "keno" && kenoPicks.length < 1) {
+      return { success: false, message: "Pick at least 1 Keno number before playing." };
+    }
     if (game === "limbo") return limbo.mutateAsync({ token, wager, target, clientSeed: "guest-limbo" });
     if (game === "keno") return keno.mutateAsync({ token, wager, picks: kenoPicks, clientSeed: "guest-keno" });
     if (game === "wheel") return wheel.mutateAsync({ token, wager, risk, clientSeed: "guest-wheel" });
@@ -74,8 +78,12 @@ export function OriginalsGame({ game, token, chips, onSettled }: { game: Origina
   };
 
   const run = async () => {
-    const result = await playOnce();
-    if (result) apply(result);
+    try {
+      const result = await playOnce();
+      if (result) apply(result);
+    } catch (error) {
+      apply({ success: false, message: friendlyGuestPlayError(error) });
+    }
   };
 
   const runAuto = async (opts: { rounds: number; stopWin: number; stopLoss: number }) => {
@@ -85,7 +93,13 @@ export function OriginalsGame({ game, token, chips, onSettled }: { game: Origina
     let net = 0;
     for (let i = 0; i < opts.rounds; i += 1) {
       if (stopAuto.current) break;
-      const result = await playOnce();
+      let result;
+      try {
+        result = await playOnce();
+      } catch (error) {
+        apply({ success: false, message: friendlyGuestPlayError(error) });
+        break;
+      }
       if (!result) break;
       apply(result);
       if (game === "mines" && result.success) {
@@ -129,7 +143,7 @@ export function OriginalsGame({ game, token, chips, onSettled }: { game: Origina
           </label>
           <div className="mt-3 grid grid-cols-5 gap-2">
             {Array.from({ length: 25 }, (_, tile) => (
-              <button key={tile} type="button" disabled={!token || table?.phase !== "play"} onClick={() => token && void revealMine.mutateAsync({ token, tile }).then(apply)} className={`h-12 rounded-xl text-sm ${table?.revealed?.includes(tile) ? (table?.mines?.includes(tile) ? "bg-rose-700" : "bg-emerald-700") : "bg-white/10"}`}>
+              <button key={tile} type="button" disabled={!token || table?.phase !== "play"} onClick={() => token && void revealMine.mutateAsync({ token, tile }).then(apply).catch((error) => apply({ success: false, message: friendlyGuestPlayError(error) }))} className={`h-12 rounded-xl text-sm ${table?.revealed?.includes(tile) ? (table?.mines?.includes(tile) ? "bg-rose-700" : "bg-emerald-700") : "bg-white/10"}`}>
                 {table?.revealed?.includes(tile) ? (table?.mines?.includes(tile) ? "✹" : "◆") : "·"}
               </button>
             ))}
@@ -149,8 +163,8 @@ export function OriginalsGame({ game, token, chips, onSettled }: { game: Origina
           <div className="bj-card bj-card-face mx-auto">{table?.current?.label ?? "🂠"}</div>
           <p className="mt-2 text-sm">Streak {table?.multiplier ?? 1}x</p>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <button type="button" disabled={!token || table?.phase !== "play"} onClick={() => token && void guessHilo.mutateAsync({ token, guess: "higher" }).then(apply)} className="h-12 rounded-xl bg-white/10">Higher</button>
-            <button type="button" disabled={!token || table?.phase !== "play"} onClick={() => token && void guessHilo.mutateAsync({ token, guess: "lower" }).then(apply)} className="h-12 rounded-xl bg-white/10">Lower</button>
+            <button type="button" disabled={!token || table?.phase !== "play"} onClick={() => token && void guessHilo.mutateAsync({ token, guess: "higher" }).then(apply).catch((error) => apply({ success: false, message: friendlyGuestPlayError(error) }))} className="h-12 rounded-xl bg-white/10">Higher</button>
+            <button type="button" disabled={!token || table?.phase !== "play"} onClick={() => token && void guessHilo.mutateAsync({ token, guess: "lower" }).then(apply).catch((error) => apply({ success: false, message: friendlyGuestPlayError(error) }))} className="h-12 rounded-xl bg-white/10">Lower</button>
           </div>
         </div>
       )}
@@ -173,7 +187,7 @@ export function OriginalsGame({ game, token, chips, onSettled }: { game: Origina
           {Array.from({ length: 8 }, (_, row) => (
             <div key={row} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${tiles}, minmax(0, 1fr))` }}>
               {Array.from({ length: tiles }, (_, tile) => (
-                <button key={tile} type="button" disabled={!token || table?.phase !== "play" || table?.row !== row} onClick={() => token && void climbTowers.mutateAsync({ token, tile }).then(apply)} className="h-10 rounded-lg bg-white/10 text-xs">
+                <button key={tile} type="button" disabled={!token || table?.phase !== "play" || table?.row !== row} onClick={() => token && void climbTowers.mutateAsync({ token, tile }).then(apply).catch((error) => apply({ success: false, message: friendlyGuestPlayError(error) }))} className="h-10 rounded-lg bg-white/10 text-xs">
                   {table?.picks?.[row] === tile ? "▲" : "■"}
                 </button>
               ))}
@@ -229,7 +243,7 @@ export function OriginalsGame({ game, token, chips, onSettled }: { game: Origina
       )}
 
       <div className={`sticky bottom-24 z-10 mt-4 grid gap-2 sm:static ${game === "mines" || game === "hilo" || game === "towers" ? "grid-cols-2" : "grid-cols-1"}`}>
-        <button type="button" data-testid={`play-${game}`} disabled={!token || autoRunning} onClick={() => void run()} className="h-12 rounded-xl bg-amber-300 font-black text-black disabled:opacity-40">
+        <button type="button" data-testid={`play-${game}`} disabled={!token || autoRunning || (game === "keno" && kenoPicks.length < 1)} onClick={() => void run()} className="h-12 rounded-xl bg-amber-300 font-black text-black disabled:opacity-40">
           {game === "mines" || game === "hilo" || game === "towers" ? "Start round" : "Play"}
         </button>
         {game === "mines" || game === "hilo" || game === "towers" ? (

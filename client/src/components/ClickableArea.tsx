@@ -1,7 +1,7 @@
 /**
  * ClickableArea — makes any section header, tag, or label navigable.
  * Usage: <ClickableArea href="/social" label="Social Feed" />
- *        <ClickableArea href="/communities/gaming" label="Gaming" variant="tag" />
+ *        <ClickableArea href="/gaming" label="Gaming" variant="tag" />
  */
 import { Link } from "wouter";
 import { ArrowRight, ExternalLink } from "lucide-react";

@@ -1,6 +1,7 @@
 // @ts-nocheck
 import React, { useState } from 'react';
 import { trpc } from '@/lib/trpc';
+import { formatOptionalNumber } from '@/lib/formatNumber';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -74,7 +75,7 @@ export default function AdminDashboard() {
             <div className="flex justify-between items-start">
               <div>
                 <p className="text-sm text-muted-foreground mb-1">Total Users</p>
-                <p className="text-3xl font-bold">{stats?.totalUsers.toLocaleString()}</p>
+                <p className="text-3xl font-bold">{formatOptionalNumber(stats?.totalUsers, "0")}</p>
               </div>
               <Users className="h-8 w-8 text-blue-600" />
             </div>
@@ -87,7 +88,7 @@ export default function AdminDashboard() {
             <div className="flex justify-between items-start">
               <div>
                 <p className="text-sm text-muted-foreground mb-1">Active Sessions</p>
-                <p className="text-3xl font-bold">{stats?.activeSessions.toLocaleString()}</p>
+                <p className="text-3xl font-bold">{formatOptionalNumber(stats?.activeSessions, "0")}</p>
               </div>
               <TrendingUp className="h-8 w-8 text-purple-400" />
             </div>

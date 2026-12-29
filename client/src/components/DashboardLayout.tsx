@@ -37,7 +37,7 @@ const menuItems = [
   // ─── AI ──────────────────────────────────────────────────────
   { icon: Bot, label: "Agent City", path: "/agent-city" },
   { icon: Brain, label: "HOPE AI", path: "/hope-ai" },
-  { icon: MessageSquare, label: "ShadowChat", path: "/shadowchat" },
+  { icon: MessageSquare, label: "ShadowChat", path: "/messages" },
   // ─── ECONOMY ─────────────────────────────────────────────────
   { icon: Building2, label: "Central Bank", path: "/central-bank" },
   { icon: Wallet, label: "Wallet", path: "/wallet" },
@@ -54,7 +54,7 @@ const menuItems = [
   { icon: Shield, label: "Security", path: "/security" },
   // ─── COMMUNITY ───────────────────────────────────────────────
   { icon: Gamepad2, label: "Gaming", path: "/gaming" },
-  { icon: BookOpen, label: "Education", path: "/education" },
+  { icon: BookOpen, label: "Education", path: "/sky-school" },
   { icon: Award, label: "Governance", path: "/governance" },
 ];
 

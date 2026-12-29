@@ -29,6 +29,7 @@ export const CASINO_LOBBY_CATALOG = [
   { id: "slots", title: "Casino Slots", href: "/game/slots", blurb: "3-reel and 5-reel skins with a demo charity pot.", featured: false, table: true },
   ...CRYPTO_ORIGINALS_CATALOG.map((game) => ({ ...game, featured: false, table: false })),
   ...GUEST_ARCADE_CATALOG.filter((game) => game.id === "daily-wheel").map((game) => ({ ...game, table: false })),
+  ...GUEST_ARCADE_CATALOG.filter((game) => game.id.startsWith("doge-") || game.id.startsWith("trump-")).map((game) => ({ ...game, featured: false, table: false })),
 ] as const;
 
 export const CASINO_CHARITY_NOTE =

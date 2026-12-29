@@ -23,6 +23,7 @@ import {
   type EngagementAction,
   type EngagementBadgeId,
 } from "@shared/engagement";
+import { handleFromTickerMessage, sanitizePublicTickerItems } from "@shared/public-ticker";
 import { SKY444T_TOKEN } from "@shared/sky444t-treasury";
 import { creditSandboxAmount, getTreasurySnapshot, getImpactSummary } from "./ecosystem-pillars-store";
 
@@ -456,7 +457,7 @@ export async function getEngagementHud(userId: number | null) {
 export async function listActivityTicker(limit = 12) {
   const impact = await getImpactSummary();
   const dbRows = await withDb(async (db) => {
-    const rows = await db.select().from(engagementActivityEvents).orderBy(desc(engagementActivityEvents.createdAt)).limit(limit);
+    const rows = await db.select().from(engagementActivityEvents).orderBy(desc(engagementActivityEvents.createdAt)).limit(Math.max(limit * 3, 24));
     return rows.map((row) => ({
       kind: row.kind,
       message: row.message,
@@ -469,7 +470,11 @@ export async function listActivityTicker(limit = 12) {
     { kind: "charity", message: `Community charity impact is ${impact.totalPoints} sandbox points`, xp: 0, createdAt: new Date() },
     { kind: "treasury", message: "SKY444T remains a $0-value Sepolia test token with a 1,000,000 treasury", xp: 0, createdAt: new Date() },
   ];
-  return [...events, ...milestones].slice(0, limit + 2);
+  return sanitizePublicTickerItems([...events, ...milestones], (item) => ({
+    handle: handleFromTickerMessage(item.message),
+    text: item.message,
+    dedupe: `${item.kind}|${item.message}`,
+  })).slice(0, limit + 2);
 }
 
 export async function getEngagementLeaderboard(kind: "xp" | "streak" | "charity" = "xp") {

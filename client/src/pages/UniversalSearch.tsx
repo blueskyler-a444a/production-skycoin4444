@@ -38,7 +38,7 @@ export default function UniversalSearch() {
   const backendResults = searchData ? [
     ...(searchData.users ?? []).map((u: any) => ({ type: "users", title: u.name ?? u.username, sub: `@${u.username ?? u.openId} · ${u.role}`, href: "/profile", badge: u.verified ? "VERIFIED" : null })),
     ...(searchData.posts ?? []).map((p: any) => ({ type: "posts", title: p.title ?? p.content?.slice(0,60), sub: `${p.likes ?? 0} likes · ${p.commentsCount ?? 0} comments`, href: "/social", badge: null })),
-    ...(searchData.communities ?? []).map((c: any) => ({ type: "communities", title: c.name, sub: c.description?.slice(0,60), href: "/communities", badge: null })),
+    ...(searchData.communities ?? []).map((c: any) => ({ type: "communities", title: c.name, sub: c.description?.slice(0,60), href: "/community", badge: null })),
   ] : [];
 
   const displayResults = backendResults.length > 0 ? backendResults : (debouncedQuery.length >= 2 ? MOCK_RESULTS : []);

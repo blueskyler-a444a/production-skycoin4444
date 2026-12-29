@@ -425,7 +425,7 @@ async function startServer() {
       if (typeof server.closeAllConnections === "function") server.closeAllConnections();
       log("error", "server.forced_shutdown");
       process.exit(1);
-    }, 10_000);
+    }, 20_000);
   };
   process.on("SIGTERM", () => shutdown("SIGTERM"));
   process.on("SIGINT", () => shutdown("SIGINT"));
@@ -453,6 +453,11 @@ async function startServer() {
       startSkyPulseScheduler();
     }).catch((error) => {
       log("error", "skypulse.scheduler_boot_failed", { message: error instanceof Error ? error.message : String(error) });
+    });
+    void import("../meme-coin-scheduler").then(({ startMemeCoinScheduler }) => {
+      startMemeCoinScheduler();
+    }).catch((error) => {
+      log("error", "meme_coin.scheduler_boot_failed", { message: error instanceof Error ? error.message : String(error) });
     });
   };
   if (process.env.NODE_ENV === "production") {

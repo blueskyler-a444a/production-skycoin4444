@@ -385,16 +385,16 @@ async function loadLiveHooks(): Promise<string[]> {
     // School catalog is static.
   }
   try {
-    const prices = await import("../price-feed");
-    if (typeof prices.fetchLivePrices === "function") {
-      const live = await prices.fetchLivePrices();
-      const doge = Array.isArray(live) ? live.find((row: { symbol?: string }) => row.symbol === "DOGE") : null;
-      const trump = Array.isArray(live) ? live.find((row: { symbol?: string }) => row.symbol === "TRUMP") : null;
-      if (doge) hooks.push("DOGE preview moved on the public ticker. no investment take.");
-      if (trump) hooks.push("TRUMP preview moved on the public ticker. no investment take.");
+    const meme = await import("../meme-coin-prices");
+    const ticker = await meme.getMemeTicker();
+    for (const quote of ticker.quotes) {
+      if (quote.symbol !== "DOGE" && quote.symbol !== "TRUMP") continue;
+      if (quote.change24h == null) continue;
+      const signed = `${quote.change24h >= 0 ? "+" : ""}${quote.change24h.toFixed(1)}%`;
+      hooks.push(`${quote.symbol} moved ${signed} on the public ticker. no investment take.`);
     }
   } catch {
-    // Price module is optional.
+    // Meme-coin ticker is optional.
   }
   try {
     const charity = await import("../charity-bot-store");
@@ -966,6 +966,41 @@ export async function processDuePulseJobs(now = Date.now()): Promise<number> {
     if (ran >= 3) break;
   }
   return ran;
+}
+
+export async function publishMemeCoinReaction(input: {
+  coin: string;
+  change24h: number;
+  priceUsd: number;
+}) {
+  const runtime = await getSkyPulseRuntime();
+  if (!runtime.enabled || !runtime.socialPosts) {
+    return { success: false as const, error: "SkyPulse autopost is idle." };
+  }
+  const direction = input.change24h >= 0 ? "up" : "down";
+  const topicKey = `meme-move:${input.coin.toLowerCase()}:${direction}:${new Date().toISOString().slice(0, 13)}`;
+  const recent = await listRecentTopics(40);
+  if (recent.includes(topicKey)) {
+    return { success: false as const, error: "That meme-coin move was already posted." };
+  }
+  const persona = personaById("late-night-dev") ?? SKY_PULSE_PERSONAS[0];
+  if (!persona) return { success: false as const, error: "No SkyPulse persona." };
+  const signed = `${input.change24h >= 0 ? "+" : ""}${input.change24h.toFixed(1)}%`;
+  const content = `${input.coin} moved ${signed} over 24h on public market data (about $${input.priceUsd.toFixed(4)}). Community bot note only. Volatile meme coins are not investments and this is not a buy or sell signal.`;
+  return publishSocialPost({
+    personaId: persona.id,
+    surface: "social",
+    boardSlug: null,
+    subject: `${input.coin} move`,
+    content,
+    topicKey,
+    source: "fallback",
+    quotePostId: null,
+    threadId: null,
+    targetSocialPostId: null,
+    targetReelId: null,
+    reaction: null,
+  }, null);
 }
 
 export async function generateAndPublishBurst(input: {

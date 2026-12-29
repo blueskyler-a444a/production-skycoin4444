@@ -96,6 +96,12 @@ const GameDice = lazy(() => import("./pages/GameDice"));
 const GameRoulette = lazy(() => import("./pages/GameRoulette"));
 const GamePlinko = lazy(() => import("./pages/GamePlinko"));
 const GameCoinflip = lazy(() => import("./pages/GameCoinflip"));
+const CoinMarket = lazy(() => import("./pages/CoinMarket"));
+const DogeMoonGame = lazy(() => import("./pages/MemeGames").then((mod) => ({ default: mod.DogeMoonGame })));
+const DogeFlipGame = lazy(() => import("./pages/MemeGames").then((mod) => ({ default: mod.DogeFlipGame })));
+const DogePlinkoGame = lazy(() => import("./pages/MemeGames").then((mod) => ({ default: mod.DogePlinkoGame })));
+const TrumpFlipGame = lazy(() => import("./pages/MemeGames").then((mod) => ({ default: mod.TrumpFlipGame })));
+const TrumpPlinkoGame = lazy(() => import("./pages/MemeGames").then((mod) => ({ default: mod.TrumpPlinkoGame })));
 const GameMines = lazy(() => import("./pages/GameOriginal"));
 const GameLimbo = lazy(() => import("./pages/GameOriginal").then((mod) => ({ default: mod.GameLimbo })));
 const GameHilo = lazy(() => import("./pages/GameOriginal").then((mod) => ({ default: mod.GameHilo })));
@@ -392,6 +398,13 @@ function LegacyRouter() {
         <Route path="/game/roulette" component={GameRoulette} />
         <Route path="/game/plinko" component={GamePlinko} />
         <Route path="/game/coinflip" component={GameCoinflip} />
+        <Route path="/coins/doge" component={CoinMarket} />
+        <Route path="/coins/trump" component={CoinMarket} />
+        <Route path="/game/doge-moon" component={DogeMoonGame} />
+        <Route path="/game/doge-flip" component={DogeFlipGame} />
+        <Route path="/game/doge-plinko" component={DogePlinkoGame} />
+        <Route path="/game/trump-flip" component={TrumpFlipGame} />
+        <Route path="/game/trump-plinko" component={TrumpPlinkoGame} />
         <Route path="/game/mines" component={GameMines} />
         <Route path="/game/limbo" component={GameLimbo} />
         <Route path="/game/hilo" component={GameHilo} />
@@ -703,7 +716,12 @@ function LegacyRouter() {
         <Route path="/legal/token-sale-agreement">{() => <Redirect to="/privacy" />}</Route>
         <Route path="/legal/risk-disclosures">{() => <Redirect to="/privacy" />}</Route>
         <Route path="/legal/kyc-aml-policy">{() => <Redirect to="/privacy" />}</Route>
-        <Route path="/study-groups">{() => <Redirect to="/school" />}</Route>
+        <Route path="/study-groups">{() => <Redirect to="/sky-school" />}</Route>
+        <Route path="/creator-economy">{() => <Redirect to="/creator" />}</Route>
+        <Route path="/security-dashboard">{() => <Redirect to="/security" />}</Route>
+        <Route path="/communities">{() => <Redirect to="/community" />}</Route>
+        <Route path="/shadowchat">{() => <Redirect to="/messages" />}</Route>
+        <Route path="/education">{() => <Redirect to="/sky-school" />}</Route>
         <Route path="/creator-gifting">{() => <Redirect to="/creator" />}</Route>
         <Route path="/creator-profile">{() => <Redirect to="/creator" />}</Route>
           <Route path="/the-chosen-one" component={BookPage} />
