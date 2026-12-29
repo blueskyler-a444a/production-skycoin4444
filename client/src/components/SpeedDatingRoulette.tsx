@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ICEBREAKER_TIP_AMOUNT_SKY444T, SPEED_DATING_DISCLOSURE } from "@shared/sprint80";
 import { getLoginUrl } from "@/const";
+import { celebrate } from "@/lib/celebrationFx";
 
 export function SpeedDatingRoulette() {
   const { isAuthenticated } = useAuth();
@@ -18,7 +19,10 @@ export function SpeedDatingRoulette() {
   const decide = trpc.speedDating.decide.useMutation({
     onSuccess: (result) => {
       if (!result.success) toast.error(result.message);
-      else if ("matched" in result && result.matched) toast.success("Mutual match — private Messages unlocked");
+      else if ("matched" in result && result.matched) {
+        toast.success("Mutual match — private Messages unlocked");
+        celebrate("dating-match");
+      }
       else if ("extended" in result && result.extended) toast.success("Round extended +3 minutes");
       state.refetch();
     },
@@ -26,7 +30,10 @@ export function SpeedDatingRoulette() {
   const tip = trpc.speedDating.icebreakerTip.useMutation({
     onSuccess: (result) => {
       if (!result.success) toast.error(result.message);
-      else toast.success(`Icebreaker tip · ${result.split.amount} SKY444T · 85/10/5`);
+      else {
+        toast.success(`Icebreaker tip · ${result.split.amount} SKY444T · 85/10/5`);
+        celebrate("tip");
+      }
       state.refetch();
     },
   });

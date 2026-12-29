@@ -18,6 +18,7 @@ import { TipGoalBar } from "@/components/TipGoalBar";
 import { TipGoalCreator } from "@/components/TipGoalCreator";
 import { RoundUpToggle } from "@/components/RoundUpToggle";
 import { InlineTranslateButton } from "@/components/InlineTranslateButton";
+import { celebrate } from "@/lib/celebrationFx";
 
 export default function DatingHome() {
   const { user, isAuthenticated } = useAuth();
@@ -27,12 +28,12 @@ export default function DatingHome() {
   const matches = trpc.datingHub.matches.useQuery(undefined, { enabled: isAuthenticated });
   const pinned = trpc.datingHub.pinnedGifts.useQuery(undefined, { enabled: isAuthenticated });
   const save = trpc.datingHub.saveProfile.useMutation({ onSuccess: (result) => { if (!result.success) toast.error(result.message); else { toast.success("Dating profile saved"); me.refetch(); discover.refetch(); } } });
-  const like = trpc.datingHub.like.useMutation({ onSuccess: (result) => { if (!result.success) toast.error(result.message); else toast.success(result.matched ? "It's a match — private chat unlocked" : "Like saved"); matches.refetch(); } });
+  const like = trpc.datingHub.like.useMutation({ onSuccess: (result) => { if (!result.success) toast.error(result.message); else { toast.success(result.matched ? "It's a match — private chat unlocked" : "Like saved"); if (result.matched) celebrate("dating-match"); } matches.refetch(); } });
   const superGift = trpc.datingHub.superGift.useMutation({ onSuccess: (result) => { if (!result.success) toast.error(result.message); else toast.success("Super-Gift spotlight pinned to their inbox"); } });
   const createRaffle = trpc.datingHub.createRaffle.useMutation({ onSuccess: (result) => { if (!result.success) toast.error(result.message); else { toast.success("Charity Date Raffle opened"); raffles.refetch(); } } });
   const enterRaffle = trpc.datingHub.enterRaffle.useMutation({ onSuccess: (result) => { if (!result.success) toast.error(result.message); else { toast.success("Ticket recorded"); raffles.refetch(); } } });
   const drawRaffle = trpc.datingHub.drawRaffle.useMutation({ onSuccess: (result) => { if (!result.success) toast.error(result.message); else { toast.success(`Winner user ${result.winnerUserId}`); raffles.refetch(); } } });
-  const sendTip = trpc.universalTips.send.useMutation({ onSuccess: (result) => { if (!result.success) toast.error(result.message); else toast.success(`Tipped ${result.split.amount} SKY444T`); } });
+  const sendTip = trpc.universalTips.send.useMutation({ onSuccess: (result) => { if (!result.success) toast.error(result.message); else { toast.success(`Tipped ${result.split.amount} SKY444T`); celebrate("tip"); } } });
   const credits = trpc.universalTips.ensureCredits.useMutation();
 
   const [form, setForm] = useState({
@@ -126,10 +127,10 @@ export default function DatingHome() {
   }, [pending, profiles, raffles.data]);
 
   return (
-    <div className="cyber-shell min-h-screen overflow-x-hidden px-4 py-8 pb-24 text-white" data-testid="dating-hub">
+    <div className="cyber-shell page-shell-safe min-h-screen overflow-x-hidden px-4 py-8 text-white" data-testid="dating-hub">
       <div className="mx-auto max-w-5xl space-y-6">
         <p className="font-mono text-xs tracking-[0.25em] text-[#00ff9d]">CONSENSUAL 18+ DATING</p>
-        <h1 className="text-3xl font-black">Dating hub, Super-Gift spotlights, and Charity Date Raffles</h1>
+        <h1 className="text-3xl font-black break-words">Dating hub, Super-Gift spotlights, and Charity Date Raffles</h1>
         <p className="max-w-3xl text-sm leading-6 text-zinc-400">{DATING_CONSENT_DISCLOSURE}</p>
         <GuestBrowseCta surface="dating" />
         <RoundUpToggle amount={5} />

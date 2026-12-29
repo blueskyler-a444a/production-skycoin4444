@@ -27,6 +27,7 @@ import { HawkingSwitchScanner } from "./components/HawkingSwitchScanner";
 import { DwellClickLayer } from "./components/DwellClickLayer";
 import { AreaShortcutBar } from "./components/AreaShortcutBar";
 import { EasterEggHost } from "./components/EasterEggHost";
+import { CelebrationFxLayer } from "./components/CelebrationFxLayer";
 import { RouteMeta } from "./components/RouteMeta";
 import { StreakVaultClaimModal } from "./components/StreakVaultClaimModal";
 
@@ -900,6 +901,7 @@ function AppCompanions() {
       <RewardToastLayer />
       <StarterQuestWidget />
       <GuestBonusClaimer />
+      <CelebrationFxLayer />
       <EasterEggHost />
       <StreakVaultClaimModal />
     </>
