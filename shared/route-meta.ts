@@ -16,6 +16,7 @@ export const OG_IMAGE_HEIGHT = 630;
 export type RouteMeta = {
   title: string;
   description: string;
+  robots?: string;
 };
 
 const ROUTE_META: Record<string, RouteMeta> = {
@@ -171,6 +172,11 @@ const ROUTE_META: Record<string, RouteMeta> = {
     title: "Proof of Charity Map · SKYCOIN4444",
     description: "Public charity receipt explorer for sandbox impact records.",
   },
+  "/stars": {
+    title: "Family Constellation · SKYCOIN4444",
+    description: "A private family keepsake sky.",
+    robots: "noindex, nofollow",
+  },
 };
 
 function normalizePath(pathname: string): string {
@@ -266,6 +272,7 @@ export function injectRouteMeta(html: string, pathname: string, origin: string):
   next = upsertLink(next, "canonical", url);
   next = upsertLink(next, "apple-touch-icon", "/apple-touch-icon.png");
   next = upsertJsonLd(next, jsonLdScriptTag(path, safeOrigin, meta));
+  if (meta.robots) next = upsertMeta(next, "name", "robots", meta.robots);
   return next;
 }
 

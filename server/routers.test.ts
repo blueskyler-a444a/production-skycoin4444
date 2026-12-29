@@ -96,6 +96,16 @@ describe("appRouter", () => {
       expect(result?.openId).toBe("test-user-001");
       expect(result?.email).toBe("test@shadowchat.io");
       expect(result?.role).toBe("user");
+      expect(result).not.toHaveProperty("passwordHash");
+    });
+
+    it("never returns a password hash to the browser", async () => {
+      const { ctx } = createAuthContext();
+      ctx.user = { ...ctx.user!, passwordHash: "$2b$12$abcdefghijklmnopqrstuv" };
+      const caller = appRouter.createCaller(ctx);
+      const result = await caller.auth.me();
+      expect(result).not.toHaveProperty("passwordHash");
+      expect(JSON.stringify(result)).not.toMatch(/\$2b\$12\$/);
     });
 
     it("returns admin role for admin users", async () => {

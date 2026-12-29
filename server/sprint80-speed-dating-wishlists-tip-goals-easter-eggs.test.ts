@@ -221,6 +221,7 @@ describe("Sprint 80 speed dating, wishlists, tip goals, and Easter eggs", () => 
     await resetEasterEggMemoryForTests();
     expect(matchEasterEggTrigger("4444kids")).toBe("kids");
     expect(matchEasterEggTrigger("kaylee4444")).toBe("kaylee");
+    expect(matchEasterEggTrigger("kayleealexis")).toBe("kaylee");
     expect(parseVoiceCommand("for my kids")).toMatchObject({ kind: "easter-egg", eggKey: "kids" });
     expect(parseVoiceCommand("for Kaylee")).toMatchObject({ kind: "easter-egg", eggKey: "kaylee" });
     const kids = await getPublicEasterEgg("kids");

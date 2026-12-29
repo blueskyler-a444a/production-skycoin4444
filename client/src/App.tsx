@@ -253,7 +253,7 @@ function Router() {
   }
   return <LegacyRouter />;
 }
-const AUTH_FOCUS_PATHS = new Set(["/login", "/signup", "/pgp-login"]);
+const AUTH_FOCUS_PATHS = new Set(["/login", "/signup", "/register", "/pgp-login"]);
 
 function isGamePlayPath(location: string) {
   return location === "/arcade" || location.startsWith("/game/") || location === "/gaming-for-charity" || location === "/gaming" || location === "/spin";
@@ -301,6 +301,7 @@ function LegacyRouter() {
         <Route path="/dm" component={Messages} />
         <Route path="/onboarding" component={Onboarding} />
         <Route path="/signup" component={SignUp} />
+        <Route path="/register">{() => <Redirect to={`/signup${typeof window !== "undefined" ? window.location.search : ""}`} />}</Route>
         <Route path="/join">{() => <Redirect to={`/signup${typeof window !== "undefined" ? window.location.search : ""}`} />}</Route>
         <Route path="/login" component={PgpLogin} />
         <Route path="/pgp-login" component={PgpLogin} />
@@ -706,6 +707,7 @@ function LegacyRouter() {
           <Route path="/central-bank" component={SKY444CentralBank} />
           <Route path="/citizen-passport" component={CitizenPassport} />
           <Route path="/memory-constellation" component={MemoryConstellation} />
+          <Route path="/stars" component={FamilyConstellation} />
           <Route path="/agent-city" component={AgentCity} />
           <Route path="/civilization" component={CivilizationSimulator} />
           <Route path="/investor-metrics" component={InvestorMetrics} />
@@ -908,6 +910,7 @@ const DestinyEngine = lazy(() => import("./pages/DestinyEngine"));
 const SKY444CentralBank = lazy(() => import("./pages/SKY444CentralBank"));
 const CitizenPassport = lazy(() => import("./pages/CitizenPassport"));
 const MemoryConstellation = lazy(() => import("./pages/MemoryConstellation"));
+const FamilyConstellation = lazy(() => import("./pages/FamilyConstellation"));
 const AgentCity = lazy(() => import("./pages/AgentCity"));
 const CivilizationSimulator = lazy(() => import("./pages/CivilizationSimulator"));
 const InvestorMetrics = lazy(() => import("./pages/InvestorMetrics"));

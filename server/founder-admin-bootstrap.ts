@@ -23,6 +23,21 @@ function founderOpenId() {
   return `pgp:${FOUNDER_PGP_FINGERPRINT}`.slice(0, 64);
 }
 
+async function founderEmailPatch(
+  db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
+  userId?: number,
+): Promise<{ email?: string; emailNormalized?: string }> {
+  const email = FOUNDER_ADMIN_PROFILE.email;
+  const emailNormalized = email.toLowerCase();
+  const [owner] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.emailNormalized, emailNormalized))
+    .limit(1);
+  if (owner && owner.id !== userId) return {};
+  return { email, emailNormalized };
+}
+
 export async function ensureAdminRoleForFingerprint(userId: number, fingerprint: string): Promise<boolean> {
   if (!isAdminPgpFingerprint(fingerprint)) return false;
   try {
@@ -77,8 +92,7 @@ export async function bootstrapFounderPgpAdmin(): Promise<FounderBootstrapResult
     if (existingIdentity) {
       await db.update(users).set({
         role: "admin",
-        email: FOUNDER_ADMIN_PROFILE.email,
-        emailNormalized: FOUNDER_ADMIN_PROFILE.email.toLowerCase(),
+        ...(await founderEmailPatch(db, existingIdentity.userId)),
         name: FOUNDER_ADMIN_PROFILE.name,
         displayName: FOUNDER_ADMIN_PROFILE.displayName,
       }).where(eq(users.id, existingIdentity.userId));
@@ -99,8 +113,7 @@ export async function bootstrapFounderPgpAdmin(): Promise<FounderBootstrapResult
         name: FOUNDER_ADMIN_PROFILE.name,
         username,
         displayName: FOUNDER_ADMIN_PROFILE.displayName,
-        email: FOUNDER_ADMIN_PROFILE.email,
-        emailNormalized: FOUNDER_ADMIN_PROFILE.email.toLowerCase(),
+        ...(await founderEmailPatch(db)),
         loginMethod: "pgp",
         role: "admin",
         lastSignedIn: new Date(),
@@ -110,8 +123,7 @@ export async function bootstrapFounderPgpAdmin(): Promise<FounderBootstrapResult
     } else {
       await db.update(users).set({
         role: "admin",
-        email: FOUNDER_ADMIN_PROFILE.email,
-        emailNormalized: FOUNDER_ADMIN_PROFILE.email.toLowerCase(),
+        ...(await founderEmailPatch(db, existingUser.id)),
         name: FOUNDER_ADMIN_PROFILE.name,
         displayName: FOUNDER_ADMIN_PROFILE.displayName,
         loginMethod: "pgp",

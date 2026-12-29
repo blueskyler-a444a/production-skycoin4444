@@ -32,6 +32,7 @@ export function RouteMeta() {
     upsertMeta("name", "twitter:description", meta.description);
     upsertMeta("name", "twitter:image", image);
     upsertMeta("name", "twitter:card", "summary_large_image");
+    upsertMeta("name", "robots", meta.robots ?? "index, follow");
     let canonical = document.head.querySelector('link[rel="canonical"]');
     if (!canonical) {
       canonical = document.createElement("link");

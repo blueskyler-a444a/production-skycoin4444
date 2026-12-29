@@ -15,11 +15,17 @@ export const WISHLIST_MAX_ITEMS = 24;
 export const TIP_GOAL_MIN_TARGET = 10;
 export const TIP_GOAL_MAX_TARGET = 100_000;
 
-export const EASTER_EGG_KEYS = ["kids", "kaylee"] as const;
+export const EASTER_EGG_KEYS = ["kids", "kaylee", "summer", "alexis", "luna"] as const;
 export type EasterEggKey = (typeof EASTER_EGG_KEYS)[number];
 
 export const KIDS_BADGE = "Little Legend / 4444 Family Star";
 export const KAYLEE_BADGE = "Good Karma Aurora";
+export const SUMMER_BADGE = "Sunshine Sky";
+export const ALEXIS_BADGE = "Garden of Stars";
+export const LUNA_BADGE = "Moonlit Lullaby";
+
+export const EASTER_EGG_FOUND_STORAGE_KEY = "skycoin4444.easter.found";
+export const FAMILY_CONSTELLATION_PATH = "/stars";
 
 export const SPEED_DATING_ICEBREAKERS = [
   "What tiny kindness made your week better?",
@@ -97,9 +103,30 @@ export function containsPersonalContact(value: string | null | undefined) {
   return CONTACT_PATTERN.test(value);
 }
 
+const PRIVATE_DETAIL_PATTERN =
+  /(?:\bspillers\b)|(?:\b\d{1,2}\s*(?:years?\s*old|yo)\b)|(?:\b(?:school|kindergarten|preschool|grade)\b)|(?:\b(?:photo|photos|picture|portrait)\b)/gi;
+
+export function containsPrivateFamilyDetail(value: string | null | undefined) {
+  if (!value) return false;
+  PRIVATE_DETAIL_PATTERN.lastIndex = 0;
+  return PRIVATE_DETAIL_PATTERN.test(value);
+}
+
 export function stripPersonalContact(value: string | null | undefined) {
   if (!value) return "";
-  return value.replace(CONTACT_PATTERN, "[redacted]").replace(/\s+/g, " ").trim();
+  PRIVATE_DETAIL_PATTERN.lastIndex = 0;
+  return value
+    .replace(CONTACT_PATTERN, "[redacted]")
+    .replace(PRIVATE_DETAIL_PATTERN, "[redacted]")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+
+export function normalizeEggColor(value: string | null | undefined, fallback: string) {
+  const trimmed = (value ?? "").trim();
+  return HEX_COLOR.test(trimmed) ? trimmed : fallback;
 }
 
 export function publicEasterEggCopy(input: {
@@ -122,37 +149,159 @@ export const DEFAULT_EASTER_EGGS = {
     enabled: true,
     title: "Built for My Kids — Always Proud of You",
     dedication:
-      "This little constellation is for my kids. You are brave, curious, and already legendary. Keep shining, keep asking questions, and know that I am always proud of you.",
-    kidsNames: "Little Legends",
-    customNotes: "Tap a shooting star. Collect the 4444 Family Star badge.",
+      "This little constellation is for Summer Skye, Alexis Isabella-Jane, and Luna Avigail. You are brave, curious, and already legendary. Keep shining, keep asking questions, and know that Dad is always proud of you.",
+    kidsNames: "Summer Skye, Alexis Isabella-Jane & Luna Avigail",
+    customNotes: "Three bright stars under one sky. Collect the 4444 Family Star badge.",
     badgeLabel: KIDS_BADGE,
+    colorPrimary: "#f59e0b",
+    colorSecondary: "#38bdf8",
+    colorAccent: "#00ff9d",
   },
   kaylee: {
     eggKey: "kaylee" as const,
     enabled: true,
-    title: "For Kaylee — Gratitude, Growth & Good Memories",
+    title: "For Kaylee Alexis — Gratitude, Growth & Good Memories",
     dedication:
-      "This keepsake honors a chapter we shared with gratitude. Thank you for the good memories, the growth, and the kindness. Wishing you peace, joy, and bright days ahead.",
-    kidsNames: "",
+      "Kaylee Alexis, this keepsake honors a chapter we shared with gratitude. Thank you for the good memories, the growth, and the kindness. Wishing you peace, joy, and bright days ahead.",
+    kidsNames: "Kaylee Alexis",
     customNotes: "A quiet aurora, a respectful thank-you, and an optional gift of good karma to charity.",
     badgeLabel: KAYLEE_BADGE,
+    colorPrimary: "#67e8f9",
+    colorSecondary: "#c4b5fd",
+    colorAccent: "#a5f3fc",
+  },
+  summer: {
+    eggKey: "summer" as const,
+    enabled: true,
+    title: "For Summer Skye — Sunshine After Sunrise",
+    dedication:
+      "Summer Skye, you are my sunshine and my sky. May your days feel warm, your questions stay curious, and your heart stay as bright as morning light. Dad loves you.",
+    kidsNames: "Summer Skye",
+    customNotes: "Watch the sunrise turn into a wide blue sky.",
+    badgeLabel: SUMMER_BADGE,
+    colorPrimary: "#fbbf24",
+    colorSecondary: "#38bdf8",
+    colorAccent: "#fff7ed",
+  },
+  alexis: {
+    eggKey: "alexis" as const,
+    enabled: true,
+    title: "For Alexis Isabella-Jane — A Garden of Stars",
+    dedication:
+      "Alexis Isabella-Jane, you are a little star in a garden of wonder. Keep blooming, keep dreaming, and know that Dad is cheering for every kind and brave thing you do.",
+    kidsNames: "Alexis Isabella-Jane",
+    customNotes: "Flowers bloom while stars twinkle your name.",
+    badgeLabel: ALEXIS_BADGE,
+    colorPrimary: "#f9a8d4",
+    colorSecondary: "#c4b5fd",
+    colorAccent: "#fde68a",
+  },
+  luna: {
+    eggKey: "luna" as const,
+    enabled: true,
+    title: "For Luna Avigail — Moonlight and a Soft Song",
+    dedication:
+      "Luna Avigail, you are my moonbeam. When the night is quiet, remember Dad is proud of you, cheering for you, and sending you a gentle lullaby of love.",
+    kidsNames: "Luna Avigail",
+    customNotes: "A glowing crescent, fireflies, and a lullaby chime.",
+    badgeLabel: LUNA_BADGE,
+    colorPrimary: "#e0e7ff",
+    colorSecondary: "#818cf8",
+    colorAccent: "#fef9c3",
   },
 } as const;
+
+export const EASTER_EGG_DEFAULT_BADGE: Record<EasterEggKey, string> = {
+  kids: KIDS_BADGE,
+  kaylee: KAYLEE_BADGE,
+  summer: SUMMER_BADGE,
+  alexis: ALEXIS_BADGE,
+  luna: LUNA_BADGE,
+};
 
 export function matchEasterEggTrigger(raw: string): EasterEggKey | null {
   const normalized = raw.trim().toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
   if (!normalized) return null;
-  if (normalized === "4444kids" || normalized === "for my kids" || normalized.includes("for my kids") || normalized === "4444 kids") {
+  const compact = normalized.replace(/\s+/g, "");
+  if (
+    normalized === "4444kids" ||
+    compact.includes("4444kids") ||
+    normalized === "for my kids" ||
+    normalized.includes("for my kids") ||
+    normalized === "4444 kids" ||
+    compact.includes("formykids")
+  ) {
     return "kids";
   }
   if (
     normalized === "kaylee" ||
     normalized === "kaylee4444" ||
+    compact.includes("kaylee4444") ||
+    compact.includes("kayleealexis") ||
     normalized === "for kaylee" ||
+    normalized === "for kaylee alexis" ||
     normalized.includes("for kaylee") ||
-    normalized.includes("kaylee4444")
+    normalized.includes("kaylee4444") ||
+    normalized.includes("kaylee alexis")
   ) {
     return "kaylee";
   }
+  if (
+    compact.includes("summerskye") ||
+    normalized === "summer skye" ||
+    normalized === "for summer" ||
+    normalized === "for summer skye" ||
+    normalized.includes("for summer")
+  ) {
+    return "summer";
+  }
+  if (
+    compact.includes("alexisjane") ||
+    compact.includes("alexisisabellajane") ||
+    normalized === "alexis jane" ||
+    normalized === "alexis isabella jane" ||
+    normalized === "for alexis" ||
+    normalized === "for alexis jane" ||
+    normalized.includes("for alexis")
+  ) {
+    return "alexis";
+  }
+  if (
+    compact.includes("lunaavigail") ||
+    normalized === "luna avigail" ||
+    normalized === "for luna" ||
+    normalized === "for luna avigail" ||
+    normalized.includes("for luna")
+  ) {
+    return "luna";
+  }
   return null;
+}
+
+export const KONAMI_PREFIX = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight"] as const;
+
+export const KONAMI_VARIANTS: Record<EasterEggKey, readonly string[]> = {
+  kids: [...KONAMI_PREFIX, "KeyK"],
+  kaylee: [...KONAMI_PREFIX, "KeyA"],
+  summer: [...KONAMI_PREFIX, "KeyS"],
+  alexis: [...KONAMI_PREFIX, "KeyJ"],
+  luna: [...KONAMI_PREFIX, "KeyL"],
+};
+
+export function matchKonamiVariant(sequence: string[]): EasterEggKey | null {
+  for (const key of EASTER_EGG_KEYS) {
+    const variant = KONAMI_VARIANTS[key];
+    if (sequence.length < variant.length) continue;
+    const slice = sequence.slice(-variant.length);
+    if (variant.every((code, index) => slice[index] === code)) return key;
+  }
+  return null;
+}
+
+export function paletteLabelForEgg(eggKey: EasterEggKey) {
+  if (eggKey === "kids") return "Open family starlight keepsake";
+  if (eggKey === "kaylee") return "Open Kaylee Alexis keepsake";
+  if (eggKey === "summer") return "Open Summer Skye keepsake";
+  if (eggKey === "alexis") return "Open Alexis Isabella-Jane keepsake";
+  return "Open Luna Avigail keepsake";
 }

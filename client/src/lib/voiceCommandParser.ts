@@ -43,7 +43,7 @@ export interface ParsedVoiceCommand {
   hawking?: HawkingToggle;
   trackEyes?: boolean;
   scroll?: ScrollTarget;
-  eggKey?: "kids" | "kaylee";
+  eggKey?: "kids" | "kaylee" | "summer" | "alexis" | "luna";
 }
 
 const FILLER_WORDS = new Set([
@@ -243,8 +243,17 @@ export function parseVoiceCommand(raw: string): ParsedVoiceCommand {
   if (normalized === "for my kids" || normalized.includes("for my kids") || normalized === "4444 kids" || normalized === "4444kids") {
     return { ...base, kind: "easter-egg", eggKey: "kids", label: "Open kids Easter egg" };
   }
-  if (normalized === "for kaylee" || normalized.includes("for kaylee") || normalized === "kaylee" || normalized === "kaylee4444") {
-    return { ...base, kind: "easter-egg", eggKey: "kaylee", label: "Open Kaylee Easter egg" };
+  if (normalized === "for kaylee" || normalized.includes("for kaylee") || normalized === "kaylee" || normalized === "kaylee4444" || normalized === "kaylee alexis" || normalized.includes("for kaylee alexis")) {
+    return { ...base, kind: "easter-egg", eggKey: "kaylee", label: "Open Kaylee Alexis Easter egg" };
+  }
+  if (normalized === "for summer" || normalized.includes("for summer") || normalized === "summer skye" || normalized === "summerskye") {
+    return { ...base, kind: "easter-egg", eggKey: "summer", label: "Open Summer Easter egg" };
+  }
+  if (normalized === "for alexis" || normalized.includes("for alexis") || normalized === "alexis jane" || normalized === "alexisjane") {
+    return { ...base, kind: "easter-egg", eggKey: "alexis", label: "Open Alexis Easter egg" };
+  }
+  if (normalized === "for luna" || normalized.includes("for luna") || normalized === "luna avigail" || normalized === "lunaavigail") {
+    return { ...base, kind: "easter-egg", eggKey: "luna", label: "Open Luna Easter egg" };
   }
 
   if (
@@ -428,5 +437,5 @@ export const VOICE_HELP_LINES = [
   "Hawking mode, switch mode, accessibility mode",
   "Track Eyes to enable dwell-to-click; say stop tracking eyes or eyes off to disable",
   "Scroll down, scroll up, top, bottom, go back, help",
-  "For my kids, for Kaylee",
+  "For my kids, for Kaylee, for Summer, for Alexis, for Luna",
 ] as const;

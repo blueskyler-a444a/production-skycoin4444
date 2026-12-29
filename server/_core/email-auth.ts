@@ -36,6 +36,8 @@ const sessionTtlMs = 8 * 60 * 60 * 1000;
 const GENERIC_SIGNIN = "Unable to sign in with those credentials.";
 const GENERIC_SIGNUP = "Unable to create an account with those details.";
 const GENERIC_RESET = "If that email can receive mail, a reset message is on the way.";
+const PGP_PASSWORD_SETUP = "This email is on a PGP account without a password. Use the PGP tab to sign in, then add email login in Settings. You can also request a one-time code.";
+const ADMIN_PGP_ONLY = "Admin accounts sign in with PGP only. Use the PGP tab.";
 const usernamePattern = /^[a-zA-Z0-9_]{3,32}$/;
 
 function fail(res: Response, status: number, error: string) {
@@ -183,6 +185,12 @@ export function registerEmailAuthRoutes(app: Express) {
     const accountKey = `login:${email}`;
     if (await isAccountLocked(accountKey)) return fail(res, 429, "Too many email auth attempts.");
     const user = await findUserByEmail(email);
+    if (user?.role === "admin") {
+      return fail(res, 403, ADMIN_PGP_ONLY);
+    }
+    if (user && !user.passwordHash) {
+      return fail(res, 401, PGP_PASSWORD_SETUP);
+    }
     const matched = await checkPassword(user, password);
     if (!user || !matched || !user.passwordHash) {
       await recordAccountFailure(accountKey);
@@ -226,7 +234,7 @@ export function registerEmailAuthRoutes(app: Express) {
     const email = normalizeEmail(req.body?.email);
     if (email) {
       const user = await findUserByEmail(email);
-      if (user?.passwordHash) {
+      if (user && user.role !== "admin") {
         const token = await issueEmailToken({
           userId: user.id,
           emailNormalized: email,
@@ -253,6 +261,8 @@ export function registerEmailAuthRoutes(app: Express) {
     if (!email || token.length < 6 || policy) return fail(res, 400, policy || "Password reset failed.");
     const consumed = await consumeEmailToken({ emailNormalized: email, purpose: "reset", token });
     if (!consumed?.userId) return fail(res, 400, "Password reset failed.");
+    const resetUser = await findUserById(consumed.userId);
+    if (!resetUser || resetUser.role === "admin") return fail(res, 400, "Password reset failed.");
     await setUserPassword(consumed.userId, password);
     await clearAccountFailures(`login:${email}`);
     res.json({ success: true });
@@ -264,7 +274,7 @@ export function registerEmailAuthRoutes(app: Express) {
     const email = normalizeEmail(req.body?.email);
     if (email) {
       const user = await findUserByEmail(email);
-      if (user) {
+      if (user && user.role !== "admin") {
         const token = await issueEmailToken({
           userId: user.id,
           emailNormalized: email,
@@ -299,6 +309,7 @@ export function registerEmailAuthRoutes(app: Express) {
     if (!consumed?.userId) return fail(res, 401, GENERIC_SIGNIN);
     const user = await findUserById(consumed.userId);
     if (!user || user.suspendedAt) return fail(res, 401, GENERIC_SIGNIN);
+    if (user.role === "admin") return fail(res, 403, ADMIN_PGP_ONLY);
     await touchLastSignedIn(user.id);
     await issueSession(req, res, user);
   });
