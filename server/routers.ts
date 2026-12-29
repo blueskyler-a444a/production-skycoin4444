@@ -154,6 +154,8 @@ import { charityKarmaRouter } from "./sprint77-router";
 import { creatorsVipRouter, hangoutsRouter, jukeboxRouter, skyReelsRouter } from "./sprint79-router";
 import { sprint83Router } from "./sprint83-router";
 import { casualPlayRouter } from "./casual-play-router";
+import { guestPlayRouter } from "./sprint89-router";
+import { sprint86Router } from "./sprint86-router";
 import { translationRouter } from "./translation-router";
 import { teachingRouter } from "./teaching-router";
 import { stripeRouter } from "./stripe-router";
@@ -197,6 +199,7 @@ export const appRouter = router({
   rewards: rewardsRouter,
   leaderboards: leaderboardsRouter,
   guest: guestSandboxRouter,
+  guestPlay: guestPlayRouter,
   quests: starterQuestsRouter,
   squads: squadsRouter,
   chests: chestsRouter,
@@ -216,6 +219,7 @@ export const appRouter = router({
   viralShare: viralShareRouter,
   sprint83: sprint83Router,
   casualPlay: casualPlayRouter,
+  sprint86: sprint86Router,
   translation: translationRouter,
   teaching: teachingRouter,
   stripe: stripeRouter,

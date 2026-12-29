@@ -1,16 +1,5 @@
-import { HonestPreviewPage } from "@/components/HonestPreviewPage";
+import { GuestQuickGame } from "@/components/guest/GuestQuickGame";
 
 export default function GamePlinko() {
-  return (
-    <HonestPreviewPage
-      feature="Plinko"
-      title="Plinko wagering is disabled"
-      description="This page does not invent SKY444 balances, wagers, or drop payouts."
-      details="Arcade wagering stays disabled while financial features are off. Open Arcade for the disabled-game list."
-      primaryHref="/arcade"
-      primaryLabel="Open Arcade"
-      secondaryHref="/gaming"
-      secondaryLabel="Gaming status"
-    />
-  );
+  return <GuestQuickGame game="plinko" title="Neon Plinko" blurb="Drop a ball through the pegs into multiplier buckets." />;
 }

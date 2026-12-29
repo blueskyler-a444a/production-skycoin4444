@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { clearGuestSandboxCache, readGuestSandboxCache } from "@/lib/guestSandbox";
+import { readGuestPlayCache } from "@/lib/guestPlay";
 import { emitRewardBurst } from "@/lib/rewardFx";
 import { toast } from "sonner";
 
@@ -9,15 +10,20 @@ export function GuestBonusClaimer() {
   const { isAuthenticated } = useAuth();
   const claimed = useRef(false);
   const claim = trpc.guest.claimWelcomeBonus.useMutation();
+  const migratePlay = trpc.guestPlay.migrateProgress.useMutation();
   const utils = trpc.useUtils();
 
   useEffect(() => {
     if (!isAuthenticated || claimed.current) return;
     const params = new URLSearchParams(window.location.search);
     const cached = readGuestSandboxCache();
-    const wantsClaim = params.get("claimGuestBonus") === "1" || Boolean(cached?.token);
+    const playCache = readGuestPlayCache();
+    const wantsClaim = params.get("claimGuestBonus") === "1" || Boolean(cached?.token) || Boolean(playCache?.token);
     if (!wantsClaim) return;
     claimed.current = true;
+    if (playCache?.token) {
+      migratePlay.mutate({ token: playCache.token });
+    }
     claim.mutate(
       { token: cached?.token },
       {
@@ -39,7 +45,7 @@ export function GuestBonusClaimer() {
         },
       },
     );
-  }, [isAuthenticated, claim, utils]);
+  }, [isAuthenticated, claim, migratePlay, utils]);
 
   return null;
 }

@@ -5,6 +5,7 @@ import { Sky444tTreasuryBanner } from "@/components/Sky444tTreasuryBanner";
 import { DailyQuestsPanel } from "@/components/DailyQuestsPanel";
 import { DailyWheelCard } from "@/components/DailyWheelModal";
 import { StreakChestTrack } from "@/components/StreakChestTrack";
+import { StreakVaultCard } from "@/components/StreakVaultClaimModal";
 import { CharityBossGoalCard } from "@/components/CharityBossGoalCard";
 import { IMPACT_GAMES } from "@shared/ecosystem-impact";
 import { SKY444T_TOKEN } from "@shared/sky444t-treasury";
@@ -35,6 +36,11 @@ export default function GamingHub() {
           </p>
           <p className="mt-2 max-w-2xl text-xs text-amber-200/80">{SKY444T_TOKEN.disclaimer} No fiat cash-out.</p>
         </div>
+        <Link href="/game/blackjack" className="block rounded-[28px] border border-emerald-300/30 bg-[linear-gradient(135deg,rgba(16,185,129,0.2),transparent)] p-5" data-testid="gaming-featured-blackjack">
+          <p className="font-mono text-[10px] tracking-[0.24em] text-emerald-200">FEATURED · NO SIGN-IN</p>
+          <h2 className="mt-1 text-2xl font-black">Blackjack pays 3:2</h2>
+          <p className="mt-1 text-sm text-white/60">Sit at the felt table immediately with demo chips. Hit, stand, double, split, then deal again.</p>
+        </Link>
         <GuestBrowseCta surface="gaming" />
         <section className="rounded-2xl border border-cyan-400/20 p-4" data-testid="gaming-quick-play">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -63,6 +69,7 @@ export default function GamingHub() {
           <DailyWheelCard />
           <CharityBossGoalCard />
         </div>
+        <StreakVaultCard />
         <StreakChestTrack />
         <div className="rounded-2xl border border-white/10 p-4">
           <div className="flex justify-between text-xs text-white/50">
@@ -106,7 +113,8 @@ export default function GamingHub() {
 
         <div className="flex flex-wrap gap-3">
           <Link href="/gaming-for-charity" className="rounded-full bg-amber-400/15 px-4 py-2 text-sm text-amber-200">Open play-to-impact hub</Link>
-          <Link href="/arcade" className="rounded-full border border-white/10 px-4 py-2 text-sm">Arcade previews</Link>
+          <Link href="/arcade" className="rounded-full border border-white/10 px-4 py-2 text-sm">Open guest arcade</Link>
+          <Link href="/game/blackjack" className="rounded-full bg-emerald-400/15 px-4 py-2 text-sm text-emerald-100">Play Blackjack</Link>
         </div>
 
         <div className="grid gap-4 lg:grid-cols-2">

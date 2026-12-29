@@ -200,7 +200,18 @@ export async function recordTickerHighlight(input: {
   href?: string | null;
 }) {
   const existingMemory = memory.ticker.find((row) => row.sourceKey === input.sourceKey);
-  if (existingMemory) return existingMemory;
+  if (existingMemory) {
+    existingMemory.headline = input.headline.slice(0, 240);
+    existingMemory.href = input.href ?? existingMemory.href;
+    await withDb(async (db) => {
+      await db.update(globalActivityTicker).set({
+        headline: existingMemory.headline,
+        href: existingMemory.href,
+      }).where(eq(globalActivityTicker.sourceKey, existingMemory.sourceKey));
+      return true;
+    }, false);
+    return existingMemory;
+  }
   const handle = await actorHandle(input.actorUserId);
   const row: TickerRow = {
     id: memory.nextTickerId++,
@@ -228,6 +239,9 @@ export async function recordTickerHighlight(input: {
       return Number((result as { insertId?: number }).insertId ?? row.id);
     } catch {
       const [existing] = await db.select().from(globalActivityTicker).where(eq(globalActivityTicker.sourceKey, row.sourceKey)).limit(1);
+      if (existing) {
+        await db.update(globalActivityTicker).set({ headline: row.headline, href: row.href }).where(eq(globalActivityTicker.id, existing.id));
+      }
       return existing?.id ?? row.id;
     }
   }, row.id);
@@ -289,7 +303,7 @@ async function refreshLiveHighlights() {
         sourceKey: `board:${thread.id}`,
         kind: slug === "litty" ? "litty" : "board",
         actorUserId: op?.authorUserId ?? null,
-        headline: `${slug === "litty" ? "Litty Lounge" : `/${slug}/`} highlight: ${thread.subject}`.slice(0, 240),
+        headline: `${board?.title || (slug === "litty" ? "Litty Lounge" : slug)} highlight: ${thread.subject}`.slice(0, 240),
         href: `/boards/${slug}/${thread.id}`,
       });
     }
@@ -482,6 +496,10 @@ export async function spinDailyWheel(userId: number) {
     inventory: await readInventory(userId),
     disclaimer: HABIT_LOOPS_DISCLAIMER,
   };
+}
+
+export async function peekLoginStreak(userId: number): Promise<StreakRow> {
+  return loadStreak(userId);
 }
 
 async function loadStreak(userId: number): Promise<StreakRow> {

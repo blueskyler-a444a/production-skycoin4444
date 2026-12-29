@@ -15,7 +15,7 @@ import {
 import { trpc } from "@/lib/trpc";
 
 const PILLS = [
-  { href: "/game/blackjack", label: "Blackjack", icon: Spade, testId: "pill-blackjack" },
+  { href: "/game/blackjack", label: "Play Blackjack", icon: Spade, testId: "pill-blackjack" },
   { href: "/arcade", label: "Arcade", icon: Gamepad2, testId: "pill-arcade" },
   { href: "/play", label: "Quick Play", icon: Gamepad2, testId: "pill-quick-play" },
   { href: "/gaming", label: "Daily Wheel", icon: Zap, testId: "pill-daily-wheel" },
@@ -134,14 +134,18 @@ export function HomeLiveHero() {
       </div>
 
       <div className="mt-4 flex flex-wrap justify-center gap-2" data-testid="home-quick-pills">
-        {PILLS.map((pill) => (
+        {PILLS.map((pill, index) => (
           <Link
             key={pill.href + pill.label}
             href={pill.href}
             data-testid={pill.testId}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-white hover:border-cyan-400/50 hover:bg-cyan-400/10"
+            className={
+              index === 0
+                ? "inline-flex items-center gap-1.5 rounded-full border border-amber-300/70 bg-amber-300 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-amber-200"
+                : "inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-white hover:border-cyan-400/50 hover:bg-cyan-400/10"
+            }
           >
-            <pill.icon className="h-3.5 w-3.5 text-cyan-300" />
+            <pill.icon className={index === 0 ? "h-3.5 w-3.5 text-slate-950" : "h-3.5 w-3.5 text-cyan-300"} />
             {pill.label}
           </Link>
         ))}
