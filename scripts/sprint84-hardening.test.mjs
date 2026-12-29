@@ -33,6 +33,7 @@ test("Sprint 84 wires opt-in celebration FX, charity pledge cards, and page poli
   assert.match(read("client/src/pages/GamingHub.tsx"), /page-shell-safe/);
   assert.match(read("client/src/pages/Marketplace.tsx"), /page-shell-safe/);
   assert.match(read("client/src/pages/StudioHub.tsx"), /page-shell-safe/);
+  assert.match(read("client/src/components/TrustFooterBadge.tsx"), /pb-40/);
   assert.match(read(".env.example"), /ENABLE_FINANCIAL_FEATURES=false/);
   assert.match(read("server/_core/oauth.ts"), /status\(410\)/);
   assert.doesNotMatch(about, /Charity Impact Calculator/);

@@ -12,6 +12,7 @@ Branched from GitHub `main` at `38e5159`. Founder portraits and bio copy on `/ab
 - Interactive Charity Impact Calculator and shareable Pledge Card on `/charity` and `/karma`
 - Modeled cause rates reuse the published Good Karma illustrations and label SKY444T as a testnet utility credit
 - Polish pass on `/hangouts`, `/reels`, `/academy`, `/dating`, `/gaming`, `/shop`, `/karma`, and `/studio` for 390px and 1280px, with extra bottom space so VoiceControlBar stays reachable
+- Trust footer padding on small screens so canary / mod-log / dead-drop links stay above the mobile nav and VoiceControlBar
 
 ## Guardrails
 - SKY444T remains a $0 Sepolia testnet utility credit modeled at $0.44
