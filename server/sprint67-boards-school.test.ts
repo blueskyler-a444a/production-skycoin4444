@@ -172,9 +172,9 @@ describe("Sprint 67 imageboards, Sky School, Super Shop, and fairness", () => {
   });
 
   it("publishes five Sky School tracks with ordered lessons and server-scored quizzes", () => {
-    expect(SKY_SCHOOL_TRACKS).toHaveLength(5);
+    expect(SKY_SCHOOL_TRACKS).toHaveLength(11);
     expect(SKY_SCHOOL_LESSONS.length).toBeGreaterThanOrEqual(15);
-    expect(SKY_SCHOOL_QUIZZES).toHaveLength(5);
+    expect(SKY_SCHOOL_QUIZZES).toHaveLength(11);
   });
 
   it.each(SKY_SCHOOL_TRACKS.map((track) => track.id))("loads track %s with lessons and a quiz", (trackId) => {

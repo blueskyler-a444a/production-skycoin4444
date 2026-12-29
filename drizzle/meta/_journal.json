@@ -309,6 +309,13 @@
       "when": 1798197300000,
       "tag": "0052_image_upload_fallback",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "5",
+      "when": 1798243600000,
+      "tag": "0053_sky_school_2_missing_areas",
+      "breakpoints": true
     }
   ]
 }

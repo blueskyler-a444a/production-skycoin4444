@@ -95,7 +95,7 @@ test('growth sprint migration is journaled as 0034 after 0032 and stays MySQL-co
   assert.equal(tags.includes('0044_sprint94_super_shop_checkout'), true);
   assert.equal(tags.includes('0046_sprint96_community_voting'), true);
   assert.equal(tags.includes('0047_sprint97_trump_doge_hub'), true);
-  assert.equal(tags.at(-1), '0052_image_upload_fallback');
+  assert.equal(tags.at(-1), '0053_sky_school_2_missing_areas');
   assert.ok(tags.indexOf('0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs') < tags.indexOf('0033_sprint82_squads_chests_bounties_impact_map'));
   assert.ok(tags.indexOf('0033_sprint82_squads_chests_bounties_impact_map') < tags.indexOf('0034_referrals_notifications_zaps'));
   assert.ok(tags.indexOf('0034_referrals_notifications_zaps') < tags.indexOf('0035_sprint83_flash_drops_hope_modes_studio'));
@@ -399,16 +399,32 @@ test('sprint 97 trump doge hub migration is journaled as 0047 and stays MySQL-co
   assert.match(sql, /--> statement-breakpoint/);
 });
 
-test('image upload fallback migration is journaled as 0052 and stays last', () => {
+test('image upload fallback migration is journaled as 0052 and stays MySQL-compatible', () => {
   const sql = readFileSync(new URL('../drizzle/0052_image_upload_fallback.sql', import.meta.url), 'utf8');
   const tags = journal.entries.map(entry => entry.tag);
   const entry = journal.entries.find(item => item.tag === '0052_image_upload_fallback');
   assert.equal(tags.includes('0052_image_upload_fallback'), true);
-  assert.equal(tags.at(-1), '0052_image_upload_fallback');
   assert.equal(entry.when, 1798197300000);
   assert.ok(entry.when > 1798196400000);
   assert.ok(entry.when < 1798198200000);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `uploaded_objects`/);
   assert.match(sql, /longblob/);
   assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+});
+
+test('sky school 2 missing areas migration is journaled as 0053 and stays last', () => {
+  const sql = readFileSync(new URL('../drizzle/0053_sky_school_2_missing_areas.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  const entry = journal.entries.find(item => item.tag === '0053_sky_school_2_missing_areas');
+  const previous = journal.entries.find(item => item.tag === '0052_image_upload_fallback');
+  assert.equal(tags.includes('0053_sky_school_2_missing_areas'), true);
+  assert.equal(tags.at(-1), '0053_sky_school_2_missing_areas');
+  assert.equal(entry.when, 1798243600000);
+  assert.ok(entry.when > previous.when);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `sky_school_academy_certificates`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `community_event_rsvps`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `support_tickets`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `creator_link_pages`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
 });

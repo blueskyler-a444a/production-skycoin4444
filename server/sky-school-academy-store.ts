@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { getDb } from "./db";
 import {
@@ -15,9 +16,10 @@ import {
   scoreQuiz,
   studyTutorFallback,
 } from "@shared/sky-school-catalog";
-import { SKY444T_REWARDS, SKY444T_TOKEN } from "@shared/sky444t-treasury";
+import { SKY444T_REWARDS, SKY444T_TOKEN, isFinancialSandboxEnabled } from "@shared/sky444t-treasury";
 import { awardSky444tOnce } from "./ecosystem-pillars-store";
 import {
+  skySchoolAcademyCertificates,
   skySchoolAcademyLessons,
   skySchoolAcademyQuizzes,
   skySchoolAcademyTracks,
@@ -26,11 +28,13 @@ import {
   skySchoolQuizAttempts,
   skySchoolRewardClaims,
 } from "../drizzle/schema-extended";
+import { users } from "../drizzle/schema";
 
 type ProgressRow = { userId: number; lessonId: string; trackId: string };
 type AttemptRow = { userId: number; quizId: string; trackId: string; answers: number[]; percent: number; passed: boolean };
 type BadgeRow = { userId: number; badgeId: string; trackId: string };
 type ClaimRow = { userId: number; milestoneId: string; reason: string; amount: number };
+type CertRow = { userId: number; trackId: string; displayName: string; verificationHash: string; issuedAt: Date };
 
 const memory = {
   seeded: false,
@@ -38,6 +42,7 @@ const memory = {
   attempts: [] as AttemptRow[],
   badges: [] as BadgeRow[],
   claims: [] as ClaimRow[],
+  certs: [] as CertRow[],
 };
 
 async function withDb<T>(fn: (db: NonNullable<Awaited<ReturnType<typeof getDb>>>) => Promise<T>, fallback: T): Promise<T> {
@@ -166,9 +171,60 @@ async function recordClaim(userId: number, milestoneId: string, reason: string, 
 
 async function grantMilestone(userId: number, milestoneId: string, reason: keyof typeof SKY444T_REWARDS) {
   const claimed = await recordClaim(userId, milestoneId, reason, SKY444T_REWARDS[reason]);
-  if (!claimed) return { awarded: 0, alreadyClaimed: true };
+  if (!claimed) return { awarded: 0, alreadyClaimed: true, gated: false };
+  if (!isFinancialSandboxEnabled()) {
+    return { awarded: 0, alreadyClaimed: false, gated: true };
+  }
   const award = await awardSky444tOnce(userId, reason, milestoneId);
-  return { awarded: award.success ? award.amount : 0, alreadyClaimed: false };
+  return { awarded: award.success ? award.amount : 0, alreadyClaimed: false, gated: false };
+}
+
+async function displayNameFor(userId: number) {
+  const dbName = await withDb(async (db) => {
+    const [row] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+    return row?.displayName || row?.username || row?.name || `Learner ${userId}`;
+  }, null as string | null);
+  return dbName || `Learner ${userId}`;
+}
+
+function certificateHash(userId: number, trackId: string, issuedAt: Date) {
+  return createHash("sha256").update(`sky-school:${userId}:${trackId}:${issuedAt.toISOString()}`).digest("hex").slice(0, 40);
+}
+
+async function listCertificates(userId: number) {
+  const dbRows = await withDb(async (db) => {
+    const rows = await db.select().from(skySchoolAcademyCertificates).where(eq(skySchoolAcademyCertificates.userId, userId));
+    return rows.map((row) => ({
+      userId: row.userId,
+      trackId: row.trackId,
+      displayName: row.displayName,
+      verificationHash: row.verificationHash,
+      issuedAt: row.issuedAt,
+    }));
+  }, null as CertRow[] | null);
+  if (dbRows) return dbRows;
+  return memory.certs.filter((row) => row.userId === userId);
+}
+
+async function issueCertificate(userId: number, trackId: string) {
+  const existing = (await listCertificates(userId)).find((row) => row.trackId === trackId);
+  if (existing) return existing;
+  const issuedAt = new Date();
+  const cert: CertRow = {
+    userId,
+    trackId,
+    displayName: await displayNameFor(userId),
+    verificationHash: certificateHash(userId, trackId, issuedAt),
+    issuedAt,
+  };
+  memory.certs.push(cert);
+  await withDb(async (db) => {
+    await db.insert(skySchoolAcademyCertificates).values(cert).onDuplicateKeyUpdate({
+      set: { displayName: cert.displayName },
+    });
+    return true;
+  }, false);
+  return cert;
 }
 
 export async function getAcademyCatalog(userId?: number | null) {
@@ -207,7 +263,26 @@ export async function getAcademyCatalog(userId?: number | null) {
     })),
     token: SKY444T_TOKEN,
     disclaimer: SKY444T_TOKEN.disclaimer,
+    rewardsEnabled: isFinancialSandboxEnabled(),
+    certificates: userId ? await listCertificates(userId) : [],
+    hud: await schoolHud(userId ?? null),
   };
+}
+
+async function schoolHud(userId: number | null) {
+  try {
+    const engagement = await import("./engagement-store");
+    const hud = await engagement.getEngagementHud(userId);
+    return {
+      streak: hud.streak,
+      bestStreak: hud.bestStreak,
+      xp: hud.xp,
+      quizStreak: hud.quizStreak,
+      rank: hud.rank,
+    };
+  } catch {
+    return { streak: 0, bestStreak: 0, xp: 0, quizStreak: 0, rank: null };
+  }
 }
 
 export async function getAcademyTrack(trackId: string, userId?: number | null) {
@@ -323,6 +398,7 @@ async function maybeCompleteTrack(userId: number, trackId: string) {
   if (lessonsDone && mastered) {
     const grant = await grantMilestone(userId, `track-complete:${trackId}`, "studyTrackComplete");
     if (grant.awarded) rewards.push({ milestoneId: `track-complete:${trackId}`, amount: grant.awarded });
+    await issueCertificate(userId, trackId);
   }
   if (SKY_SCHOOL_BADGES.every((badge) => badges.some((row) => row.badgeId === badge.id) || (mastered && badge.id === track.badgeId))) {
     const latest = await earnedBadges(userId);
@@ -388,7 +464,43 @@ export async function submitAcademyQuiz(userId: number, quizId: string, answers:
     token: SKY444T_TOKEN.symbol,
     disclaimer: SKY444T_TOKEN.disclaimer,
     xpAwarded: 30,
+    rewardsEnabled: isFinancialSandboxEnabled(),
+    certificate: scored.passed ? (await listCertificates(userId)).find((row) => row.trackId === quiz.trackId) ?? null : null,
   };
+}
+
+export async function getAcademyCertificate(hash: string) {
+  const mem = memory.certs.find((cert) => cert.verificationHash === hash);
+  const dbCert = await withDb(async (db) => {
+    const [row] = await db.select().from(skySchoolAcademyCertificates).where(eq(skySchoolAcademyCertificates.verificationHash, hash)).limit(1);
+    return row
+      ? {
+          userId: row.userId,
+          trackId: row.trackId,
+          displayName: row.displayName,
+          verificationHash: row.verificationHash,
+          issuedAt: row.issuedAt,
+        }
+      : null;
+  }, null as CertRow | null);
+  const cert = dbCert ?? mem ?? null;
+  if (!cert) return null;
+  return {
+    ...cert,
+    track: getSkySchoolTrack(cert.trackId),
+    valid: true,
+    verifyPath: `/sky-school/certificate/${cert.verificationHash}`,
+    disclaimer: SKY444T_TOKEN.disclaimer,
+  };
+}
+
+export async function listAcademyCertificates(userId: number) {
+  const rows = await listCertificates(userId);
+  return rows.map((cert) => ({
+    ...cert,
+    track: getSkySchoolTrack(cert.trackId),
+    verifyPath: `/sky-school/certificate/${cert.verificationHash}`,
+  }));
 }
 
 export async function tutorAcademyLesson(lessonId: string, message: string) {

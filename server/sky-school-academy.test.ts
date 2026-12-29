@@ -19,6 +19,12 @@ describe("Sky School academy catalog", () => {
       "AI Integration",
       "Cryptography & PGP",
       "Web3 Testnet Basics",
+      "Crypto & Blockchain basics",
+      "Trading & Risk",
+      "AI & Prompting",
+      "Web Dev",
+      "DevOps",
+      "Financial literacy",
     ]);
     expect(SKY_SCHOOL_LESSONS.length).toBeGreaterThanOrEqual(20);
     expect(SKY_SCHOOL_LESSONS.every((lesson) => lesson.body.join(" ").length > 200)).toBe(true);

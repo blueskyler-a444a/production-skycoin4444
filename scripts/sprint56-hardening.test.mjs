@@ -14,7 +14,7 @@ test('secondary catalog routes no longer invent live telemetry', () => {
     'client/src/pages/NFTGallery.tsx': /NFT listings are unpublished/,
     'client/src/pages/StripeCheckout.tsx': /Checkout is not available/,
     'client/src/pages/Discover.tsx': /stored platform data/,
-    'client/src/pages/Events.tsx': /No scheduled events are published/,
+    'client/src/pages/Events.tsx': /does not invent attendee counts/,
     'client/src/pages/Features.tsx': /Feature counts are unpublished/,
     'client/src/pages/KnowledgeBase.tsx': /No ICO, presale, whitelist, or public token offering is open/,
     'client/src/pages/MobileApp.tsx': /No mobile app is published/,

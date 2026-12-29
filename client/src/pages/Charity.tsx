@@ -37,6 +37,8 @@ export default function Charity() {
     { limit: 50 }, { enabled: isAuthenticated, refetchInterval: 30000 }
   );
   const { data: charityStats } = trpc.charity.stats.useQuery();
+  const transparency = trpc.missingAreas.charityTransparency.useQuery();
+  const wagerHistory = trpc.ecosystemPillars.wagerHistory.useQuery(undefined, { enabled: isAuthenticated });
   const { data: impactSummary } = trpc.ecosystemPillars.impact.useQuery();
   const { data: growthCharity } = trpc.growthLoop.charityMilestones.useQuery(undefined, { refetchInterval: 8000 });
   const impactMetrics = [
@@ -150,6 +152,7 @@ export default function Charity() {
               <TabsTrigger value="impact" className="flex-1 whitespace-nowrap">
                 <BarChart3 className="w-4 h-4 mr-1.5" /> Impact
               </TabsTrigger>
+              <TabsTrigger value="wagers" className="flex-1 whitespace-nowrap">Wager history</TabsTrigger>
             </TabsList>
             </div>
 
@@ -279,6 +282,39 @@ export default function Charity() {
             </TabsContent>
 
             {/* Impact Analytics Tab */}
+            <TabsContent value="wagers" className="mt-6">
+              <div className="space-y-4">
+                <div className="rounded-xl border border-border/50 bg-card/80 p-5">
+                  <h2 className="text-lg font-bold">Transparent totals from recorded rows</h2>
+                  <p className="mt-2 text-sm text-muted-foreground">{transparency.data?.disclaimer}</p>
+                  <p className="mt-3 font-mono text-sm">Impact points: {transparency.data?.impact.totalPoints ?? impactSummary?.totalPoints ?? 0}</p>
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                    {(transparency.data?.causes ?? []).map((cause) => {
+                      const live = transparency.data?.impact.byCause.find((row) => row.id === cause.id);
+                      return (
+                        <div key={cause.id} className="rounded-xl border border-border/40 p-3">
+                          <p className="font-medium">{cause.name}</p>
+                          <p className="text-xs text-muted-foreground">{cause.summary}</p>
+                          <p className="mt-2 font-mono text-xs">{live?.points ?? 0} recorded points</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-border/50 bg-card/80 p-5">
+                  <h2 className="text-lg font-bold">Charity wager history</h2>
+                  {!isAuthenticated && <p className="mt-2 text-sm text-muted-foreground">Sign in to see your recorded charity wager rounds.</p>}
+                  {isAuthenticated && (wagerHistory.data ?? []).length === 0 && <p className="mt-2 text-sm text-muted-foreground">No charity wager rounds recorded for this account.</p>}
+                  {(wagerHistory.data ?? []).map((row: any, index: number) => (
+                    <div key={`${row.game}-${index}`} className="mt-2 flex justify-between text-sm">
+                      <span>{row.game} · {row.causeId}</span>
+                      <span className="font-mono">{row.wager} SKY444T · {row.charityPoints} pts</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </TabsContent>
+
             <TabsContent value="impact" className="mt-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="p-5 rounded-xl border border-border/50 bg-card/80">

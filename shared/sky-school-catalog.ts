@@ -1,3 +1,10 @@
+import {
+  SKY_SCHOOL_2_BADGES,
+  SKY_SCHOOL_2_LESSONS,
+  SKY_SCHOOL_2_QUIZZES,
+  SKY_SCHOOL_2_TRACKS,
+} from "./sky-school-2-catalog";
+
 export type SkySchoolLevel = "beginner" | "intermediate" | "advanced";
 
 export type SkySchoolTrack = {
@@ -8,6 +15,9 @@ export type SkySchoolTrack = {
   glyph: string;
   courseId: string;
   badgeId: string;
+  relatedHref?: string;
+  relatedLabel?: string;
+  status?: "Live" | "Beta" | "Planned";
 };
 
 export type SkySchoolLesson = {
@@ -54,7 +64,7 @@ export type SkySchoolMilestone = {
   rewardReason: "studyLesson" | "studyQuizMastery" | "studyTrackComplete" | "studyAcademyComplete";
 };
 
-export const SKY_SCHOOL_TRACKS: SkySchoolTrack[] = [
+const SKY_SCHOOL_CORE_TRACKS: SkySchoolTrack[] = [
   {
     id: "full-stack",
     title: "Full-Stack Engineering",
@@ -99,10 +109,13 @@ export const SKY_SCHOOL_TRACKS: SkySchoolTrack[] = [
     glyph: "W3",
     courseId: "web3-testnet-basics",
     badgeId: "badge-web3-testnet",
+    status: "Live",
   },
 ];
 
-export const SKY_SCHOOL_LESSONS: SkySchoolLesson[] = [
+export const SKY_SCHOOL_TRACKS: SkySchoolTrack[] = [...SKY_SCHOOL_CORE_TRACKS, ...SKY_SCHOOL_2_TRACKS];
+
+const SKY_SCHOOL_CORE_LESSONS: SkySchoolLesson[] = [
   {
     id: "fs-http-contracts",
     trackId: "full-stack",
@@ -505,7 +518,9 @@ export const SKY_SCHOOL_LESSONS: SkySchoolLesson[] = [
   },
 ];
 
-export const SKY_SCHOOL_QUIZZES: SkySchoolQuiz[] = [
+export const SKY_SCHOOL_LESSONS: SkySchoolLesson[] = [...SKY_SCHOOL_CORE_LESSONS, ...SKY_SCHOOL_2_LESSONS];
+
+const SKY_SCHOOL_CORE_QUIZZES: SkySchoolQuiz[] = [
   {
     id: "quiz-full-stack",
     trackId: "full-stack",
@@ -728,19 +743,22 @@ export const SKY_SCHOOL_QUIZZES: SkySchoolQuiz[] = [
   },
 ];
 
+export const SKY_SCHOOL_QUIZZES: SkySchoolQuiz[] = [...SKY_SCHOOL_CORE_QUIZZES, ...SKY_SCHOOL_2_QUIZZES];
+
 export const SKY_SCHOOL_BADGES: SkySchoolBadge[] = [
   { id: "badge-full-stack", trackId: "full-stack", title: "Full-Stack Builder", summary: "Passed the Full-Stack Engineering mastery quiz." },
   { id: "badge-devops-cloud", trackId: "devops-cloud", title: "Cloud Operator", summary: "Passed the DevOps & Cloud Security mastery quiz." },
   { id: "badge-ai-integration", trackId: "ai-integration", title: "Grounded Tutor", summary: "Passed the AI Integration mastery quiz." },
   { id: "badge-crypto-pgp", trackId: "crypto-pgp", title: "PGP Signer", summary: "Passed the Cryptography & PGP mastery quiz." },
   { id: "badge-web3-testnet", trackId: "web3-testnet", title: "Testnet Cartographer", summary: "Passed the Web3 Testnet Basics mastery quiz." },
+  ...SKY_SCHOOL_2_BADGES,
 ];
 
 export const SKY_SCHOOL_MILESTONES: SkySchoolMilestone[] = [
   { id: "first-lesson", title: "First lesson complete", summary: "Finish any Sky School lesson.", rewardReason: "studyLesson" },
   { id: "first-mastery", title: "First mastery badge", summary: "Pass any track quiz at 70% or higher.", rewardReason: "studyQuizMastery" },
   { id: "track-complete", title: "Track complete", summary: "Finish every lesson in a track and pass its quiz.", rewardReason: "studyTrackComplete" },
-  { id: "academy-complete", title: "Academy complete", summary: "Earn all five mastery badges.", rewardReason: "studyAcademyComplete" },
+  { id: "academy-complete", title: "Academy complete", summary: "Earn every published mastery badge.", rewardReason: "studyAcademyComplete" },
 ];
 
 export function getSkySchoolTrack(trackId: string) {
