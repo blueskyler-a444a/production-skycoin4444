@@ -6,6 +6,7 @@ import path from "path";
 import { createServer as createViteServer } from "vite";
 import viteConfig from "../../vite.config";
 import { injectRouteMeta, requestPathname, requestPublicOrigin } from "../../shared/route-meta";
+import { robotsTxt, sitemapXml } from "../../shared/seo";
 import { injectRuntimeSentryMeta } from "../../shared/sentry";
 import { runtimeSentryDsnForHtml } from "./runtime-config";
 
@@ -24,6 +25,18 @@ export async function setupVite(app: Express, server: Server) {
   });
 
   app.use(vite.middlewares);
+  app.get("/robots.txt", (req, res) => {
+    res
+      .status(200)
+      .set({ "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" })
+      .send(robotsTxt(requestPublicOrigin(req)));
+  });
+  app.get("/sitemap.xml", (req, res) => {
+    res
+      .status(200)
+      .set({ "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" })
+      .send(sitemapXml(requestPublicOrigin(req)));
+  });
   app.use("*", async (req, res, next) => {
     const url = req.originalUrl;
 

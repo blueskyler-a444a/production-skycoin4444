@@ -663,8 +663,12 @@ export async function playGuestGame(input: {
   const row = state.row;
   if (input.game === "daily-wheel") {
     const today = utcDayStamp();
-    const already = memory.rounds.find((round) => round.nonce === row.nonce && round.game === "daily-wheel" && utcDayStamp(round.createdAt) === today);
-    if (already) return { success: false as const, message: "Today's guest Daily Wheel spin is already used.", alreadySpun: true as const };
+    const alreadyMemory = memory.rounds.find((round) => round.nonce === row.nonce && round.game === "daily-wheel" && utcDayStamp(round.createdAt) === today);
+    const alreadyDb = await withDb(async (db) => {
+      const rows = await db.select().from(guestPlayRounds).where(eq(guestPlayRounds.nonce, row.nonce));
+      return rows.some((round) => round.game === "daily-wheel" && utcDayStamp(round.createdAt) === today);
+    }, false);
+    if (alreadyMemory || alreadyDb) return { success: false as const, message: "Today's guest Daily Wheel spin is already used.", alreadySpun: true as const };
   }
   const wager = input.game === "daily-wheel" ? 0 : clampGuestWager(input.wager ?? 5);
   if (input.game !== "daily-wheel" && wager == null) return { success: false as const, message: "Demo wager must be a whole chip amount between 1 and 50." };
@@ -914,7 +918,22 @@ export async function listGuestPlayHistory(token: string) {
     return rows as RoundRow[];
   }, [] as RoundRow[]);
   const rows = dbRows.length > 0 ? dbRows : memory.rounds.filter((round) => round.nonce === verified.nonce).slice(-20).reverse();
-  return rows;
+  return rows.map((round) => ({
+    id: round.id,
+    game: round.game,
+    wager: round.wager,
+    payout: round.payout,
+    won: round.won,
+    outcome: round.outcome,
+    nearMiss: round.nearMiss,
+    serverSeedHash: round.serverSeedHash,
+    serverSeed: round.serverSeed,
+    clientSeed: round.clientSeed,
+    seedNonce: round.seedNonce,
+    createdAt: round.createdAt,
+    cashValue: 0,
+    sky444t: 0,
+  }));
 }
 
 export async function verifyGuestPlayRound(input: { serverSeed: string; serverSeedHash: string; clientSeed: string; nonce: number }) {
