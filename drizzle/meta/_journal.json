@@ -285,6 +285,13 @@
     {
       "idx": 40,
       "version": "5",
+      "when": 1798185600000,
+      "tag": "0044_sprint94_super_shop_checkout",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "5",
       "when": 1798189200000,
       "tag": "0046_sprint96_community_voting",
       "breakpoints": true
