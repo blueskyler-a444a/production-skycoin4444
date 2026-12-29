@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { peekCapturedEmail, resetCapturedEmail } from "./email-provider";
 import {
   checkoutShopCart,
@@ -19,9 +19,14 @@ const shipping = {
   country: "US",
 };
 
-afterEach(() => {
+beforeEach(async () => {
   resetCapturedEmail();
-  resetShopCheckoutMemoryForTests();
+  await resetShopCheckoutMemoryForTests();
+});
+
+afterEach(async () => {
+  resetCapturedEmail();
+  await resetShopCheckoutMemoryForTests();
 });
 
 describe("sprint 94 cart merge and totals", () => {

@@ -613,12 +613,19 @@ export async function findOrderByStripeSession(sessionId: string) {
   return dbRow ?? memory.orders.find((order) => order.stripeSessionId === sessionId) ?? null;
 }
 
-export function resetShopCheckoutMemoryForTests() {
+export async function resetShopCheckoutMemoryForTests() {
   memory.carts.clear();
   memory.orders.length = 0;
   memory.webhookEvents.clear();
   memory.reviews.length = 0;
   memory.emails.length = 0;
+  await withDb(async (db) => {
+    await db.delete(shopCartItems);
+    await db.delete(stripeWebhookEvents);
+    await db.delete(shopProductReviews);
+    await db.delete(shopOrderEmailLog);
+    return true;
+  }, false);
 }
 
 export function peekShopEmailLog() {
