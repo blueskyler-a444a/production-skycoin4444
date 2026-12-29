@@ -40,8 +40,8 @@ export const privateInboxRouter = router({
     .input(z.object({ threadId: z.number().int().positive() }))
     .query(async ({ ctx, input }) => inbox.listMessages(ctx.user.id, input.threadId)),
   start: protectedProcedure
-    .input(z.object({ recipientId: z.number().int().positive() }))
-    .mutation(async ({ ctx, input }) => inbox.ensureThread(ctx.user.id, input.recipientId)),
+    .input(z.object({ recipientId: z.number().int().positive(), context: z.enum(["dm", "dating", "lounge"]).optional() }))
+    .mutation(async ({ ctx, input }) => inbox.ensureThread(ctx.user.id, input.recipientId, { requestIfStranger: true, context: input.context })),
   send: protectedProcedure
     .input(z.object({
       threadId: z.number().int().positive().optional(),
@@ -50,6 +50,11 @@ export const privateInboxRouter = router({
       ciphertext: z.string().max(20_000).optional(),
       encrypted: z.boolean().optional(),
       burnAfterReading: z.boolean().optional(),
+      replyToId: z.number().int().positive().optional(),
+      kind: z.enum(["text", "voice", "image", "missed_call", "game_invite"]).optional(),
+      attachmentUrl: z.string().max(6_000_000).optional(),
+      attachmentMime: z.string().max(80).optional(),
+      attachmentName: z.string().max(120).optional(),
     }))
     .mutation(async ({ ctx, input }) => inbox.sendInboxMessage({ senderId: ctx.user.id, ...input })),
   markRead: protectedProcedure
@@ -63,7 +68,7 @@ export const privateInboxRouter = router({
     .mutation(async ({ ctx, input }) => inbox.startCall({ callerId: ctx.user.id, calleeId: input.calleeId, media: input.media })),
   incomingCalls: protectedProcedure.query(async ({ ctx }) => inbox.listIncomingCalls(ctx.user.id)),
   updateCall: protectedProcedure
-    .input(z.object({ callId: z.string().min(1).max(64), status: z.enum(["answered", "declined", "ended", "offline"]) }))
+    .input(z.object({ callId: z.string().min(1).max(64), status: z.enum(["answered", "declined", "ended", "offline", "missed"]) }))
     .mutation(async ({ ctx, input }) => inbox.updateCallStatus(ctx.user.id, input.callId, input.status)),
   signal: protectedProcedure
     .input(z.object({ callId: z.string().min(1).max(64), kind: z.enum(["offer", "answer", "ice"]), payload: z.string().min(1).max(20_000) }))

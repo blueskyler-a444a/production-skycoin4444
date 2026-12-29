@@ -323,6 +323,13 @@
       "when": 1798200000000,
       "tag": "0040_sprint92_casual_play",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "5",
+      "when": 1798203600000,
+      "tag": "0045_sprint95_messaging_calling",
+      "breakpoints": true
     }
   ]
 }

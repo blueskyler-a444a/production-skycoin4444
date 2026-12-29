@@ -8,7 +8,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import {
   Zap, Search, Command, ChevronDown, Menu, X,
-  Compass, LogIn, UserCircle2, Shield, Moon,
+  Compass, LogIn, UserCircle2, Shield, MessageSquare, Moon,
 } from "lucide-react";
 const CommandPalette = lazy(() => import("@/components/CommandPalette").then((mod) => ({ default: mod.CommandPalette })));
 import { getLoginUrl } from "@/const";
@@ -18,6 +18,7 @@ import { CelebrationMuteToggle } from "@/components/CelebrationMuteToggle";
 import { HeaderAccessibilityButton } from "@/components/VoiceControlBar";
 import { QUICK_GROUPS } from "@/shells/os/QuickLaunchBar";
 import { NotificationBell } from "@/components/NotificationBell";
+import { MessagesUnreadBadge } from "@/components/MessagesUnreadBadge";
 import { ExploreAreasDrawer } from "@/components/ExploreAreasDrawer";
 import {
   CLOSE_EXPLORE_EVENT,
@@ -184,6 +185,10 @@ export function Navigation() {
               </button>
               <ThemeSwitcher compact />
               <NotificationBell />
+              <Link href="/messages" aria-label="Open messages" className="relative rounded-lg border border-[#00ff9d]/25 bg-black/40 p-2 text-[#00ff9d] hover:bg-[#00ff9d]/10">
+                <MessageSquare className="h-4 w-4" />
+                <MessagesUnreadBadge className="absolute -right-1 -top-1" />
+              </Link>
 
               <button
                 type="button"
@@ -259,6 +264,10 @@ export function Navigation() {
                 <Search className="h-5 w-5" />
               </button>
               <NotificationBell />
+              <Link href="/messages" aria-label="Open messages" className="relative rounded-xl p-2 text-[#00ff9d]">
+                <MessageSquare className="h-5 w-5" />
+                <MessagesUnreadBadge className="absolute right-0 top-0" />
+              </Link>
               <CelebrationMuteToggle />
               <VoiceMuteButton />
               <HeaderAccessibilityButton />

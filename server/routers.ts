@@ -151,6 +151,7 @@ import { guestSandboxRouter, sprint75NotificationsRouter, starterQuestsRouter } 
 import { bountiesRouter, chestsRouter, impactMapRouter, squadsRouter } from "./sprint82-router";
 import { easterEggsRouter, speedDatingRouter, tipGoalsRouter, wishlistRouter } from "./sprint80-router";
 import { charityArcadeRouter, messaging2Router, skySchoolLteRouter, viralShareRouter } from "./sprint81-router";
+import { sprint95Router } from "./sprint95-router";
 import { charityKarmaRouter } from "./sprint77-router";
 import { creatorsVipRouter, hangoutsRouter, jukeboxRouter, skyReelsRouter } from "./sprint79-router";
 import { sprint83Router } from "./sprint83-router";
@@ -230,6 +231,7 @@ export const appRouter = router({
   sprint86: sprint86Router,
   wallets: walletsRouter,
   communityVote: communityVoteRouter,
+  sprint95: sprint95Router,
   charityFullCircle: charityFullCircleRouter,
   translation: translationRouter,
   teaching: teachingRouter,

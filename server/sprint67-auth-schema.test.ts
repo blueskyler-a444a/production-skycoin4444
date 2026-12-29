@@ -85,7 +85,8 @@ describe("Sprint 67 PGP login, fail-closed registration, and schema 0015-0019", 
       "0052_image_upload_fallback",
       "0050_sprint100_living_feed_charity_bot",
       "0040_sprint92_casual_play",
-    ]);
+      "0045_sprint95_messaging_calling",
+  ]);
   });
 
   it.each(newTables)("has migrated table %s", async (table) => {

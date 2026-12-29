@@ -9,6 +9,7 @@ import {
   requestOpenExplore,
 } from "@/lib/navRegistry";
 import { navIcon } from "@/lib/navIcons";
+import { MessagesUnreadBadge } from "@/components/MessagesUnreadBadge";
 
 const TABS = mobileBarNavItems();
 
@@ -64,6 +65,7 @@ export function MobileBottomNav() {
             }`}
           >
             <LayoutGrid className="relative h-5 w-5" />
+            <MessagesUnreadBadge className="absolute right-2 top-1" />
             <span className="relative text-[10px] font-medium leading-none">More / All</span>
           </button>
         </div>

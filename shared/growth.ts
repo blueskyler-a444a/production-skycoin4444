@@ -39,6 +39,9 @@ export type NotificationKind =
   | "shopOrder"
   | "priceAlert"
   | "memeTip";
+  | "directMessage"
+  | "missedCall"
+  | "conversationRequest";
 
 export function shortFingerprint(fingerprint: string | null | undefined): string | null {
   if (!fingerprint) return null;
