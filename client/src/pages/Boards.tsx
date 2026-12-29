@@ -3,6 +3,8 @@ import { Link, useRoute } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { IMAGEBOARD_SEED, isLittyBoard, type LittyFlair } from "@shared/imageboards";
+import { IMAGE_ACCEPT } from "@shared/image-upload";
+import { prepareBoardImage } from "@/lib/imageUpload";
 import { BOARD_REACTIONS } from "@shared/engagement";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -62,16 +64,7 @@ function renderPostBody(content: string, onQuote: (id: number) => void) {
 }
 
 async function fileToDataUrl(file: File): Promise<string> {
-  if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) {
-    throw new Error("Only PNG, JPEG, WEBP, or GIF images are allowed.");
-  }
-  if (file.size > 400_000) throw new Error("Images must be 400 KB or smaller.");
-  return await new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ""));
-    reader.onerror = () => reject(new Error("Could not read that image."));
-    reader.readAsDataURL(file);
-  });
+  return prepareBoardImage(file);
 }
 
 function Composer({
@@ -127,7 +120,7 @@ function Composer({
       <div className="flex flex-wrap items-center gap-3">
         <input
           type="file"
-          accept="image/png,image/jpeg,image/webp,image/gif"
+          accept={IMAGE_ACCEPT}
           onChange={async event => {
             const file = event.target.files?.[0];
             if (!file) return;
