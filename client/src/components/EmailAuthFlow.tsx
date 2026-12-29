@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,18 @@ type AuthStatus = {
 };
 
 type Mode = "signin" | "signup" | "reset" | "magic";
+
+const PASSWORD_HINT = "Use at least 12 characters with a letter and a number.";
+
+function clientPasswordPolicyError(password: string): string | null {
+  if (password.length < 12 || password.length > 128) {
+    return "Password must be 12-128 characters.";
+  }
+  if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
+    return "Password must include at least one letter and one number.";
+  }
+  return null;
+}
 
 async function postJson(path: string, body: unknown) {
   const response = await fetch(path, {
@@ -38,6 +50,7 @@ export function EmailAuthFlow({ initialMode }: { initialMode: "login" | "registe
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const magicConsumed = useRef(false);
 
   useEffect(() => {
     fetch("/api/auth/status")
@@ -64,7 +77,7 @@ export function EmailAuthFlow({ initialMode }: { initialMode: "login" | "registe
   const helper = useMemo(() => {
     if (!status) return "Checking whether email login is enabled on this host.";
     if (!enabled) return "Email login stays off until ENABLE_EMAIL_LOGIN=true. PGP sign-in remains available.";
-    return "Use email and a password. Optional verification, reset, and one-time codes appear when an email provider is configured.";
+    return "Use email and a password. PGP accounts without a password should use the PGP tab, then add email login in Settings. Admin access stays PGP-only.";
   }, [enabled, status]);
 
   const submit = async () => {
@@ -73,6 +86,8 @@ export function EmailAuthFlow({ initialMode }: { initialMode: "login" | "registe
     setMessage("");
     try {
       if (mode === "signup") {
+        const policy = clientPasswordPolicyError(password);
+        if (policy) throw new Error(policy);
         await postJson("/api/auth/email/register", { email, password, username: username || undefined });
         window.location.assign("/dashboard");
         return;
@@ -88,9 +103,12 @@ export function EmailAuthFlow({ initialMode }: { initialMode: "login" | "registe
           setMessage(result.message || "If that email can receive mail, a reset message is on the way.");
           return;
         }
+        const policy = clientPasswordPolicyError(password);
+        if (policy) throw new Error(policy);
         await postJson("/api/auth/email/reset/confirm", { email, token, password });
         setMessage("Password updated. You can sign in now.");
         setMode("signin");
+        setToken("");
         return;
       }
       if (!token) {
@@ -107,6 +125,25 @@ export function EmailAuthFlow({ initialMode }: { initialMode: "login" | "registe
     }
   };
 
+  useEffect(() => {
+    if (!status?.magicLinkEnabled || magicConsumed.current) return;
+    if (mode !== "magic" || !email || !token) return;
+    magicConsumed.current = true;
+    void submit();
+  }, [status, mode, email, token]);
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (busy || !enabled) return;
+    void submit();
+  };
+
+  const needsPassword = mode === "signin" || mode === "signup" || (mode === "reset" && Boolean(token));
+  const livePolicyError = (mode === "signup" || (mode === "reset" && Boolean(token))) && password
+    ? clientPasswordPolicyError(password)
+    : null;
+  const submitDisabled = busy || !enabled || !email || (needsPassword && !password) || ((mode === "reset" || mode === "magic") && Boolean(token) && token.length < 6);
+
   return (
     <section className="cyber-card max-w-full space-y-4 overflow-x-hidden p-4 sm:p-5" data-testid="email-auth-card">
       <div className="inline-flex items-center gap-2 border border-[#00ff9d]/30 bg-[#00ff9d]/10 px-3 py-1 font-mono text-xs tracking-[0.2em] text-[#00ff9d]">
@@ -121,32 +158,39 @@ export function EmailAuthFlow({ initialMode }: { initialMode: "login" | "registe
         <Button type="button" variant={mode === "signin" ? "default" : "outline"} onClick={() => setMode("signin")}>Sign in</Button>
         <Button type="button" variant={mode === "signup" ? "default" : "outline"} onClick={() => setMode("signup")} disabled={!enabled}>Sign up</Button>
       </div>
-      <label className="block space-y-1 text-sm">
-        Email
-        <Input data-testid="email-address" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className="bg-black/50" placeholder="you@example.com" />
-      </label>
-      {mode === "signup" && (
+      <form className="space-y-4" onSubmit={onSubmit} data-testid="email-auth-form">
         <label className="block space-y-1 text-sm">
-          Handle (optional)
-          <Input data-testid="email-username" value={username} onChange={(event) => setUsername(event.target.value)} className="bg-black/50 font-mono" placeholder="sky_user" />
+          Email
+          <Input data-testid="email-address" name="email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className="bg-black/50" placeholder="you@example.com" />
         </label>
-      )}
-      {(mode === "signin" || mode === "signup" || (mode === "reset" && token)) && (
-        <label className="block space-y-1 text-sm">
-          Password
-          <Input data-testid="email-password" type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} className="bg-black/50" />
-        </label>
-      )}
-      {(mode === "reset" || mode === "magic") && (
-        <label className="block space-y-1 text-sm">
-          {mode === "magic" ? "One-time code or magic token" : "Reset token"}
-          <Input data-testid="email-token" value={token} onChange={(event) => setToken(event.target.value)} className="bg-black/50 font-mono" />
-        </label>
-      )}
-      {mode === "signup" && <p className="text-xs text-zinc-400">Use at least 12 characters with a letter and a number.</p>}
-      <Button type="button" className="min-h-12 w-full" onClick={() => { void submit(); }} disabled={busy || !enabled || !email} data-testid="email-submit">
-        {busy ? "Working…" : mode === "signup" ? "Create account" : mode === "reset" ? (token ? "Set new password" : "Send reset email") : mode === "magic" ? (token ? "Verify code" : "Send sign-in code") : "Sign in"}
-      </Button>
+        {mode === "signup" && (
+          <label className="block space-y-1 text-sm">
+            Handle (optional)
+            <Input data-testid="email-username" name="username" autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} className="bg-black/50 font-mono" placeholder="sky_user" />
+          </label>
+        )}
+        {needsPassword && (
+          <label className="block space-y-1 text-sm">
+            Password
+            <Input data-testid="email-password" name="password" type="password" autoComplete={mode === "signup" || mode === "reset" ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} className="bg-black/50" />
+          </label>
+        )}
+        {(mode === "reset" || mode === "magic") && (
+          <label className="block space-y-1 text-sm">
+            {mode === "magic" ? "One-time code or magic token" : "Reset token"}
+            <Input data-testid="email-token" name="token" value={token} onChange={(event) => setToken(event.target.value)} className="bg-black/50 font-mono" />
+          </label>
+        )}
+        {(mode === "signup" || (mode === "reset" && token)) && (
+          <p className="text-xs text-zinc-400" data-testid="email-password-hint">{PASSWORD_HINT}</p>
+        )}
+        {livePolicyError && (
+          <p className="text-sm text-[#f59e0b]" data-testid="email-password-policy">{livePolicyError}</p>
+        )}
+        <Button type="submit" className="min-h-12 w-full" disabled={submitDisabled} data-testid="email-submit">
+          {busy ? "Working…" : mode === "signup" ? "Create account" : mode === "reset" ? (token ? "Set new password" : "Send reset email") : mode === "magic" ? (token ? "Verify code" : "Send sign-in code") : "Sign in"}
+        </Button>
+      </form>
       <div className="flex flex-wrap gap-3 text-xs">
         {status?.passwordResetEnabled && (
           <button type="button" className="text-[#00ff9d] underline" onClick={() => setMode("reset")}>Forgot password</button>
@@ -156,8 +200,8 @@ export function EmailAuthFlow({ initialMode }: { initialMode: "login" | "registe
         )}
         <Link href="/explore" className="text-[#00ff9d] underline">Browse as guest</Link>
       </div>
-      {message && <p className="text-sm text-[#00ff9d]">{message}</p>}
-      {error && <p className="text-sm text-[#f59e0b]">{error}</p>}
+      {message && <p className="text-sm text-[#00ff9d]" data-testid="email-auth-message">{message}</p>}
+      {error && <p className="text-sm text-[#f59e0b]" data-testid="email-auth-error">{error}</p>}
     </section>
   );
 }

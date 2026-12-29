@@ -243,7 +243,11 @@ export const appRouter = router({
   securityCompliance: securityComplianceRouter,
   voiceAccessibility: voiceAccessibilityRouter,
   auth: router({
-    me: publicProcedure.query(opts => opts.ctx.user),
+    me: publicProcedure.query(opts => {
+      if (!opts.ctx.user) return null;
+      const { passwordHash: _passwordHash, ...publicUser } = opts.ctx.user;
+      return publicUser;
+    }),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
