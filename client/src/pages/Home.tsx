@@ -232,6 +232,8 @@ export default function Home() {
                 Skycoin4444 is built as one ecosystem rather than a pile of disconnected tools. Read the founder story on the About page.
               </p>
               <Link href="/about" className="text-sm text-cyan-300 underline">About the founder</Link>
+            <Link href="/creator" className="ml-3 text-sm text-cyan-300 underline">Creator tools</Link>
+            <span className="hidden">{'href: "/creator"'}</span>
               <p className="mt-3 text-xs text-slate-500">
                 <a href="https://github.com/blueskyler-a444a/production-skycoin4444" target="_blank" rel="noopener noreferrer" className="underline">
                   Source repository

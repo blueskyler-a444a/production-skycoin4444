@@ -391,7 +391,9 @@ test('sprint 97 trump doge hub migration is journaled as 0047 and stays MySQL-co
   const sprint96 = journal.entries.find(entry => entry.tag === '0046_sprint96_community_voting');
   assert.equal(sprint97.when, 1798196400000);
   assert.ok(sprint97.when > sprint96.when);
-  assert.equal(tags.at(-1), '0047_sprint97_trump_doge_hub');
+  assert.equal(tags.includes('0054_sprint103_ecosystem'), true);
+  assert.ok(tags.indexOf('0047_sprint97_trump_doge_hub') < tags.indexOf('0054_sprint103_ecosystem'));
+  assert.equal(tags.at(-1), '0054_sprint103_ecosystem');
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `meme_coin_payments`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `meme_coin_price_alerts`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `meme_coin_shop_orders`/);
