@@ -11,6 +11,7 @@ import {
 } from "./sprint95-safety";
 import { isObjectStorageConfigured, storagePut } from "./storage";
 import { SPRINT95_MAX_IMAGE_BYTES, SPRINT95_MAX_VOICE_BYTES } from "@shared/sprint95";
+import * as friends from "./sprint95-friends-store";
 
 function decodeDataUrl(dataUrl: string) {
   const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
@@ -105,4 +106,60 @@ export const sprint95Router = router({
       const stored = await storagePut(`messages/${ctx.user.id}/${safeName}`, decoded.buffer, decoded.mime);
       return { success: true as const, url: stored.url, mime: decoded.mime, name: safeName, stored: true as const };
     }),
+  friends: protectedProcedure.query(async ({ ctx }) => friends.listFriends(ctx.user.id)),
+  friendRequests: protectedProcedure.query(async ({ ctx }) => friends.listFriendRequests(ctx.user.id)),
+  sendFriendRequest: protectedProcedure
+    .input(z.object({ userId: z.number().int().positive() }))
+    .mutation(async ({ ctx, input }) => friends.sendFriendRequest(ctx.user.id, input.userId)),
+  acceptFriendRequest: protectedProcedure
+    .input(z.object({ requestId: z.number().int().positive() }))
+    .mutation(async ({ ctx, input }) => friends.acceptFriendRequest(ctx.user.id, input.requestId)),
+  declineFriendRequest: protectedProcedure
+    .input(z.object({ requestId: z.number().int().positive() }))
+    .mutation(async ({ ctx, input }) => friends.declineFriendRequest(ctx.user.id, input.requestId)),
+  cancelFriendRequest: protectedProcedure
+    .input(z.object({ requestId: z.number().int().positive() }))
+    .mutation(async ({ ctx, input }) => friends.cancelFriendRequest(ctx.user.id, input.requestId)),
+  unfriend: protectedProcedure
+    .input(z.object({ userId: z.number().int().positive() }))
+    .mutation(async ({ ctx, input }) => friends.unfriend(ctx.user.id, input.userId)),
+  searchPeople: protectedProcedure
+    .input(z.object({ query: z.string().min(2).max(50) }))
+    .query(async ({ ctx, input }) => friends.searchPeople(ctx.user.id, input.query)),
+  friendSuggestions: protectedProcedure.query(async ({ ctx }) => friends.suggestFriends(ctx.user.id)),
+  friendInvite: protectedProcedure.query(async ({ ctx }) => friends.getOrCreateInvite(ctx.user.id)),
+  resolveFriendInvite: protectedProcedure
+    .input(z.object({ token: z.string().min(8).max(32) }))
+    .query(async ({ input }) => friends.resolveInvite(input.token)),
+  heartbeat: protectedProcedure.mutation(async ({ ctx }) => friends.heartbeatPresence(ctx.user.id)),
+  presencePrivacy: protectedProcedure.query(async ({ ctx }) => friends.getPresencePrivacy(ctx.user.id)),
+  setPresencePrivacy: protectedProcedure
+    .input(z.object({ showOnline: z.boolean().optional(), showLastSeen: z.boolean().optional() }))
+    .mutation(async ({ ctx, input }) => friends.setPresencePrivacy(ctx.user.id, input)),
+  pinThread: protectedProcedure
+    .input(z.object({ threadId: z.number().int().positive(), pinned: z.boolean() }))
+    .mutation(async ({ ctx, input }) => inbox.setThreadPinned(ctx.user.id, input.threadId, input.pinned)),
+  archiveThread: protectedProcedure
+    .input(z.object({ threadId: z.number().int().positive(), archived: z.boolean() }))
+    .mutation(async ({ ctx, input }) => inbox.setThreadArchived(ctx.user.id, input.threadId, input.archived)),
+  pinGroup: protectedProcedure
+    .input(z.object({ roomId: z.number().int().positive(), pinned: z.boolean() }))
+    .mutation(async ({ ctx, input }) => messaging.setGroupPinned(ctx.user.id, input.roomId, input.pinned)),
+  archiveGroup: protectedProcedure
+    .input(z.object({ roomId: z.number().int().positive(), archived: z.boolean() }))
+    .mutation(async ({ ctx, input }) => messaging.setGroupArchived(ctx.user.id, input.roomId, input.archived)),
+  editMessage: protectedProcedure
+    .input(z.object({ scope: z.enum(["dm", "group"]), messageId: z.number().int().positive(), content: z.string().min(1).max(4000) }))
+    .mutation(async ({ ctx, input }) => input.scope === "group"
+      ? messaging.editGroupMessage(ctx.user.id, input.messageId, input.content)
+      : inbox.editInboxMessage(ctx.user.id, input.messageId, input.content)),
+  deleteMessage: protectedProcedure
+    .input(z.object({ scope: z.enum(["dm", "group"]), messageId: z.number().int().positive() }))
+    .mutation(async ({ ctx, input }) => input.scope === "group"
+      ? messaging.deleteGroupMessage(ctx.user.id, input.messageId)
+      : inbox.deleteInboxMessage(ctx.user.id, input.messageId)),
+  callHistory: protectedProcedure.query(async ({ ctx }) => inbox.listCallHistory(ctx.user.id)),
+  partyMembers: protectedProcedure
+    .input(z.object({ callId: z.string().min(1).max(64) }))
+    .query(async ({ ctx, input }) => messaging.listPartyMembers(ctx.user.id, input.callId)),
 });
