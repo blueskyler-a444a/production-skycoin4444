@@ -72,6 +72,14 @@ const ROUTE_META: Record<string, RouteMeta> = {
     title: "Quick Play · SKYCOIN4444",
     description: "Guest-friendly casual skill games with daily seeds, streaks, and leaderboards. Not wagering.",
   },
+  "/coins/doge": {
+    title: "DOGE Desk · SKYCOIN4444",
+    description: "Live Dogecoin price, 24h change, and charts. Informational only, not an investment.",
+  },
+  "/coins/trump": {
+    title: "TRUMP Desk · SKYCOIN4444",
+    description: "Live TRUMP price and charts. Generic coin desk, not an endorsement or investment.",
+  },
   "/game/blackjack": {
     title: "Blackjack · SKYCOIN4444",
     description: "Play guest blackjack with demo chips. Real-money wagering and token payouts stay disabled.",

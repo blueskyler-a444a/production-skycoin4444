@@ -1,12 +1,19 @@
 /**
  * Reusable wallet-link and balance module.
- * Sprint 97 (TRUMP/DOGE hub) should import from here instead of duplicating RPC or signature code.
+ * Sprint 96 voting and Sprint 97 TRUMP/DOGE payments both import from here.
  */
 export {
+  dogeReceiveAddress,
+  isDogeAddress,
+  isEvmAddress,
+  isSolanaAddress,
+  memeReceiveAddress,
+  memeReceiveConfigured,
   normalizeDogeAddress,
   normalizeEvmAddress,
   normalizeLinkedAddress,
   normalizeSolanaAddress,
+  trumpSolReceiveAddress,
 } from "./addresses";
 export {
   clearBalanceCacheForTests,
@@ -32,3 +39,12 @@ export {
   saveLinkedWallet,
 } from "./store";
 export { fetchWithTimeout, rpcJson } from "./timeout";
+export { listDogeIncoming, type DogeIncomingTx } from "./doge";
+export {
+  createSolanaConnection,
+  findSolanaIncoming,
+  randomSolanaReference,
+  readSolanaTokenBalance,
+  solanaRpcUrl,
+  type SolIncomingTx,
+} from "./solana";

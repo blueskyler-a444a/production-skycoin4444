@@ -9,6 +9,7 @@ import { DROPSHIP_CATEGORIES, DROPSHIP_MARKUP_PERCENT } from "@shared/dropship-c
 import { formatUsd } from "@shared/super-shop-catalog";
 import { SKY444T_UTILITY_CREDIT_USD } from "@shared/sky444t-treasury";
 import { useModalLock } from "@/lib/modalLock";
+import { MemePaymentPanel } from "@/components/MemePaymentPanel";
 import { useShopCart } from "@/hooks/useShopCart";
 import { shopProductImage } from "@shared/shop-checkout";
 
@@ -28,6 +29,7 @@ export function DropshipCatalog() {
   const [paymentMethod, setPaymentMethod] = useState<"stripe" | "sky444t" | "crypto">("sky444t");
   const [cryptoToken, setCryptoToken] = useState<"ETH" | "DOGE" | "TRUMP" | "USDC">("USDC");
   const [txHash, setTxHash] = useState("");
+  const [memePayId, setMemePayId] = useState<string | null>(null);
   const [shipping, setShipping] = useState({ name: "", line1: "", city: "", region: "", postal: "", country: "US" });
   const catalog = trpc.dropship.catalog.useQuery({ query, category });
   const quote = trpc.dropship.quoteCrypto.useQuery(
@@ -40,6 +42,10 @@ export function DropshipCatalog() {
       else {
         toast.success(result.message);
         if ("url" in result && result.url) window.location.href = result.url;
+        if ("memePayment" in result && result.memePayment?.publicId) {
+          setMemePayId(result.memePayment.publicId);
+          return;
+        }
         setSku(null);
       }
     },
@@ -149,11 +155,18 @@ export function DropshipCatalog() {
                 <select value={cryptoToken} onChange={(e) => setCryptoToken(e.target.value as typeof cryptoToken)} className="w-full rounded-md border border-white/10 bg-black/40 px-3 py-2">
                   <option value="USDC">USDC</option>
                   <option value="ETH">ETH</option>
-                  <option value="DOGE">DOGE</option>
-                  <option value="TRUMP">TRUMP</option>
+                  {catalog.data?.memePayments?.doge ? <option value="DOGE">DOGE</option> : null}
+                  {catalog.data?.memePayments?.trump ? <option value="TRUMP">TRUMP</option> : null}
                 </select>
-                <p className="font-mono">Quoted amount: {quote.data?.quotedAmount ?? "…"} {cryptoToken}</p>
-                <Input value={txHash} onChange={(e) => setTxHash(e.target.value)} placeholder="0x transaction hash" className="font-mono" />
+                {cryptoToken === "DOGE" || cryptoToken === "TRUMP" ? (
+                  <p className="text-zinc-400">A 15-minute locked quote, receive address, and QR appear after checkout. On-chain confirmation is automatic.</p>
+                ) : (
+                  <>
+                    <p className="font-mono">Quoted amount: {quote.data?.quotedAmount ?? "…"} {cryptoToken}</p>
+                    <Input value={txHash} onChange={(e) => setTxHash(e.target.value)} placeholder="0x transaction hash" className="font-mono" />
+                  </>
+                )}
+                {memePayId ? <MemePaymentPanel publicId={memePayId} /> : null}
               </div>
             )}
             {!isAuthenticated && <p className="text-xs text-zinc-400">Guest checkout is available from the cart with an email. SKY444T still needs a signed-in balance.</p>}
