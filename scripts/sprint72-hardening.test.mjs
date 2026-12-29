@@ -6,7 +6,7 @@ import { execSync } from 'node:child_process';
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 test('Sprint 72 ships the SkyPulse engine, scheduler, and fail-closed default', () => {
-  assert.match(read('server/services/skyPulseEngine.ts'), /llama-3.1-8b-instant/);
+  assert.match(read('server/services/skyPulseEngine.ts'), /openai\/gpt-oss-20b|llama-3.1-8b-instant/);
   assert.match(read('server/services/skyPulseEngine.ts'), /delve/);
   assert.match(read('server/services/skyPulseScheduler.ts'), /jitteredDelayMs/);
   assert.match(read('.env.example'), /ENABLE_SKYPULSE_AUTOPOST=false/);

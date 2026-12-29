@@ -48,8 +48,9 @@ test('HOPE AI chat stays bounded and moderation stays admin-only', () => {
   assert.match(hope, /\.max\(10\)/);
   assert.match(hope, /moderateContent: adminProcedure/);
   assert.match(read('server/hope-ai-engine.ts'), /Keep last 20 messages in memory/);
-  assert.match(read('server/_core/llm.ts'), /RETRY_MAX_RETRIES = 4/);
-  assert.match(read('server/_core/llm.ts'), /RETRY_MAX_DELAY_MS = 30_000/);
+  assert.match(read('server/_core/llm.ts'), /RETRY_MAX_RETRIES = 3/);
+  assert.match(read('server/_core/llm.ts'), /RETRY_MAX_DELAY_MS = 8_000/);
+  assert.match(read('server/_core/llm.ts'), /REQUEST_TIMEOUT_MS = 20_000/);
 });
 
 test('gaming rewards stay fail-closed unless financial features are enabled', () => {

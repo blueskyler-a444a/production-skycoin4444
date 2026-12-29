@@ -75,7 +75,6 @@ const protectedCalls: Array<{
   { name: "charity.donate", call: (caller) => caller.charity.donate({ campaignId: 1, amount: 1 }) },
   { name: "skySchool.submitQuiz", call: (caller) => caller.skySchool.submitQuiz({ courseId: 1, lessonId: 1, answers: [1], correctAnswers: [1] }) },
   { name: "skySchool.getLearningPath", call: (caller) => caller.skySchool.getLearningPath() },
-  { name: "hopeAI.chat", call: (caller) => caller.hopeAI.chat({ messageText: "hello" }) },
   { name: "hopeAI.clearLocalContext", call: (caller) => caller.hopeAI.clearLocalContext() },
 ];
 
@@ -93,6 +92,13 @@ describe("Sprint 65 RBAC guards", () => {
   it.each(protectedCalls)("rejects anonymous callers from $name", async ({ call }) => {
     const caller = appRouter.createCaller(createPublicContext());
     await expect(call(caller)).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  });
+
+  it("lets anonymous callers use the HOPE AI guest trial", async () => {
+    const caller = appRouter.createCaller(createPublicContext());
+    await expect(caller.hopeAI.chat({ messageText: "hello" })).resolves.toMatchObject({
+      guestTrial: { limit: 3 },
+    });
   });
 });
 
