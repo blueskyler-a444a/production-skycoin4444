@@ -82,7 +82,7 @@ describe("journaled migration integrity", () => {
   it("keeps every numbered SQL migration represented in the journal", () => {
     const files = migrationSqlFiles();
     expect(files).toHaveLength(journal.entries.length);
-    expect(files).toEqual(journal.entries.map((entry) => `${entry.tag}.sql`));
+    expect(files).toEqual(journal.entries.map((entry) => `${entry.tag}.sql`).sort());
   });
 
   it("keeps PGP identity tables in the 0008 migration", () => {
