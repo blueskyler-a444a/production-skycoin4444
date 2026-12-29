@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -13,7 +13,7 @@ import {
   Flame, Hash, Plus, Play, Eye, Repeat2,
   ChevronRight, Sparkles, Crown, CheckCircle2, Globe,
   X, BarChart2, HelpCircle, Info, DollarSign, Star,
-  Lock, ShieldAlert, EyeOff
+  Lock, ShieldAlert, EyeOff, Radio
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -26,6 +26,7 @@ import { GuestBrowseCta } from "@/components/GuestBrowseCta";
 import { compressAndUploadImage, uploadPreparedFile } from "@/lib/imageUpload";
 import { IMAGE_ACCEPT } from "@shared/image-upload";
 import { InlineTranslateButton } from "@/components/InlineTranslateButton";
+import { CharityBotCard } from "@/components/CharityBotCard";
 
 
 function SocialBadgeSpend() {
@@ -109,6 +110,8 @@ function PostCard({ post, onLike, onComment, onBookmark, showNSFW }: {
   const [liked, setLiked] = useState(false);
   const [bookmarked, setBookmarked] = useState(false);
   const [likeCount, setLikeCount] = useState(post.likeCount || 0);
+  const [optimisticComments, setOptimisticComments] = useState<Array<{ id: string; content: string }>>([]);
+  const isCharityBotPost = Array.isArray(post.hashtags) && post.hashtags.includes("charitybot");
   // NSFW detection: flag on post data or hashtag hints
   const isNSFW = !!(post.isNSFW || post.tags?.includes("nsfw") || post.tags?.includes("18+"));
   const [nsfwRevealed, setNsfwRevealed] = useState(false);
@@ -128,6 +131,7 @@ function PostCard({ post, onLike, onComment, onBookmark, showNSFW }: {
 
   const handleComment = () => {
     if (!commentText.trim()) return;
+    setOptimisticComments(prev => [...prev, { id: `tmp-${Date.now()}`, content: commentText }]);
     onComment(post.id, commentText);
     setCommentText("");
   };
@@ -195,8 +199,10 @@ function PostCard({ post, onLike, onComment, onBookmark, showNSFW }: {
           </div>
         )}
 
+        {isCharityBotPost ? <div className="mb-3"><CharityBotCard compact /></div> : null}
+
         {/* Content */}
-        {post.content && (
+        {post.content && !isCharityBotPost && (
           <>
             <p className={`text-[15px] text-white/85 leading-relaxed mb-3 whitespace-pre-wrap transition-all ${shouldBlur ? "blur-sm select-none" : ""}`}>
               {post.content.length > 300 ? post.content.slice(0, 300) + "…" : post.content}
@@ -290,6 +296,13 @@ function PostCard({ post, onLike, onComment, onBookmark, showNSFW }: {
                 </div>
               </div>
             )}
+            {optimisticComments.map(c => (
+              <div key={c.id} className="flex items-start gap-2 opacity-70">
+                <div className="flex-1 bg-white/5 rounded-xl px-3 py-2">
+                  <span className="text-xs text-white/60">{c.content}</span>
+                </div>
+              </div>
+            ))}
             {comments && comments.length > 0 ? comments.map((c: any) => (
               <div key={c.id} className="flex items-start gap-2">
                 <Avatar className="w-7 h-7 shrink-0">
@@ -575,7 +588,7 @@ function TrendingSidebar() {
   );
 }
 
-type FeedTab = "foryou" | "following" | "trending";
+type FeedTab = "foryou" | "following" | "live";
 
 export default function Social() {
   const { user, isAuthenticated } = useAuth();
@@ -615,15 +628,35 @@ export default function Social() {
     }
   };
 
-  const publicFeed = trpc.feed.list.useQuery({ limit: 20, offset: 0 });
-  const forYouFeed = trpc.feed.forYou.useQuery(undefined, { enabled: isAuthenticated && tab === "foryou" });
-  const followingFeed = trpc.feed.following.useQuery(undefined, { enabled: isAuthenticated && tab === "following" });
+  const [pageCount, setPageCount] = useState(1);
+  const [pendingNew, setPendingNew] = useState(0);
+  const seenTopId = useRef<number | null>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const pageSize = 12;
+  const publicFeed = trpc.feed.list.useQuery({ limit: Math.min(50, pageCount * pageSize), offset: 0, live: tab === "live" });
+  const forYouFeed = trpc.feed.forYou.useQuery({ limit: Math.min(50, pageCount * pageSize), offset: 0 }, { enabled: isAuthenticated && tab === "foryou" });
+  const followingFeed = trpc.feed.following.useQuery({ limit: Math.min(50, pageCount * pageSize), offset: 0 }, { enabled: isAuthenticated && tab === "following" });
+  const followingLocked = tab === "following" && !isAuthenticated;
+  const presence = trpc.sprint100.presence.useQuery(undefined, { refetchInterval: 8000 });
+  const newestPeek = trpc.feed.list.useQuery({ limit: 1, offset: 0 }, { refetchInterval: 12000 });
   const { data: stories } = trpc.story.feed.useQuery(undefined, { enabled: isAuthenticated, retry: false });
   const { data: reels } = trpc.socialCore.reelsFeed.useQuery({ limit: 8 }, { retry: false });
 
+  const utils = trpc.useUtils();
   const likePost = trpc.feed.like.useMutation({
+    onMutate: async ({ postId }) => {
+      await utils.feed.list.cancel();
+      const prev = utils.feed.list.getData({ limit: Math.min(50, pageCount * pageSize), offset: 0, live: tab === "live" });
+      utils.feed.list.setData({ limit: Math.min(50, pageCount * pageSize), offset: 0, live: tab === "live" }, (old: any) =>
+        Array.isArray(old) ? old.map((post: any) => post.id === postId ? { ...post, likeCount: (post.likeCount || 0) + 1 } : post) : old,
+      );
+      return { prev };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) utils.feed.list.setData({ limit: Math.min(50, pageCount * pageSize), offset: 0, live: tab === "live" }, ctx.prev);
+      toast.error("Failed to like");
+    },
     onSuccess: () => { if (isAuthenticated) award.mutate({ reason: "socialEngage" }); },
-    onError: () => toast.error("Failed to like"),
   });
   const addComment = trpc.feed.comment.useMutation({
     onSuccess: () => { publicFeed.refetch(); forYouFeed.refetch(); if (isAuthenticated) award.mutate({ reason: "socialEngage" }); },
@@ -634,16 +667,14 @@ export default function Social() {
     onError: () => toast.error("Failed to bookmark"),
   });
 
-  const activeFeed = tab === "trending"
+  const activeFeed = tab === "live"
     ? publicFeed
     : isAuthenticated
       ? (tab === "following" ? followingFeed : forYouFeed)
       : publicFeed;
 
   const rawPosts: any[] = activeFeed.data || publicFeed.data || [];
-  const rankedPosts: any[] = tab === "trending"
-    ? [...rawPosts].sort((a, b) => ((b.likeCount || 0) + (b.commentCount || 0)) - ((a.likeCount || 0) + (a.commentCount || 0)))
-    : rawPosts;
+  const rankedPosts: any[] = rawPosts;
   const topicTags = Array.from(new Set(rankedPosts.flatMap((post) => Array.isArray(post.hashtags) ? post.hashtags : []))).slice(0, 8);
   const posts: any[] = topic === "all" ? rankedPosts : rankedPosts.filter((post) => Array.isArray(post.hashtags) && post.hashtags.includes(topic));
   const isLoading = activeFeed.isLoading;
@@ -656,9 +687,35 @@ export default function Social() {
 
   const tabs: { id: FeedTab; label: string; icon: any; auth?: boolean }[] = [
     { id: "foryou", label: "For You", icon: Sparkles },
-    { id: "following", label: "Following", icon: Users, auth: true },
-    { id: "trending", label: "Trending", icon: Flame },
+    { id: "following", label: "Following", icon: Users },
+    { id: "live", label: "Live", icon: Radio },
   ];
+
+  useEffect(() => {
+    setPageCount(1);
+    setPendingNew(0);
+  }, [tab]);
+
+  useEffect(() => {
+    const topId = (newestPeek.data?.[0] as { id?: number } | undefined)?.id ?? null;
+    if (topId && seenTopId.current && topId !== seenTopId.current) setPendingNew(count => count + 1);
+    if (topId) seenTopId.current = topId;
+  }, [newestPeek.data]);
+
+  useEffect(() => {
+    const node = sentinelRef.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) setPageCount(count => count + 1);
+    }, { rootMargin: "240px" });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [posts.length, tab]);
+
+  const virtualPosts = useMemo(() => {
+    if (posts.length <= 16) return posts;
+    return posts.slice(0, Math.min(posts.length, pageCount * pageSize + 8));
+  }, [posts, pageCount]);
 
   return (
     <div className="cyber-shell min-h-screen overflow-x-hidden pb-24">
@@ -706,7 +763,7 @@ export default function Social() {
         </DialogContent>
       </Dialog>
 
-      <div className="max-w-screen-xl mx-auto px-4 py-6 pb-28">
+      <div className="max-w-screen-xl mx-auto px-3 py-4 pb-28 sm:px-4 sm:py-6">
         <div className="mb-4"><Sky444tTreasuryBanner compact /></div>
         <div className="mb-4"><GuestBrowseCta surface="social" /></div>
         <SocialBadgeSpend />
@@ -769,7 +826,6 @@ export default function Social() {
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <div className="flex items-center gap-1 bg-[#10141c]/90 border border-white/5 rounded-md p-1.5 flex-1">
                 {tabs.map(t => {
-                  if (t.auth && !isAuthenticated) return null;
                   const active = tab === t.id;
                   return (
                     <button key={t.id} onClick={() => setTab(t.id)}
@@ -815,11 +871,33 @@ export default function Social() {
               </div>
             )}
 
+            {pendingNew > 0 ? (
+              <button
+                data-testid="new-posts-pill"
+                onClick={() => { setPendingNew(0); handleRefresh(); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                className="sticky top-16 z-20 mx-auto block rounded-full bg-[#00ff9d] px-4 py-1.5 text-xs font-bold text-[#07090d]"
+              >
+                {pendingNew} new post{pendingNew === 1 ? "" : "s"}
+              </button>
+            ) : null}
+            {presence.data?.posting ? (
+              <p className="text-xs text-[#00ff9d]" data-testid="bot-posting-presence">{presence.data.posting.displayName} is posting… · community bot</p>
+            ) : null}
+            {tab === "live" ? <CharityBotCard /> : null}
+
             {/* Composer */}
             <PostComposer user={user} onPost={() => { handleRefresh(); if (isAuthenticated) award.mutate({ reason: "socialPost" }); }} />
 
             {/* Feed */}
-            {isLoading ? (
+            {followingLocked ? (
+              <EmptyState
+                icon={Users}
+                title="Sign in to see Following"
+                description="The Following tab shows posts from people you follow."
+                actionLabel="Sign in"
+                actionHref="/login"
+              />
+            ) : isLoading ? (
               <div className="space-y-4">
                 {Array.from({ length: 3 }).map((_, i) => (
                   <div key={i} className="bg-[#10141c]/90 border border-white/5 rounded-md p-4 space-y-3">
@@ -839,7 +917,7 @@ export default function Social() {
               </div>
             ) : posts.length > 0 ? (
               <div className="space-y-3">
-                {posts.map((post: any) => (
+                {virtualPosts.map((post: any) => (
                   <PostCard key={post.id} post={post}
                     onLike={id => likePost.mutate({ postId: id })}
                     onComment={(id, text) => addComment.mutate({ postId: id, content: text })}
@@ -847,6 +925,7 @@ export default function Social() {
                     showNSFW={showNSFW}
                   />
                 ))}
+                <div ref={sentinelRef} className="h-8" data-testid="feed-scroll-sentinel" />
               </div>
             ) : activeFeed.isError ? (
               <EmptyState
@@ -859,11 +938,11 @@ export default function Social() {
             ) : (
               <EmptyState
                 icon={Sparkles}
-                title={tab === "following" ? "Follow people to see their posts" : tab === "trending" ? "No trending posts yet" : "The feed is quiet right now"}
+                title={tab === "following" ? "Follow people to see their posts" : tab === "live" ? "The live lane is quiet" : "The feed is quiet right now"}
                 description={tab === "following"
                   ? "Discover creators and follow them to build your personalized feed."
-                  : tab === "trending"
-                    ? "Trending ranks public posts by likes and comments. Nothing is ranked until people start posting."
+                  : tab === "live"
+                    ? "Lucky the Charity Bot and community bots show up here when a live hand or pulse post lands."
                     : "Share a first post, or browse Explore while the community grows."}
                 actionLabel={tab === "following" ? "Discover people" : isAuthenticated ? "Create post" : "Explore"}
                 actionHref={tab === "following" || isAuthenticated ? undefined : "/explore"}

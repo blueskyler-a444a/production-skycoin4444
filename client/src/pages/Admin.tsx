@@ -125,6 +125,9 @@ export default function Admin() {
   });
   const generateSkyPulse = trpc.operator.skyPulseGenerateNow.useMutation({ onSuccess: () => skyPulse.refetch() });
   const burstSkyPulse = trpc.operator.skyPulseBurst.useMutation({ onSuccess: () => skyPulse.refetch() });
+  const charityBot = trpc.sprint100.adminStatus.useQuery(undefined, { enabled: isAdmin, refetchInterval: 8000 });
+  const updateCharityBot = trpc.sprint100.adminUpdate.useMutation({ onSuccess: () => charityBot.refetch() });
+  const dealCharityBot = trpc.sprint100.adminDealNow.useMutation({ onSuccess: () => charityBot.refetch() });
   const [pulseSurface, setPulseSurface] = useState<"mix" | "boards-thread" | "boards-reply" | "social" | "social-comment" | "social-react" | "reel-comment" | "litty-thread" | "litty-reply" | "squads" | "gaming" | "arcade" | "school" | "charity" | "karma" | "board-react">("mix");
   const [trackingDrafts, setTrackingDrafts] = useState<Record<number, string>>({});
   const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
@@ -523,6 +526,29 @@ export default function Admin() {
                   </div>
                 ))}
               </div>
+            </>
+          )}
+        </section>
+
+        <section className="cyber-card space-y-4 p-5" data-testid="charity-bot-admin-panel">
+          <h2 className="font-mono text-sm text-[#00ff9d]">Lucky the Charity Bot</h2>
+          <p className="text-xs text-zinc-400">Labeled community bot. Plays the existing provably fair blackjack engine with house demo chips. Wins add impact points. Not a user wager. Kill switch stays fail-closed unless ENABLE_CHARITY_BOT=true or you enable it here.</p>
+          {charityBot.data && (
+            <>
+              <label className="flex items-center justify-between border border-white/10 p-3 text-sm">
+                Charity bot live play
+                <Switch
+                  data-testid="charity-bot-master-toggle"
+                  checked={charityBot.data.enabled}
+                  onCheckedChange={value => updateCharityBot.mutate({ enabled: value })}
+                />
+              </label>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" data-testid="charity-bot-pause" onClick={() => updateCharityBot.mutate({ enabled: false })}>Pause</Button>
+                <Button size="sm" variant="outline" data-testid="charity-bot-resume" onClick={() => updateCharityBot.mutate({ enabled: true })}>Resume</Button>
+                <Button size="sm" data-testid="charity-bot-deal-now" onClick={() => dealCharityBot.mutate()} disabled={dealCharityBot.isPending}>Deal a hand now</Button>
+              </div>
+              <p className="text-xs text-zinc-500">Env default: {charityBot.data.envDefault ? "on" : "off"} · phase {charityBot.data.live.phase} · impact {charityBot.data.live.totalRaisedPoints} pts</p>
             </>
           )}
         </section>

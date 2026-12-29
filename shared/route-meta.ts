@@ -36,6 +36,10 @@ const ROUTE_META: Record<string, RouteMeta> = {
     title: "Live & Streams · SKYCOIN4444",
     description: "Live rooms, stored streams, and watch-along sessions.",
   },
+  "/live/charity-bot": {
+    title: "Lucky the Charity Bot · SKYCOIN4444",
+    description: "Watch a labeled community bot play demo-chip blackjack for community impact points. Not a user wager.",
+  },
   "/hangouts": {
     title: "Hangout Rooms · SKYCOIN4444",
     description: "Drop-in voice and video rooms for friends, study groups, and community hangouts.",

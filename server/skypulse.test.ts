@@ -54,7 +54,7 @@ afterEach(async () => {
 
 describe("SkyPulse personas and anti-cliche engine", () => {
   it("defines contrasting host personas", () => {
-    expect(SKY_PULSE_PERSONAS.length).toBeGreaterThanOrEqual(10);
+    expect(SKY_PULSE_PERSONAS.length).toBeGreaterThanOrEqual(12);
     const voices = new Set(SKY_PULSE_PERSONAS.map(persona => persona.voice));
     const quirks = new Set(SKY_PULSE_PERSONAS.map(persona => persona.quirk));
     expect(voices.size).toBe(SKY_PULSE_PERSONAS.length);

@@ -53,6 +53,7 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 
 // Social
 const Social = lazy(() => import("./pages/Social"));
+const CharityBotLive = lazy(() => import("./pages/CharityBotLive"));
 const Boards = lazy(() => import("./pages/Boards"));
 const SocialMedia = lazy(() => import("./pages/SocialMedia"));
 const Community = lazy(() => import("./pages/Community"));
@@ -347,6 +348,7 @@ function LegacyRouter() {
 
         {/* Streaming & Video */}
         <Route path="/streaming" component={Streaming} />
+        <Route path="/live/charity-bot" component={CharityBotLive} />
         <Route path="/live" component={VideoLiveHub} />
         <Route path="/video" component={VideoLiveHub} />
         <Route path="/videos">{() => <Redirect to="/video" />}</Route>
