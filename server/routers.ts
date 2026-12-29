@@ -156,6 +156,7 @@ import { creatorsVipRouter, hangoutsRouter, jukeboxRouter, skyReelsRouter } from
 import { sprint83Router } from "./sprint83-router";
 import { guestPlayRouter } from "./sprint89-router";
 import { sprint86Router } from "./sprint86-router";
+import { charityFullCircleRouter } from "./charity-full-circle-router";
 import { translationRouter } from "./translation-router";
 import { teachingRouter } from "./teaching-router";
 import { stripeRouter } from "./stripe-router";
@@ -220,6 +221,7 @@ export const appRouter = router({
   sprint83: sprint83Router,
   sprint86: sprint86Router,
   sprint95: sprint95Router,
+  charityFullCircle: charityFullCircleRouter,
   translation: translationRouter,
   teaching: teachingRouter,
   stripe: stripeRouter,
@@ -243,7 +245,11 @@ export const appRouter = router({
   securityCompliance: securityComplianceRouter,
   voiceAccessibility: voiceAccessibilityRouter,
   auth: router({
-    me: publicProcedure.query(opts => opts.ctx.user),
+    me: publicProcedure.query(opts => {
+      if (!opts.ctx.user) return null;
+      const { passwordHash: _passwordHash, ...publicUser } = opts.ctx.user;
+      return publicUser;
+    }),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
@@ -454,6 +460,12 @@ export const appRouter = router({
           await starter.noteStarterEngagement(ctx.user.id, "socialPost");
         } catch {
           // Social posting stays available if starter quests are not migrated yet.
+        }
+        try {
+          const circle = await import("./charity-full-circle-store");
+          await circle.notePulsePost(ctx.user.id, result.id);
+        } catch {
+          // Impact Points stay best-effort after a published post.
         }
         // Broadcast new post to feed subscribers
         if (result.id) {

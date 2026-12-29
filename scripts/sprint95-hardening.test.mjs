@@ -8,8 +8,8 @@ test("Sprint 95 wires realtime messaging, calling, safety, and migration 0045", 
   const journal = JSON.parse(read("drizzle/meta/_journal.json"));
   const sql = read("drizzle/0045_sprint95_messaging_calling.sql");
   assert.equal(journal.entries.at(-1).tag, "0045_sprint95_messaging_calling");
-  assert.equal(journal.entries.at(-1).when, 1798182000000);
-  assert.equal(journal.entries.at(-2).tag, "0049_sprint99_family_easter_eggs");
+  assert.equal(journal.entries.at(-1).when, 1798185600000);
+  assert.equal(journal.entries.at(-2).tag, "0048_sprint98_charity_full_circle");
   assert.ok(journal.entries.at(-1).when > Math.max(...journal.entries.slice(0, -1).map((entry) => entry.when)));
   assert.equal(journal.entries.at(-1).when, journal.entries.at(-2).when + 3600000);
   assert.match(sql, /msg95_thread_prefs/);

@@ -75,11 +75,38 @@ export function isLocalHostname(hostname: string | undefined): boolean {
   return LOCAL_HOSTS.has(hostname.toLowerCase());
 }
 
+const PRODUCTION_CANONICAL_HOSTS = new Set(["skycoin4444.com", "www.skycoin4444.com"]);
+
+function productionCanonicalConfigured(): boolean {
+  for (const value of [
+    process.env.CANONICAL_ORIGIN,
+    process.env.PUBLIC_URL,
+    process.env.VITE_PUBLIC_URL,
+  ]) {
+    const origin = trimOrigin(value);
+    const host = origin ? hostnameOf(origin) : null;
+    if (host && PRODUCTION_CANONICAL_HOSTS.has(host)) return true;
+  }
+  return false;
+}
+
+function isProductionSkycoinOrigin(origin: string): boolean {
+  try {
+    const url = new URL(origin);
+    if (url.protocol !== "https:") return false;
+    const host = url.hostname.toLowerCase();
+    return host === "skycoin4444.com" || PRODUCTION_ALIAS_HOSTS.has(host);
+  } catch {
+    return false;
+  }
+}
+
 export function isAllowedOrigin(origin: string | undefined): boolean {
   if (!origin) return false;
   const normalized = trimOrigin(origin);
   if (!normalized) return false;
   if (getAllowedOrigins().has(normalized)) return true;
+  if (productionCanonicalConfigured() && isProductionSkycoinOrigin(normalized)) return true;
   try {
     return isLocalHostname(new URL(normalized).hostname);
   } catch {
