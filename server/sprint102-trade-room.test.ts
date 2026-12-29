@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
 import { resetSharedPriceCache, setSharedPriceFetch } from "./shared-price-service";
-import { resetLivePriceCacheForTests } from "./price-feed";
+import { fetchLivePricesWithStatus, resetLivePriceCacheForTests } from "./price-feed";
 import { resetTradeRoomHostForTests } from "./trade-room-host";
 import { resetTradeRoomMemoryForTests } from "./trade-room-store";
 
@@ -21,6 +21,39 @@ afterEach(() => {
   resetLivePriceCacheForTests();
   setSharedPriceFetch(fetch);
   vi.unstubAllGlobals();
+});
+
+describe("live price feed freshness", () => {
+  it("preserves the original timestamp and marks cached data stale after an upstream failure", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-29T12:00:00.000Z"));
+    const payload = [{
+      id: "bitcoin",
+      symbol: "btc",
+      name: "Bitcoin",
+      current_price: 90000,
+      price_change_percentage_24h: 1,
+      market_cap: 1,
+      total_volume: 2,
+      image: "",
+    }];
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(
+      new Response(JSON.stringify(payload), { status: 200, headers: { "Content-Type": "application/json" } }),
+    ));
+
+    const fresh = await fetchLivePricesWithStatus();
+    expect(fresh.stale).toBe(false);
+    expect(fresh.data).toHaveLength(1);
+    const originalFetchedAt = fresh.fetchedAt;
+
+    vi.setSystemTime(new Date("2026-12-29T12:01:01.000Z"));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(new Response("upstream unavailable", { status: 503 })));
+
+    const fallback = await fetchLivePricesWithStatus();
+    expect(fallback.data).toEqual(payload);
+    expect(fallback.fetchedAt).toBe(originalFetchedAt);
+    expect(fallback.stale).toBe(true);
+  });
 });
 
 describe("sprint 102 trade room", () => {
