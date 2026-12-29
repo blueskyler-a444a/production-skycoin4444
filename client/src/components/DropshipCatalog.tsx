@@ -68,8 +68,8 @@ export function DropshipCatalog() {
         <p className="font-mono text-[11px] tracking-[0.3em] text-cyan-400">DHGATE FASHION · CURATED IMPORTS</p>
         <h2 className="mt-1 text-2xl font-bold">Fashion & accessories</h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-zinc-400">
-          Only exact imported DHgate listings appear here; no placeholder products or invented prices. Belts, shoes, pants, shirts, watches, bags, and accessories are organized in one storefront. A category stays empty until a real listing is reviewed and imported. Confirm the supplier's current price, options, and availability before fulfillment.
-          Displayed retail prices include the +{DROPSHIP_MARKUP_PERCENT}% markup. SKY444T remains an in-app utility credit, not cash.
+          Browse one fashion storefront for belts, shoes, pants, shirts, watches, bags, and accessories. Counts below are imported catalog leads—not confirmed stock. Supplier prices, variants, shipping, and availability must be checked on the exact listing before any sale or fulfillment.
+          Displayed reference prices include a modeled +{DROPSHIP_MARKUP_PERCENT}% markup. SKY444T remains an in-app utility credit, not cash.
         </p>
       </div>
       <div className="flex flex-col gap-3 md:flex-row">
@@ -91,6 +91,30 @@ export function DropshipCatalog() {
           );
         })}
       </div>
+      <div aria-label="Fashion category availability" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+        {DROPSHIP_CATEGORIES.map((item) => {
+          const count = catalogOverview.data?.products.filter((product) => product.category === item.id).length;
+          const hasImports = count !== undefined && count > 0;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setCategory(item.id)}
+              aria-pressed={category === item.id}
+              className={`rounded-xl border p-3 text-left transition-colors ${category === item.id ? "border-cyan-400 bg-cyan-400/10" : "border-white/10 bg-black/20 hover:border-cyan-400/40"}`}
+            >
+              <span className="block text-sm font-semibold text-zinc-100">{item.label}</span>
+              <span className={`mt-1 block font-mono text-xs ${hasImports ? "text-cyan-300" : "text-zinc-500"}`}>
+                {count === undefined ? "Checking catalog…" : hasImports ? `${count} imported ${count === 1 ? "listing" : "listings"}` : "Sourcing needed"}
+              </span>
+              <span className="mt-1 block text-[10px] text-zinc-500">Supplier stock unconfirmed</span>
+            </button>
+          );
+        })}
+      </div>
+      {catalogOverview.isError && (
+        <p role="status" className="text-xs text-amber-200">Category counts are temporarily unavailable; retry the catalog to refresh them.</p>
+      )}
       {catalog.isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="h-44 animate-pulse rounded-2xl bg-white/5" />)}</div>
       ) : catalog.isError ? (
@@ -114,12 +138,12 @@ export function DropshipCatalog() {
               <Link href={`/shop/product/${product.sku}`} className="mb-2 inline-block text-[11px] text-cyan-300 underline" onClick={(event) => event.stopPropagation()}>Open listing photos</Link>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="font-mono text-[10px] text-cyan-400">{product.sku} · {product.category}</div>
-                <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 font-mono text-[10px] text-amber-200">+{DROPSHIP_MARKUP_PERCENT}% dropship</span>
+                <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 font-mono text-[10px] text-amber-200">Supplier check required</span>
               </div>
               <h3 className="mt-1 font-semibold">{product.title}</h3>
               <p className="mt-2 line-clamp-2 text-xs text-zinc-400">{product.description}</p>
               <p className="mt-3 font-mono text-sm text-cyan-300">{formatUsd(product.retailPriceCents)} · {product.sky444tPrice} SKY444T</p>
-              <p className="mt-1 text-[11px] text-zinc-500">{product.sky444tPrice} × ${SKY444T_UTILITY_CREDIT_USD.toFixed(2)} utility · 3-method checkout</p>
+              <p className="mt-1 text-[11px] text-zinc-500">Reference utility-credit amount · stock and final supplier price unconfirmed</p>
             </button>
           ))}
         </div>
