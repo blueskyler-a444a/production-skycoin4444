@@ -19,6 +19,7 @@ import {
   type DropshipPaymentMethod,
   type DropshipProduct,
 } from "@shared/dropship-catalog";
+import { UNPUBLISHED_SHOP_SKUS } from "@shared/dhgate-shop-imports";
 import {
   AI_CREDIT_PACKS,
   TOKEN_STORE_BUNDLES,
@@ -256,7 +257,7 @@ export async function listDropshipProducts(filter?: { query?: string; category?:
   const query = filter?.query?.trim().toLowerCase() ?? "";
   const category = filter?.category && filter.category !== "all" ? filter.category : null;
   return source.filter((item) => {
-    if (item.sku === "DS-BAG-BROWN") return false;
+    if ((UNPUBLISHED_SHOP_SKUS as readonly string[]).includes(item.sku)) return false;
     const override = memory.productOverrides.get(item.sku);
     if (!filter?.includeHidden && override?.hidden) return false;
     if (category && item.category !== category) return false;

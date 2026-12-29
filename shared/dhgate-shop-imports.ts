@@ -3736,7 +3736,19 @@ for (const item of RAW) {
   if (/designer/i.test(item.title)) throw new Error(`Title still says designer: ${item.sku}`);
 }
 
-export const UNPUBLISHED_SHOP_SKUS = ["DS-BAG-BROWN"] as const;
+export const UNPUBLISHED_SHOP_SKUS = [
+  "DS-BAG-BROWN",
+  "DS-BAG-PINK",
+  "DS-BAG-UNDERARM",
+  "DS-BAG-COMMUTE",
+  "DS-BAG-BOSTON",
+  "DS-PHONECAS-1105099053",
+  "DS-TRAVEL-1036800839",
+  "DS-TRAVEL-1139793635",
+  "DS-SELFCARE-1133557342",
+  "DS-SELFCARE-1124586836",
+  "DS-SELFCARE-1062179969",
+] as const;
 export const DHGATE_SHOP_IMPORTS: ShopImportProduct[] = RAW.filter((item) => !UNPUBLISHED_SHOP_SKUS.includes(item.sku as typeof UNPUBLISHED_SHOP_SKUS[number]));
 export const BAG_IMPORTS = DHGATE_SHOP_IMPORTS.filter((item) => item.category === "bags");
 export const LIGHT_IMPORTS = DHGATE_SHOP_IMPORTS.filter((item) => item.category === "lights");

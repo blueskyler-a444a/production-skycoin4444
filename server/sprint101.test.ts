@@ -88,8 +88,8 @@ describe("bundle pricing", () => {
 describe("DHgate shop imports", () => {
   it("prices bags at cost_min times 1.44 rounded to .99 and keeps clean titles", () => {
     expect(charmPriceCentsFromCostUsd(17.94)).toBe(2599);
-    expect(BAG_IMPORTS).toHaveLength(4);
-    expect(BAG_IMPORTS.some((item) => item.sku === "DS-BAG-BROWN")).toBe(false);
+    expect(BAG_IMPORTS).toHaveLength(0);
+    expect(findBlockedBrands("Coach shoulder bag").blocked).toBe(true);
     expect(LIGHT_IMPORTS).toHaveLength(7);
     for (const item of [...BAG_IMPORTS, ...LIGHT_IMPORTS]) {
       expect(item.title.toLowerCase()).not.toContain("designer");
@@ -99,7 +99,8 @@ describe("DHgate shop imports", () => {
   });
 
   it("publishes the later DHgate batches as unbranded imports with supplier profiles", () => {
-    expect(DHGATE_SHOP_IMPORTS.length).toBeGreaterThanOrEqual(120);
+    expect(DHGATE_SHOP_IMPORTS.length).toBeGreaterThanOrEqual(110);
+    expect(DHGATE_SHOP_IMPORTS.some((item) => item.sku === "DS-BAG-PINK" || item.sku === "DS-PHONECAS-1105099053")).toBe(false);
     for (const item of DHGATE_SHOP_IMPORTS) {
       expect(item.title.toLowerCase()).not.toContain("designer");
       expect(findBlockedBrands(item.title, item.supplierStore, item.supplierUrl).blocked).toBe(false);
