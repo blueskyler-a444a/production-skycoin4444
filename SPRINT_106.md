@@ -1,6 +1,6 @@
 # Sprint 106 — SkyTrade market-data foundation
 
-**Status:** Implementation in progress / first market-data reliability change committed  
+**Status:** Implementation and automated validation completed; final review fixes in progress  
 **Branch:** `docs/sprint-106-kickoff`  
 **Tracking:** [Issue #64](https://github.com/blueskyler-a444a/production-skycoin4444/issues/64)  
 **Commercial objective:** Improve buyer confidence toward the $100,000 asking-price goal through verified functionality and evidence. This is a target, not an appraised value.
@@ -32,8 +32,8 @@
 - [ ] No provider secrets exposed to client bundles or committed.
 - [ ] Simulated balances and orders are clearly identified as demo data.
 - [ ] Financial feature flags remain fail-closed.
-- [ ] Focused tests, typecheck, lint, build, and applicable release gates pass.
-- [ ] Evidence and remaining limitations recorded.
+- [x] Focused tests, typecheck, lint, build, bundle-size check, and Playwright smoke gate passed on the current PR head before the final stale-cache regression was added; rerun all gates after this fix.
+- [x] CI evidence recorded; final stale-cache regression and refreshed evidence are part of the current review follow-up.
 
 ## Verified implementation inventory
 
@@ -52,7 +52,7 @@
 - The server now independently rejects paper orders when the selected market quote is missing, stale, or modeled, so bypassing the UI does not bypass this guard.
 - SKY444T is explicitly identified as a modeled testnet utility credit, not a live market asset; both UI and API block it from paper orders.
 - Extended trade-room tests to assert snapshot freshness metadata, reject orders when market-data providers are unavailable, and reject modeled SKY444T orders.
-- Changes are committed to `docs/sprint-106-kickoff`; they have not been merged or deployed. GitHub Actions CI and full validation remain pending.
+- Changes are committed to `docs/sprint-106-kickoff`; they have not been merged or deployed. A final review found that the shared-feed adapter could relabel an expired cached response as fresh. The adapter now consumes an explicit freshness snapshot, and a regression test covers a successful fetch followed by an upstream failure. Rerun CI before merge.
 
 ## Validation commands
 
