@@ -3110,6 +3110,7 @@ export const casualPlayProfiles = mysqlTable("casual_play_profiles", {
   achievementsJson: text("achievements_json").notNull(),
   gamesPlayedJson: text("games_played_json").notNull(),
   charityXp: int("charity_xp").default(0).notNull(),
+  demoChips: int("demo_chips").default(80).notNull(),
   updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
 }, (t) => ({
   userIdx: index("casual_play_profiles_user_idx").on(t.userId),

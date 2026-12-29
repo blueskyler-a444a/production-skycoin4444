@@ -69,12 +69,20 @@ export default function Game2048({ seed, muted, onHud, onFinish }: CasualGameHan
     <div ref={root} className="relative mx-auto w-full max-w-[390px]" data-testid="game-2048" {...swipe}>
       <div className="grid grid-cols-4 gap-2 rounded-2xl border border-white/10 bg-black/40 p-2">
         {board.cells.map((value, index) => (
-          <div key={index} className={`flex aspect-square items-center justify-center rounded-xl text-lg font-black ${TILE[value] ?? "bg-lime-200 text-black"}`}>
+          <div key={index} className={`flex aspect-square items-center justify-center rounded-xl text-lg font-black transition-transform duration-150 ${TILE[value] ?? "bg-lime-200 text-black"}`}>
             {value || ""}
           </div>
         ))}
       </div>
-      <p className="mt-3 text-center text-xs text-white/45">Swipe or use arrow keys. Merge matching tiles.</p>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        <span />
+        <button type="button" className="rounded-lg bg-white/10 py-2 text-sm" onClick={() => apply("up")}>Up</button>
+        <span />
+        <button type="button" className="rounded-lg bg-white/10 py-2 text-sm" onClick={() => apply("left")}>Left</button>
+        <button type="button" className="rounded-lg bg-white/10 py-2 text-sm" onClick={() => apply("down")}>Down</button>
+        <button type="button" className="rounded-lg bg-white/10 py-2 text-sm" onClick={() => apply("right")}>Right</button>
+      </div>
+      <p className="mt-3 text-center text-xs text-white/45">Swipe, tap a direction, or use arrow keys. Merge matching tiles.</p>
     </div>
   );
 }

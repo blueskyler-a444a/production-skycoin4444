@@ -18,11 +18,16 @@ test("Sprint 92 adds guest-friendly Quick Play skill games without casino routes
   assert.match(app, /path="\/play\/:gameId"/);
   assert.match(hub, /quick-play-section/);
   assert.match(play, /play-signin-prompt/);
-  assert.match(play, /One-tap restart/);
+  assert.match(play, /Play again/);
+  assert.match(play, /Free chip refill/);
   assert.match(shared, /Sky Stack/);
   assert.match(shared, /Tap Flyer/);
   assert.match(shared, /Daily Word/);
   assert.match(shared, /Sky Quiz/);
+  assert.match(shared, /Sky Sweep/);
+  assert.match(shared, /Hi-Lo Climb/);
+  assert.match(shared, /Sky Dice/);
+  assert.match(read("client/src/lib/playFx.ts"), /!== "0"/);
   assert.match(shared, /Sky Stack/);
   assert.match(shared, /Tap Flyer/);
   assert.doesNotMatch(read("client/src/pages/PlayHub.tsx"), /blackjack|roulette/i);

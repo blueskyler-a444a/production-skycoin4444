@@ -16,14 +16,22 @@ export default function GameMatch3({ seed, muted, onHud, onFinish }: CasualGameH
   const selected = useRef<number | null>(null);
   const moves = useRef(0);
   const wrap = useRef<HTMLDivElement>(null);
-  const started = useRef(Date.now());
+  const latest = useRef(state);
+  const finished = useRef(false);
+  latest.current = state;
+
+  const finishRound = () => {
+    if (finished.current) return;
+    finished.current = true;
+    onFinish({ score: latest.current.score, combo: latest.current.combo, moves: Math.max(1, moves.current) });
+  };
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      onFinish({ score: state.score, combo: state.combo, moves: Math.max(1, moves.current) });
-    }, 60_000);
+    const timer = window.setTimeout(() => finishRound(), 60_000);
     return () => window.clearTimeout(timer);
-  }, [onFinish, state.combo, state.score]);
+    // Finish once from the latest board after a 60-second round.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     let raf = 0;
@@ -62,9 +70,6 @@ export default function GameMatch3({ seed, muted, onHud, onFinish }: CasualGameH
     playTone(next.combo > 1 ? "combo" : "score", muted);
     haptic(10);
     burstParticles(wrap.current, "#a78bfa");
-    if (Date.now() - started.current > 60_000) {
-      onFinish({ score: next.score, combo: next.combo, moves: moves.current });
-    }
   };
 
   return (
@@ -79,7 +84,8 @@ export default function GameMatch3({ seed, muted, onHud, onFinish }: CasualGameH
           tapIndex(y * SIZE + x);
         }}
       />
-      <p className="mt-3 text-center text-xs text-white/45">Tap two neighbors to swap. 60-second cascade rounds.</p>
+      <button type="button" className="mt-3 w-full rounded-xl bg-white/10 py-2 text-sm" onClick={finishRound}>Finish round</button>
+      <p className="mt-3 text-center text-xs text-white/45">Tap two neighbors to swap. Finish anytime, or the round ends at 60 seconds.</p>
     </div>
   );
 }

@@ -3,8 +3,8 @@ let audioCtx: AudioContext | null = null;
 const MUTE_KEY = "sky-quick-play-mute";
 
 export function isPlayMuted() {
-  if (typeof window === "undefined") return false;
-  return window.localStorage.getItem(MUTE_KEY) === "1";
+  if (typeof window === "undefined") return true;
+  return window.localStorage.getItem(MUTE_KEY) !== "0";
 }
 
 export function setPlayMuted(muted: boolean) {

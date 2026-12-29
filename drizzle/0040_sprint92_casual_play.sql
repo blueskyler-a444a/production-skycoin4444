@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS `casual_play_profiles` (
   `achievements_json` text NOT NULL,
   `games_played_json` text NOT NULL,
   `charity_xp` int NOT NULL DEFAULT 0,
+  `demo_chips` int NOT NULL DEFAULT 80,
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`identity_key`),
   KEY `casual_play_profiles_user_idx` (`user_id`)

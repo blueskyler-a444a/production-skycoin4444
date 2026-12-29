@@ -350,3 +350,219 @@ export function swapMatch3(state: MatchState, a: number, b: number): MatchState 
   }
   return next;
 }
+
+export const SWEEP_SIZE = 8;
+export const SWEEP_MINES = 10;
+
+export type SweepState = {
+  size: number;
+  mines: boolean[];
+  revealed: boolean[];
+  flagged: boolean[];
+  score: number;
+  over: boolean;
+  won: boolean;
+  moves: number;
+  seeded: boolean;
+  rng: () => number;
+};
+
+export function createSweep(seed: number, size = SWEEP_SIZE): SweepState {
+  const cells = size * size;
+  return {
+    size,
+    mines: Array.from({ length: cells }, () => false),
+    revealed: Array.from({ length: cells }, () => false),
+    flagged: Array.from({ length: cells }, () => false),
+    score: 0,
+    over: false,
+    won: false,
+    moves: 0,
+    seeded: false,
+    rng: mulberry32(seed),
+  };
+}
+
+function sweepNeighbors(size: number, index: number): number[] {
+  const x = index % size;
+  const y = Math.floor(index / size);
+  const out: number[] = [];
+  for (let dy = -1; dy <= 1; dy += 1) {
+    for (let dx = -1; dx <= 1; dx += 1) {
+      if (dx === 0 && dy === 0) continue;
+      const nx = x + dx;
+      const ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= size || ny >= size) continue;
+      out.push(ny * size + nx);
+    }
+  }
+  return out;
+}
+
+export function sweepCount(state: SweepState, index: number): number {
+  return sweepNeighbors(state.size, index).filter((neighbor) => state.mines[neighbor]).length;
+}
+
+function plantMines(state: SweepState, safeIndex: number) {
+  const blocked = new Set([safeIndex, ...sweepNeighbors(state.size, safeIndex)]);
+  const spots = state.mines.map((_, index) => index).filter((index) => !blocked.has(index));
+  for (let i = spots.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(state.rng() * (i + 1));
+    [spots[i], spots[j]] = [spots[j]!, spots[i]!];
+  }
+  const mines = Array.from({ length: state.mines.length }, () => false);
+  for (const index of spots.slice(0, SWEEP_MINES)) mines[index] = true;
+  state.mines = mines;
+  state.seeded = true;
+}
+
+function floodReveal(state: SweepState, index: number) {
+  const stack = [index];
+  while (stack.length > 0) {
+    const current = stack.pop()!;
+    if (state.revealed[current] || state.flagged[current]) continue;
+    state.revealed[current] = true;
+    if (state.mines[current]) continue;
+    state.score += 10;
+    if (sweepCount(state, current) === 0) {
+      for (const neighbor of sweepNeighbors(state.size, current)) stack.push(neighbor);
+    }
+  }
+}
+
+function sweepCleared(state: SweepState) {
+  return state.revealed.every((open, index) => open || state.mines[index]);
+}
+
+export function revealSweep(state: SweepState, index: number): SweepState {
+  if (state.over || index < 0 || index >= state.revealed.length || state.flagged[index] || state.revealed[index]) return state;
+  const next: SweepState = {
+    ...state,
+    mines: [...state.mines],
+    revealed: [...state.revealed],
+    flagged: [...state.flagged],
+    moves: state.moves + 1,
+  };
+  if (!next.seeded) plantMines(next, index);
+  if (next.mines[index]) {
+    next.revealed[index] = true;
+    next.over = true;
+    next.won = false;
+    return next;
+  }
+  floodReveal(next, index);
+  if (sweepCleared(next)) {
+    next.over = true;
+    next.won = true;
+    next.score += 200;
+  }
+  return next;
+}
+
+export function flagSweep(state: SweepState, index: number): SweepState {
+  if (state.over || index < 0 || index >= state.flagged.length || state.revealed[index]) return state;
+  const flagged = [...state.flagged];
+  flagged[index] = !flagged[index];
+  return { ...state, flagged, moves: state.moves + 1 };
+}
+
+export type HiloState = {
+  card: number;
+  score: number;
+  combo: number;
+  moves: number;
+  over: boolean;
+  rng: () => number;
+};
+
+export function createHilo(seed: number): HiloState {
+  const rng = mulberry32(seed);
+  return { card: 1 + Math.floor(rng() * 13), score: 0, combo: 0, moves: 0, over: false, rng };
+}
+
+export function guessHilo(state: HiloState, call: "higher" | "lower"): HiloState {
+  if (state.over) return state;
+  let nextCard = 1 + Math.floor(state.rng() * 13);
+  if (nextCard === state.card) nextCard = nextCard === 13 ? 12 : nextCard + 1;
+  const higher = nextCard > state.card;
+  const hit = call === "higher" ? higher : !higher;
+  const combo = hit ? state.combo + 1 : 0;
+  const moves = state.moves + 1;
+  return {
+    card: nextCard,
+    score: hit ? state.score + 20 + combo * 8 : state.score,
+    combo,
+    moves,
+    over: !hit || moves >= 24,
+    rng: state.rng,
+  };
+}
+
+export type DiceState = {
+  dice: number[];
+  held: boolean[];
+  rollsLeft: number;
+  target: number;
+  score: number;
+  moves: number;
+  over: boolean;
+  rng: () => number;
+};
+
+function rollFace(rng: () => number) {
+  return 1 + Math.floor(rng() * 6);
+}
+
+export function createDice(seed: number): DiceState {
+  const rng = mulberry32(seed);
+  return {
+    dice: Array.from({ length: 5 }, () => rollFace(rng)),
+    held: Array.from({ length: 5 }, () => false),
+    rollsLeft: 2,
+    target: 18 + Math.floor(rng() * 8),
+    score: 0,
+    moves: 1,
+    over: false,
+    rng,
+  };
+}
+
+export function toggleDiceHold(state: DiceState, index: number): DiceState {
+  if (state.over || index < 0 || index >= state.held.length) return state;
+  const held = [...state.held];
+  held[index] = !held[index];
+  return { ...state, held };
+}
+
+export function scoreDiceHand(dice: number[], target: number): number {
+  const sum = dice.reduce((total, face) => total + face, 0);
+  const counts = Array.from({ length: 7 }, () => 0);
+  for (const face of dice) counts[face] += 1;
+  const best = Math.max(...counts);
+  const closeness = Math.max(0, 40 - Math.abs(sum - target) * 6);
+  return sum * 4 + best * 18 + closeness;
+}
+
+export function rerollDice(state: DiceState): DiceState {
+  if (state.over) return state;
+  if (state.rollsLeft <= 0) {
+    return { ...state, score: scoreDiceHand(state.dice, state.target), over: true };
+  }
+  const dice = state.dice.map((face, index) => (state.held[index] ? face : rollFace(state.rng)));
+  const rollsLeft = state.rollsLeft - 1;
+  const moves = state.moves + 1;
+  const done = rollsLeft <= 0;
+  return {
+    ...state,
+    dice,
+    rollsLeft,
+    moves,
+    score: done ? scoreDiceHand(dice, state.target) : state.score,
+    over: done,
+  };
+}
+
+export function settleDice(state: DiceState): DiceState {
+  if (state.over) return state;
+  return { ...state, score: scoreDiceHand(state.dice, state.target), over: true };
+}
