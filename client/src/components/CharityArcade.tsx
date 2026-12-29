@@ -5,7 +5,9 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SKY444T_TOKEN } from "@shared/sky444t-treasury";
-import { PLINKO_BUCKETS, PLINKO_RISKS, crashMultiplierAt, type PlinkoRisk } from "@shared/sprint81-fair";
+import { PLINKO_RISKS, PLINKO_ROW_OPTIONS, crashMultiplierAt, plinkoBuckets, type PlinkoRisk, type PlinkoRows } from "@shared/sprint81-fair";
+import { GuestCrashGame } from "@/components/guest/GuestCrashGame";
+import { GuestPlinkoGame } from "@/components/guest/GuestPlinkoGame";
 import { voiceActionBus } from "@/lib/voiceActionBus";
 import { ViralShareCard } from "@/components/ViralShareCard";
 import { burstConfetti, playArcadeTone } from "@/lib/arcadeFx";
@@ -68,8 +70,8 @@ export function CharityArcade() {
         </label>
       </div>
       <div className="mt-4">
-        {tab === "crash" && <SkyCrashPanel wager={wager} enabled={isAuthenticated && sandbox} />}
-        {tab === "plinko" && <PlinkoPanel wager={wager} enabled={isAuthenticated && sandbox} />}
+        {tab === "crash" && (isAuthenticated && sandbox ? <SkyCrashPanel wager={wager} enabled /> : <GuestCrashGame embedded />)}
+        {tab === "plinko" && (isAuthenticated && sandbox ? <PlinkoPanel wager={wager} enabled /> : <GuestPlinkoGame embedded />)}
         {tab === "coinflip" && <CoinflipPanel wager={wager} enabled={isAuthenticated && sandbox} />}
         {tab === "trivia" && <TriviaPanel enabled={isAuthenticated} />}
       </div>
@@ -205,17 +207,25 @@ function SkyCrashPanel({ wager, enabled }: { wager: number; enabled: boolean }) 
 
 function PlinkoPanel({ wager, enabled }: { wager: number; enabled: boolean }) {
   const [risk, setRisk] = useState<PlinkoRisk>("medium");
+  const [rows, setRows] = useState<PlinkoRows>(12);
   const [drop, setDrop] = useState<any>(null);
+  const [falling, setFalling] = useState(false);
   const play = trpc.charityArcade.plinko.useMutation();
-  const buckets = PLINKO_BUCKETS[risk];
+  const buckets = plinkoBuckets(risk, rows);
 
   const dropBall = async () => {
-    const result = await play.mutateAsync({ wager, risk, clientSeed: "sky-plinko" });
+    setFalling(true);
+    setDrop(null);
+    const result = await play.mutateAsync({ wager, risk, rows, clientSeed: "sky-plinko" });
     if (!result.success) {
       toast.error(result.message);
+      setFalling(false);
       return;
     }
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduceMotion) await new Promise((resolve) => window.setTimeout(resolve, Math.max(400, (result.rows ?? rows) * 90)));
     setDrop(result);
+    setFalling(false);
     playArcadeTone(result.payout > wager ? "win" : "lose", true);
   };
 
@@ -244,11 +254,14 @@ function PlinkoPanel({ wager, enabled }: { wager: number; enabled: boolean }) {
             {item}
           </button>
         ))}
-        <Button data-hawking-target="plinko-drop" disabled={!enabled || play.isPending} onClick={() => void dropBall()}>Drop ball</Button>
+        {PLINKO_ROW_OPTIONS.map((item) => (
+          <button key={item} type="button" onClick={() => setRows(item)} className={`rounded-full px-3 py-1 text-xs ${rows === item ? "bg-amber-300 text-black" : "border border-white/10"}`}>{item} rows</button>
+        ))}
+        <Button data-hawking-target="plinko-drop" disabled={!enabled || play.isPending || falling} onClick={() => void dropBall()}>{falling ? "Dropping…" : "Drop ball"}</Button>
       </div>
       <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-black/40 p-4" data-testid="plinko-board">
         <div className="mx-auto grid max-w-xl gap-1">
-          {Array.from({ length: risk === "low" ? 8 : risk === "medium" ? 12 : 16 }).map((_, row) => (
+          {Array.from({ length: rows }).map((_, row) => (
             <div key={row} className="flex justify-center gap-2">
               {Array.from({ length: row + 3 }).map((__, peg) => (
                 <span key={peg} className="h-2 w-2 rounded-full bg-cyan-300/70" />
@@ -256,6 +269,7 @@ function PlinkoPanel({ wager, enabled }: { wager: number; enabled: boolean }) {
             </div>
           ))}
         </div>
+        {falling && <p className="mt-3 text-center text-sm text-cyan-100">Ball dropping through the pegs…</p>}
         {drop && <p className="mt-3 text-center font-mono text-amber-200">Ball path landed bucket {drop.bucket} · {drop.multiplier}x · +{drop.payout}</p>}
         <div className="mt-3 grid gap-1" style={{ gridTemplateColumns: `repeat(${buckets.length}, minmax(0, 1fr))` }}>
           {buckets.map((multiplier, index) => (
