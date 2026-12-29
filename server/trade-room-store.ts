@@ -248,7 +248,7 @@ export async function placeTradeRoomOrder(input: {
   if (!isTradeSymbol(input.symbol)) return { success: false as const, message: "Unknown paper symbol." };
   const board = await getTradeRoomQuotes();
   const selectedQuote = board.quotes.find((quote) => quote.symbol === input.symbol);
-  if (selectedQuote?.price == null || selectedQuote.stale) {
+  if (selectedQuote?.price == null || selectedQuote.stale || selectedQuote.modeled) {
     return { success: false as const, message: "A fresh paper quote is unavailable for that symbol. Try again when market data recovers." };
   }
   const price = selectedQuote.price;
