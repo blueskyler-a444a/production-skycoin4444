@@ -144,7 +144,7 @@ function identityFor(actor: BoardActor | null | undefined, pulse?: { displayName
       tripcode: null,
       authorUserId: null,
       isPulseHost: true,
-      authorBadge: "AI Host",
+      authorBadge: "community bot",
     };
   }
   if (actor?.userId && actor.fingerprint) {
