@@ -23,6 +23,21 @@ function founderOpenId() {
   return `pgp:${FOUNDER_PGP_FINGERPRINT}`.slice(0, 64);
 }
 
+async function founderEmailPatch(
+  db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
+  userId?: number,
+): Promise<{ email?: string; emailNormalized?: string }> {
+  const email = FOUNDER_ADMIN_PROFILE.email;
+  const emailNormalized = email.toLowerCase();
+  const [owner] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.emailNormalized, emailNormalized))
+    .limit(1);
+  if (owner && owner.id !== userId) return {};
+  return { email, emailNormalized };
+}
+
 export async function ensureAdminRoleForFingerprint(userId: number, fingerprint: string): Promise<boolean> {
   if (!isAdminPgpFingerprint(fingerprint)) return false;
   try {
@@ -75,13 +90,9 @@ export async function bootstrapFounderPgpAdmin(): Promise<FounderBootstrapResult
       .limit(1);
 
     if (existingIdentity) {
-      const founderEmail = FOUNDER_ADMIN_PROFILE.email.toLowerCase();
-      const [emailOwner] = await db.select().from(users).where(eq(users.emailNormalized, founderEmail)).limit(1);
       await db.update(users).set({
         role: "admin",
-        ...(emailOwner && emailOwner.id !== existingIdentity.userId
-          ? {}
-          : { email: FOUNDER_ADMIN_PROFILE.email, emailNormalized: founderEmail }),
+        ...(await founderEmailPatch(db, existingIdentity.userId)),
         name: FOUNDER_ADMIN_PROFILE.name,
         displayName: FOUNDER_ADMIN_PROFILE.displayName,
       }).where(eq(users.id, existingIdentity.userId));
@@ -97,15 +108,12 @@ export async function bootstrapFounderPgpAdmin(): Promise<FounderBootstrapResult
     if (!existingUser) {
       const [usernameOwner] = await db.select().from(users).where(eq(users.username, FOUNDER_ADMIN_PROFILE.username)).limit(1);
       const username = usernameOwner ? `${FOUNDER_ADMIN_PROFILE.username}_pgp` : FOUNDER_ADMIN_PROFILE.username;
-      const founderEmail = FOUNDER_ADMIN_PROFILE.email.toLowerCase();
-      const [emailOwner] = await db.select().from(users).where(eq(users.emailNormalized, founderEmail)).limit(1);
       await db.insert(users).values({
         openId,
         name: FOUNDER_ADMIN_PROFILE.name,
         username,
         displayName: FOUNDER_ADMIN_PROFILE.displayName,
-        email: emailOwner ? null : FOUNDER_ADMIN_PROFILE.email,
-        emailNormalized: emailOwner ? null : founderEmail,
+        ...(await founderEmailPatch(db)),
         loginMethod: "pgp",
         role: "admin",
         lastSignedIn: new Date(),
@@ -113,13 +121,9 @@ export async function bootstrapFounderPgpAdmin(): Promise<FounderBootstrapResult
       const [created] = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
       userId = created?.id;
     } else {
-      const founderEmail = FOUNDER_ADMIN_PROFILE.email.toLowerCase();
-      const [emailOwner] = await db.select().from(users).where(eq(users.emailNormalized, founderEmail)).limit(1);
       await db.update(users).set({
         role: "admin",
-        ...(emailOwner && emailOwner.id !== existingUser.id
-          ? {}
-          : { email: FOUNDER_ADMIN_PROFILE.email, emailNormalized: founderEmail }),
+        ...(await founderEmailPatch(db, existingUser.id)),
         name: FOUNDER_ADMIN_PROFILE.name,
         displayName: FOUNDER_ADMIN_PROFILE.displayName,
         loginMethod: "pgp",
