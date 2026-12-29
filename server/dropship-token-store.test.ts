@@ -96,80 +96,56 @@ describe("dropship catalog markup and categories", () => {
     expect(sky444tDropshipPrice(4400)).toBe(100);
   });
 
-  it("seeds at least 24 unbranded products across all shop categories", async () => {
-    expect(DROPSHIP_CATALOG.length).toBeGreaterThanOrEqual(24);
-    expect(DROPSHIP_CATEGORIES).toHaveLength(25);
-    expect(categoryCoverage().every((row) => row.count >= 3)).toBe(true);
+  it("shows only exact imported fashion listings and reports empty categories honestly", async () => {
+    expect(DROPSHIP_CATALOG).toHaveLength(4);
+    expect(DROPSHIP_CATEGORIES).toHaveLength(7);
+    const coverage = categoryCoverage();
+    expect(coverage.find((row) => row.id === "bags")?.count).toBe(4);
+    expect(coverage.filter((row) => row.id !== "bags").every((row) => row.count === 0)).toBe(true);
     expect(DROPSHIP_CATALOG.every((item) => item.unbranded && item.supplierUrl.startsWith("https://www.dhgate.com/"))).toBe(true);
+    expect(DROPSHIP_CATALOG.every((item) => item.stock === 0)).toBe(true);
     const listed = await listDropshipProducts();
-    expect(listed.length).toBeGreaterThanOrEqual(24);
+    expect(listed).toHaveLength(4);
+    expect(listed.every((item) => item.stock === 0)).toBe(true);
   });
 });
 
 describe("dropship checkout and admin fulfillment", () => {
-  it("accepts SKY444T, crypto, and Stripe checkout methods", async () => {
-    process.env.ENABLE_FINANCIAL_FEATURES = "true";
-    await creditSandboxAmount(88001, 500, "sandboxStarterGrant", "dropship-test");
-    const sky = await checkoutDropshipOrder({
+  it("keeps imported listings quote-only until supplier stock is verified", async () => {
+    const result = await checkoutDropshipOrder({
       userId: 88001,
-      buyerHandle: "buyer-sky",
-      sku: "DS-PANT-CHINO",
-      quantity: 1,
-      paymentMethod: "sky444t",
-      shipping,
-    });
-    expect(sky.success).toBe(true);
-
-    const crypto = await checkoutDropshipOrder({
-      userId: 88002,
-      buyerHandle: "buyer-crypto",
-      sku: "DS-SHOE-RUN",
+      buyerHandle: "buyer-stock-check",
+      sku: "DS-BAG-PINK",
       quantity: 1,
       paymentMethod: "crypto",
       shipping,
       cryptoToken: "USDC",
       cryptoTxHash: "0x" + "ab".repeat(32),
     });
-    expect(crypto.success).toBe(true);
-    if (crypto.success) expect(crypto.paymentStatus).toBe("awaiting_tx_verification");
-
-    const stripe = await checkoutDropshipOrder({
-      userId: 88003,
-      buyerHandle: "buyer-stripe",
-      sku: "DS-BAG-DAY",
-      quantity: 1,
-      paymentMethod: "stripe",
-      shipping,
-    });
-    expect(stripe.success).toBe(false);
-    if (!stripe.success) expect(stripe.message).toMatch(/Stripe is not configured/);
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.message).toMatch(/stock is unverified/i);
+    expect((await listAdminDropshipOrders()).orders.some((row) => row.buyerHandle === "buyer-stock-check")).toBe(false);
   });
 
-  it("routes paid orders to the admin queue with supplier URLs and RBAC", async () => {
-    process.env.ENABLE_FINANCIAL_FEATURES = "true";
-    await creditSandboxAmount(88011, 500, "sandboxStarterGrant", "admin-queue");
+  it("keeps unverified supplier items out of fulfillment and preserves admin-only queue access", async () => {
     const created = await checkoutDropshipOrder({
       userId: 88011,
       buyerHandle: "queue-buyer",
-      sku: "DS-SHIRT-TEE",
+      sku: "DS-BAG-PINK",
       quantity: 1,
-      paymentMethod: "sky444t",
+      paymentMethod: "crypto",
       shipping,
+      cryptoToken: "USDC",
+      cryptoTxHash: "0x" + "cd".repeat(32),
     });
-    expect(created.success).toBe(true);
-    const queue = await listAdminDropshipOrders();
-    const order = queue.orders.find((row) => row.buyerHandle === "queue-buyer");
-    expect(order?.items[0]?.supplierUrl).toMatch(/^https:\/\/www\.dhgate\.com\//);
-    expect(order?.profitMarginCents).toBe((order?.retailTotalCents ?? 0) - (order?.supplierCostCents ?? 0));
-    if (created.success) {
-      const moved = await updateDropshipFulfillment(created.orderId, "ordered_from_supplier");
-      expect(moved.success).toBe(true);
-    }
+    expect(created.success).toBe(false);
+    if (!created.success) expect(created.message).toMatch(/stock is unverified/i);
+    expect((await listAdminDropshipOrders()).orders.some((row) => row.buyerHandle === "queue-buyer")).toBe(false);
 
     await expect(caller("user").dropship.adminQueue()).rejects.toBeInstanceOf(TRPCError);
     await expect(caller(null).dropship.adminQueue()).rejects.toBeInstanceOf(TRPCError);
     const adminQueue = await caller("admin", 1).dropship.adminQueue();
-    expect(adminQueue.orders.length).toBeGreaterThan(0);
+    expect(Array.isArray(adminQueue.orders)).toBe(true);
   });
 });
 
