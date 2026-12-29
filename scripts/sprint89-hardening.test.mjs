@@ -21,6 +21,14 @@ test("Sprint 89 wires guest blackjack first, demo chips, and fairness verify", (
   assert.match(hero, /\/game\/blackjack/);
   assert.ok(hero.indexOf("Play Blackjack") < hero.indexOf("Arcade"));
   assert.match(blackjack, /BlackjackTable/);
+  assert.match(read("client/src/pages/GameCrash.tsx"), /GuestCrashGame/);
+  assert.match(read("client/src/pages/GamePlinko.tsx"), /GuestPlinkoGame/);
+  assert.match(read("client/src/components/guest/GuestCrashGame.tsx"), /skycrash-canvas/);
+  assert.match(read("client/src/components/guest/GuestCrashGame.tsx"), /Cash Out/);
+  assert.match(read("client/src/components/guest/GuestPlinkoGame.tsx"), /plinko-board/);
+  assert.match(read("client/src/components/guest/GuestPlinkoGame.tsx"), /rows/);
+  assert.match(read("server/_core/trpc.ts"), /guestPlay.startCrash/);
+  assert.match(read("server/_core/trpc.ts"), /guestPlay.cashOutCrash/);
   assert.match(read("client/src/components/guest/BlackjackTable.tsx"), /Deal again/);
   assert.match(read("client/src/components/guest/BlackjackTable.tsx"), /Hit/);
   assert.match(read("client/src/components/guest/BlackjackTable.tsx"), /Stand/);

@@ -5,6 +5,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { DAILY_WHEEL_SLICES } from "@shared/habit-loops";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { celebrate } from "@/lib/celebrationFx";
 import { useGuestPlay } from "@/hooks/useGuestPlay";
 
 const SIZE = 280;
@@ -50,6 +51,7 @@ export function DailyWheelModal({ open, onOpenChange }: { open: boolean; onOpenC
       window.setTimeout(() => {
         setSpinning(false);
         toast.success(`Wheel landed on ${result.slice.label}`);
+        celebrate("wheel");
         utils.rewards.getDailyWheel.invalidate();
         utils.rewards.getStreakChests.invalidate();
         utils.engagement.hud.invalidate();
@@ -110,7 +112,10 @@ export function DailyWheelModal({ open, onOpenChange }: { open: boolean; onOpenC
                 onSuccess: (result) => {
                   setSpinning(false);
                   if (!result.success) toast.error(result.message);
-                  else toast.success(`Guest wheel paid ${result.payout} demo chips`);
+                  else {
+                    toast.success(`Guest wheel paid ${result.payout} demo chips`);
+                    celebrate("wheel");
+                  }
                 },
                 onError: () => {
                   setSpinning(false);

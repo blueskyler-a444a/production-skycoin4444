@@ -172,10 +172,10 @@ export function resolveGuestCrash(digest: string, cashoutAt: number) {
   };
 }
 
-export function resolveGuestPlinko(digest: string, risk: string) {
+export function resolveGuestPlinko(digest: string, risk: string, rows?: number) {
   const safeRisk: PlinkoRisk = isPlinkoRisk(risk) ? risk : "medium";
-  const path = plinkoPathFromDigest(digest, safeRisk);
-  return { outcome: `plinko:${path.bucket}:${path.multiplier}`, won: path.multiplier >= 1, payoutMultiplier: path.multiplier, ...path, risk: safeRisk };
+  const path = plinkoPathFromDigest(digest, safeRisk, rows);
+  return { outcome: `plinko:${path.rows}:${path.bucket}:${path.multiplier}`, won: path.multiplier >= 1, payoutMultiplier: path.multiplier, ...path, risk: safeRisk };
 }
 
 export function resolveGuestDailyWheel(roll: number) {
