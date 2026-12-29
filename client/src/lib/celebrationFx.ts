@@ -1,7 +1,7 @@
 export const CELEBRATION_SOUND_KEY = "skycoin4444.celebration.sound";
 export const CELEBRATION_EVENT = "sky:celebration";
 
-export const CELEBRATION_KINDS = ["tip", "wheel", "arcade-win", "boss-unlock", "dating-match"] as const;
+export const CELEBRATION_KINDS = ["tip", "wheel", "arcade-win", "boss-unlock", "dating-match", "keepsake"] as const;
 export type CelebrationKind = (typeof CELEBRATION_KINDS)[number];
 
 type SoundListener = () => void;
@@ -16,6 +16,7 @@ const TONE_STEPS: Record<CelebrationKind, number[]> = {
   "arcade-win": [440, 554.37, 659.25, 880],
   "boss-unlock": [349.23, 440, 523.25, 698.46],
   "dating-match": [587.33, 739.99, 880],
+  keepsake: [392, 493.88, 587.33],
 };
 
 function readStoredSound(): boolean {

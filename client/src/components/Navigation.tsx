@@ -8,7 +8,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import {
   Zap, Search, Command, ChevronDown, Menu, X,
-  Compass, LogIn, UserCircle2, Shield, MessageSquare,
+  Compass, LogIn, UserCircle2, Shield, MessageSquare, Moon,
 } from "lucide-react";
 import { CommandPalette } from "@/components/CommandPalette";
 import { getLoginUrl } from "@/const";
@@ -170,6 +170,15 @@ export function Navigation() {
               <CelebrationMuteToggle />
               <VoiceMuteButton />
               <HeaderAccessibilityButton />
+              <button
+                type="button"
+                data-testid="nav-moon-egg"
+                aria-label="Night sky"
+                className="rounded-lg p-1.5 text-slate-400 hover:text-white"
+                onClick={() => window.dispatchEvent(new Event("sky:easter-moon"))}
+              >
+                <Moon className="h-3.5 w-3.5" />
+              </button>
               <ThemeSwitcher compact />
               <NotificationBell />
               <Link href="/messages" aria-label="Open messages" className="relative rounded-lg border border-[#00ff9d]/25 bg-black/40 p-2 text-[#00ff9d] hover:bg-[#00ff9d]/10">
@@ -258,6 +267,15 @@ export function Navigation() {
               <CelebrationMuteToggle />
               <VoiceMuteButton />
               <HeaderAccessibilityButton />
+              <button
+                type="button"
+                data-testid="nav-moon-egg-mobile"
+                aria-label="Night sky"
+                className="rounded-xl p-2 text-slate-300 hover:bg-slate-700/60 hover:text-white"
+                onClick={() => window.dispatchEvent(new Event("sky:easter-moon"))}
+              >
+                <Moon className="h-5 w-5" />
+              </button>
               <Button
                 type="button"
                 size="sm"

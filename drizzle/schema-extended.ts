@@ -2198,6 +2198,9 @@ export const easterEggConfig = mysqlTable("easter_egg_config", {
   kidsNames: varchar("kids_names", { length: 240 }),
   customNotes: text("custom_notes"),
   badgeLabel: varchar("badge_label", { length: 80 }).notNull(),
+  colorPrimary: varchar("color_primary", { length: 16 }).default("#f59e0b").notNull(),
+  colorSecondary: varchar("color_secondary", { length: 16 }).default("#38bdf8").notNull(),
+  colorAccent: varchar("color_accent", { length: 16 }).default("#00ff9d").notNull(),
   updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
 });
 

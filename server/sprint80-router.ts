@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
-import { ICEBREAKER_TIP_AMOUNT_SKY444T, SPRINT80_DISCLAIMER, SPEED_DATING_DISCLOSURE, WISHLIST_PRIVACY_DISCLOSURE } from "@shared/sprint80";
+import { EASTER_EGG_KEYS, ICEBREAKER_TIP_AMOUNT_SKY444T, SPRINT80_DISCLAIMER, SPEED_DATING_DISCLOSURE, WISHLIST_PRIVACY_DISCLOSURE } from "@shared/sprint80";
 import * as dating from "./speed-dating-store";
 import * as wishlist from "./wishlist-gifting-store";
 import * as goals from "./tip-goal-store";
@@ -88,13 +88,15 @@ export const tipGoalsRouter = router({
     .mutation(async ({ ctx, input }) => goals.closeTipGoal(ctx.user.id, input.goalId)),
 });
 
+const easterEggKeySchema = z.enum(EASTER_EGG_KEYS);
+
 export const easterEggsRouter = router({
   list: publicProcedure.query(async () => eggs.listPublicEasterEggs()),
   get: publicProcedure
-    .input(z.object({ eggKey: z.enum(["kids", "kaylee"]) }))
+    .input(z.object({ eggKey: easterEggKeySchema }))
     .query(async ({ input }) => eggs.getPublicEasterEgg(input.eggKey)),
   unlock: publicProcedure
-    .input(z.object({ eggKey: z.enum(["kids", "kaylee"]) }))
+    .input(z.object({ eggKey: easterEggKeySchema }))
     .mutation(async ({ ctx, input }) => eggs.unlockEasterEgg(input.eggKey, ctx.user?.id ?? null)),
   goodKarma: protectedProcedure
     .input(z.object({ amount: z.number().int().min(1).max(500).default(5) }))
@@ -102,13 +104,16 @@ export const easterEggsRouter = router({
   adminList: adminProcedure.query(async () => eggs.listAdminEasterEggs()),
   adminUpdate: adminProcedure
     .input(z.object({
-      eggKey: z.enum(["kids", "kaylee"]),
+      eggKey: easterEggKeySchema,
       enabled: z.boolean().optional(),
       title: z.string().min(3).max(160).optional(),
       dedication: z.string().min(3).max(2000).optional(),
       kidsNames: z.string().max(240).nullable().optional(),
       customNotes: z.string().max(2000).nullable().optional(),
       badgeLabel: z.string().min(2).max(80).optional(),
+      colorPrimary: z.string().max(16).optional(),
+      colorSecondary: z.string().max(16).optional(),
+      colorAccent: z.string().max(16).optional(),
     }))
     .mutation(async ({ input }) => eggs.updateEasterEgg(input)),
 });

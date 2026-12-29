@@ -190,7 +190,13 @@ export function VoiceAccessibilityProvider({ children }: { children: ReactNode }
     }
     if (parsed.kind === "easter-egg" && parsed.eggKey) {
       voiceActionBus.emit("easter:open", { eggKey: parsed.eggKey });
-      speak(parsed.eggKey === "kids" ? "Opening the kids starlight keepsake." : "Opening the Kaylee aurora keepsake.");
+      speak(
+        parsed.eggKey === "kids" ? "Opening the kids starlight keepsake."
+          : parsed.eggKey === "summer" ? "Opening the Summer Skye sunshine keepsake."
+            : parsed.eggKey === "alexis" ? "Opening the Alexis garden of stars keepsake."
+              : parsed.eggKey === "luna" ? "Opening the Luna moonlight keepsake."
+                : "Opening the Kaylee Alexis aurora keepsake.",
+      );
       return;
     }
     if (parsed.kind === "track-eyes") {
