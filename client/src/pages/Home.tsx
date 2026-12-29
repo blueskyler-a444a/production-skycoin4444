@@ -571,7 +571,7 @@ export default function Home() {
             {[
               { icon: Brain, title: "HOPE AI", desc: "A helpful tutor and creative partner for explanations, ideas, study plans, and drafts.", href: "/hope-ai", tag: "AI companion" },
               { icon: GraduationCap, title: "Sky School", desc: "Short lessons, quizzes, skill paths, and progress you can build at your own pace.", href: "/school", tag: "Learning" },
-              { icon: Gamepad2, title: "Blackjack & Arcade", desc: "Featured blackjack table plus crash, plinko, dice, and charity demo games. No sign-in required.", href: "/game/blackjack", tag: "Play" },
+              { icon: Gamepad2, title: "Quick Play & Arcade", desc: "Casual skill games with daily seeds, plus the featured blackjack table. Guests can play without signing in.", href: "/play", tag: "Play" },
               { icon: MessageCircle, title: "Social Communities", desc: "Share ideas, follow topics, meet people, and take part in welcoming groups.", href: "/community", tag: "Connect" },
               { icon: Globe, title: "Language Exchange", desc: "Practice real conversations, learn useful phrases, and connect across languages.", href: "/language-partners", tag: "Languages" },
               { icon: Radio, title: "Stored rooms", desc: "A developing space for stored stream records, community conversations, and scheduled events. Live ingest stays unpublished.", href: "/live", tag: "Stored" },

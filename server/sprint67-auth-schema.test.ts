@@ -83,6 +83,7 @@ describe("Sprint 67 PGP login, fail-closed registration, and schema 0015-0019", 
       "0046_sprint96_community_voting",
       "0047_sprint97_trump_doge_hub",
       "0052_image_upload_fallback",
+      "0040_sprint92_casual_play",
     ]);
   });
 

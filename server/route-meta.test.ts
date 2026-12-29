@@ -12,6 +12,8 @@ describe("route-meta", () => {
     expect(routeMetaForPath("/hangouts").title).toMatch(/Hangout/);
     expect(routeMetaForPath("/shop").title).toMatch(/Super Shop/);
     expect(routeMetaForPath("/game/blackjack").title).toMatch(/Blackjack/);
+    expect(routeMetaForPath("/play").title).toMatch(/Quick Play/);
+    expect(routeMetaForPath("/play/snake").title).toMatch(/Snake/);
   });
 
   it("injects Open Graph and Twitter tags with an absolute image", () => {

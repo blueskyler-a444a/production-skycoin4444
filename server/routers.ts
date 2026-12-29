@@ -154,6 +154,7 @@ import { charityArcadeRouter, messaging2Router, skySchoolLteRouter, viralShareRo
 import { charityKarmaRouter } from "./sprint77-router";
 import { creatorsVipRouter, hangoutsRouter, jukeboxRouter, skyReelsRouter } from "./sprint79-router";
 import { sprint83Router } from "./sprint83-router";
+import { casualPlayRouter } from "./casual-play-router";
 import { guestPlayRouter } from "./sprint89-router";
 import { sprint86Router } from "./sprint86-router";
 import { memeCoinsRouter } from "./meme-coin-router";
@@ -223,6 +224,7 @@ export const appRouter = router({
   skySchoolLte: skySchoolLteRouter,
   viralShare: viralShareRouter,
   sprint83: sprint83Router,
+  casualPlay: casualPlayRouter,
   sprint86: sprint86Router,
   wallets: walletsRouter,
   communityVote: communityVoteRouter,
