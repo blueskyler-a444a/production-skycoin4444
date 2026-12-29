@@ -19,7 +19,7 @@ test("live audit fixes cover roulette CSP, redirects, cache, and sign-in wording
   assert.match(read("client/src/pages/Settings.tsx"), /Sign in with email or PGP/);
   assert.match(read("client/src/pages/Dashboard.tsx"), /Sign in/);
   assert.match(read("shared/starter-quests.ts"), /Save your sign-in/);
-  assert.match(read("client/src/pages/Messages.tsx"), /Sign in to open your inbox/);
+  assert.match(read("client/src/pages/Messages.tsx"), /Sign in to open real-time chats/);
   assert.match(read("client/src/components/EmailAuthFlow.tsx"), /emailProviderConfigured/);
   assert.match(read("server/_core/static.ts"), /max-age=31536000, immutable/);
   assert.match(read("server/_core/static.ts"), /no-cache/);
