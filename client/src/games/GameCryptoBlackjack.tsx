@@ -69,9 +69,9 @@ export default function GameCryptoBlackjack({ seed, onHud, onFinish }: CasualGam
   };
 
   const CardRow = ({ label, cards, hideSecond = false }: { label: string; cards: Card[]; hideSecond?: boolean }) => (
-    <div className="rounded-xl border border-white/10 p-3">
+    <div className="rounded-xl border border-white/10 p-3" aria-label={`${label} cards`}>
       <p className="mb-2 text-xs uppercase tracking-widest text-white/45">{label} · {hideSecond ? "?" : total(cards)}</p>
-      <div className="flex gap-2">{cards.map((card, index) => <span key={index} className="flex h-16 min-w-11 items-center justify-center rounded-lg bg-white px-3 text-xl font-black text-slate-900">{hideSecond && index === 1 ? "?" : card.rank}</span>)}</div>
+      <div className="flex gap-2">{cards.map((card, index) => <span key={index} aria-label={hideSecond && index === 1 ? "Hidden card" : `${card.rank} card`} className="flex h-16 min-w-11 items-center justify-center rounded-lg bg-white px-3 text-xl font-black text-slate-900">{hideSecond && index === 1 ? "?" : card.rank}</span>)}</div>
     </div>
   );
 
@@ -80,10 +80,10 @@ export default function GameCryptoBlackjack({ seed, onHud, onFinish }: CasualGam
       <p className="text-center text-xs text-amber-200/80">SIMULATED PRACTICE TABLE · NO REAL CRYPTO</p>
       <CardRow label="Dealer" cards={dealer} hideSecond={!done} />
       <CardRow label="You" cards={player} />
-      <p className="min-h-6 text-center text-sm text-white/70" aria-live="polite">{message}</p>
+      <p role="status" className="min-h-6 text-center text-sm text-white/70" aria-live="polite">{message}</p>
       <div className="grid grid-cols-2 gap-3">
-        <button type="button" disabled={done} onClick={hit} className="rounded-xl border border-cyan-300/30 bg-cyan-300/10 p-3 font-bold disabled:opacity-40">Hit</button>
-        <button type="button" disabled={done} onClick={stand} className="rounded-xl border border-white/15 bg-white/10 p-3 font-bold disabled:opacity-40">Stand</button>
+        <button type="button" disabled={done} onClick={hit} aria-label="Hit and draw a card" className="rounded-xl border border-cyan-300/30 bg-cyan-300/10 p-3 font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-200 disabled:opacity-40">Hit</button>
+        <button type="button" disabled={done} onClick={stand} aria-label="Stand and end your turn" className="rounded-xl border border-white/15 bg-white/10 p-3 font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-200 disabled:opacity-40">Stand</button>
       </div>
       <p className="text-center text-xs text-white/40">Practice scoring only. No chips, deposits, or cash-out.</p>
     </div>
