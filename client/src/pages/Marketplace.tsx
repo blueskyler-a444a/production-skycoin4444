@@ -113,7 +113,7 @@ export default function Marketplace() {
           <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Cyber-noir catalog</h1>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <GuestBrowseCta surface="shop" />
-            <Button size="sm" variant="outline" onClick={() => setCartOpen(true)} data-testid="open-shop-cart">Cart</Button>
+            <Button size="sm" variant="outline" onClick={() => setCartOpen(true)} data-testid="open-shop-cart">Cart drawer</Button>
           </div>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">
             Lawful privacy hardware, creator editions, and charity supporter bundles. Visual language is terminal-noir; every listing is an ethical product. Live fiat checkout remains Unpublished. Card checkout uses Stripe TEST mode only.

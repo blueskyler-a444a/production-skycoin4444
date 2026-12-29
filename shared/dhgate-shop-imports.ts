@@ -6,6 +6,8 @@ export type ShopImportProduct = {
   title: string;
   description: string;
   category: string;
+  categoryLabel: string;
+  compatibility: string | null;
   supplierCostCents: number;
   retailPriceCents: number;
   priceFrom: boolean;

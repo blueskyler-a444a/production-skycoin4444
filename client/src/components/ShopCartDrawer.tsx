@@ -16,7 +16,7 @@ export function ShopCartDrawer({ open, onClose }: { open: boolean; onClose: () =
     <div className="fixed inset-0 z-[150] bg-black/70" onClick={onClose} data-testid="shop-cart-drawer">
       <aside className="absolute inset-y-0 right-0 flex w-full max-w-sm flex-col bg-[#070b10] p-4" onClick={(event) => event.stopPropagation()}>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-semibold">Cart ({count})</h2>
+          <h2 className="font-semibold">Cart drawer ({count})</h2>
           <Button variant="outline" size="sm" onClick={onClose}>Close</Button>
         </div>
         <div className="mb-3">
