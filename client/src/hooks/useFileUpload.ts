@@ -1,4 +1,5 @@
 import { useState, useCallback } from "react";
+import { compressAndUploadImage } from "@/lib/imageUpload";
 
 interface UploadResult {
   success: boolean;
@@ -25,35 +26,16 @@ export function useFileUpload() {
     setState({ uploading: true, progress: 0, error: null, result: null });
 
     try {
-      // Read file as base64
-      const buffer = await file.arrayBuffer();
-      const base64 = btoa(
-        new Uint8Array(buffer).reduce((data, byte) => data + String.fromCharCode(byte), "")
-      );
-
-      setState(s => ({ ...s, progress: 50 }));
-
-      const response = await fetch("/api/upload", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          filename: file.name,
-          data: base64,
-          contentType: file.type,
-        }),
+      const uploaded = await compressAndUploadImage(file, (progress) => {
+        setState((current) => ({ ...current, progress }));
       });
-
-      if (!response.ok) {
-        const err = await response.json().catch(() => ({ error: "Upload failed" }));
-        throw new Error(err.error || "Upload failed");
-      }
-
-      const result = await response.json() as UploadResult;
+      const result = { success: true, key: uploaded.key, url: uploaded.url };
       setState({ uploading: false, progress: 100, error: null, result });
       return result;
     } catch (err: any) {
-      setState({ uploading: false, progress: 0, error: err.message, result: null });
-      return null;
+      const message = err.message || "Upload failed";
+      setState({ uploading: false, progress: 0, error: message, result: null });
+      throw new Error(message);
     }
   }, []);
 

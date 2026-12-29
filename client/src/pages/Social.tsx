@@ -23,6 +23,8 @@ import { EmptyState } from "@/components/EmptyState";
 import { TipButton } from "@/components/TipButton";
 import { ProfileFrameBadges } from "@/components/ProfileFrameBadges";
 import { GuestBrowseCta } from "@/components/GuestBrowseCta";
+import { compressAndUploadImage, uploadPreparedFile } from "@/lib/imageUpload";
+import { IMAGE_ACCEPT } from "@shared/image-upload";
 import { InlineTranslateButton } from "@/components/InlineTranslateButton";
 
 
@@ -352,6 +354,7 @@ function PostComposer({ user, onPost }: { user: any; onPost: () => void }) {
   const [type, setType] = useState<"text" | "image" | "video" | "poll">("text");
   const [mediaUrl, setMediaUrl] = useState("");
   const [expanded, setExpanded] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const createPost = trpc.feed.create.useMutation({
@@ -361,7 +364,7 @@ function PostComposer({ user, onPost }: { user: any; onPost: () => void }) {
 
   const handleSubmit = () => {
     if (!content.trim() && !mediaUrl) return;
-    createPost.mutate({ content, type, mediaUrl: mediaUrl || undefined, visibility: "public" });
+    createPost.mutate({ content: content.trim() || (mediaUrl ? " " : ""), type, mediaUrl: mediaUrl || undefined, visibility: "public" });
   };
 
   if (!user) {
@@ -390,6 +393,9 @@ function PostComposer({ user, onPost }: { user: any; onPost: () => void }) {
               placeholder="What's happening in the ecosystem? 🚀"
               rows={expanded ? 3 : 1}
               className="w-full bg-transparent text-[15px] text-white placeholder-white/25 outline-none resize-none leading-relaxed" />
+            {uploadProgress != null && (
+              <p className="mt-2 text-xs text-white/50">Uploading {uploadProgress}%</p>
+            )}
             {expanded && mediaUrl && (
               <div className="relative mt-2 rounded-xl overflow-hidden">
                 <img src={mediaUrl} alt="Preview" className="w-full max-h-48 object-cover rounded-xl" />
@@ -403,12 +409,25 @@ function PostComposer({ user, onPost }: { user: any; onPost: () => void }) {
         {expanded && (
           <div className="flex items-center justify-between mt-3 pt-3 border-t border-white/5">
             <div className="flex items-center gap-1">
-              <input ref={fileRef} type="file" accept="image/*,video/*" className="hidden" onChange={e => {
+              <input ref={fileRef} type="file" accept={`${IMAGE_ACCEPT},video/mp4,video/webm,video/quicktime`} className="hidden" onChange={async e => {
                 const file = e.target.files?.[0];
-                if (file) {
-                  const reader = new FileReader();
-                  reader.onload = ev => { setMediaUrl(ev.target?.result as string); setType("image"); };
-                  reader.readAsDataURL(file);
+                e.target.value = "";
+                if (!file) return;
+                try {
+                  setUploadProgress(1);
+                  if (file.type.startsWith("video/")) {
+                    const uploaded = await uploadPreparedFile(file, setUploadProgress);
+                    setMediaUrl(uploaded.url);
+                    setType("video");
+                  } else {
+                    const uploaded = await compressAndUploadImage(file, setUploadProgress);
+                    setMediaUrl(uploaded.url);
+                    setType("image");
+                  }
+                } catch (err: any) {
+                  toast.error(err?.message || "Could not attach that file.");
+                } finally {
+                  setUploadProgress(null);
                 }
               }} />
               <button onClick={() => fileRef.current?.click()} className="p-2 rounded-lg text-white/40 hover:text-[#00ff9d] hover:bg-[#00ff9d]/10 transition-all" title="Image" aria-label="Attach image">
@@ -569,7 +588,6 @@ export default function Social() {
   const [storyMediaUrl, setStoryMediaUrl] = useState("");
   const storyFileRef = useRef<HTMLInputElement>(null);
 
-  const uploadAvatar = trpc.user.uploadAvatar.useMutation();
   const createStory = trpc.story.create.useMutation({
     onSuccess: () => {
       setShowStoryModal(false);
@@ -580,18 +598,21 @@ export default function Social() {
     onError: (e) => toast.error("Failed to post story: " + e.message),
   });
 
-  const handleStoryImagePick = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleStoryImagePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = ev => {
-      const dataUrl = ev.target?.result as string;
-      setStoryMediaUrl(dataUrl);
-      uploadAvatar.mutate({ data: dataUrl, type: "avatar", mimeType: file.type || "image/jpeg" }, {
-        onSuccess: (res) => setStoryMediaUrl(res.url),
-      });
-    };
-    reader.readAsDataURL(file);
+    try {
+      if (file.type.startsWith("video/")) {
+        const uploaded = await uploadPreparedFile(file);
+        setStoryMediaUrl(uploaded.url);
+      } else {
+        const uploaded = await compressAndUploadImage(file);
+        setStoryMediaUrl(uploaded.url);
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Could not attach that story media.");
+    }
   };
 
   const publicFeed = trpc.feed.list.useQuery({ limit: 20, offset: 0 });
@@ -663,7 +684,7 @@ export default function Social() {
               <Image className="w-6 h-6" />
               <span className="text-sm">{storyMediaUrl ? "Change photo/video" : "Add photo or video"}</span>
             </button>
-            <input ref={storyFileRef} type="file" accept="image/*,video/*" className="hidden" onChange={handleStoryImagePick} />
+            <input ref={storyFileRef} type="file" accept={`${IMAGE_ACCEPT},video/mp4,video/webm,video/quicktime`} className="hidden" onChange={handleStoryImagePick} />
             <Textarea
               placeholder="Write a caption... (optional)"
               value={storyCaption}
