@@ -1,24 +1,41 @@
-# Development Notes — Founder Profile and Project Attribution
+# Development Notes — Founder Profile, Account README, and Project Documentation
 
-## Documentation update
+## Documentation updates
 
-- Added `docs/FOUNDER_PROFILE.md` as the canonical founder and ecosystem overview.
+- Canonical founder profile: `docs/FOUNDER_PROFILE.md`.
+- GitHub account profile README: `blueskyler-a444a/blueskyler-a444a/README.md`.
 - Founder name: Skyler Blue Spillers.
-- Project: SKYCOIN4444 — https://skycoin4444.com
-- Source: https://github.com/blueskyler-a444a/production-skycoin4444
+- Role: Founder of SKYCOIN4444.
+- Project website: https://skycoin4444.com
+- Source repository: https://github.com/blueskyler-a444a/production-skycoin4444
 - Public profile: https://skylerbluespillers.online/
 - Digital business card: https://hihello.com/p/32726c50-1db4-4836-b8e0-2a602ced806b
-- Ecosystem areas documented: HOPE AI / HopeAI, SkyHope, SkySchool, and SkyMarket.
-- Professional areas documented: software engineering, AI, blockchain, cryptocurrency, cybersecurity, cloud computing, and DevOps.
+- Ecosystem areas: HOPE AI / HopeAI, SkyHope, SkySchool, SkyMarket, community, learning, games, and language exchange.
+- Engineering areas: software engineering, full-stack development, AI integration, blockchain technology, cybersecurity-minded engineering, cloud computing, and DevOps.
+
+## Developer lines and engineering priorities
+
+- Keep founder attribution and project links consistent across the GitHub account profile, project README, founder profile, and public materials.
+- Describe SKYCOIN4444 as an evolving project; do not imply every listed feature is complete or production-ready.
+- Prioritize repairing and testing existing games, including their controls, wheels, round progression, scoring, and reset behavior.
+- Keep game mechanics transparent and testable; do not represent simulated points or rewards as cash or withdrawable cryptocurrency.
+- Improve first-user onboarding, navigation, mobile layouts, accessibility, and clear error states.
+- Maintain CI checks for type safety, linting, unit/integration tests, and production builds.
+- Record test commands, results, environment, and commit SHA before making verification claims.
+- Keep financial functionality, token transfers, payouts, and wagering disabled unless implementation, legal, operational, and independent security reviews approve them.
+- Keep private keys and credentials out of source control; use environment secrets and rotate any exposed credentials.
+- Update release notes and documentation whenever implementation or operational status changes.
 
 ## Accuracy and media safeguards
 
-- Treat project feature descriptions as project scope, not proof that features are complete or production-ready.
+- Treat project feature descriptions as scope, not proof that features are complete or production-ready.
 - Do not claim security certification, audited financial functionality, revenue, user counts, or production readiness without current evidence.
-- The image supplied with the founder text was captioned “Kyler Silas — Brooke Owens Fellowship.” It has not been established as a photo of Skyler Blue Spillers; do not use it as the founder portrait without identity and rights verification.
-- Keep founder attribution consistent across the account profile, project README, website, and public materials.
+- The image previously supplied with the founder text was captioned “Kyler Silas — Brooke Owens Fellowship.” It has not been established as a photo of Skyler Blue Spillers; do not use it as the founder portrait without identity and rights verification.
+- Do not imply endorsement or official affiliation with public figures, companies, or external tokens.
 
-## Remaining work
+## Follow-up work
 
-- Add a link to `docs/FOUNDER_PROFILE.md` from the main project README after reviewing the repository's documentation index.
-- Update the GitHub account profile README in the account-owned repository. The current GitHub integration returned HTTP 403 for that profile repository, so that account-level change could not be made from this connection.
+- Review the founder profile and account README whenever professional links or project scope change.
+- Link new sprint notes from the project documentation index.
+- Continue the game reliability sprint with reproducible tests and clear acceptance criteria.
+- Verify staging and production behavior independently before announcing deployment completion.
