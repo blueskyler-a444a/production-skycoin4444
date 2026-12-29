@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640" role="img" aria-label="Night Protocol — Indie Digital Edition">
+  <rect width="640" height="640" fill="#08141c"/>
+  <circle cx="320" cy="300" r="96" fill="#22d3ee22" stroke="#22d3ee" stroke-width="6"/>
+  <text x="320" y="318" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="64" font-weight="700" fill="#22d3ee">EPUB</text>
+  <text x="320" y="500" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="28" fill="#e4e4e7">Night Protocol — Indie Digital Edition</text>
+  <text x="320" y="540" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" fill="#67e8f9">SS-BOOK-NIGHT-PROTOCOL · original in-app art</text>
+</svg>

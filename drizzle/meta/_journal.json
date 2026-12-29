@@ -286,6 +286,13 @@
       "idx": 40,
       "version": "5",
       "when": 1798185600000,
+      "tag": "0044_sprint94_super_shop_checkout",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "5",
+      "when": 1798203600000,
       "tag": "0045_sprint95_messaging_calling",
       "breakpoints": true
     }

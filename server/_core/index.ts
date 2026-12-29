@@ -186,7 +186,13 @@ async function startServer() {
   });
 
   app.post("/api/stripe/webhook", express.raw({ type: "application/json" }), async (req: Request, res: Response) => {
-    if (process.env.ENABLE_FINANCIAL_FEATURES !== "true") {
+    const stripeSecret = process.env.STRIPE_SECRET_KEY || "";
+    const testMode = stripeSecret.startsWith("sk_test_");
+    if (stripeSecret.startsWith("sk_live_")) {
+      res.status(503).json({ error: "Live Stripe keys are blocked. Super Shop webhooks accept TEST mode only." });
+      return;
+    }
+    if (process.env.ENABLE_FINANCIAL_FEATURES !== "true" && !testMode) {
       res.status(503).json({ error: "Payment webhooks are disabled in this preview." });
       return;
     }
@@ -195,14 +201,25 @@ async function startServer() {
     if (!webhookSecret) { res.status(400).json({ error: "Webhook secret not configured" }); return; }
     try {
       const Stripe = (await import("stripe")).default;
-      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "");
+      const stripe = new Stripe(stripeSecret);
       const event = stripe.webhooks.constructEvent(req.body, sig, webhookSecret);
       if (event.id.startsWith("evt_test_")) { log("info", "stripe.webhook.test_event", { eventId: event.id }); res.json({ verified: true }); return; }
       log("info", "stripe.webhook.received", { type: event.type, eventId: event.id });
-      if (event.type === "checkout.session.completed") {
-        const session = event.data.object as any;
-        const { handleCheckoutSessionCompleted } = await import("../stripe-skycoin");
-        await handleCheckoutSessionCompleted(session);
+      const { handleShopStripeEvent, stripeWebhookAlreadyProcessed } = await import("../shop-checkout-store");
+      if (await stripeWebhookAlreadyProcessed(event.id)) {
+        res.json({ received: true, duplicate: true });
+        return;
+      }
+      const session = event.type === "checkout.session.completed" ? event.data.object as any : null;
+      if (session?.metadata?.kind === "shop" || session?.metadata?.kind === "dropship") {
+        await handleShopStripeEvent(event as any);
+      } else {
+        if (event.type === "checkout.session.completed") {
+          const { handleCheckoutSessionCompleted } = await import("../stripe-skycoin");
+          await handleCheckoutSessionCompleted(session);
+        }
+        const { rememberStripeWebhookEvent } = await import("../shop-checkout-store");
+        await rememberStripeWebhookEvent(event.id, event.type);
       }
       res.json({ received: true });
     } catch (err: any) {

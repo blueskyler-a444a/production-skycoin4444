@@ -79,6 +79,7 @@ type DropshipOrder = {
   id: number;
   userId: number;
   buyerHandle: string;
+  buyerEmail?: string | null;
   shipping: ShippingInput;
   items: Array<{ sku: string; title: string; quantity: number; retailPriceCents: number; supplierCostCents: number; supplierUrl: string }>;
   paymentMethod: DropshipPaymentMethod;
@@ -311,8 +312,9 @@ export async function getDropshipCatalogMeta() {
 function hydrateOrder(row: typeof dropshipOrders.$inferSelect): DropshipOrder {
   return {
     id: row.id,
-    userId: row.userId,
+    userId: row.userId ?? 0,
     buyerHandle: row.buyerHandle,
+    buyerEmail: row.buyerEmail ?? null,
     shipping: {
       name: row.shippingName,
       line1: row.shippingLine1,
@@ -341,8 +343,8 @@ function hydrateOrder(row: typeof dropshipOrders.$inferSelect): DropshipOrder {
 
 async function persistOrder(order: DropshipOrder) {
   memory.orders.push(order);
-  await withDb(async (db) => {
-    await db.insert(dropshipOrders).values({
+  const dbId = await withDb(async (db) => {
+    const result = await db.insert(dropshipOrders).values({
       userId: order.userId,
       buyerHandle: order.buyerHandle,
       shippingName: order.shipping.name,
@@ -365,8 +367,9 @@ async function persistOrder(order: DropshipOrder) {
       stripeSessionId: order.stripeSessionId,
       receivingWallet: order.receivingWallet,
     });
-    return true;
-  }, false);
+    return Number((result as { insertId?: number; 0?: { insertId?: number } })?.[0]?.insertId ?? (result as { insertId?: number }).insertId ?? 0);
+  }, 0);
+  if (dbId > 0) order.id = dbId;
 }
 
 export async function checkoutDropshipOrder(input: {
@@ -532,6 +535,12 @@ export async function updateDropshipFulfillment(orderId: number, status: Dropshi
     if (!listed.orders.some((order) => order.id === orderId)) {
       return { success: false as const, message: "Order not found." };
     }
+  }
+  try {
+    const { notifyShopFulfillmentChange } = await import("./shop-checkout-store");
+    await notifyShopFulfillmentChange(orderId, normalizedStatus, trackingNumber ?? memory.tracking.get(orderId) ?? null);
+  } catch {
+    // Status email stays best-effort so fulfillment updates still succeed.
   }
   return { success: true as const, orderId, fulfillmentStatus: normalizedStatus, trackingNumber: memory.tracking.get(orderId) ?? null };
 }
