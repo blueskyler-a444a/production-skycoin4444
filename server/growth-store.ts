@@ -404,6 +404,9 @@ export async function maybeQualifyReferral(userId: number, action: QualifyingRef
   if (referrer.userId === profile.userId || referrer.fingerprint === profile.fingerprint) {
     return { paid: false as const, reason: "self-referral" };
   }
+  if (!isFinancialSandboxEnabled()) {
+    return { paid: false as const, reason: "financial-features-disabled" };
+  }
   const totalBonus = REFERRAL_BONUS_REFERRER + REFERRAL_BONUS_REFEREE;
   if (!(await debitPool(totalBonus))) {
     return { paid: false as const, reason: "pool-exhausted" };
@@ -470,6 +473,7 @@ export async function payAffiliateCommission(input: {
   ref: string;
   platformTake: number;
 }) {
+  if (!isFinancialSandboxEnabled()) return { paid: false as const, amount: 0, reason: "financial-features-disabled" };
   const profile = await getReferralProfile(input.spenderUserId);
   if (!profile?.referredByUserId) return { paid: false as const, amount: 0 };
   const commission = affiliateCommission(input.spendSky444t, input.platformTake);
@@ -613,6 +617,9 @@ export async function sendZap(input: {
   }
   if (input.toUserId && input.toUserId === input.fromUserId) {
     return { success: false as const, message: "You cannot zap yourself." };
+  }
+  if (!isFinancialSandboxEnabled()) {
+    return { success: false as const, message: "Zaps stay fail-closed while ENABLE_FINANCIAL_FEATURES is false. No SKY444T moved." };
   }
   const split = splitZap(input.amount);
   const debit = await debitSky444t(input.fromUserId, input.amount, "zapSend", `${input.targetType}:${input.targetId}`);

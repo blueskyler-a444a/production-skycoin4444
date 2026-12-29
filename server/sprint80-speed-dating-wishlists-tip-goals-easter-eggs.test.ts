@@ -244,7 +244,7 @@ describe("Sprint 80 speed dating, wishlists, tip goals, and Easter eggs", () => 
     const adminId = uniqueUser(14);
     await seedUser(adminId, "admin");
     const adminCaller = appRouter.createCaller({
-      user: { id: adminId, role: "admin", openId: "admin" },
+      user: { id: adminId, role: "admin", openId: "admin", loginMethod: "pgp" },
       req: { headers: {} },
       res: {},
     } as never);

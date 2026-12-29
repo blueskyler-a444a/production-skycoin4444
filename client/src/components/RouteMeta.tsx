@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useLocation } from "wouter";
 import { OG_IMAGE_PATH, routeMetaForPath } from "@shared/route-meta";
+import { jsonLdForPath } from "@shared/seo";
 
 function upsertMeta(attr: "name" | "property", key: string, content: string) {
   let tag = document.head.querySelector(`meta[${attr}="${key}"]`);
@@ -31,6 +32,20 @@ export function RouteMeta() {
     upsertMeta("name", "twitter:description", meta.description);
     upsertMeta("name", "twitter:image", image);
     upsertMeta("name", "twitter:card", "summary_large_image");
+    let canonical = document.head.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement("link");
+      canonical.setAttribute("rel", "canonical");
+      document.head.appendChild(canonical);
+    }
+    canonical.setAttribute("href", url);
+    let jsonLd = document.head.querySelector('script[type="application/ld+json"]');
+    if (!jsonLd) {
+      jsonLd = document.createElement("script");
+      jsonLd.setAttribute("type", "application/ld+json");
+      document.head.appendChild(jsonLd);
+    }
+    jsonLd.textContent = JSON.stringify(jsonLdForPath(path, origin, meta));
   }, [location]);
 
   return null;

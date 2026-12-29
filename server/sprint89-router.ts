@@ -1,14 +1,29 @@
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { GUEST_PLAY_GAMES } from "@shared/guest-play";
 import * as guestPlay from "./guest-play-store";
+import { rateLimiter } from "./scaling-config";
 
 const tokenSchema = z.string().min(20).max(512);
+const clientSeedSchema = z.string().max(64).regex(/^[A-Za-z0-9._:-]+$/, "Client seed contains unsupported characters.");
+
+function guestStartKey(req: { ip?: string; headers?: Record<string, unknown> }) {
+  const forwarded = req.headers?.["x-forwarded-for"];
+  const raw = typeof forwarded === "string" ? forwarded.split(",")[0]?.trim() : "";
+  return raw || req.ip || "unknown";
+}
 
 export const guestPlayRouter = router({
   start: publicProcedure
-    .input(z.object({ token: tokenSchema.optional(), clientSeed: z.string().max(64).optional() }).optional())
-    .mutation(async ({ input }) => guestPlay.startGuestPlay(input?.token, input?.clientSeed)),
+    .input(z.object({ token: tokenSchema.optional(), clientSeed: clientSeedSchema.optional() }).optional())
+    .mutation(async ({ ctx, input }) => {
+      const limited = rateLimiter.check(`guest-start:${guestStartKey(ctx.req)}`, "api:guest.start");
+      if (!limited.allowed) {
+        throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Guest play is cooling down. Try again in a moment." });
+      }
+      return guestPlay.startGuestPlay(input?.token, input?.clientSeed);
+    }),
   state: publicProcedure
     .input(z.object({ token: tokenSchema }))
     .query(async ({ input }) => guestPlay.getGuestPlayState(input.token)),
@@ -28,7 +43,7 @@ export const guestPlayRouter = router({
       risk: z.string().max(16).optional(),
       rows: z.number().int().min(8).max(16).optional(),
       cashoutAt: z.number().min(1.01).max(100).optional(),
-      clientSeed: z.string().max(64).optional(),
+      clientSeed: clientSeedSchema.optional(),
     }))
     .mutation(async ({ input }) => guestPlay.playGuestGame(input)),
   startCrash: publicProcedure
@@ -49,7 +64,7 @@ export const guestPlayRouter = router({
     .input(z.object({
       token: tokenSchema,
       wager: z.number().int().min(1).max(50),
-      clientSeed: z.string().max(64).optional(),
+      clientSeed: clientSeedSchema.optional(),
     }))
     .mutation(async ({ input }) => guestPlay.dealGuestBlackjack(input)),
   actBlackjack: publicProcedure

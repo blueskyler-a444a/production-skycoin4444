@@ -6,8 +6,7 @@ import { productionCspConnectSrc } from "./runtime-config";
 
 /**
  * Production CSP for the Vite-built SPA.
- * - Scripts stay same-origin, plus SHA-256 hashes for inline scripts emitted at build time
- *   (the Manus runtime injects one inline bootstrap script).
+ * - Scripts stay same-origin, plus SHA-256 hashes for inline scripts emitted at build time.
  * - Styles allow 'unsafe-inline' because React and the UI kit set style attributes.
  * - Google Fonts are the only third-party stylesheet/font origins.
  * - upgrade-insecure-requests is omitted so local HTTP production smoke still works.
@@ -60,5 +59,14 @@ export function securityHeaders() {
     crossOriginEmbedderPolicy: false,
     crossOriginResourcePolicy: { policy: "cross-origin" },
     referrerPolicy: { policy: "strict-origin-when-cross-origin" },
+    frameguard: { action: "deny" },
+    hsts: isProd ? { maxAge: 31536000, includeSubDomains: true, preload: true } : false,
   });
+}
+
+export function permissionsPolicyHeader() {
+  return (_req: unknown, res: { setHeader: (name: string, value: string) => void }, next: () => void) => {
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    next();
+  };
 }
