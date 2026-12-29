@@ -18,6 +18,7 @@ import {
 import {
   TRADE_ROOM_ASSETS,
   intervalMs,
+  isValidTradeCandle,
   modeledSky444tCandles,
   modeledSky444tPrice,
   roundPrice,
@@ -627,7 +628,10 @@ export async function getTradeRoomCandles(symbol: TradeSymbol, interval: TradeIn
       const granularity = interval === "1m" ? 60 : interval === "5m" ? 300 : 3600;
       const response = await http(`https://api.exchange.coinbase.com/products/${asset.coinbase}/candles?granularity=${granularity}`);
       const rows = await response.json() as Array<[number, number, number, number, number, number]>;
-      const candles = rows.slice(0, 80).reverse().map(([t, low, high, open, close, volume]) => ({ t: t * 1000, open, high, low, close, volume }));
+      const candles = rows.slice(0, 80).reverse()
+        .map(([t, low, high, open, close, volume]) => ({ t: t * 1000, open, high, low, close, volume }))
+        .filter(isValidTradeCandle);
+      if (candles.length === 0) throw new Error("Coinbase returned no valid candles.");
       candleCache.set(cacheKey, { data: candles, fetchedAt: now, stale: false });
       return { symbol, interval, candles, modeled: false, source: "coinbase-public" };
     }
@@ -637,15 +641,16 @@ export async function getTradeRoomCandles(symbol: TradeSymbol, interval: TradeIn
         const days = interval === "1h" ? 7 : 1;
         const response = await http(`https://api.coingecko.com/api/v3/coins/${geckoId}/market_chart?vs_currency=usd&days=${days}`);
         const data = await response.json() as { prices?: Array<[number, number]> };
-        let candles = candlesFromPrices((data.prices ?? []).map(([t, price]) => ({ t, price })), interval);
+        let candles = candlesFromPrices((data.prices ?? []).map(([t, price]) => ({ t, price })), interval).filter(isValidTradeCandle);
         if (interval === "1m") {
           const ticks = candlesFromTicks(symbol, interval, now);
-          if (ticks.length >= 3) candles = ticks;
+          if (ticks.length >= 3) candles = ticks.filter(isValidTradeCandle);
         }
         if (candles.length === 0) {
           const ohlc = await fetchOHLCV(geckoId, days);
-          candles = ohlc.map((bar) => ({ t: bar.timestamp, open: bar.open, high: bar.high, low: bar.low, close: bar.close, volume: bar.volume }));
+          candles = ohlc.map((bar) => ({ t: bar.timestamp, open: bar.open, high: bar.high, low: bar.low, close: bar.close, volume: bar.volume })).filter(isValidTradeCandle);
         }
+        if (candles.length === 0) throw new Error("CoinGecko returned no valid candles.");
         candleCache.set(cacheKey, { data: candles, fetchedAt: now, stale: false });
         return { symbol, interval, candles, modeled: false, source: "coingecko-public" };
       }
@@ -658,16 +663,17 @@ export async function getTradeRoomCandles(symbol: TradeSymbol, interval: TradeIn
         const t = Date.parse(`${day}T00:00:00Z`);
         return Number.isFinite(price) && Number.isFinite(t) ? [{ t, price }] : [];
       }).slice(-80);
-      const candles = points.map((point) => ({ t: point.t, open: point.price, high: point.price, low: point.price, close: point.price, volume: 0 }));
+      const candles = points.map((point) => ({ t: point.t, open: point.price, high: point.price, low: point.price, close: point.price, volume: 0 })).filter(isValidTradeCandle);
+      if (candles.length === 0) throw new Error("FRED returned no valid candles.");
       candleCache.set(cacheKey, { data: candles, fetchedAt: now, stale: false });
       return { symbol, interval, candles, modeled: false, source: "fred" };
     }
-    const ticks = candlesFromTicks(symbol, interval, now);
-    candleCache.set(cacheKey, { data: ticks, fetchedAt: now, stale: ticks.length === 0 });
+    const ticks = candlesFromTicks(symbol, interval, now).filter(isValidTradeCandle);
+    if (ticks.length > 0) candleCache.set(cacheKey, { data: ticks, fetchedAt: now, stale: false });
     return { symbol, interval, candles: ticks, modeled: false, source: ticks.length ? "ticks" : "unavailable" };
   } catch {
-    const fallback = candlesFromTicks(symbol, interval, now);
-    if (cached) return { symbol, interval, candles: cached.data, modeled: false, source: "cache-stale" };
+    const fallback = candlesFromTicks(symbol, interval, now).filter(isValidTradeCandle);
+    if (cached && cached.data.length > 0) return { symbol, interval, candles: cached.data, modeled: false, source: "cache-stale" };
     return { symbol, interval, candles: fallback, modeled: false, source: fallback.length ? "ticks" : "unavailable" };
   }
 }
