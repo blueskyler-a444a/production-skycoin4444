@@ -27,8 +27,9 @@ test("supplier prices, seller metrics, and images use valid bounded source value
     if (item.rating !== null) assert.ok(item.rating >= 0 && item.rating <= 5, item.sku);
     if (item.reviews !== null) assert.ok(Number.isSafeInteger(item.reviews) && item.reviews >= 0, item.sku);
     if (item.sold !== null) assert.ok(Number.isSafeInteger(item.sold) && item.sold >= 0, item.sku);
-    for (const image of [item.sourceImageUrl, item.image, ...item.gallery]) {
-      assert.equal(new URL(image).protocol, "https:", item.sku);
+    assert.match(item.sourceImageUrl, /^https:\/\//, item.sku);
+    for (const image of [item.image, ...item.gallery]) {
+      assert.ok(/^https:\/\//.test(image) || /^\/shop\/imported\/[A-Za-z0-9_-]+-(?:sm|md|lg)\.webp$/.test(image), item.sku);
     }
   }
 });
