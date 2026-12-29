@@ -3,10 +3,12 @@ import { getDb } from "./db";
 import { easterEggConfig, easterEggUnlocks } from "../drizzle/schema-extended";
 import {
   DEFAULT_EASTER_EGGS,
-  KAYLEE_BADGE,
-  KIDS_BADGE,
+  EASTER_EGG_DEFAULT_BADGE,
+  EASTER_EGG_KEYS,
   containsPersonalContact,
+  containsPrivateFamilyDetail,
   isEasterEggKey,
+  normalizeEggColor,
   publicEasterEggCopy,
   stripPersonalContact,
   type EasterEggKey,
@@ -23,16 +25,30 @@ type ConfigRow = {
   kidsNames: string | null;
   customNotes: string | null;
   badgeLabel: string;
+  colorPrimary: string;
+  colorSecondary: string;
+  colorAccent: string;
   updatedAt: Date;
 };
 
 type UnlockRow = { id: number; userId: number | null; eggKey: string; badgeLabel: string; createdAt: Date };
 
+function colorsFor(eggKey: EasterEggKey, row?: Partial<ConfigRow> | null) {
+  const defaults = DEFAULT_EASTER_EGGS[eggKey];
+  return {
+    colorPrimary: normalizeEggColor(row?.colorPrimary, defaults.colorPrimary),
+    colorSecondary: normalizeEggColor(row?.colorSecondary, defaults.colorSecondary),
+    colorAccent: normalizeEggColor(row?.colorAccent, defaults.colorAccent),
+  };
+}
+
+function memoryRow(eggKey: EasterEggKey): ConfigRow {
+  return { ...DEFAULT_EASTER_EGGS[eggKey], updatedAt: new Date() };
+}
+
 const memory = {
   nextUnlock: 1,
-  config: new Map<string, ConfigRow>(
-    Object.values(DEFAULT_EASTER_EGGS).map((egg) => [egg.eggKey, { ...egg, updatedAt: new Date() }]),
-  ),
+  config: new Map<string, ConfigRow>(EASTER_EGG_KEYS.map((key) => [key, memoryRow(key)])),
   unlocks: [] as UnlockRow[],
 };
 
@@ -47,7 +63,21 @@ async function withDb<T>(fn: (db: NonNullable<Awaited<ReturnType<typeof getDb>>>
 }
 
 function defaultRow(eggKey: EasterEggKey): ConfigRow {
-  return { ...DEFAULT_EASTER_EGGS[eggKey], updatedAt: new Date() };
+  return memoryRow(eggKey);
+}
+
+function hydrateRow(eggKey: EasterEggKey, row: Partial<ConfigRow> | null | undefined): ConfigRow {
+  const defaults = defaultRow(eggKey);
+  if (!row) return defaults;
+  return {
+    ...defaults,
+    ...row,
+    eggKey,
+    kidsNames: row.kidsNames ?? defaults.kidsNames,
+    customNotes: row.customNotes ?? defaults.customNotes,
+    ...colorsFor(eggKey, row),
+    updatedAt: row.updatedAt ?? new Date(),
+  };
 }
 
 async function loadConfig(eggKey: EasterEggKey): Promise<ConfigRow> {
@@ -55,7 +85,7 @@ async function loadConfig(eggKey: EasterEggKey): Promise<ConfigRow> {
     const [row] = await db.select().from(easterEggConfig).where(eq(easterEggConfig.eggKey, eggKey)).limit(1);
     return row ?? null;
   }, null as ConfigRow | null);
-  return dbRow ?? memory.config.get(eggKey) ?? defaultRow(eggKey);
+  return hydrateRow(eggKey, dbRow ?? memory.config.get(eggKey) ?? defaultRow(eggKey));
 }
 
 function toPublic(row: ConfigRow) {
@@ -65,6 +95,8 @@ function toPublic(row: ConfigRow) {
     kidsNames: row.kidsNames,
     customNotes: row.customNotes,
   });
+  const eggKey = isEasterEggKey(row.eggKey) ? row.eggKey : "kids";
+  const colors = colorsFor(eggKey, row);
   return {
     eggKey: row.eggKey,
     enabled: row.enabled,
@@ -73,6 +105,7 @@ function toPublic(row: ConfigRow) {
     kidsNames: copy.kidsNames,
     customNotes: copy.customNotes,
     badgeLabel: stripPersonalContact(row.badgeLabel).slice(0, 80),
+    ...colors,
     contactRedacted: containsPersonalContact(`${row.title} ${row.dedication} ${row.kidsNames ?? ""} ${row.customNotes ?? ""}`),
   };
 }
@@ -80,7 +113,7 @@ function toPublic(row: ConfigRow) {
 export async function resetEasterEggMemoryForTests() {
   memory.nextUnlock = 1;
   memory.unlocks = [];
-  memory.config = new Map(Object.values(DEFAULT_EASTER_EGGS).map((egg) => [egg.eggKey, { ...egg, updatedAt: new Date() }]));
+  memory.config = new Map(EASTER_EGG_KEYS.map((key) => [key, memoryRow(key)]));
   await withDb(async (db) => {
     await db.delete(easterEggUnlocks);
     for (const egg of Object.values(DEFAULT_EASTER_EGGS)) {
@@ -92,6 +125,9 @@ export async function resetEasterEggMemoryForTests() {
           kidsNames: egg.kidsNames,
           customNotes: egg.customNotes,
           badgeLabel: egg.badgeLabel,
+          colorPrimary: egg.colorPrimary,
+          colorSecondary: egg.colorSecondary,
+          colorAccent: egg.colorAccent,
         },
       });
     }
@@ -108,7 +144,7 @@ export async function getPublicEasterEgg(eggKey: string) {
 
 export async function listPublicEasterEggs() {
   const eggs = [];
-  for (const key of ["kids", "kaylee"] as const) {
+  for (const key of EASTER_EGG_KEYS) {
     const row = await loadConfig(key);
     if (row.enabled) eggs.push(toPublic(row));
   }
@@ -117,7 +153,7 @@ export async function listPublicEasterEggs() {
 
 export async function listAdminEasterEggs() {
   const eggs = [];
-  for (const key of ["kids", "kaylee"] as const) {
+  for (const key of EASTER_EGG_KEYS) {
     eggs.push(await loadConfig(key));
   }
   return eggs;
@@ -131,9 +167,13 @@ export async function updateEasterEgg(input: {
   kidsNames?: string | null;
   customNotes?: string | null;
   badgeLabel?: string;
+  colorPrimary?: string;
+  colorSecondary?: string;
+  colorAccent?: string;
 }) {
   if (!isEasterEggKey(input.eggKey)) return { success: false as const, message: "Unknown Easter egg." };
   const current = await loadConfig(input.eggKey);
+  const defaults = DEFAULT_EASTER_EGGS[input.eggKey];
   const next: ConfigRow = {
     eggKey: input.eggKey,
     enabled: input.enabled ?? current.enabled,
@@ -141,11 +181,18 @@ export async function updateEasterEgg(input: {
     dedication: (input.dedication ?? current.dedication).trim().slice(0, 2000),
     kidsNames: input.kidsNames === undefined ? current.kidsNames : (input.kidsNames?.trim().slice(0, 240) || null),
     customNotes: input.customNotes === undefined ? current.customNotes : (input.customNotes?.trim().slice(0, 2000) || null),
-    badgeLabel: (input.badgeLabel ?? current.badgeLabel).trim().slice(0, 80) || (input.eggKey === "kids" ? KIDS_BADGE : KAYLEE_BADGE),
+    badgeLabel: (input.badgeLabel ?? current.badgeLabel).trim().slice(0, 80) || EASTER_EGG_DEFAULT_BADGE[input.eggKey],
+    colorPrimary: normalizeEggColor(input.colorPrimary ?? current.colorPrimary, defaults.colorPrimary),
+    colorSecondary: normalizeEggColor(input.colorSecondary ?? current.colorSecondary, defaults.colorSecondary),
+    colorAccent: normalizeEggColor(input.colorAccent ?? current.colorAccent, defaults.colorAccent),
     updatedAt: new Date(),
   };
-  if (containsPersonalContact(`${next.title} ${next.dedication} ${next.kidsNames ?? ""} ${next.customNotes ?? ""} ${next.badgeLabel}`)) {
+  const blob = `${next.title} ${next.dedication} ${next.kidsNames ?? ""} ${next.customNotes ?? ""} ${next.badgeLabel}`;
+  if (containsPersonalContact(blob)) {
     return { success: false as const, message: "Easter egg copy cannot include emails, phone numbers, or street addresses." };
+  }
+  if (containsPrivateFamilyDetail(blob)) {
+    return { success: false as const, message: "Easter egg copy cannot include surnames, ages, schools, locations, or photos." };
   }
   memory.config.set(input.eggKey, next);
   await withDb(async (db) => {
@@ -157,6 +204,9 @@ export async function updateEasterEgg(input: {
         kidsNames: next.kidsNames,
         customNotes: next.customNotes,
         badgeLabel: next.badgeLabel,
+        colorPrimary: next.colorPrimary,
+        colorSecondary: next.colorSecondary,
+        colorAccent: next.colorAccent,
       },
     });
     return true;

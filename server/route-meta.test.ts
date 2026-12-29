@@ -26,4 +26,10 @@ describe("route-meta", () => {
   it("reads the original request path instead of an Express mount path", () => {
     expect(requestPathname({ originalUrl: "/hangouts?x=1", path: "/" })).toBe("/hangouts");
   });
+
+  it("marks the secret Family Constellation page noindex", () => {
+    expect(routeMetaForPath("/stars").robots).toBe("noindex, nofollow");
+    const html = injectRouteMeta(SHELL, "/stars", "https://skycoin4444.com");
+    expect(html).toContain('name="robots" content="noindex, nofollow"');
+  });
 });
