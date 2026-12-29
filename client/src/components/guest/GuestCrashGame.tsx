@@ -53,7 +53,7 @@ function drawCrash(canvas: HTMLCanvasElement, multiplier: number, crashed: boole
   ctx.fillText(`${multiplier.toFixed(2)}x`, 16, 36);
 }
 
-export function GuestCrashGame({ embedded = false }: { embedded?: boolean }) {
+export function GuestCrashGame({ embedded = false, skinTitle }: { embedded?: boolean; skinTitle?: string }) {
   const guest = useGuestPlay();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [wager, setWager] = useState(5);
@@ -127,12 +127,19 @@ export function GuestCrashGame({ embedded = false }: { embedded?: boolean }) {
     if (!guest.token) return;
     setError(null);
     setResult(null);
-    const created = await start.mutateAsync({
-      token: guest.token,
-      wager,
-      autoCashout: Number(autoCashout) || undefined,
-      clientSeed: "guest-crash",
-    });
+    let created;
+    try {
+      created = await start.mutateAsync({
+        token: guest.token,
+        wager,
+        autoCashout: Number(autoCashout) || undefined,
+        clientSeed: "guest-crash",
+      });
+    } catch (error) {
+      const { friendlyGuestPlayError } = await import("@/lib/guestPlayError");
+      setError(friendlyGuestPlayError(error, "SkyCrash could not start. Try again."));
+      return;
+    }
     if (!created.success) {
       setError(created.message);
       return;
@@ -145,7 +152,14 @@ export function GuestCrashGame({ embedded = false }: { embedded?: boolean }) {
 
   const cash = async () => {
     if (!guest.token || !live) return;
-    const settled = await cashOut.mutateAsync({ token: guest.token });
+    let settled;
+    try {
+      settled = await cashOut.mutateAsync({ token: guest.token });
+    } catch (error) {
+      const { friendlyGuestPlayError } = await import("@/lib/guestPlayError");
+      setError(friendlyGuestPlayError(error, "Cash-out could not settle. Try again."));
+      return;
+    }
     if (!settled.success) {
       setError(settled.message);
       return;
@@ -229,7 +243,7 @@ export function GuestCrashGame({ embedded = false }: { embedded?: boolean }) {
         <div className="flex items-end justify-between gap-3">
           <div>
             <p className="font-mono text-[10px] tracking-[0.28em] text-amber-300">GUEST ARCADE</p>
-            <h1 className="mt-1 text-3xl font-black">SkyCrash</h1>
+            <h1 className="mt-1 text-3xl font-black">{skinTitle ?? "SkyCrash"}</h1>
             <p className="mt-2 text-sm text-white/55">Ride the rising multiplier and cash out before it crashes. Real-money wagering is disabled. Demo chips have zero cash value.</p>
           </div>
           <Link href="/arcade" className="rounded-full border border-white/10 px-3 py-1.5 text-sm">Arcade</Link>

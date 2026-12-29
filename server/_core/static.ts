@@ -44,6 +44,14 @@ export function serveStatic(app: Express) {
       .send(sitemapXml(requestPublicOrigin(req)));
   });
 
+  app.use("/assets", express.static(path.join(distPath, "assets"), {
+    index: false,
+    immutable: true,
+    maxAge: "365d",
+    setHeaders(res) {
+      res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    },
+  }));
   app.use(express.static(distPath, {
     index: false,
     setHeaders(res, filePath) {
@@ -55,7 +63,7 @@ export function serveStatic(app: Express) {
         res.setHeader("Cache-Control", "public, max-age=86400");
         return;
       }
-      if (filePath.endsWith(`${path.sep}sw.js`) || filePath.endsWith("sw.js")) {
+      if (filePath.endsWith(`${path.sep}sw.js`) || filePath.endsWith("sw.js") || filePath.endsWith(".html")) {
         res.setHeader("Cache-Control", "no-cache");
       }
     },

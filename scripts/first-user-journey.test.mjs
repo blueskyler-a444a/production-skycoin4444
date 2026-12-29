@@ -48,7 +48,7 @@ test('onboarding covers signup, HOPE, interests, first activity, and dashboard',
 
 test('dashboard supports guests and signed-in next steps', () => {
   assert.match(dashboard, /dashboard-guest/);
-  assert.match(dashboard, /Save progress/);
+  assert.match(dashboard, /Sign in to save progress/);
   assert.match(dashboard, /dashboard-next-steps/);
   assert.match(dashboard, /streak/);
 });

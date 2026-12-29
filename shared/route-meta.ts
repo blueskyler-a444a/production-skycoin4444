@@ -68,6 +68,14 @@ const ROUTE_META: Record<string, RouteMeta> = {
     title: "Arcade · SKYCOIN4444",
     description: "Arcade previews, tournaments, and casual games. Token payouts stay disabled.",
   },
+  "/coins/doge": {
+    title: "DOGE Desk · SKYCOIN4444",
+    description: "Live Dogecoin price, 24h change, and charts. Informational only, not an investment.",
+  },
+  "/coins/trump": {
+    title: "TRUMP Desk · SKYCOIN4444",
+    description: "Live TRUMP price and charts. Generic coin desk, not an endorsement or investment.",
+  },
   "/game/blackjack": {
     title: "Blackjack · SKYCOIN4444",
     description: "Play guest blackjack with demo chips. Real-money wagering and token payouts stay disabled.",
@@ -107,6 +115,14 @@ const ROUTE_META: Record<string, RouteMeta> = {
   "/charity": {
     title: "Charity & Mistake Jar · SKYCOIN4444",
     description: "Campaigns, impact stats, community causes, and the Mistake Jar.",
+  },
+  "/vote": {
+    title: "Community Voting · SKYCOIN4444",
+    description: "Non-binding community polls for features, charity picks, games, and events.",
+  },
+  "/vote/formula": {
+    title: "Voting Power · SKYCOIN4444",
+    description: "How non-binding community voting power is calculated from verification, tokens, and reputation.",
   },
   "/leaderboards": {
     title: "Leaderboards · SKYCOIN4444",
@@ -177,8 +193,8 @@ const ROUTE_META: Record<string, RouteMeta> = {
     description: "About SKYCOIN4444 and Innovative Information Technology Resolutions LLC.",
   },
   "/login": {
-    title: "PGP Sign In · SKYCOIN4444",
-    description: "Sign in with a PGP signed challenge. Private keys stay on your device.",
+    title: "Sign In · SKYCOIN4444",
+    description: "Sign in with email or a PGP key. Private keys stay on your device.",
   },
   "/signup": {
     title: "Create Account · SKYCOIN4444",

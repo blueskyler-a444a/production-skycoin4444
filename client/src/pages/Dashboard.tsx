@@ -2,7 +2,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Link } from "wouter";
 import { getLoginUrl } from "@/const";
 import {
-  Users, Bot, GraduationCap, Gamepad2, Store, Heart, Trophy, Radio, Rocket, Brain, Zap,
+  Users, Bot, GraduationCap, Gamepad2, Store, Heart, Trophy, Radio, Rocket, Brain,
   ChevronRight, Bell,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -66,7 +66,7 @@ export default function Dashboard() {
           <div className="flex flex-wrap gap-2">
             <Link href="/onboarding"><Button>Resume onboarding</Button></Link>
             <Link href="/hope"><Button variant="outline">Ask HOPE</Button></Link>
-            <a href={getLoginUrl()} className="inline-flex items-center gap-2 rounded-2xl bg-[#00ff9d] px-4 py-2 text-sm font-bold text-[#07090d]">Save progress</a>
+            <a href={getLoginUrl()} className="inline-flex items-center gap-2 rounded-2xl bg-[#00ff9d] px-4 py-2 text-sm font-bold text-[#07090d]">Sign in to save progress</a>
           </div>
         </div>
       </div>
