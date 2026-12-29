@@ -389,7 +389,7 @@ export default function Messages() {
         <div className="rounded-xl border border-white/10 p-6 text-center text-white">
           <Lock className="mx-auto mb-3 h-8 w-8 text-[#00ff9d]" />
           <h1 className="text-xl font-bold">Private Messages</h1>
-          <p className="mt-2 text-sm text-zinc-400">Sign in with PGP to open your inbox, group chats, tips, and calls.</p>
+          <p className="mt-2 text-sm text-zinc-400">Sign in to open your inbox, group chats, tips, and calls.</p>
           <a href={getLoginUrl()}><Button className="mt-4">Sign in</Button></a>
         </div>
       </div>

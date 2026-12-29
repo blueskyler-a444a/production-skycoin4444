@@ -10,6 +10,7 @@ import { TIP_GIFT_BADGES, TIP_QUICK_AMOUNTS, UNIVERSAL_TIP_DISCLAIMER, type TipG
 import { getLoginUrl } from "@/const";
 import { useModalLock } from "@/lib/modalLock";
 import { RoundUpToggle } from "@/components/RoundUpToggle";
+import { MemePaymentPanel } from "@/components/MemePaymentPanel";
 import { celebrate } from "@/lib/celebrationFx";
 
 export function TipModal({
@@ -37,6 +38,16 @@ export function TipModal({
   const [custom, setCustom] = useState("");
   const [gift, setGift] = useState<TipGiftBadge | "">("");
   const [note, setNote] = useState("");
+  const [memeCoin, setMemeCoin] = useState<"doge" | "trump" | "">("");
+  const [memeUsd, setMemeUsd] = useState("5");
+  const [memePayId, setMemePayId] = useState<string | null>(null);
+  const memeOptions = trpc.memeCoins.paymentOptions.useQuery();
+  const memeTip = trpc.memeCoins.createTip.useMutation({
+    onSuccess: (result) => {
+      if (!result.success) toast.error(result.message);
+      else setMemePayId(result.payment.publicId);
+    },
+  });
   const send = trpc.universalTips.send.useMutation({
     onSuccess: (result) => {
       if (!result.success) {
@@ -121,6 +132,24 @@ export function TipModal({
             {send.isPending ? "Sending…" : `Send ${chosen || 0} SKY444T`}
           </Button>
         )}
+        {(memeOptions.data?.doge || memeOptions.data?.trump) && isAuthenticated ? (
+          <div className="space-y-2 rounded-xl border border-white/10 p-3">
+            <p className="text-xs text-zinc-400">Optional DOGE or TRUMP tip. Locked quote, QR, and on-chain confirmation. Not an investment.</p>
+            <div className="flex flex-wrap gap-2">
+              {memeOptions.data?.doge ? <button type="button" onClick={() => setMemeCoin("doge")} className={`rounded-md border px-3 py-1 text-xs ${memeCoin === "doge" ? "border-amber-300 text-amber-200" : "border-white/10"}`}>DOGE</button> : null}
+              {memeOptions.data?.trump ? <button type="button" onClick={() => setMemeCoin("trump")} className={`rounded-md border px-3 py-1 text-xs ${memeCoin === "trump" ? "border-amber-300 text-amber-200" : "border-white/10"}`}>TRUMP</button> : null}
+            </div>
+            {memeCoin ? (
+              <>
+                <Input value={memeUsd} onChange={(event) => setMemeUsd(event.target.value.replace(/[^\d.]/g, ""))} placeholder="USD amount" className="border-white/10 bg-white/5 text-white" />
+                <Button variant="outline" className="w-full" disabled={memeTip.isPending} onClick={() => memeTip.mutate({ coin: memeCoin, usdCents: Math.max(50, Math.round(Number(memeUsd) * 100) || 500), recipientId })}>
+                  Lock {memeCoin.toUpperCase()} tip quote
+                </Button>
+              </>
+            ) : null}
+            {memePayId ? <MemePaymentPanel publicId={memePayId} /> : null}
+          </div>
+        ) : null}
       </DialogContent>
     </Dialog>
   );

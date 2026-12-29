@@ -10,6 +10,7 @@ import {
   ShoppingBag,
   Spade,
   Users,
+  Vote,
   Zap,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
@@ -24,6 +25,7 @@ const PILLS = [
   { href: "/school", label: "Sky School", icon: GraduationCap, testId: "pill-school" },
   { href: "/ai", label: "HOPE AI", icon: Bot, testId: "pill-hope" },
   { href: "/charity", label: "Charity", icon: HandHeart, testId: "pill-charity" },
+  { href: "/vote", label: "Community Vote", icon: Vote, testId: "pill-vote" },
   { href: "/boards/litty", label: "Litty Lounge (21+)", icon: Flame, testId: "pill-litty" },
 ] as const;
 

@@ -8,6 +8,8 @@ import { toast } from "sonner";
 import { formatUsd } from "@shared/super-shop-catalog";
 import { useShopCart } from "@/hooks/useShopCart";
 import { SHOP_GUEST_ORDER_TOKENS_KEY } from "@shared/shop-checkout";
+import { MemePaymentPanel } from "@/components/MemePaymentPanel";
+import { MemeCoinDisclaimer } from "@/components/MemeCoinDisclaimer";
 
 const METHOD_COPY = {
   stripe: { label: "Stripe TEST", detail: "Card checkout in Stripe test mode. Live keys are blocked." },
@@ -23,6 +25,8 @@ export default function ShopCheckout() {
   const [paymentMethod, setPaymentMethod] = useState<"stripe" | "sky444t" | "crypto">("stripe");
   const [cryptoToken, setCryptoToken] = useState<"ETH" | "DOGE" | "TRUMP" | "USDC">("USDC");
   const [txHash, setTxHash] = useState("");
+  const [memePayId, setMemePayId] = useState<string | null>(null);
+  const memeOptions = trpc.memeCoins.paymentOptions.useQuery();
   const [shipping, setShipping] = useState(() => {
     const fallback = { name: user?.name ?? "", line1: "", city: "", region: "", postal: "", country: "US" };
     if (typeof window === "undefined") return fallback;
@@ -50,6 +54,11 @@ export default function ShopCheckout() {
       }
       if ("url" in result && result.url) {
         window.location.href = result.url;
+        return;
+      }
+      if ("memePayment" in result && result.memePayment?.publicId) {
+        setMemePayId(result.memePayment.publicId);
+        toast.success(result.message);
         return;
       }
       toast.success(result.message);
@@ -105,10 +114,16 @@ export default function ShopCheckout() {
                 <select value={cryptoToken} onChange={(e) => setCryptoToken(e.target.value as typeof cryptoToken)} className="w-full rounded-md border border-white/10 bg-black/40 px-3 py-2">
                   <option value="USDC">USDC</option>
                   <option value="ETH">ETH</option>
-                  <option value="DOGE">DOGE</option>
-                  <option value="TRUMP">TRUMP</option>
+                  {memeOptions.data?.doge ? <option value="DOGE">DOGE</option> : null}
+                  {memeOptions.data?.trump ? <option value="TRUMP">TRUMP</option> : null}
                 </select>
-                <Input value={txHash} onChange={(e) => setTxHash(e.target.value)} placeholder="0x transaction hash" className="font-mono" />
+                {cryptoToken === "DOGE" || cryptoToken === "TRUMP" ? (
+                  <p className="text-xs text-zinc-400">A 15-minute locked quote, receive address, and QR appear after you place the order.</p>
+                ) : (
+                  <Input value={txHash} onChange={(e) => setTxHash(e.target.value)} placeholder="0x transaction hash" className="font-mono" />
+                )}
+                {memePayId ? <MemePaymentPanel publicId={memePayId} /> : null}
+                <MemeCoinDisclaimer compact />
               </div>
             )}
           </section>
@@ -135,7 +150,7 @@ export default function ShopCheckout() {
                 <div className="text-xs text-zinc-500">{totals?.sky444tAmount ?? 0} SKY444T utility equivalent</div>
               </div>
               {!canPay && <p className="text-xs text-amber-200">Enter email, address, city, and postal code to enable payment.</p>}
-              <Button className="w-full" disabled={!canPay || checkout.isPending} onClick={() => checkout.mutate({
+              <Button className="w-full" disabled={!canPay || checkout.isPending || Boolean(memePayId)} onClick={() => checkout.mutate({
                 email,
                 lines,
                 shipping: { ...shipping, name: shipping.name || user?.name || "Buyer" },

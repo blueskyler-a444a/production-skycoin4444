@@ -18,6 +18,7 @@ import {
   type DropshipFulfillmentStatus,
   type DropshipPaymentMethod,
 } from "@shared/dropship-catalog";
+import { memePaymentOptions } from "./meme-coin-store";
 import {
   getShopSellable,
   mergeShopCarts,
@@ -420,6 +421,38 @@ export async function checkoutShopCart(input: {
   } else if (input.paymentMethod === "crypto") {
     const token = input.cryptoToken ?? "USDC";
     if (!CRYPTO_PAYMENT_TOKENS.includes(token)) return { success: false as const, message: "Unsupported crypto token." };
+    if (token === "DOGE" || token === "TRUMP") {
+      const coin = token === "DOGE" ? "doge" : "trump";
+      const { memeReceiveAddress } = await import("./wallets");
+      const receiveAddress = memeReceiveAddress(coin);
+      if (!receiveAddress) {
+        return { success: false as const, message: `${token} checkout is hidden until ${token === "DOGE" ? "DOGE_RECEIVE_ADDRESS" : "TRUMP_SOL_RECEIVE_ADDRESS"} is set.` };
+      }
+      order.cryptoToken = token;
+      order.paymentStatus = "pending_payment";
+      await persistShopOrder(order);
+      const { createMemePayment } = await import("./meme-coin-store");
+      const payment = await createMemePayment({
+        userId: input.userId ?? 0,
+        coin,
+        usdCents: quoted.totals.totalCents,
+        purpose: "shop",
+        purposeRef: String(order.id),
+      });
+      if (!payment.success) return payment;
+      order.cryptoAmount = payment.payment.quotedAmount;
+      await updateShopOrder(order);
+      return {
+        success: true as const,
+        orderId: order.id,
+        guestAccessToken: order.guestAccessToken,
+        paymentStatus: order.paymentStatus,
+        fulfillmentStatus: order.fulfillmentStatus,
+        totals: quoted.totals,
+        memePayment: payment.payment,
+        message: `${token} quote locked for 15 minutes. Send the exact amount to the receive address.`,
+      };
+    }
     if (!input.cryptoTxHash || !/^0x[a-fA-F0-9]{64}$/.test(input.cryptoTxHash)) {
       return { success: false as const, message: "Submit a 0x transaction hash for admin verification." };
     }
@@ -602,7 +635,19 @@ export function shopCheckoutPublicConfig() {
     stripeTestReady: shopStripeMode(process.env.STRIPE_SECRET_KEY) === "test",
     financialSandboxEnabled: isFinancialSandboxEnabled(),
     sky444tDisclaimer: "SKY444T is a $0-value Sepolia testnet utility credit, not an investment.",
+    memePayments: memePaymentOptions(),
   };
+}
+
+export async function markShopOrderPaidFromMeme(orderId: number) {
+  const order = await findShopOrder(orderId);
+  if (!order) return { success: false as const, message: "Order not found." };
+  if (order.paymentStatus === "paid") return { success: true as const, orderId };
+  order.paymentStatus = "paid";
+  await updateShopOrder(order);
+  await emailShopBuyer(order, "confirmation", "Payment received");
+  if (order.userId) await saveAccountCart(order.userId, []);
+  return { success: true as const, orderId };
 }
 
 export async function findOrderByStripeSession(sessionId: string) {

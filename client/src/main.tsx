@@ -6,11 +6,13 @@ import superjson from "superjson";
 import App from "./App";
 import { initClientSentry } from "./lib/sentry";
 import { registerServiceWorker } from "./lib/pwa";
+import { installChunkReloadHandlers } from "./lib/chunkReload";
 import "./index.css";
 import "./styles/cyber-noir.css";
 
 void initClientSentry();
 void registerServiceWorker();
+installChunkReloadHandlers();
 
 const queryClient = new QueryClient();
 

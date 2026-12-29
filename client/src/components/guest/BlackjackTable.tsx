@@ -4,6 +4,7 @@ import { trpc } from "@/lib/trpc";
 import { burstConfetti, playArcadeTone } from "@/lib/arcadeFx";
 import { prefersReducedMotion, readMutePreference } from "@/lib/guestPlay";
 import { GuestSignInPrompt } from "@/components/guest/GuestPlayChrome";
+import { friendlyGuestPlayError } from "@/lib/guestPlayError";
 
 type CardView = { rank: string; suit: string; id: string };
 
@@ -54,14 +55,22 @@ export function BlackjackTable({ token, chips, onSettled }: { token: string | nu
 
   const dealHand = async () => {
     if (!token) return;
-    const result = await deal.mutateAsync({ token, wager, clientSeed: "guest-blackjack" });
-    applyResult(result);
+    try {
+      const result = await deal.mutateAsync({ token, wager, clientSeed: "guest-blackjack" });
+      applyResult(result);
+    } catch (error) {
+      setLast({ success: false, message: friendlyGuestPlayError(error) });
+    }
   };
 
   const actHand = async (action: "hit" | "stand" | "double" | "split") => {
     if (!token) return;
-    const result = await act.mutateAsync({ token, action });
-    applyResult(result);
+    try {
+      const result = await act.mutateAsync({ token, action });
+      applyResult(result);
+    } catch (error) {
+      setLast({ success: false, message: friendlyGuestPlayError(error) });
+    }
   };
 
   const playerTurn = table?.phase === "player";

@@ -6,6 +6,7 @@ import { ROULETTE_BOARD_ROWS, rouletteColor, rouletteHotCold, type RouletteBet, 
 import { BetControls, Celebration, FairnessPanel, GuestSignInPrompt, HistoryFeed } from "@/components/game-engine/GameEngineShell";
 import { PixiRouletteWheel } from "@/components/game-engine/PixiRouletteWheel";
 import { playGameSound } from "@/components/game-engine/gameSound";
+import { friendlyGuestPlayError } from "@/lib/guestPlayError";
 
 const REDS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
 
@@ -58,18 +59,23 @@ export function RouletteTable({ token, chips, onSettled }: { token: string | nul
   const runSpin = async () => {
     if (!token || bets.length === 0) return;
     setSpinning(true);
+    setLast(null);
     playGameSound("spin");
-    const result = await spin.mutateAsync({ token, bets, clientSeed: "guest-roulette" });
-    setLast(result);
-    if (result.success) {
-      playGameSound(result.won ? "win" : "lose");
-      if (result.won) burstConfetti(stageRef.current);
-      if (result.promptSignIn) setPrompt(true);
-      setBets([]);
-      onSettled?.();
-      void casino.refetch();
+    try {
+      const result = await spin.mutateAsync({ token, bets, clientSeed: "guest-roulette" });
+      setLast(result);
+      if (result.success) {
+        playGameSound(result.won ? "win" : "lose");
+        if (result.won) burstConfetti(stageRef.current);
+        if (result.promptSignIn) setPrompt(true);
+        setBets([]);
+        onSettled?.();
+        void casino.refetch();
+      }
+    } catch (error) {
+      setLast({ success: false, message: friendlyGuestPlayError(error, "The wheel could not settle that spin. Try again.") });
     }
-    window.setTimeout(() => setSpinning(false), prefersReducedMotion() ? 0 : 1600);
+    window.setTimeout(() => setSpinning(false), prefersReducedMotion() ? 0 : 1700);
   };
 
   return (

@@ -8,6 +8,7 @@ import { getLoginUrl } from "@/const";
 import { Lock } from "lucide-react";
 import { UnifiedProfitCard } from "@/components/UnifiedProfitCard";
 import { AdminEasterEggs, AdminWishlistQueue } from "@/components/AdminSprint80Panels";
+import { AdminVotePanel } from "@/components/AdminVotePanel";
 import { AdminCharityFullCircle } from "@/components/AdminCharityFullCircle";
 
 function AdminBossGoal() {
@@ -108,6 +109,7 @@ export default function Admin() {
   const [announcement, setAnnouncement] = useState("");
   const search = trpc.operator.directory.useQuery({ query }, { enabled: isAdmin });
   const dropshipQueue = trpc.dropship.adminQueue.useQuery(undefined, { enabled: isAdmin });
+  const memeAdmin = trpc.memeCoins.adminQueue.useQuery(undefined, { enabled: isAdmin });
   const flashOrders = trpc.sprint83.adminFlashOrders.useQuery(undefined, { enabled: isAdmin });
   const updateFlashFulfillment = trpc.sprint83.updateFlashFulfillment.useMutation({ onSuccess: () => flashOrders.refetch() });
   const dropshipProducts = trpc.dropship.adminProducts.useQuery(undefined, { enabled: isAdmin });
@@ -274,6 +276,17 @@ export default function Admin() {
           </div>
         </section>
 
+        <section className="cyber-card space-y-3 p-5" data-testid="admin-meme-coin-payments">
+          <h2 className="font-mono text-sm text-[#00ff9d]">DOGE and TRUMP receive wallets</h2>
+          {memeAdmin.data?.options.needsConfig.doge ? <p className="text-sm text-amber-200">DOGE checkout needs configuring: set DOGE_RECEIVE_ADDRESS. Never store a private key.</p> : <p className="text-sm text-emerald-200">DOGE receive address is configured.</p>}
+          {memeAdmin.data?.options.needsConfig.trump ? <p className="text-sm text-amber-200">TRUMP checkout needs configuring: set TRUMP_SOL_RECEIVE_ADDRESS. Never store a private key.</p> : <p className="text-sm text-emerald-200">TRUMP Solana receive address is configured.</p>}
+          {(memeAdmin.data?.payments ?? []).slice(0, 20).map((payment: any) => (
+            <div key={payment.publicId ?? payment.public_id} className="rounded-xl border border-white/10 p-3 text-xs">
+              {(payment.coin ?? "").toUpperCase()} · {payment.purpose} · {payment.status} · {payment.quotedAmount ?? payment.quoted_amount} · {payment.publicId ?? payment.public_id}
+            </div>
+          ))}
+        </section>
+
         <section className="cyber-card space-y-3 p-5" data-testid="admin-dropship-fulfillment">
           <h2 className="font-mono text-sm text-[#00ff9d]">Super Shop and DHgate fulfillment</h2>
           <p className="text-xs text-zinc-400">Paid or queued orders show buyer, item, total paid, payment method, and the original DHgate link. Status changes email the buyer: paid, ordered from supplier, shipped with tracking, delivered, refunded.</p>
@@ -418,6 +431,8 @@ export default function Admin() {
             <p>Fallback rate: {aiStatus.data ? `${Math.round((aiStatus.data.fallbackRate ?? 0) * 100)}%` : "—"}</p>
           </div>
         </section>
+
+        <AdminVotePanel />
 
         <section className="cyber-card space-y-4 p-5" data-testid="skypulse-admin-panel">
           <h2 className="font-mono text-sm text-[#00ff9d]">SkyPulse Engine</h2>
