@@ -274,8 +274,8 @@ export function HopeCompanion() {
           data-testid="hope-companion-panel"
           className={
             sheetOpen
-              ? "fixed inset-x-0 z-[80] flex flex-col bg-[#10141c] shadow-2xl shadow-[#00ff9d]/20"
-              : `fixed z-[80] flex flex-col bg-[#10141c] border border-[#00ff9d]/30 shadow-2xl shadow-[#00ff9d]/20 transition-all duration-300 ${
+              ? "fixed inset-x-0 z-[120] flex flex-col bg-[#10141c] shadow-2xl shadow-[#00ff9d]/20"
+              : `fixed z-[120] flex flex-col bg-[#10141c] border border-[#00ff9d]/30 shadow-2xl shadow-[#00ff9d]/20 transition-all duration-300 ${
                   isMobile
                     ? "left-0 right-0 bottom-0 rounded-t-2xl"
                     : "bottom-6 right-6 w-80 max-w-[calc(100vw-2rem)] rounded-2xl"

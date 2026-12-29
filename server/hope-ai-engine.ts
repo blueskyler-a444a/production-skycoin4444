@@ -21,6 +21,7 @@ import { invokeLLM } from "./_core/llm";
 import { hopeModeFallback, hopeModeSystemPrompt, resolveHopeAssistantMode } from "@shared/hope-ai-modes";
 import {
   defaultHopeFollowUps,
+  guardHopeReplyLength,
   isHopeSmallTalk,
   polishHopeReply,
 } from "@shared/hope-ai-reply";
@@ -394,7 +395,10 @@ Never mention being an AI unless asked.`;
     const { recordLlmFallback } = await import("./_core/llm-stats");
     recordLlmFallback();
     return {
-      message: mode === "companion" ? getFallbackResponse(tone, analysis.inferredState) : hopeModeFallback(mode, signals.messageText || ""),
+      message: guardHopeReplyLength(
+        mode === "companion" ? getFallbackResponse(tone, analysis.inferredState) : hopeModeFallback(mode, signals.messageText || ""),
+        mode,
+      ),
       tone,
       emotionalState: analysis.inferredState,
       followUpPrompts: defaultHopeFollowUps(mode),
@@ -415,7 +419,7 @@ function getMoodShiftSuggestion(state: EmotionalState): string | undefined {
 
 function getFallbackResponse(tone: ToneMode, state: EmotionalState): string {
   const fallbacks: Record<ToneMode, string> = {
-    empathetic: "I'm here with you. Whatever you're carrying right now — you don't have to carry it alone.",
+    empathetic: "Hey, I'm here. What's going on with you tonight?",
     hype: "Hey! I see you showing up today. That already counts for something. What are we building?",
     mentor: "Every moment of uncertainty is data. What's this situation teaching you?",
     savage: "Alright, real talk — what's actually going on? No fluff.",
