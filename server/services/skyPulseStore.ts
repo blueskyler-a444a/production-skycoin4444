@@ -296,6 +296,7 @@ export async function loadLivePulseContext(): Promise<LivePulseContext> {
         isPulseHost: Boolean(post.isPulseHost),
       })),
       reelIds: fallback.reelIds,
+      communityPolls: await loadOpenPollTitles(),
     } satisfies LivePulseContext;
   });
 
@@ -327,7 +328,17 @@ export async function loadLivePulseContext(): Promise<LivePulseContext> {
       isPulseHost: post.isPulseHost,
     })),
     reelIds: reels,
+    communityPolls: await loadOpenPollTitles(),
   };
+}
+
+async function loadOpenPollTitles(): Promise<string[]> {
+  try {
+    const votes = await import("../community-vote-store");
+    return votes.listOpenPollTitles();
+  } catch {
+    return [];
+  }
 }
 
 async function loadReelTargets(): Promise<LivePulseContext["reelIds"]> {

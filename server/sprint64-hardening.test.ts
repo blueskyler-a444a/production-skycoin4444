@@ -133,9 +133,9 @@ describe("Sprint 64 admin procedure guards", () => {
 });
 
 describe("journaled migrations 0000-0047", () => {
-  it("records exactly forty-two sequential journal entries", () => {
-    expect(journal.entries).toHaveLength(42);
-    expect(journal.entries.map((entry) => entry.idx)).toEqual([...Array(42).keys()]);
+  it("records exactly forty-three sequential journal entries", () => {
+    expect(journal.entries).toHaveLength(43);
+    expect(journal.entries.map((entry) => entry.idx)).toEqual([...Array(43).keys()]);
   });
 
   it.each(journal.entries)("journals $tag with a matching SQL file", (entry) => {
@@ -172,6 +172,7 @@ describe("journaled migrations 0000-0047", () => {
     expect(journal.entries[38]?.tag).toBe("0049_sprint99_family_easter_eggs");
     expect(journal.entries[39]?.tag).toBe("0048_sprint98_charity_full_circle");
     expect(journal.entries[40]?.tag).toBe("0044_sprint94_super_shop_checkout");
+    expect(journal.entries[41]?.tag).toBe("0046_sprint96_community_voting");
     expect(journal.entries.at(-1)?.tag).toBe("0047_sprint97_trump_doge_hub");
     const latest = readFileSync(resolve(import.meta.dirname, "../drizzle/0014_supplier_product_submissions.sql"), "utf8");
     expect(latest).toContain("--> statement-breakpoint");

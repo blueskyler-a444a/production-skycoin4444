@@ -12,6 +12,7 @@ import { MemeCoinTicker } from "@/components/MemeCoinTicker";
 import { CommunityPotBar } from "@/components/CommunityPotBar";
 import { WhileYouWereAwayDigest } from "@/components/WhileYouWereAwayDigest";
 import { StreakVaultCard } from "@/components/StreakVaultClaimModal";
+import { HomeVoteCards } from "@/components/HomeVoteCards";
 
 function useCountUp(target: number, duration = 1500) {
   const [count, setCount] = useState(0);
@@ -145,6 +146,7 @@ export default function Home() {
           </div>
           <HomeLiveHero />
           <MemeCoinTicker />
+          <HomeVoteCards />
           <div className="mx-auto mb-6 max-w-5xl space-y-2">
             <CommunityPotBar compact />
             <p className="text-center text-[11px] text-slate-400">Impact Points are community recognition. Actual donations are made by the company. Not tax-deductible.</p>
