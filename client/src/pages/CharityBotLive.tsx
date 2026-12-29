@@ -19,7 +19,7 @@ export default function CharityBotLive() {
         <section className="rounded-md border border-white/10 bg-[#10141c]/90 p-4">
           <h2 className="text-sm font-bold">Provable fairness</h2>
           <p className="mt-1 text-xs text-white/45">Server seed stays hashed until the hand settles. Same guest blackjack shoe as `/game/blackjack`.</p>
-          <dl className="mt-3 space-y-1 font-mono text-[11px] text-white/70">
+          <dl className="mt-3 space-y-1 break-all font-mono text-[11px] text-white/70">
             <div>hash: {live.data?.seeds?.serverSeedHash ?? "—"}</div>
             <div>client seed: {live.data?.seeds?.clientSeed ?? "—"}</div>
             <div>nonce: {live.data?.seeds?.nonce ?? "—"}</div>
@@ -34,7 +34,7 @@ export default function CharityBotLive() {
               <div key={hand.id} className="rounded border border-white/10 p-2 text-xs text-white/70">
                 <p>#{hand.id} · {hand.outcome ?? "live"} · {hand.pointsAwarded} pts</p>
                 <p className="text-white/45">{hand.commentary}</p>
-                <p className="font-mono text-[10px] text-white/35">hash {hand.serverSeedHash.slice(0, 16)}… nonce {hand.nonce}</p>
+                <p className="break-all font-mono text-[10px] text-white/35">hash {hand.serverSeedHash.slice(0, 16)}… nonce {hand.nonce}</p>
               </div>
             ))}
           </div>

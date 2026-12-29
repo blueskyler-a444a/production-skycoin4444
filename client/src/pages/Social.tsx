@@ -615,6 +615,7 @@ export default function Social() {
   const publicFeed = trpc.feed.list.useQuery({ limit: Math.min(50, pageCount * pageSize), offset: 0, live: tab === "live" });
   const forYouFeed = trpc.feed.forYou.useQuery({ limit: Math.min(50, pageCount * pageSize), offset: 0 }, { enabled: isAuthenticated && tab === "foryou" });
   const followingFeed = trpc.feed.following.useQuery({ limit: Math.min(50, pageCount * pageSize), offset: 0 }, { enabled: isAuthenticated && tab === "following" });
+  const followingLocked = tab === "following" && !isAuthenticated;
   const presence = trpc.sprint100.presence.useQuery(undefined, { refetchInterval: 8000 });
   const newestPeek = trpc.feed.list.useQuery({ limit: 1, offset: 0 }, { refetchInterval: 12000 });
   const { data: stories } = trpc.story.feed.useQuery(undefined, { enabled: isAuthenticated, retry: false });
@@ -665,7 +666,7 @@ export default function Social() {
 
   const tabs: { id: FeedTab; label: string; icon: any; auth?: boolean }[] = [
     { id: "foryou", label: "For You", icon: Sparkles },
-    { id: "following", label: "Following", icon: Users, auth: true },
+    { id: "following", label: "Following", icon: Users },
     { id: "live", label: "Live", icon: Radio },
   ];
 
@@ -804,7 +805,6 @@ export default function Social() {
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <div className="flex items-center gap-1 bg-[#10141c]/90 border border-white/5 rounded-md p-1.5 flex-1">
                 {tabs.map(t => {
-                  if (t.auth && !isAuthenticated) return null;
                   const active = tab === t.id;
                   return (
                     <button key={t.id} onClick={() => setTab(t.id)}
@@ -868,7 +868,15 @@ export default function Social() {
             <PostComposer user={user} onPost={() => { handleRefresh(); if (isAuthenticated) award.mutate({ reason: "socialPost" }); }} />
 
             {/* Feed */}
-            {isLoading ? (
+            {followingLocked ? (
+              <EmptyState
+                icon={Users}
+                title="Sign in to see Following"
+                description="The Following tab shows posts from people you follow."
+                actionLabel="Sign in"
+                actionHref="/login"
+              />
+            ) : isLoading ? (
               <div className="space-y-4">
                 {Array.from({ length: 3 }).map((_, i) => (
                   <div key={i} className="bg-[#10141c]/90 border border-white/5 rounded-md p-4 space-y-3">
