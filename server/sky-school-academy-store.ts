@@ -272,6 +272,12 @@ export async function completeAcademyLesson(userId: number, lessonId: string) {
     } catch {
       // Squad turf tables may lag a migration.
     }
+    try {
+      const circle = await import("./charity-full-circle-store");
+      await circle.noteSchoolLesson(userId, lessonId);
+    } catch {
+      // Impact Points stay best-effort after lesson completion.
+    }
   }
   return {
     success: true as const,

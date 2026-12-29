@@ -91,6 +91,7 @@ test('growth sprint migration is journaled as 0034 after 0032 and stays MySQL-co
   assert.equal(tags.includes('0037_sprint90_email_login'), true);
   assert.equal(tags.includes('0038_sprint86_comeback_seasons_digest'), true);
   assert.equal(tags.includes('0049_sprint99_family_easter_eggs'), true);
+  assert.equal(tags.includes('0048_sprint98_charity_full_circle'), true);
   assert.equal(tags.at(-1), '0047_sprint97_trump_doge_hub');
   assert.ok(tags.indexOf('0032_sprint80_speed_dating_wishlists_tip_goals_easter_eggs') < tags.indexOf('0033_sprint82_squads_chests_bounties_impact_map'));
   assert.ok(tags.indexOf('0033_sprint82_squads_chests_bounties_impact_map') < tags.indexOf('0034_referrals_notifications_zaps'));
@@ -328,16 +329,31 @@ test('sprint 99 family easter eggs migration is journaled as 0049 and stays MySQ
   assert.match(sql, /--> statement-breakpoint/);
 });
 
+test('sprint 98 charity full circle migration is journaled as 0048 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0048_sprint98_charity_full_circle.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0048_sprint98_charity_full_circle'), true);
+  const sprint98 = journal.entries.find(entry => entry.tag === '0048_sprint98_charity_full_circle');
+  const previous = journal.entries[journal.entries.indexOf(sprint98) - 1];
+  assert.equal(sprint98.when, 1798182000000);
+  assert.ok(sprint98.when > previous.when);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `impact_point_ledger`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `impact_profiles`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `charity_company_receipts`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+
 test('sprint 97 trump doge hub migration is journaled as 0047 and stays MySQL-compatible', () => {
   const sql = readFileSync(new URL('../drizzle/0047_sprint97_trump_doge_hub.sql', import.meta.url), 'utf8');
   const tags = journal.entries.map(entry => entry.tag);
   assert.equal(tags.includes('0047_sprint97_trump_doge_hub'), true);
-  assert.ok(tags.indexOf('0049_sprint99_family_easter_eggs') < tags.indexOf('0047_sprint97_trump_doge_hub'));
+  assert.ok(tags.indexOf('0048_sprint98_charity_full_circle') < tags.indexOf('0047_sprint97_trump_doge_hub'));
   const sprint97 = journal.entries.find(entry => entry.tag === '0047_sprint97_trump_doge_hub');
-  const sprint99 = journal.entries.find(entry => entry.tag === '0049_sprint99_family_easter_eggs');
+  const sprint98 = journal.entries.find(entry => entry.tag === '0048_sprint98_charity_full_circle');
   const maxWhen = Math.max(...journal.entries.filter(entry => entry.tag !== '0047_sprint97_trump_doge_hub').map(entry => entry.when));
   assert.equal(sprint97.when, maxWhen + 3600000);
-  assert.ok(sprint97.when > sprint99.when);
+  assert.ok(sprint97.when > sprint98.when);
   assert.equal(tags.at(-1), '0047_sprint97_trump_doge_hub');
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `meme_coin_payments`/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS `meme_coin_price_alerts`/);
