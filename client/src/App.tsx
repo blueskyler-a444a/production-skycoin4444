@@ -235,6 +235,10 @@ function Router() {
 }
 const AUTH_FOCUS_PATHS = new Set(["/login", "/signup", "/pgp-login"]);
 
+function isGamePlayPath(location: string) {
+  return location === "/arcade" || location.startsWith("/game/") || location === "/gaming-for-charity" || location === "/spin";
+}
+
 function isAuthFocusPath(location: string) {
   return AUTH_FOCUS_PATHS.has(location);
 }
@@ -242,6 +246,7 @@ function isAuthFocusPath(location: string) {
 function LegacyRouter() {
   const [location] = useLocation();
   const authFocus = isAuthFocusPath(location);
+  const gamePlay = isGamePlayPath(location);
   return (
     <div className={`min-h-screen ${authFocus ? "bg-[#07090d]" : "bg-background"}`}>
       {authFocus ? (
@@ -252,8 +257,8 @@ function LegacyRouter() {
           <GlobalActivityTicker />
           <EngagementHud />
           <GlobalPulse />
-          <InstallAppPrompt />
-          <AreaShortcutBar />
+          {!gamePlay && <InstallAppPrompt />}
+          {!gamePlay && <AreaShortcutBar />}
           <MarketDataNotice />
           <MaintenanceBanner />
         </>
@@ -882,7 +887,7 @@ function AppCompanions() {
   return (
     <>
       <AlwaysOnVoice />
-      <VoiceControlBar />
+      {!isGamePlayPath(location) && <VoiceControlBar />}
       <HawkingSwitchScanner />
       <DwellClickLayer />
       <HopeCompanion />
