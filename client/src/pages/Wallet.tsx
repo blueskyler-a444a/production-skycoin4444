@@ -123,12 +123,15 @@ export default function WalletPage() {
                 <p className="text-sm text-muted-foreground">No charity wager rounds recorded.</p>
               ) : (
                 <div className="space-y-2">
-                  {(overview.data?.wagers ?? []).map((wager: { game: string; won?: boolean; wager: number }, index: number) => (
-                    <div key={`${wager.game}-${index}`} className="flex justify-between text-sm">
-                      <span>{wager.game} · {wager.won ? "won" : "settled"}</span>
-                      <span className="font-mono">{wager.wager} SKY444T</span>
+                  {(overview.data?.wagers ?? []).map((wager, index) => {
+                    const row = wager as { game?: string; won?: boolean; wager?: number };
+                    return (
+                    <div key={`${row.game ?? "round"}-${index}`} className="flex justify-between text-sm">
+                      <span>{row.game ?? "Round"} · {row.won ? "won" : "settled"}</span>
+                      <span className="font-mono">{row.wager ?? 0} SKY444T</span>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </section>

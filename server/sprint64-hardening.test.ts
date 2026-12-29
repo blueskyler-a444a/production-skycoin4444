@@ -134,8 +134,8 @@ describe("Sprint 64 admin procedure guards", () => {
 
 describe("journaled migrations 0000-0053", () => {
   it("records sequential journal entries through the latest migration", () => {
-    expect(journal.entries).toHaveLength(55);
-    expect(journal.entries.map((entry) => entry.idx)).toEqual([...Array(55).keys()]);
+    expect(journal.entries).toHaveLength(56);
+    expect(journal.entries.map((entry) => entry.idx)).toEqual([...Array(56).keys()]);
   });
 
   it.each(journal.entries)("journals $tag with a matching SQL file", (entry) => {
