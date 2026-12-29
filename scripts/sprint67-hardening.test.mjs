@@ -29,7 +29,7 @@ test('hardening still fail-closes legacy login, Sentry, SQL binding, and session
   assert.match(read('server/skyschool-gaming-router.ts'), /ENABLE_FINANCIAL_FEATURES === "true"/);
   assert.match(read('server/_core/sdk.ts'), /options\.name\?\.trim\(\) \|\| openId/);
   assert.match(read('server/_core/pgp-auth.ts'), /user\.name \|\| user\.openId/);
-  assert.match(read('server/_core/index.ts'), /pgpRegistrationEnabled: false/);
+  assert.match(read('server/_core/index.ts'), /pgpRegistrationEnabled: process\.env\.ENABLE_PGP_REGISTRATION === "true"/);
   assert.match(read('server/_core/index.ts'), /initServerSentry/);
 });
 
