@@ -6,6 +6,7 @@ import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
 import { SPRINT82_DISCLAIMER, SQUAD_MEMBER_CAP } from "@shared/sprint82";
+import { GuestBrowseCta } from "@/components/GuestBrowseCta";
 
 export default function Squads() {
   const { user } = useAuth();
@@ -68,6 +69,7 @@ export default function Squads() {
           </p>
           <p className="mt-2 text-xs text-zinc-500">{SPRINT82_DISCLAIMER}</p>
         </header>
+        {!user ? <GuestBrowseCta surface="Squads" /> : null}
 
         {mine.data?.squad ? (
           <div className="rounded-2xl border p-4" style={{ borderColor: `${mine.data.squad.colorAccent}66`, background: `${mine.data.squad.colorAccent}14` }}>

@@ -1320,6 +1320,64 @@ export const profileFrameBadges = mysqlTable("profile_frame_badges", {
   userIdx: index("profile_frame_badges_user_idx").on(t.userId),
 }));
 
+export const streakVaultClaims = mysqlTable("streak_vault_claims", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  utcDay: varchar("utc_day", { length: 10 }).notNull(),
+  cycle: int("cycle").notNull(),
+  day: int("day").notNull(),
+  baseSky444t: int("base_sky444t").notNull().default(0),
+  baseCharityXp: int("base_charity_xp").notNull().default(0),
+  multiplierBps: int("multiplier_bps").notNull().default(100),
+  sky444t: int("sky444t").notNull().default(0),
+  charityXp: int("charity_xp").notNull().default(0),
+  daysAway: int("days_away").notNull().default(1),
+  freezeUsed: boolean("freeze_used").notNull().default(false),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  userDayIdx: uniqueIndex("streak_vault_claims_user_day_uidx").on(t.userId, t.utcDay),
+  userIdx: index("streak_vault_claims_user_idx").on(t.userId, t.createdAt),
+}));
+
+export const playerPresence = mysqlTable("player_presence", {
+  userId: int("user_id").primaryKey(),
+  lastSeenAt: timestamp("last_seen_at").defaultNow().notNull(),
+  lastDigestAt: timestamp("last_digest_at"),
+  vaultDay: varchar("vault_day", { length: 10 }),
+  vaultDaysAway: int("vault_days_away").notNull().default(1),
+  vaultMultiplierBps: int("vault_multiplier_bps").notNull().default(100),
+  vaultFreezeUsed: boolean("vault_freeze_used").notNull().default(false),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const seasonTrophies = mysqlTable("season_trophies", {
+  id: int("id").autoincrement().primaryKey(),
+  weekStamp: varchar("week_stamp", { length: 10 }).notNull(),
+  trophyId: varchar("trophy_id", { length: 32 }).notNull(),
+  tabId: varchar("tab_id", { length: 24 }).notNull(),
+  userId: int("user_id").notNull(),
+  rank: int("rank").notNull().default(1),
+  score: int("score").notNull().default(0),
+  awardedAt: timestamp("awarded_at").defaultNow().notNull(),
+}, (t) => ({
+  weekTrophyUserIdx: uniqueIndex("season_trophies_week_trophy_user_uidx").on(t.weekStamp, t.trophyId, t.userId),
+  userIdx: index("season_trophies_user_idx").on(t.userId, t.awardedAt),
+  weekTabIdx: index("season_trophies_week_tab_idx").on(t.weekStamp, t.tabId, t.rank),
+}));
+
+export const charityXpLedger = mysqlTable("charity_xp_ledger", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  amount: int("amount").notNull(),
+  source: varchar("source", { length: 32 }).notNull(),
+  sourceRef: varchar("source_ref", { length: 80 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  sourceIdx: uniqueIndex("charity_xp_ledger_source_uidx").on(t.source, t.sourceRef),
+  userIdx: index("charity_xp_ledger_user_idx").on(t.userId, t.createdAt),
+}));
+
+
 
 export const dropshipProducts = mysqlTable("dropship_products", {
   id: int("id").autoincrement().primaryKey(),

@@ -260,6 +260,13 @@
       "when": 1798135200000,
       "tag": "0037_sprint90_email_login",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "5",
+      "when": 1798138800000,
+      "tag": "0038_sprint86_comeback_seasons_digest",
+      "breakpoints": true
     }
   ]
 }
