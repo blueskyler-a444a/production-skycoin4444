@@ -928,6 +928,13 @@ export async function migrateGuestPlayProgress(userId: number, token?: string) {
   };
 }
 
+export async function readGuestCrashPointForTests(token: string) {
+  const verified = verifyGuestToken(token);
+  if (!verified) return null;
+  const row = await loadSession(verified.nonce);
+  return row ? readLiveCrash(row)?.crashPoint ?? null : null;
+}
+
 export function resetGuestPlayMemoryForTests() {
   memory.sessions.clear();
   memory.rounds.length = 0;

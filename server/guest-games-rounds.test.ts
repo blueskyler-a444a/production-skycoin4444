@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
 import {
@@ -7,6 +7,7 @@ import {
   dealGuestBlackjack,
   getGuestCrashState,
   playGuestGame,
+  readGuestCrashPointForTests,
   resetGuestPlayMemoryForTests,
   startGuestCrash,
   startGuestPlay,
@@ -22,6 +23,10 @@ function guestContext(): TrpcContext {
 }
 
 describe("guest games play a full round", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("plays blackjack, dice, coin flip, slots, roulette, wheel, crash, and plinko without auth", async () => {
     resetGuestPlayMemoryForTests();
     const caller = appRouter.createCaller(guestContext());
@@ -84,6 +89,72 @@ describe("guest games play a full round", () => {
       }
     } else if (live.success) {
       expect(live.status === "crashed" || live.status === "cashed").toBe(true);
+    }
+  });
+
+  it("plays a full guest crash round: bet, run, cash out, and bust", async () => {
+    resetGuestPlayMemoryForTests();
+    const caller = appRouter.createCaller(guestContext());
+    let clock = Date.now();
+    vi.spyOn(Date, "now").mockImplementation(() => clock);
+
+    let cashToken = "";
+    let cashBefore = 0;
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      const started = await caller.guestPlay.start({ clientSeed: `cash-run-${attempt}` });
+      const launched = await caller.guestPlay.startCrash({ token: started.token, wager: 5, clientSeed: `cash-run-${attempt}` });
+      expect(launched.success).toBe(true);
+      if (!launched.success) return;
+      expect(launched.status).toBe("live");
+      expect(launched.chips).toBe(started.chips - 5);
+      expect("crashPoint" in launched).toBe(false);
+      const crashPoint = await readGuestCrashPointForTests(started.token);
+      if (crashPoint != null && crashPoint > 1.2) {
+        cashToken = started.token;
+        cashBefore = started.chips;
+        break;
+      }
+    }
+    expect(cashToken.length).toBeGreaterThan(20);
+
+    clock += crashElapsedMsForMultiplier(1.1);
+    const running = await caller.guestPlay.crashState({ token: cashToken });
+    expect(running.success).toBe(true);
+    if (!running.success) return;
+    expect(running.status).toBe("live");
+    if (running.status === "live") {
+      expect(running.multiplier).toBeGreaterThanOrEqual(1.1);
+      expect("crashPoint" in running).toBe(false);
+    }
+    const settled = await caller.guestPlay.cashOutCrash({ token: cashToken });
+    expect(settled.success).toBe(true);
+    if (!settled.success) return;
+    expect(settled.status).toBe("cashed");
+    expect(settled.crashed).toBe(false);
+    expect(settled.cashoutAt).toBeGreaterThanOrEqual(1.1);
+    expect(settled.crashPoint).toBeGreaterThan(settled.cashoutAt);
+    expect(settled.payout).toBe(Math.floor(5 * settled.cashoutAt));
+    expect(settled.chips).toBe(cashBefore - 5 + settled.payout);
+    expect(settled.serverSeed).toHaveLength(64);
+
+    const bustSession = await caller.guestPlay.start({ clientSeed: "bust-run" });
+    const bustLaunch = await caller.guestPlay.startCrash({ token: bustSession.token, wager: 5, clientSeed: "bust-run" });
+    expect(bustLaunch.success).toBe(true);
+    if (!bustLaunch.success) return;
+    expect(bustLaunch.chips).toBe(bustSession.chips - 5);
+    const bustPoint = await readGuestCrashPointForTests(bustSession.token);
+    expect(bustPoint).toBeGreaterThanOrEqual(1);
+    clock += crashElapsedMsForMultiplier(bustPoint ?? 1) + 5;
+    const busted = await caller.guestPlay.crashState({ token: bustSession.token });
+    expect(busted.success).toBe(true);
+    if (!busted.success) return;
+    expect(busted.status).toBe("crashed");
+    if (busted.status === "crashed") {
+      expect(busted.crashed).toBe(true);
+      expect(busted.payout).toBe(0);
+      expect(busted.crashPoint).toBe(bustPoint);
+      expect(busted.chips).toBe(bustSession.chips - 5);
+      expect(busted.serverSeed).toHaveLength(64);
     }
   });
 
