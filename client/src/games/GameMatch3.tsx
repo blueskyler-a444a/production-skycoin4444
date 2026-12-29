@@ -16,14 +16,23 @@ export default function GameMatch3({ seed, muted, onHud, onFinish }: CasualGameH
   const selected = useRef<number | null>(null);
   const moves = useRef(0);
   const wrap = useRef<HTMLDivElement>(null);
-  const started = useRef(Date.now());
+  const latestState = useRef(state);
+  latestState.current = state;
+  const finishRef = useRef(onFinish);
+  finishRef.current = onFinish;
 
+  // The round clock is one-shot; score updates must not reset the 60-second timer.
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      onFinish({ score: state.score, combo: state.combo, moves: Math.max(1, moves.current) });
+      const finalState = latestState.current;
+      finishRef.current({
+        score: finalState.score,
+        combo: finalState.combo,
+        moves: Math.max(1, moves.current),
+      });
     }, 60_000);
     return () => window.clearTimeout(timer);
-  }, [onFinish, state.combo, state.score]);
+  }, []);
 
   useEffect(() => {
     let raf = 0;
@@ -62,9 +71,6 @@ export default function GameMatch3({ seed, muted, onHud, onFinish }: CasualGameH
     playTone(next.combo > 1 ? "combo" : "score", muted);
     haptic(10);
     burstParticles(wrap.current, "#a78bfa");
-    if (Date.now() - started.current > 60_000) {
-      onFinish({ score: next.score, combo: next.combo, moves: moves.current });
-    }
   };
 
   return (
