@@ -23,8 +23,11 @@ export function friendlyGuestPlayError(error: unknown, fallback = FRIENDLY_FALLB
   if (/wager|chips/i.test(text) && /not enough|insufficient|exceed/i.test(text)) {
     return "Not enough demo chips for that wager.";
   }
-  if (/daily cap|session/i.test(text)) {
-    return "That round is blocked by your responsible-play limits.";
+  if (/cooling down|try again in \d+ second/i.test(text)) {
+    return text;
+  }
+  if (/daily cap|session timer/i.test(text)) {
+    return "That reminder is optional. You can keep playing.";
   }
   if (/token|session expired|guest play/i.test(text) && /invalid|expired|missing/i.test(text)) {
     return "Guest play needs a refresh. Reload the page to open a new demo session.";
