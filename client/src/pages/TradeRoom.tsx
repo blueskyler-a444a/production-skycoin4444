@@ -182,6 +182,23 @@ export default function TradeRoom() {
     return (snapshot.data?.board.quotes ?? []).filter((row) => list.includes(row.symbol));
   }, [account?.watchlist, snapshot.data?.board.quotes]);
 
+  const positionExposure = useMemo(() => {
+    const positions = account?.positions ?? [];
+    const quoteBySymbol = new Map((snapshot.data?.board.quotes ?? []).map((row) => [row.symbol, row]));
+    const rows = positions.map((position) => {
+      const price = quoteBySymbol.get(position.symbol)?.price;
+      return {
+        symbol: position.symbol,
+        side: position.side,
+        qty: position.qty,
+        value: price == null ? null : Math.abs(position.qty * price),
+      };
+    });
+    const knownTotal = rows.reduce((sum, row) => sum + (row.value ?? 0), 0);
+    const missingCount = rows.filter((row) => row.value == null).length;
+    return { rows, knownTotal, missingCount };
+  }, [account?.positions, snapshot.data?.board.quotes]);
+
   function submitOrder() {
     if (!token) return;
     order.mutate({
@@ -299,6 +316,32 @@ export default function TradeRoom() {
       <button type="button" onClick={submitOrder} disabled={!token || !quoteReady || order.isPending || !Number.isFinite(previewQty) || previewQty <= 0} className="mt-3 h-12 w-full rounded-xl bg-amber-300 font-black text-black disabled:cursor-not-allowed disabled:opacity-40" data-testid="trade-room-submit">Place {SIMULATED_BADGE} {side} on {symbol}</button>
       {order.data && !order.data.success ? <p className="mt-2 text-sm text-amber-200">{order.data.message}</p> : null}
       <button type="button" onClick={() => token && reset.mutate({ token })} className="mt-2 h-11 w-full rounded-xl border border-white/10 text-sm">Daily reset paper book</button>
+      <section className="mt-3 rounded-2xl border border-white/10 bg-black/30 p-3" data-testid="trade-room-exposure">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs font-semibold">Open exposure monitor</p>
+          <span className="text-[10px] text-white/45">SIMULATED</span>
+        </div>
+        <p className="mt-2 text-lg font-black">{formatUsd(positionExposure.knownTotal)}</p>
+        <p className="text-[10px] text-white/45">Known market value of open paper positions</p>
+        {positionExposure.missingCount > 0 ? <p className="mt-2 text-xs text-amber-200" role="status">{positionExposure.missingCount} position quote(s) unavailable; total exposure is incomplete.</p> : null}
+        {positionExposure.rows.length === 0 ? <p className="mt-2 text-xs text-white/45">No open paper positions.</p> : (
+          <div className="mt-2 space-y-2">
+            {positionExposure.rows.map((row, index) => {
+              const share = row.value != null && positionExposure.knownTotal > 0 ? row.value / positionExposure.knownTotal : 0;
+              return (
+                <div key={`${row.symbol}-${row.side}-${index}`} className="text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span>{row.symbol} · {row.side} · {row.qty}</span>
+                    <span>{row.value == null ? "Quote unavailable" : formatUsd(row.value)}</span>
+                  </div>
+                  {row.value != null ? <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-cyan-300" style={{ width: `${Math.min(100, share * 100)}%` }} /></div> : null}
+                  {share >= 0.5 ? <p className="mt-1 text-[10px] text-amber-200">Concentrated: at least half of known exposure is in this position.</p> : null}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
       <div className="mt-3 space-y-1">
         {(account?.positions ?? []).map((position) => (
           <div key={position.id} className="flex items-center justify-between text-xs">
