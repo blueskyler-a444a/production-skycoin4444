@@ -3,7 +3,7 @@ export const IMAGE_ACCEPT =
 
 export const IMAGE_MAX_EDGE = 2048;
 export const IMAGE_CLIENT_MAX_BYTES = 25 * 1024 * 1024;
-export const IMAGE_UPLOAD_MAX_BYTES = 8 * 1024 * 1024;
+export const IMAGE_UPLOAD_MAX_BYTES = 6 * 1024 * 1024;
 export const VIDEO_UPLOAD_MAX_BYTES = 32 * 1024 * 1024;
 export const BOARD_IMAGE_MAX_BYTES = 400_000;
 

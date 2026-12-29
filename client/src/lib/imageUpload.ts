@@ -130,9 +130,9 @@ export async function prepareImageForUpload(
   const maxBytes = options?.maxBytes ?? IMAGE_UPLOAD_MAX_BYTES;
   let quality = 0.86;
   let blob = await canvasToBlob(canvas, mimeType, quality);
-  while (blob.size > maxBytes && quality > 0.5 && mimeType !== "image/png") {
+  while (blob.size > maxBytes && quality > 0.5) {
     quality -= 0.1;
-    blob = await canvasToBlob(canvas, mimeType === "image/png" ? "image/jpeg" : mimeType, quality);
+    blob = await canvasToBlob(canvas, "image/jpeg", quality);
   }
   if (blob.size > maxBytes) {
     throw new Error("That image is still too large after compression. Try a smaller photo.");

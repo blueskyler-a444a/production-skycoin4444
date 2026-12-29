@@ -64,12 +64,16 @@ export default function Settings() {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    const result = await upload(file);
-    if (result) {
+    try {
+      const result = await upload(file);
+      if (!result) {
+        toast.error("Could not upload that profile photo. Use a JPEG, PNG, WEBP, GIF, or HEIC image.");
+        return;
+      }
       updateProfile.mutate({ avatar: result.url });
       await Promise.all([utils.auth.me.invalidate(), utils.user.profile.invalidate()]);
-    } else {
-      toast.error("Could not upload that profile photo. Use a JPEG, PNG, WEBP, GIF, or HEIC image.");
+    } catch (err: any) {
+      toast.error(err?.message || "Could not upload that profile photo.");
     }
   };
 

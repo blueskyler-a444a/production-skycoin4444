@@ -33,8 +33,9 @@ export function useFileUpload() {
       setState({ uploading: false, progress: 100, error: null, result });
       return result;
     } catch (err: any) {
-      setState({ uploading: false, progress: 0, error: err.message || "Upload failed", result: null });
-      return null;
+      const message = err.message || "Upload failed";
+      setState({ uploading: false, progress: 0, error: message, result: null });
+      throw new Error(message);
     }
   }, []);
 

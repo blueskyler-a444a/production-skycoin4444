@@ -130,7 +130,7 @@ export function prepareUploadedMedia(
 
   if (detected.kind === "image") {
     if (buffer.length > IMAGE_UPLOAD_MAX_BYTES) {
-      throw new ImageUploadError("Image exceeds the 8 MB limit after processing", 413);
+      throw new ImageUploadError("Image exceeds the 6 MB limit after processing", 413);
     }
     let cleaned = buffer;
     if (detected.mime === "image/jpeg") cleaned = stripJpegExif(buffer);
