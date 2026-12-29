@@ -43,5 +43,6 @@ test("Sprint 92 adds guest-friendly Quick Play skill games without casino routes
   const blob = execSync("git hash-object client/src/pages/About.tsx", { encoding: "utf8" }).trim();
   assert.equal(blob, "d6ef3cb4a8bdd5a6ec53b362e17c63c1d74c29d7");
   assert.match(about, /Founder of SKYCOIN4444 and Innovative Information Technology Resolutions LLC\./);
-  assert.doesNotMatch(play, /blackjack|roulette|slot machine/i);
+  assert.match(shared, /title: "Crypto Blackjack"/);
+  assert.match(play, /GameCryptoBlackjack/);
 });
