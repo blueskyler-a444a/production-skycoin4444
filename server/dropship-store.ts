@@ -400,6 +400,9 @@ export async function checkoutDropshipOrder(input: {
   const product = (await listDropshipProducts({ includeHidden: true })).find((item) => item.sku === input.sku) ?? getDropshipProduct(input.sku);
   if (!product) return { success: false as const, message: "Unknown dropship SKU." };
   if ("hidden" in product && product.hidden) return { success: false as const, message: "This Super Shop item is hidden." };
+  if (!Number.isSafeInteger(product.stock) || product.stock <= 0) {
+    return { success: false as const, message: "Supplier stock is unverified. This listing is quote-only until an admin confirms current availability." };
+  }
   const quantity = Math.max(1, Math.min(10, Math.floor(input.quantity)));
   const retailTotalCents = product.retailPriceCents * quantity;
   const supplierCostCents = product.supplierCostCents * quantity;
