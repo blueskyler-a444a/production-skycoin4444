@@ -23,4 +23,8 @@ test("Sprint 95 wires realtime messaging, calling, safety, and migration 0045", 
   assert.match(read("shared/sprint95.ts"), /stun:stun.l.google.com:19302/);
   assert.doesNotMatch(read("server/private-inbox-store.ts"), /console\.(log|info|debug).*content/);
   assert.match(read("client/src/pages/Messages.tsx"), /Missed|missed_call/);
+  assert.match(read("client/src/hooks/useMessagingRealtime.ts"), /reconnecting/);
+  assert.match(read("client/src/hooks/useMessagingRealtime.ts"), /30_000/);
+  assert.match(read("client/src/pages/Messages.tsx"), /Could not send the direct message/);
+  assert.match(read("client/src/pages/Messages.tsx"), /Conversation could not load/);
 });

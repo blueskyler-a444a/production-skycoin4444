@@ -48,6 +48,7 @@ export default function Messages() {
   const [replyTo, setReplyTo] = useState<ReplyTarget>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [tab, setTab] = useState<"chats" | "requests">("chats");
+  const [sendError, setSendError] = useState("");
   const localVideo = useRef<HTMLVideoElement>(null);
   const remoteVideo = useRef<HTMLVideoElement>(null);
   const pcRef = useRef<RTCPeerConnection | null>(null);
@@ -72,19 +73,25 @@ export default function Messages() {
     void utils.sprint95.unread.invalidate();
     void utils.sprint95.requests.invalidate();
   });
+  const liveConnected = live.status === "connected";
+  const realtimeLabel = live.status === "connected"
+    ? "Live"
+    : live.status === "reconnecting"
+      ? `Reconnecting${live.reconnectAttempt > 0 ? ` · attempt ${live.reconnectAttempt}` : ""}`
+      : "Connecting";
 
-  const conversations = trpc.privateInbox.conversations.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: live ? 12_000 : 4000 });
-  const requests = trpc.sprint95.requests.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: live ? 12_000 : 4000 });
-  const groups = trpc.messaging2.groups.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: live ? 12_000 : 4000 });
-  const messages = trpc.privateInbox.messages.useQuery({ threadId: threadId! }, { enabled: Boolean(threadId), refetchInterval: live ? 8000 : 2500 });
-  const groupMessages = trpc.messaging2.groupMessages.useQuery({ roomId: roomId! }, { enabled: Boolean(roomId), refetchInterval: live ? 8000 : 2000 });
-  const unread = trpc.sprint95.unread.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: live ? 12_000 : 4000 });
-  const incoming = trpc.privateInbox.incomingCalls.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: live ? 4000 : 2000 });
+  const conversations = trpc.privateInbox.conversations.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: liveConnected ? 12_000 : 4000 });
+  const requests = trpc.sprint95.requests.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: liveConnected ? 12_000 : 4000 });
+  const groups = trpc.messaging2.groups.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: liveConnected ? 12_000 : 4000 });
+  const messages = trpc.privateInbox.messages.useQuery({ threadId: threadId! }, { enabled: Boolean(threadId), refetchInterval: liveConnected ? 8000 : 2500 });
+  const groupMessages = trpc.messaging2.groupMessages.useQuery({ roomId: roomId! }, { enabled: Boolean(roomId), refetchInterval: liveConnected ? 8000 : 2000 });
+  const unread = trpc.sprint95.unread.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: liveConnected ? 12_000 : 4000 });
+  const incoming = trpc.privateInbox.incomingCalls.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: liveConnected ? 4000 : 2000 });
   const ice = trpc.sprint95.iceServers.useQuery();
   const searchHits = trpc.sprint95.search.useQuery({ query: search }, { enabled: isAuthenticated && search.trim().length >= 2 });
   const typing = trpc.messaging2.typingList.useQuery(
     { scope: pane?.kind === "group" ? "group" : "dm", scopeId: pane?.id ?? 0 },
-    { enabled: Boolean(pane), refetchInterval: live ? 4000 : 1500 },
+    { enabled: Boolean(pane), refetchInterval: liveConnected ? 4000 : 1500 },
   );
   const inboxItems = (conversations.data ?? []).filter((item) => !item.incomingRequest);
   const selected = inboxItems.find((item) => item.id === threadId) ?? (requests.data ?? []).find((item) => item.id === threadId);
@@ -105,24 +112,38 @@ export default function Messages() {
   });
   const send = trpc.privateInbox.send.useMutation({
     onSuccess: (result) => {
-      if (!result.success) toast.error(result.message);
+      if (!result.success) {
+        setSendError(result.message);
+        toast.error(result.message);
+      }
       else {
+        setSendError("");
         setText("");
         setReplyTo(null);
         messages.refetch();
         conversations.refetch();
       }
     },
+    onError: (error) => {
+      setSendError(error.message || "Could not send the direct message.");
+    },
   });
   const sendGroup = trpc.messaging2.sendGroup.useMutation({
     onSuccess: (result) => {
-      if (!result.success) toast.error(result.message);
+      if (!result.success) {
+        setSendError(result.message);
+        toast.error(result.message);
+      }
       else {
+        setSendError("");
         setText("");
         setReplyTo(null);
         groupMessages.refetch();
         groups.refetch();
       }
+    },
+    onError: (error) => {
+      setSendError(error.message || "Could not send the group message.");
     },
   });
   const sendVoice = trpc.messaging2.sendVoiceNote.useMutation({ onSuccess: () => messages.refetch() });
@@ -193,7 +214,7 @@ export default function Messages() {
   });
   const signals = trpc.privateInbox.signals.useQuery(
     { callId: callId ?? "", afterId: lastSignalId.current },
-    { enabled: Boolean(callId), refetchInterval: live ? 1500 : 1000 },
+    { enabled: Boolean(callId), refetchInterval: liveConnected ? 1500 : 1000 },
   );
 
   useEffect(() => {
@@ -383,6 +404,7 @@ export default function Messages() {
 
   const handleSend = async () => {
     if (!text.trim() || send.isPending || sendGroup.isPending) return;
+    setSendError("");
     if (pane) setTyping.mutate({ scope: pane.kind, scopeId: pane.id });
     if (roomId) {
       sendGroup.mutate({ roomId, content: text.trim(), kind: "text", replyToId: replyTo?.id });
@@ -512,7 +534,7 @@ export default function Messages() {
             <h1 className="font-mono text-lg text-[#00ff9d]">Messages</h1>
             {unread.data && unread.data.count > 0 && <Badge>{unread.data.count}</Badge>}
           </div>
-          <p className="mt-1 text-xs text-zinc-500">{live ? "Live" : "Connecting"} · requests · reactions · calls</p>
+          <p className="mt-1 text-xs text-zinc-500" aria-live="polite">{realtimeLabel} · requests · reactions · calls</p>
           <div className="mt-3 flex gap-2">
             <div className="relative flex-1" role="search">
               <Search className="pointer-events-none absolute left-2 top-2.5 h-4 w-4 text-zinc-500" />
@@ -735,6 +757,15 @@ export default function Messages() {
             )}
 
             <div className="flex-1 space-y-2 overflow-y-auto p-3">
+              {((threadId && messages.isLoading) || (roomId && groupMessages.isLoading)) && (
+                <p role="status" className="py-6 text-center text-xs text-zinc-500">Loading conversation…</p>
+              )}
+              {((threadId && messages.isError) || (roomId && groupMessages.isError)) && (
+                <div role="alert" className="rounded-xl border border-amber-400/30 p-3 text-center text-xs text-amber-200">
+                  Conversation could not load.
+                  <button type="button" className="ml-2 underline" onClick={() => threadId ? messages.refetch() : groupMessages.refetch()}>Retry</button>
+                </div>
+              )}
               {threadMessages.map((message: any) => (
                 <div key={message.id} className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm ${message.senderId === user?.id ? "ml-auto bg-[#00ff9d]/15" : "bg-white/5"} ${message.kind === "missed_call" ? "mx-auto max-w-full bg-transparent text-center text-xs text-amber-200" : ""} ${message.pinned ? "border border-[#f59e0b]/40" : ""}`}>
                   {message.replyPreview && (
@@ -844,6 +875,12 @@ export default function Messages() {
               </div>
               {(send.isPending || sendGroup.isPending) && (
                 <p className="mt-2 text-right text-xs text-zinc-500" role="status">Sending message…</p>
+              )}
+              {sendError && (
+                <div role="alert" className="mt-2 flex items-center justify-between rounded-lg border border-rose-400/30 bg-rose-400/10 px-3 py-2 text-xs text-rose-200">
+                  <span>{sendError}</span>
+                  <button type="button" className="ml-3 underline" onClick={() => void handleSend()}>Retry</button>
+                </div>
               )}
             </div>
           </>
