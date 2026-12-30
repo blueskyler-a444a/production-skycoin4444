@@ -26,3 +26,17 @@ export function isIsoTimestamp(value: unknown): boolean {
 }
 
 export const PROBE_CACHE_CONTROL = "no-store";
+
+let shuttingDown = false;
+
+export function beginShutdown(): void {
+  shuttingDown = true;
+}
+
+export function isShuttingDown(): boolean {
+  return shuttingDown;
+}
+
+export function resetShutdownStateForTests(): void {
+  shuttingDown = false;
+}

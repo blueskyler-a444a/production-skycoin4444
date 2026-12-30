@@ -5,6 +5,9 @@ import {
   PROBE_CACHE_CONTROL,
   readyFailureBody,
   readySuccessBody,
+  beginShutdown,
+  isShuttingDown,
+  resetShutdownStateForTests,
 } from "./health-probes";
 
 describe("health probe contracts", () => {
@@ -33,6 +36,14 @@ describe("health probe contracts", () => {
 
   it("keeps probe responses uncached", () => {
     expect(PROBE_CACHE_CONTROL).toBe("no-store");
+  });
+
+  it("marks readiness draining once shutdown starts", () => {
+    resetShutdownStateForTests();
+    expect(isShuttingDown()).toBe(false);
+    beginShutdown();
+    expect(isShuttingDown()).toBe(true);
+    resetShutdownStateForTests();
   });
 
   it.each(["", "not-a-date", 12, null, undefined])("rejects non ISO timestamps %#", (value) => {

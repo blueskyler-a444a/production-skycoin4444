@@ -18,7 +18,7 @@ import { log } from "./structured-log";
 import { permissionsPolicyHeader, securityHeaders } from "./security-headers";
 import { csrfOriginGuard } from "./csrf-origin";
 import { canonicalHostRedirect, corsAllowlist } from "./canonical-origin";
-import { liveProbeBody, readyFailureBody, readySuccessBody, PROBE_CACHE_CONTROL } from "./health-probes";
+import { beginShutdown, isShuttingDown, liveProbeBody, readyFailureBody, readySuccessBody, PROBE_CACHE_CONTROL } from "./health-probes";
 import { mysqlRateLimitStore } from "./rate-limit-store";
 import { publicRuntimeConfig } from "./runtime-config";
 import { captureServerException, initServerSentry } from "./sentry";
@@ -126,6 +126,10 @@ async function startServer() {
 
   app.get("/api/ready", async (_req: Request, res: Response) => {
     res.set("Cache-Control", PROBE_CACHE_CONTROL);
+    if (isShuttingDown()) {
+      res.status(503).json(readyFailureBody("degraded"));
+      return;
+    }
     try {
       const { getDb } = await import("../db");
       const db = await getDb();
@@ -149,6 +153,7 @@ async function startServer() {
   app.get("/healthz", async (_req: Request, res: Response) => {
     res.set("Cache-Control", PROBE_CACHE_CONTROL);
     const checks: Record<string, { ok: boolean; detail?: string }> = {};
+    checks.shutdown = { ok: !isShuttingDown(), detail: isShuttingDown() ? "draining" : "accepting" };
     try {
       const { getDb } = await import("../db");
       const db = await getDb();
@@ -182,6 +187,16 @@ async function startServer() {
 
   app.get("/api/health", async (_req: Request, res: Response) => {
     res.set("Cache-Control", PROBE_CACHE_CONTROL);
+    if (isShuttingDown()) {
+      res.status(503).json({
+        status: "degraded",
+        timestamp: new Date().toISOString(),
+        uptime: Math.floor(process.uptime()),
+        environment: process.env.NODE_ENV || "production",
+        draining: true,
+      });
+      return;
+    }
     let dbStatus = "unknown"; let dbLatencyMs = 0;
     try {
       const { getDb } = await import("../db");
@@ -474,8 +489,18 @@ async function startServer() {
     serveStatic(app);
   }
 
+  let shutdownStarted = false;
   const shutdown = (signal: string) => {
+    if (shutdownStarted) return;
+    shutdownStarted = true;
+    beginShutdown();
     log("info", "server.shutdown", { signal });
+    for (const clients of notifClients.values()) {
+      for (const client of clients) {
+        if (!client.writableEnded) client.end();
+      }
+    }
+    notifClients.clear();
     if (typeof server.closeIdleConnections === "function") server.closeIdleConnections();
     server.close(() => { log("info", "server.closed"); process.exit(0); });
     setTimeout(() => {

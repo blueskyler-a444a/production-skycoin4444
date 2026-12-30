@@ -34,4 +34,8 @@ test("live audit fixes cover roulette CSP, redirects, cache, and sign-in wording
   assert.match(read("client/src/pages/Notifications.tsx"), /enabled: Boolean\(user\)/);
   assert.match(read("server/_core/security-headers.ts"), /wasm-unsafe-eval/);
   assert.doesNotMatch(read("server/_core/security-headers.ts"), /'unsafe-eval'/);
+  assert.match(read("server/_core/index.ts"), /beginShutdown\(\)/);
+  assert.match(read("server/_core/index.ts"), /isShuttingDown\(\)/);
+  assert.match(read("server/_core/health-probes.ts"), /beginShutdown/);
+  assert.match(read("server/_core/health-probes.ts"), /isShuttingDown/);
 });
