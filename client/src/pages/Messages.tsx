@@ -15,6 +15,7 @@ import { useMessagingRealtime } from "@/hooks/useMessagingRealtime";
 import {
   Phone, Video, PhoneOff, Mic, MicOff, VideoOff, Send, Lock, Shield, ArrowLeft, UserPlus, MonitorUp, Users,
   ImagePlus, Reply, Search, MoreVertical, BellOff,
+  X,
 } from "lucide-react";
 
 type CallState = "idle" | "outgoing" | "incoming" | "active";
@@ -381,7 +382,7 @@ export default function Messages() {
   };
 
   const handleSend = async () => {
-    if (!text.trim()) return;
+    if (!text.trim() || send.isPending || sendGroup.isPending) return;
     if (pane) setTyping.mutate({ scope: pane.kind, scopeId: pane.id });
     if (roomId) {
       sendGroup.mutate({ roomId, content: text.trim(), kind: "text", replyToId: replyTo?.id });
@@ -513,24 +514,50 @@ export default function Messages() {
           </div>
           <p className="mt-1 text-xs text-zinc-500">{live ? "Live" : "Connecting"} · requests · reactions · calls</p>
           <div className="mt-3 flex gap-2">
-            <div className="relative flex-1">
+            <div className="relative flex-1" role="search">
               <Search className="pointer-events-none absolute left-2 top-2.5 h-4 w-4 text-zinc-500" />
-              <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search messages" className="border-white/10 bg-white/5 pl-8" data-testid="message-search" />
+              <Input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search messages"
+                aria-label="Search messages"
+                className="border-white/10 bg-white/5 pl-8 pr-8"
+                data-testid="message-search"
+              />
+              {search && (
+                <button
+                  type="button"
+                  aria-label="Clear message search"
+                  className="absolute right-2 top-2 rounded text-zinc-400 hover:text-white"
+                  onClick={() => setSearch("")}
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
             </div>
           </div>
           {search.trim().length >= 2 && (
-            <div className="mt-2 max-h-32 overflow-y-auto rounded-lg border border-white/10 p-2 text-xs">
-              {(searchHits.data?.direct ?? []).map((hit) => (
-                <button key={`d-${hit.messageId}`} type="button" className="block w-full truncate py-1 text-left text-zinc-300" onClick={() => { setPane({ kind: "dm", id: hit.threadId }); setSearch(""); }}>
-                  {hit.peerName}: {hit.preview}
-                </button>
-              ))}
-              {(searchHits.data?.groups ?? []).map((hit) => (
-                <button key={`g-${hit.messageId}`} type="button" className="block w-full truncate py-1 text-left text-zinc-300" onClick={() => { setPane({ kind: "group", id: hit.roomId }); setSearch(""); }}>
-                  {hit.roomName}: {hit.preview}
-                </button>
-              ))}
-              {(searchHits.data?.direct.length ?? 0) + (searchHits.data?.groups.length ?? 0) === 0 && <p className="text-zinc-500">No matches.</p>}
+            <div className="mt-2 max-h-32 overflow-y-auto rounded-lg border border-white/10 p-2 text-xs" aria-live="polite">
+              {searchHits.isError ? (
+                <p role="alert" className="text-rose-300">Could not search messages. Try again.</p>
+              ) : searchHits.isPending ? (
+                <p role="status" className="text-zinc-500">Searching messages…</p>
+              ) : (
+                <>
+                  {(searchHits.data?.direct ?? []).map((hit) => (
+                    <button key={`d-${hit.messageId}`} type="button" className="block w-full truncate py-1 text-left text-zinc-300" onClick={() => { setPane({ kind: "dm", id: hit.threadId }); setSearch(""); }}>
+                      {hit.peerName}: {hit.preview}
+                    </button>
+                  ))}
+                  {(searchHits.data?.groups ?? []).map((hit) => (
+                    <button key={`g-${hit.messageId}`} type="button" className="block w-full truncate py-1 text-left text-zinc-300" onClick={() => { setPane({ kind: "group", id: hit.roomId }); setSearch(""); }}>
+                      {hit.roomName}: {hit.preview}
+                    </button>
+                  ))}
+                  {(searchHits.data?.direct.length ?? 0) + (searchHits.data?.groups.length ?? 0) === 0 && <p className="text-zinc-500">No matches.</p>}
+                </>
+              )}
             </div>
           )}
           <div className="mt-3 flex gap-2">
@@ -555,7 +582,15 @@ export default function Messages() {
         <div className="flex-1 overflow-y-auto p-2">
           {tab === "requests" ? (
             <>
-              {(requests.data ?? []).length === 0 && <p className="p-3 text-sm text-zinc-500">No conversation requests.</p>}
+              {(requests.data ?? []).length === 0 && (
+                <p className="p-3 text-sm text-zinc-500" role={requests.isError ? "alert" : "status"}>
+                  {requests.isPending
+                    ? "Loading conversation requests…"
+                    : requests.isError
+                      ? "Could not load conversation requests. Try again."
+                      : "No conversation requests."}
+                </p>
+              )}
               {(requests.data ?? []).map((convo) => (
                 <div key={convo.id} className="mb-2 rounded-lg border border-[#f59e0b]/30 p-3">
                   <p className="text-sm">{convo.participantName}</p>
@@ -570,6 +605,15 @@ export default function Messages() {
           ) : (
             <>
               <p className="px-2 pb-1 font-mono text-[10px] tracking-[0.2em] text-white/35">GROUPS</p>
+              {(groups.data ?? []).length === 0 && (
+                <p className="p-3 text-sm text-zinc-500" role={groups.isError ? "alert" : "status"}>
+                  {groups.isPending
+                    ? "Loading groups…"
+                    : groups.isError
+                      ? "Could not load groups. Try again."
+                      : "No groups yet."}
+                </p>
+              )}
               {(groups.data ?? []).map((room) => (
                 <button
                   key={`g-${room.id}`}
@@ -585,7 +629,15 @@ export default function Messages() {
                 </button>
               ))}
               <p className="mt-3 px-2 pb-1 font-mono text-[10px] tracking-[0.2em] text-white/35">DIRECT</p>
-              {inboxItems.length === 0 && <p className="p-3 text-sm text-zinc-500">No conversations yet.</p>}
+              {inboxItems.length === 0 && (
+                <p className="p-3 text-sm text-zinc-500" role={conversations.isError ? "alert" : "status"}>
+                  {conversations.isPending
+                    ? "Loading conversations…"
+                    : conversations.isError
+                      ? "Could not load conversations. Try again."
+                      : "No conversations yet."}
+                </p>
+              )}
               {inboxItems.map((convo) => (
                 <button
                   key={convo.id}
@@ -768,16 +820,31 @@ export default function Messages() {
                 <Button variant={recording ? "destructive" : "outline"} onClick={() => void toggleRecord()} aria-label="Record voice note">{recording ? "Stop" : "Voice"}</Button>
                 <Input
                   value={text}
+                  aria-label="Message text"
                   onChange={(e) => {
                     setText(e.target.value);
                     if (pane) setTyping.mutate({ scope: pane.kind, scopeId: pane.id });
                   }}
-                  onKeyDown={(e) => e.key === "Enter" && handleSend()}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      void handleSend();
+                    }
+                  }}
                   placeholder="Message"
                   className="border-white/10 bg-white/5"
                 />
-                <Button onClick={() => void handleSend()} disabled={!text.trim()}><Send className="h-4 w-4" /></Button>
+                <Button
+                  onClick={() => void handleSend()}
+                  disabled={!text.trim() || send.isPending || sendGroup.isPending || sendVoice.isPending}
+                  aria-label={send.isPending || sendGroup.isPending ? "Sending message" : "Send message"}
+                >
+                  <Send className="h-4 w-4" />
+                </Button>
               </div>
+              {(send.isPending || sendGroup.isPending) && (
+                <p className="mt-2 text-right text-xs text-zinc-500" role="status">Sending message…</p>
+              )}
             </div>
           </>
         )}
