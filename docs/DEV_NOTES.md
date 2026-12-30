@@ -1,58 +1,140 @@
-# Development Notes — Founder Profile, Account README, and Project Documentation
+## Live streaming upgrade — SKY LIVE
 
-## Documentation updates
+### Product direction
 
-- Canonical founder profile: `docs/FOUNDER_PROFILE.md`.
-- GitHub account profile README: `blueskyler-a444a/blueskyler-a444a/README.md`.
-- Founder name: Skyler Blue Spillers.
-- Role: Founder of SKYCOIN4444.
-- Project website: https://skycoin4444.com
-- Source repository: https://github.com/blueskyler-a444a/production-skycoin4444
-- Public profile: https://skylerbluespillers.online/
-- Digital business card: https://hihello.com/p/32726c50-1db4-4836-b8e0-2a602ced806b
-- Ecosystem areas: HOPE AI / HopeAI, SkyHope, SkySchool, SkyMarket, community, learning, games, and language exchange.
-- Engineering areas: software engineering, full-stack development, AI integration, blockchain technology, cybersecurity-minded engineering, cloud computing, and DevOps.
+Build SKY LIVE as a moderated real-time broadcasting experience shared by SKY COMMUNITY and SKY SCHOOL. Treat this as planned scope until code, provider configuration, and end-to-end tests demonstrate otherwise.
 
-## Developer lines and engineering priorities
+### MVP scope
 
-- Keep founder attribution and project links consistent across the GitHub account profile, project README, founder profile, and public materials.
-- Describe SKYCOIN4444 as an evolving project; do not imply every listed feature is complete or production-ready.
-- Prioritize repairing and testing existing games, including their controls, wheels, round progression, scoring, and reset behavior.
-- Keep game mechanics transparent and testable; do not represent simulated points or rewards as cash or withdrawable cryptocurrency.
-- Improve first-user onboarding, navigation, mobile layouts, accessibility, and clear error states.
-- Maintain CI checks for type safety, linting, unit/integration tests, and production builds.
-- Record test commands, results, environment, and commit SHA before making verification claims.
-- Keep financial functionality, token transfers, payouts, and wagering disabled unless implementation, legal, operational, and independent security reviews approve them.
-- Keep private keys and credentials out of source control; use environment secrets and rotate any exposed credentials.
-- Update release notes and documentation whenever implementation or operational status changes.
+1. Live directory: scheduled, live-now, and replay states; category, language, and creator filters; accessible empty/loading/error states.
+2. Creator studio: camera/microphone permission checks, device selection, stream preview, title/category/thumbnail, audience setting, start/end controls, and clear connection health.
+3. Viewer experience: adaptive playback, mute/volume, captions where available, responsive player, live chat, reactions, report/block, and reconnect handling.
+4. Rooms and events: scheduled rooms, classroom broadcasts, event details, host/co-host roles, and audience limits.
+5. Replay: explicit creator consent, recording status indicator, retention controls, deletion workflow, and rights/DMCA process before public replay publication.
+6. Notifications: opt-in follows and live alerts with rate limits and unsubscribe controls.
+7. Admin/moderation: authenticated moderator queue, slow mode, chat timeout/ban, stream termination, evidence handling, appeals, and immutable audit events.
 
-## Accuracy and media safeguards
+### Architecture and delivery constraints
 
-- Treat project feature descriptions as scope, not proof that features are complete or production-ready.
-- Do not claim security certification, audited financial functionality, revenue, user counts, or production readiness without current evidence.
-- The image previously supplied with the founder text was captioned “Kyler Silas — Brooke Owens Fellowship.” It has not been established as a photo of Skyler Blue Spillers; do not use it as the founder portrait without identity and rights verification.
-- Do not imply endorsement or official affiliation with public figures, companies, or external tokens.
+- Prefer a managed WebRTC/real-time video provider for the first release rather than operating a custom media SFU. Evaluate provider latency, regional coverage, recording, captions, moderation hooks, concurrency limits, data residency, pricing, and export/exit costs before selection.
+- Keep media transport separate from the application API. The API issues short-lived room/stream tokens after checking authentication, creator permissions, room state, and rate limits; provider secrets remain server-side.
+- Persist stream metadata, room membership, scheduled events, moderation actions, consent, and replay references in the application database. Do not store raw video blobs in MySQL.
+- Use signed webhooks with replay protection and idempotency for provider events. Validate webhook signatures and event ordering.
+- Use short-lived playback/publish credentials, per-room authorization, origin restrictions where supported, and abuse/rate limits. Never expose provider master keys in browser bundles.
+- Add operational metrics for stream start success, join success, time-to-first-frame, rebuffering, disconnects, concurrent viewers, chat delivery latency, moderation response, and provider spend.
+- Provide graceful degraded states if video is unavailable: audio-only or event/chat-only only when explicitly supported; never display a fake live status.
+- Do not add token-gated access, paid broadcasts, tips, payouts, gambling, or wallet dependencies to the MVP. Any monetization requires separate legal, payment, fraud, tax, and security review.
 
-## Follow-up work
+### Safety, privacy, and accessibility gates
 
-- Review the founder profile and account README whenever professional links or project scope change.
-- Link new sprint notes from the project documentation index.
-- Continue the game reliability sprint with reproducible tests and clear acceptance criteria.
-- Verify staging and production behavior independently before announcing deployment completion.
+- Default broadcasts to an appropriate audience setting; provide clear audience visibility before going live.
+- Require host confirmation before broadcasting and before recording; visibly indicate recording to all participants.
+- Provide report, block, mute, moderator escalation, rate limits, spam controls, and emergency stream termination.
+- Define age-appropriate access, prohibited content rules, copyright takedown handling, retention periods, account deletion behavior, and incident response before public launch.
+- Minimize collection of camera/microphone data; do not record by default. Explain permissions and revoke access when a session ends.
+- Support keyboard navigation, screen-reader labels, captions where available, reduced motion, and low-bandwidth playback options.
+
+### Sprint sequence and acceptance criteria
+
+**Sprint A — Discovery and foundations**
+- Audit existing live routes/components, auth/session model, database schema, deployment environment, and current dependencies.
+- Select a provider only after documenting cost and security tradeoffs; add a provider interface so it can be replaced.
+- Add schema/API contracts and feature flags with safe defaults (disabled until configured).
+- Acceptance: architecture decision record, threat model, data-flow diagram, cost model, and no provider secrets in client code.
+
+**Sprint B — Creator and viewer vertical slice**
+- Implement scheduled/live/ended lifecycle, host authorization, provider token endpoint, publish UI, and playback UI.
+- Acceptance: authorized host can start/end a test stream; unauthorized users cannot publish; viewers can join and reconnect; state is provider-backed, not mocked.
+
+**Sprint C — Chat and moderation**
+- Implement room-scoped chat, rate limiting, report/block, moderator actions, and audit log.
+- Acceptance: blocked users cannot rejoin chat; moderators can remove abusive messages and terminate a stream; automated tests cover permission boundaries.
+
+**Sprint D — Replays, events, and accessibility**
+- Add explicit recording consent, replay retention/deletion, scheduled events, notifications, captions support, and low-bandwidth behavior.
+- Acceptance: no recording starts without clear consent; deletion is verifiable; keyboard and screen-reader journeys pass.
+
+**Sprint E — Release verification**
+- Load-test concurrent joins and chat; test poor networks, provider outages, webhook retries, token expiry, and moderation incidents.
+- Verify provider spend alerts, quotas, privacy disclosures, retention policy, incident runbook, backups, and rollback.
+- Acceptance: staging end-to-end test evidence, security review, operational dashboard, and a documented go/no-go decision. Do not announce public availability before these gates pass.
+
+### Initial implementation order
+
+1. Audit the existing codebase before adding duplicate pages or services.
+2. Build the provider adapter and feature-flagged API contract.
+3. Deliver one end-to-end test broadcast in staging.
+4. Add chat and moderation before inviting public creators.
+5. Add replay only after consent and deletion controls work.
+6. Run release gates and publish only verified capabilities.
 
 
-## Commercial-readiness sprint
+## Live streaming upgrade — SKY LIVE
 
-- Sprint 1 business plan and evidence gates: [docs/business/100k-business-sprint-01.md](./business/100k-business-sprint-01.md).
-- Keep the initial commercial focus on a verified onboarding → learning/language practice → bounded HOPE AI journey.
-- Treat credential rotation, the live financial-feature flag, MySQL backups/restore, PGP review, payment operations, and staging parity as explicit release gates.
-- Pricing, customer counts, revenue, retention, and valuation figures are hypotheses until supported by measured evidence.
+### Product direction
 
+Build SKY LIVE as a moderated real-time broadcasting experience shared by SKY COMMUNITY and SKY SCHOOL. Treat this as planned scope until code, provider configuration, and end-to-end tests demonstrate otherwise.
 
-## Cash economics and unit-economics controls
+### MVP scope
 
-- Canonical proposed cash model: [docs/business/CASH_ECONOMICS_MODEL.md](./business/CASH_ECONOMICS_MODEL.md).
-- Keep fiat accounting separate from SKY444T test-unit activity; never assign a USD value to the $0-value Sepolia token.
-- Distinguish GMV, settled platform revenue, vendor/creator payables, charity payables, processor fees, refunds, contribution margin, and operating profit.
-- Treat subscription prices and marketplace take rates as hypotheses until validated with customers, vendors, actual provider fees, and accounting/legal review.
-- Do not count wagers, raffles, token sinks, burns, or simulated allocations as cash revenue.
+1. Live directory: scheduled, live-now, and replay states; category, language, and creator filters; accessible empty/loading/error states.
+2. Creator studio: camera/microphone permission checks, device selection, stream preview, title/category/thumbnail, audience setting, start/end controls, and clear connection health.
+3. Viewer experience: adaptive playback, mute/volume, captions where available, responsive player, live chat, reactions, report/block, and reconnect handling.
+4. Rooms and events: scheduled rooms, classroom broadcasts, event details, host/co-host roles, and audience limits.
+5. Replay: explicit creator consent, recording status indicator, retention controls, deletion workflow, and rights/DMCA process before public replay publication.
+6. Notifications: opt-in follows and live alerts with rate limits and unsubscribe controls.
+7. Admin/moderation: authenticated moderator queue, slow mode, chat timeout/ban, stream termination, evidence handling, appeals, and immutable audit events.
+
+### Architecture and delivery constraints
+
+- Prefer a managed WebRTC/real-time video provider for the first release rather than operating a custom media SFU. Evaluate provider latency, regional coverage, recording, captions, moderation hooks, concurrency limits, data residency, pricing, and export/exit costs before selection.
+- Keep media transport separate from the application API. The API issues short-lived room/stream tokens after checking authentication, creator permissions, room state, and rate limits; provider secrets remain server-side.
+- Persist stream metadata, room membership, scheduled events, moderation actions, consent, and replay references in the application database. Do not store raw video blobs in MySQL.
+- Use signed webhooks with replay protection and idempotency for provider events. Validate webhook signatures and event ordering.
+- Use short-lived playback/publish credentials, per-room authorization, origin restrictions where supported, and abuse/rate limits. Never expose provider master keys in browser bundles.
+- Add operational metrics for stream start success, join success, time-to-first-frame, rebuffering, disconnects, concurrent viewers, chat delivery latency, moderation response, and provider spend.
+- Provide graceful degraded states if video is unavailable: audio-only or event/chat-only only when explicitly supported; never display a fake live status.
+- Do not add token-gated access, paid broadcasts, tips, payouts, gambling, or wallet dependencies to the MVP. Any monetization requires separate legal, payment, fraud, tax, and security review.
+
+### Safety, privacy, and accessibility gates
+
+- Default broadcasts to an appropriate audience setting; provide clear audience visibility before going live.
+- Require host confirmation before broadcasting and before recording; visibly indicate recording to all participants.
+- Provide report, block, mute, moderator escalation, rate limits, spam controls, and emergency stream termination.
+- Define age-appropriate access, prohibited content rules, copyright takedown handling, retention periods, account deletion behavior, and incident response before public launch.
+- Minimize collection of camera/microphone data; do not record by default. Explain permissions and revoke access when a session ends.
+- Support keyboard navigation, screen-reader labels, captions where available, reduced motion, and low-bandwidth playback options.
+
+### Sprint sequence and acceptance criteria
+
+**Sprint A — Discovery and foundations**
+- Audit existing live routes/components, auth/session model, database schema, deployment environment, and current dependencies.
+- Select a provider only after documenting cost and security tradeoffs; add a provider interface so it can be replaced.
+- Add schema/API contracts and feature flags with safe defaults (disabled until configured).
+- Acceptance: architecture decision record, threat model, data-flow diagram, cost model, and no provider secrets in client code.
+
+**Sprint B — Creator and viewer vertical slice**
+- Implement scheduled/live/ended lifecycle, host authorization, provider token endpoint, publish UI, and playback UI.
+- Acceptance: authorized host can start/end a test stream; unauthorized users cannot publish; viewers can join and reconnect; state is provider-backed, not mocked.
+
+**Sprint C — Chat and moderation**
+- Implement room-scoped chat, rate limiting, report/block, moderator actions, and audit log.
+- Acceptance: blocked users cannot rejoin chat; moderators can remove abusive messages and terminate a stream; automated tests cover permission boundaries.
+
+**Sprint D — Replays, events, and accessibility**
+- Add explicit recording consent, replay retention/deletion, scheduled events, notifications, captions support, and low-bandwidth behavior.
+- Acceptance: no recording starts without clear consent; deletion is verifiable; keyboard and screen-reader journeys pass.
+
+**Sprint E — Release verification**
+- Load-test concurrent joins and chat; test poor networks, provider outages, webhook retries, token expiry, and moderation incidents.
+- Verify provider spend alerts, quotas, privacy disclosures, retention policy, incident runbook, backups, and rollback.
+- Acceptance: staging end-to-end test evidence, security review, operational dashboard, and a documented go/no-go decision. Do not announce public availability before these gates pass.
+
+### Initial implementation order
+
+1. Audit the existing codebase before adding duplicate pages or services.
+2. Build the provider adapter and feature-flagged API contract.
+3. Deliver one end-to-end test broadcast in staging.
+4. Add chat and moderation before inviting public creators.
+5. Add replay only after consent and deletion controls work.
+6. Run release gates and publish only verified capabilities.
