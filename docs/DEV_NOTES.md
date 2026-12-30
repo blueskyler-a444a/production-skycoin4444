@@ -138,3 +138,65 @@ Build SKY LIVE as a moderated real-time broadcasting experience shared by SKY CO
 4. Add chat and moderation before inviting public creators.
 5. Add replay only after consent and deletion controls work.
 6. Run release gates and publish only verified capabilities.
+
+
+## Messaging and calling upgrade — SKY CONNECT
+
+### Product direction
+Build SKY CONNECT as the private communication layer for SKYCOIN4444, integrated with SKY COMMUNITY, SKY SCHOOL, and SKY LIVE. This is planned scope until implementation and end-to-end verification prove availability.
+
+### Messaging MVP
+- One-to-one and group conversations with server-authoritative membership and permissions.
+- Real-time message delivery, delivery/read states with user privacy controls, typing indicators, and online presence controls.
+- Replies, reactions, edit/delete with clear edit history policy, message search, and conversation mute/archive.
+- Voice notes and safe image/document attachments with size/type limits, malware scanning, and expiring signed download URLs.
+- Block, report, spam throttling, rate limits, user-controlled notifications, and moderator escalation.
+- Accessible, responsive inbox with pagination, offline/reconnect handling, and clear failed-send/retry states.
+
+### Voice and video calling
+- One-to-one voice/video calls first; add group calls only after capacity and moderation tests.
+- Use a managed WebRTC provider initially; keep provider integration behind a replaceable adapter.
+- Issue short-lived call credentials only after checking authenticated caller, recipient, relationship/block status, and room permissions.
+- Include incoming-call accept/decline, ringing timeout, mute, camera toggle, device selection, speaker controls, call duration, reconnect, and explicit hang-up.
+- Add screen sharing only after explicit user consent and clear sharing indicators.
+- Do not silently record calls. Any recording requires explicit consent from all participants and visible recording status.
+- Never expose provider master credentials or long-lived secrets in browser code.
+
+### Privacy, safety, and security
+- Define message retention, deletion semantics, account export/deletion, abuse escalation, and lawful request handling before launch.
+- Encrypt transport; evaluate end-to-end encryption separately with a documented threat model, key recovery implications, multi-device behavior, and independent review. Do not claim E2EE unless verified.
+- Protect attachments, call tokens, and message APIs with authorization checks, rate limits, abuse detection, and audit events for moderator actions.
+- Blocked users cannot message or call the blocker; users can restrict who may contact them.
+- Provide reporting, spam controls, age-appropriate defaults, and safety notices for unknown contacts.
+- Minimize presence and read-receipt exposure; make these settings user-controllable.
+
+### Delivery sequence and acceptance criteria
+**Sprint A — Audit and design**
+- Audit existing chat, notification, identity, database, and real-time infrastructure before adding duplicate systems.
+- Document data model, provider options, cost limits, threat model, retention policy, and feature flags.
+- Acceptance: architecture decision record, permission matrix, and no secrets in client bundles.
+
+**Sprint B — Messaging vertical slice**
+- Deliver authenticated one-to-one text messaging, conversation list, pagination, retry states, and block/report.
+- Acceptance: messages persist and arrive across two independent accounts; unauthorized access is denied; reconnect does not duplicate messages.
+
+**Sprint C — Group messaging and attachments**
+- Add group membership/roles, reactions, replies, voice notes, and scanned attachments.
+- Acceptance: membership changes revoke access; invalid/oversized files are rejected; report/block flows work.
+
+**Sprint D — Voice/video calls**
+- Deliver one-to-one voice and video with call lifecycle, short-lived tokens, device controls, and network recovery.
+- Acceptance: two test accounts can complete calls on supported devices; denied permissions, missed calls, disconnects, and blocked contacts are handled correctly.
+
+**Sprint E — Group calls and release verification**
+- Add group calling and screen sharing only after capacity, consent, moderation, and accessibility tests pass.
+- Load-test message delivery and call concurrency; test token expiry, provider outage, webhook retries, abuse scenarios, privacy controls, and spend alerts.
+- Acceptance: staging end-to-end evidence, security review, operational runbook, and explicit go/no-go approval.
+
+### Initial implementation order
+1. Audit existing code and routes.
+2. Complete secure one-to-one messaging before adding calling.
+3. Add voice/video through a provider adapter and server-issued short-lived credentials.
+4. Verify block/report, privacy, attachment safety, and recovery behavior.
+5. Keep paid calling, call recording, monetization, and wallet dependencies out of the MVP.
+6. Publish only capabilities verified in staging and production.
