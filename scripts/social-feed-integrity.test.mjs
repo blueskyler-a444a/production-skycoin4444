@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const page = readFileSync(new URL('../client/src/pages/SocialFeedV2.tsx', import.meta.url), 'utf8');
+const socialPage = readFileSync(new URL('../client/src/pages/Social.tsx', import.meta.url), 'utf8');
 const router = readFileSync(new URL('../server/routers.ts', import.meta.url), 'utf8');
 const db = readFileSync(new URL('../server/db.ts', import.meta.url), 'utf8');
 
@@ -34,4 +35,13 @@ test('post creation fails closed when moderation is unavailable', () => {
   assert.match(createProcedure, /catch\s*\{[\s\S]*?Post review is temporarily unavailable/);
   assert.match(createProcedure, /if\s*\(!result\?\.id\)[\s\S]*?Post could not be saved/);
   assert.match(db, /export async function createPost[\s\S]*?if \(!db\) return null/);
+});
+
+test('Social community feed exposes post and comment recovery states', () => {
+  assert.match(socialPage, /Loading comments/);
+  assert.match(socialPage, /Comments could not load/);
+  assert.match(socialPage, /Like could not be saved/);
+  assert.match(socialPage, /Comment could not be posted/);
+  assert.match(socialPage, /Bookmark could not be saved/);
+  assert.match(socialPage, /postError/);
 });

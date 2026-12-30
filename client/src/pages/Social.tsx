@@ -99,9 +99,9 @@ function WhySeeingButton({ postId }: { postId: number }) {
 
 function PostCard({ post, onLike, onComment, onBookmark, showNSFW }: {
   post: any;
-  onLike: (id: number) => void;
-  onComment: (id: number, text: string) => void;
-  onBookmark: (id: number) => void;
+  onLike: (id: number) => Promise<void>;
+  onComment: (id: number, text: string) => Promise<void>;
+  onBookmark: (id: number) => Promise<void>;
   showNSFW?: boolean;
 }) {
   const { user } = useAuth();
@@ -111,28 +111,48 @@ function PostCard({ post, onLike, onComment, onBookmark, showNSFW }: {
   const [bookmarked, setBookmarked] = useState(false);
   const [likeCount, setLikeCount] = useState(post.likeCount || 0);
   const [optimisticComments, setOptimisticComments] = useState<Array<{ id: string; content: string }>>([]);
+  const [likeError, setLikeError] = useState("");
+  const [commentError, setCommentError] = useState("");
   const isCharityBotPost = Array.isArray(post.hashtags) && post.hashtags.includes("charitybot");
   // NSFW detection: flag on post data or hashtag hints
   const isNSFW = !!(post.isNSFW || post.tags?.includes("nsfw") || post.tags?.includes("18+"));
   const [nsfwRevealed, setNsfwRevealed] = useState(false);
   const shouldBlur = isNSFW && !showNSFW && !nsfwRevealed;
 
-  const { data: comments } = trpc.feed.comments.useQuery(
+  const { data: comments, isLoading: commentsLoading, isError: commentsError, refetch: refetchComments } = trpc.feed.comments.useQuery(
     { postId: post.id, limit: 5 },
     { enabled: showComments }
   );
 
-  const handleLike = () => {
+  const handleLike = async () => {
     if (!user) { window.location.href = "/login"; return; }
-    setLiked(p => !p);
-    setLikeCount((c: number) => liked ? c - 1 : c + 1);
-    onLike(post.id);
+    const nextLiked = !liked;
+    setLiked(nextLiked);
+    setLikeCount((c: number) => nextLiked ? c + 1 : c - 1);
+    setLikeError("");
+    try {
+      await onLike(post.id);
+    } catch {
+      setLiked(!nextLiked);
+      setLikeCount((c: number) => nextLiked ? c - 1 : c + 1);
+      setLikeError("Like could not be saved.");
+    }
   };
 
-  const handleComment = () => {
+  const handleComment = async () => {
     if (!commentText.trim()) return;
-    setOptimisticComments(prev => [...prev, { id: `tmp-${Date.now()}`, content: commentText }]);
-    onComment(post.id, commentText);
+    const pendingComment = commentText;
+    const pendingId = `tmp-${Date.now()}`;
+    setOptimisticComments(prev => [...prev, { id: pendingId, content: pendingComment }]);
+    setCommentError("");
+    onComment(post.id, pendingComment).then(() => {
+      setOptimisticComments(prev => prev.filter((comment) => comment.id !== pendingId));
+      void refetchComments();
+    }).catch(() => {
+      setOptimisticComments(prev => prev.filter((comment) => comment.id !== pendingId));
+      setCommentText(pendingComment);
+      setCommentError("Comment could not be posted.");
+    });
     setCommentText("");
   };
 
@@ -270,7 +290,16 @@ function PostCard({ post, onLike, onComment, onBookmark, showNSFW }: {
           </button>
           <WhySeeingButton postId={post.id} />
           <TipButton recipientId={post.authorId} recipientName={post.author?.displayName || post.author?.name || "Creator"} surface="social-post" targetId={String(post.id)} />
-          <button onClick={() => { setBookmarked(p => !p); onBookmark(post.id); }}
+          <button onClick={async () => {
+            const nextBookmarked = !bookmarked;
+            setBookmarked(nextBookmarked);
+            try {
+              await onBookmark(post.id);
+            } catch {
+              setBookmarked(!nextBookmarked);
+              toast.error("Bookmark could not be saved");
+            }
+          }}
             className={`ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 active:scale-95 ${bookmarked ? "text-yellow-400 bg-yellow-500/10" : "text-white/40 hover:text-yellow-400 hover:bg-yellow-500/10"}`}>
             <Bookmark className={`w-4 h-4 ${bookmarked ? "fill-yellow-400" : ""}`} />
           </button>
@@ -279,6 +308,15 @@ function PostCard({ post, onLike, onComment, onBookmark, showNSFW }: {
         {/* Comments */}
         {showComments && (
           <div className="mt-3 pt-3 border-t border-white/5 space-y-3">
+            {likeError && <p role="alert" className="text-xs text-rose-300">{likeError} <button type="button" className="underline" onClick={() => void handleLike()}>Retry</button></p>}
+            {commentError && <p role="alert" className="text-xs text-rose-300">{commentError}</p>}
+            {commentsLoading && <p role="status" className="text-xs text-white/30 text-center py-2">Loading comments…</p>}
+            {commentsError && (
+              <p role="alert" className="text-xs text-amber-200 text-center py-2">
+                Comments could not load.
+                <button type="button" className="ml-2 underline" onClick={() => void refetchComments()}>Retry</button>
+              </p>
+            )}
             {user && (
               <div className="flex items-center gap-2">
                 <Avatar className="w-7 h-7 shrink-0">
@@ -303,7 +341,7 @@ function PostCard({ post, onLike, onComment, onBookmark, showNSFW }: {
                 </div>
               </div>
             ))}
-            {comments && comments.length > 0 ? comments.map((c: any) => (
+            {!commentsLoading && !commentsError && comments && comments.length > 0 ? comments.map((c: any) => (
               <div key={c.id} className="flex items-start gap-2">
                 <Avatar className="w-7 h-7 shrink-0">
                   <AvatarImage src={c.author?.avatar} />
@@ -319,9 +357,9 @@ function PostCard({ post, onLike, onComment, onBookmark, showNSFW }: {
                   <TipButton recipientId={c.authorId || c.author?.id} recipientName={c.author?.displayName || c.author?.name || "Commenter"} surface="social-comment" targetId={String(c.id)} compact />
                 </div>
               </div>
-            )) : (
+            )            ) : !commentsLoading && !commentsError ? (
               <p className="text-xs text-white/30 text-center py-2">No comments yet — be first!</p>
-            )}
+            ) : null}
           </div>
         )}
       </div>
@@ -368,15 +406,19 @@ function PostComposer({ user, onPost }: { user: any; onPost: () => void }) {
   const [mediaUrl, setMediaUrl] = useState("");
   const [expanded, setExpanded] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [postError, setPostError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
   const createPost = trpc.feed.create.useMutation({
-    onSuccess: () => { setContent(""); setMediaUrl(""); setExpanded(false); setType("text"); toast.success("Posted!"); onPost(); },
-    onError: () => toast.error("Failed to post"),
+    onSuccess: () => { setPostError(""); setContent(""); setMediaUrl(""); setExpanded(false); setType("text"); toast.success("Posted!"); onPost(); },
+    onError: (error) => {
+      setPostError(error.message || "Failed to post.");
+    },
   });
 
   const handleSubmit = () => {
     if (!content.trim() && !mediaUrl) return;
+    setPostError("");
     createPost.mutate({ content: content.trim() || (mediaUrl ? " " : ""), type, mediaUrl: mediaUrl || undefined, visibility: "public" });
   };
 
@@ -420,6 +462,13 @@ function PostComposer({ user, onPost }: { user: any; onPost: () => void }) {
           </div>
         </div>
         {expanded && (
+          <>
+          {postError && (
+            <div role="alert" className="mt-3 rounded-lg border border-rose-400/30 bg-rose-400/10 px-3 py-2 text-xs text-rose-200">
+              {postError}
+              <button type="button" className="ml-2 underline" onClick={handleSubmit}>Retry</button>
+            </div>
+          )}
           <div className="flex items-center justify-between mt-3 pt-3 border-t border-white/5">
             <div className="flex items-center gap-1">
               <input ref={fileRef} type="file" accept={`${IMAGE_ACCEPT},video/mp4,video/webm,video/quicktime`} className="hidden" onChange={async e => {
@@ -468,6 +517,7 @@ function PostComposer({ user, onPost }: { user: any; onPost: () => void }) {
               </Button>
             </div>
           </div>
+          </>
         )}
       </div>
     </div>
@@ -924,9 +974,9 @@ export default function Social() {
               <div className="space-y-3">
                 {virtualPosts.map((post: any) => (
                   <PostCard key={post.id} post={post}
-                    onLike={id => likePost.mutate({ postId: id })}
-                    onComment={(id, text) => addComment.mutate({ postId: id, content: text })}
-                    onBookmark={id => bookmarkPost.mutate({ postId: id })}
+                    onLike={async id => { await likePost.mutateAsync({ postId: id }); }}
+                    onComment={async (id, text) => { await addComment.mutateAsync({ postId: id, content: text }); }}
+                    onBookmark={async id => { await bookmarkPost.mutateAsync({ postId: id }); }}
                     showNSFW={showNSFW}
                   />
                 ))}
