@@ -27,7 +27,12 @@ function guestContext(): TrpcContext {
 async function playHands(token: string, hands: number, wager = 10) {
   let lastChips = 0;
   for (let i = 0; i < hands; i += 1) {
-    const dealt = await dealGuestBlackjack({ token, wager, clientSeed: `limit-${i}` });
+    let dealt = await dealGuestBlackjack({ token, wager, clientSeed: `limit-${i}` });
+    if (!dealt.success && "message" in dealt && /chips/i.test(dealt.message)) {
+      const filled = await refillGuestPlayChips(token);
+      expect(filled.success, `refill ${i + 1}`).toBe(true);
+      dealt = await dealGuestBlackjack({ token, wager, clientSeed: `limit-${i}-refill` });
+    }
     expect(dealt.success, `deal ${i + 1}: ${"message" in dealt ? dealt.message : ""}`).toBe(true);
     if (!dealt.success) return lastChips;
     lastChips = dealt.chips;
@@ -99,6 +104,11 @@ describe("blackjack play-limit glitch", () => {
     if (chips >= 50) {
       const live = await dealGuestBlackjack({ token: started.token, wager: 10, clientSeed: "reset-live" });
       expect(live.success).toBe(true);
+      if (live.success) chips = live.chips;
+      if (live.success && live.table.phase === "player") {
+        const stood = await actGuestBlackjack({ token: started.token, action: "stand" });
+        if (stood.success) chips = stood.chips;
+      }
     }
     const reset = await resetGuestBlackjack(started.token);
     expect(reset.success).toBe(true);

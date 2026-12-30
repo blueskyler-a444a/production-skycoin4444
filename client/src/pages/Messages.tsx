@@ -11,10 +11,12 @@ import { TipButton } from "@/components/TipButton";
 import { InlineTranslateButton } from "@/components/InlineTranslateButton";
 import { encryptForPeer } from "@/lib/pgp-dm";
 import { SPRINT95_REACTIONS, SPRINT95_REPORT_REASONS, SPRINT95_RING_TIMEOUT_MS } from "@shared/sprint95";
+import { Link } from "wouter";
 import { useMessagingRealtime } from "@/hooks/useMessagingRealtime";
+import { prepareImageForUpload } from "@/lib/imageUpload";
 import {
   Phone, Video, PhoneOff, Mic, MicOff, VideoOff, Send, Lock, Shield, ArrowLeft, UserPlus, MonitorUp, Users,
-  ImagePlus, Reply, Search, MoreVertical, BellOff,
+  ImagePlus, Reply, Search, MoreVertical, BellOff, Volume2, VolumeX, Pin, Archive,
 } from "lucide-react";
 
 type CallState = "idle" | "outgoing" | "incoming" | "active";
@@ -46,7 +48,11 @@ export default function Messages() {
   const [recording, setRecording] = useState(false);
   const [replyTo, setReplyTo] = useState<ReplyTarget>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [tab, setTab] = useState<"chats" | "requests">("chats");
+  const [tab, setTab] = useState<"chats" | "requests" | "archived" | "calls">("chats");
+  const [speakerOn, setSpeakerOn] = useState(true);
+  const [editing, setEditing] = useState<{ id: number; content: string } | null>(null);
+  const gifInput = useRef<HTMLInputElement>(null);
+  const partyPeers = useRef<Map<number, RTCPeerConnection>>(new Map());
   const localVideo = useRef<HTMLVideoElement>(null);
   const remoteVideo = useRef<HTMLVideoElement>(null);
   const pcRef = useRef<RTCPeerConnection | null>(null);
@@ -70,6 +76,7 @@ export default function Messages() {
     void utils.messaging2.typingList.invalidate();
     void utils.sprint95.unread.invalidate();
     void utils.sprint95.requests.invalidate();
+    void utils.sprint95.callHistory.invalidate();
   });
 
   const conversations = trpc.privateInbox.conversations.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: live ? 12_000 : 4000 });
@@ -78,6 +85,15 @@ export default function Messages() {
   const messages = trpc.privateInbox.messages.useQuery({ threadId: threadId! }, { enabled: Boolean(threadId), refetchInterval: live ? 8000 : 2500 });
   const groupMessages = trpc.messaging2.groupMessages.useQuery({ roomId: roomId! }, { enabled: Boolean(roomId), refetchInterval: live ? 8000 : 2000 });
   const unread = trpc.sprint95.unread.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: live ? 12_000 : 4000 });
+  const callHistory = trpc.sprint95.callHistory.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: live ? 12_000 : 5000 });
+  const heartbeat = trpc.sprint95.heartbeat.useMutation();
+  const editMessage = trpc.sprint95.editMessage.useMutation({ onSuccess: () => { messages.refetch(); groupMessages.refetch(); setEditing(null); } });
+  const deleteMessage = trpc.sprint95.deleteMessage.useMutation({ onSuccess: () => { messages.refetch(); groupMessages.refetch(); } });
+  const pinThread = trpc.sprint95.pinThread.useMutation({ onSuccess: () => conversations.refetch() });
+  const archiveThread = trpc.sprint95.archiveThread.useMutation({ onSuccess: () => { conversations.refetch(); setPane(null); } });
+  const pinGroup = trpc.sprint95.pinGroup.useMutation({ onSuccess: () => groups.refetch() });
+  const archiveGroup = trpc.sprint95.archiveGroup.useMutation({ onSuccess: () => { groups.refetch(); setPane(null); } });
+  const partyMembers = trpc.sprint95.partyMembers.useQuery({ callId: partyCallId ?? "" }, { enabled: Boolean(partyCallId), refetchInterval: 2000 });
   const incoming = trpc.privateInbox.incomingCalls.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: live ? 4000 : 2000 });
   const ice = trpc.sprint95.iceServers.useQuery();
   const searchHits = trpc.sprint95.search.useQuery({ query: search }, { enabled: isAuthenticated && search.trim().length >= 2 });
@@ -85,7 +101,8 @@ export default function Messages() {
     { scope: pane?.kind === "group" ? "group" : "dm", scopeId: pane?.id ?? 0 },
     { enabled: Boolean(pane), refetchInterval: live ? 4000 : 1500 },
   );
-  const inboxItems = (conversations.data ?? []).filter((item) => !item.incomingRequest);
+  const inboxItems = (conversations.data ?? []).filter((item) => !item.incomingRequest && (tab === "archived" ? item.archived : !item.archived));
+  const groupItems = (groups.data ?? []).filter((item) => tab === "archived" ? item.archived : !item.archived);
   const selected = inboxItems.find((item) => item.id === threadId) ?? (requests.data ?? []).find((item) => item.id === threadId);
   const selectedGroup = (groups.data ?? []).find((item) => item.id === roomId);
   const peerKey = trpc.privateInbox.peerKey.useQuery({ userId: selected?.peerId ?? 0 }, { enabled: Boolean(selected?.peerId) });
@@ -165,6 +182,11 @@ export default function Messages() {
   const updateCall = trpc.privateInbox.updateCall.useMutation();
   const signal = trpc.privateInbox.signal.useMutation();
   const startParty = trpc.messaging2.startPartyCall.useMutation();
+  const partySignal = trpc.messaging2.partySignal.useMutation();
+  const partySignals = trpc.messaging2.partySignals.useQuery(
+    { callId: partyCallId ?? "", afterId: 0 },
+    { enabled: Boolean(partyCallId), refetchInterval: 1500 },
+  );
   const endParty = trpc.messaging2.endPartyCall.useMutation();
   const createFlip = trpc.charityArcade.createCoinflip.useMutation();
   const startTrivia = trpc.charityArcade.startTrivia.useMutation();
@@ -202,6 +224,13 @@ export default function Messages() {
   }, [isAuthenticated]);
 
   useEffect(() => {
+    if (!isAuthenticated) return;
+    heartbeat.mutate();
+    const timer = window.setInterval(() => heartbeat.mutate(), 30_000);
+    return () => window.clearInterval(timer);
+  }, [isAuthenticated]);
+
+  useEffect(() => {
     if (threadId) markRead.mutate({ threadId });
     if (roomId) markGroupRead.mutate({ roomId });
   }, [threadId, roomId]);
@@ -215,6 +244,8 @@ export default function Messages() {
   const cleanupCall = useCallback(() => {
     pcRef.current?.close();
     pcRef.current = null;
+    partyPeers.current.forEach((pc) => pc.close());
+    partyPeers.current.clear();
     localStream.current?.getTracks().forEach((track) => track.stop());
     localStream.current = null;
     if (ringTimer.current) window.clearTimeout(ringTimer.current);
@@ -327,6 +358,54 @@ export default function Messages() {
     if (!pc) setCallError("Party call is live in chat-only fallback because media devices are unavailable.");
   };
 
+  useEffect(() => {
+    if (!partyCallId || !user?.id || !partyMembers.data?.success) return;
+    const others = partyMembers.data.members.filter((id) => id !== user.id).slice(0, 3);
+    (async () => {
+      for (const peerId of others) {
+        if (partyPeers.current.has(peerId)) continue;
+        const pc = new RTCPeerConnection({ iceServers: ice.data?.iceServers ?? [{ urls: "stun:stun.l.google.com:19302" }] });
+        localStream.current?.getTracks().forEach((track) => pc.addTrack(track, localStream.current!));
+        pc.onicecandidate = (event) => {
+          if (event.candidate) partySignal.mutate({ callId: partyCallId, targetId: peerId, kind: "ice", payload: JSON.stringify(event.candidate) });
+        };
+        partyPeers.current.set(peerId, pc);
+        if (user.id < peerId) {
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+          partySignal.mutate({ callId: partyCallId, targetId: peerId, kind: "offer", payload: JSON.stringify(offer) });
+        }
+      }
+    })().catch(() => undefined);
+  }, [partyCallId, partyMembers.data, user?.id, ice.data]);
+
+  useEffect(() => {
+    if (!partyCallId || !partySignals.data?.success || !user?.id) return;
+    (async () => {
+      for (const item of partySignals.data.signals) {
+        let pc = partyPeers.current.get(item.senderId);
+        if (!pc) {
+          pc = new RTCPeerConnection({ iceServers: ice.data?.iceServers ?? [{ urls: "stun:stun.l.google.com:19302" }] });
+          localStream.current?.getTracks().forEach((track) => pc!.addTrack(track, localStream.current!));
+          pc.onicecandidate = (event) => {
+            if (event.candidate) partySignal.mutate({ callId: partyCallId, targetId: item.senderId, kind: "ice", payload: JSON.stringify(event.candidate) });
+          };
+          partyPeers.current.set(item.senderId, pc);
+        }
+        if (item.kind === "offer") {
+          await pc.setRemoteDescription(JSON.parse(item.payload));
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          partySignal.mutate({ callId: partyCallId, targetId: item.senderId, kind: "answer", payload: JSON.stringify(answer) });
+        } else if (item.kind === "answer") {
+          await pc.setRemoteDescription(JSON.parse(item.payload));
+        } else if (item.kind === "ice") {
+          try { await pc.addIceCandidate(JSON.parse(item.payload)); } catch { /* ignore late candidates */ }
+        }
+      }
+    })().catch(() => undefined);
+  }, [partyCallId, partySignals.data, user?.id, ice.data, partySignal]);
+
   const answerIncoming = async (incomingCall: { id: string; media: string }) => {
     setCallId(incomingCall.id);
     setMedia(incomingCall.media === "audio" ? "audio" : "video");
@@ -369,8 +448,9 @@ export default function Messages() {
   });
 
   const sendImage = async (file: File) => {
-    const dataUrl = await fileToDataUrl(file);
-    const stored = await upload.mutateAsync({ filename: file.name, contentType: file.type, dataUrl, kind: "image" });
+    const prepared = await prepareImageForUpload(file, { preserveGif: true });
+    const dataUrl = prepared.dataUrl;
+    const stored = await upload.mutateAsync({ filename: prepared.file.name || file.name, contentType: prepared.mimeType, dataUrl, kind: "image" });
     if (!stored.success) {
       toast.error(stored.message);
       return;
@@ -509,7 +589,10 @@ export default function Messages() {
         <div className="border-b border-white/10 p-4">
           <div className="flex items-center justify-between">
             <h1 className="font-mono text-lg text-[#00ff9d]">Messages</h1>
-            {unread.data && unread.data.count > 0 && <Badge>{unread.data.count}</Badge>}
+            <div className="flex items-center gap-2">
+              <Link href="/friends" className="text-xs text-[#00ff9d]">Friends</Link>
+              {unread.data && unread.data.count > 0 && <Badge>{unread.data.count}</Badge>}
+            </div>
           </div>
           <p className="mt-1 text-xs text-zinc-500">{live ? "Live" : "Connecting"} · requests · reactions · calls</p>
           <div className="mt-3 flex gap-2">
@@ -550,10 +633,22 @@ export default function Messages() {
             <button type="button" className={`rounded-full px-3 py-1 ${tab === "requests" ? "bg-[#f59e0b]/20 text-[#f59e0b]" : "bg-white/5"}`} onClick={() => setTab("requests")} data-testid="requests-tab">
               Requests {(requests.data?.length ?? 0) > 0 ? `(${requests.data?.length})` : ""}
             </button>
+            <button type="button" className={`rounded-full px-3 py-1 ${tab === "archived" ? "bg-white/15" : "bg-white/5"}`} onClick={() => setTab("archived")}>Archived</button>
+            <button type="button" className={`rounded-full px-3 py-1 ${tab === "calls" ? "bg-white/15" : "bg-white/5"}`} onClick={() => setTab("calls")} data-testid="call-history-tab">Calls</button>
           </div>
         </div>
         <div className="flex-1 overflow-y-auto p-2">
-          {tab === "requests" ? (
+          {tab === "calls" ? (
+            <div data-testid="call-history">
+              {(callHistory.data ?? []).length === 0 && <p className="p-3 text-sm text-zinc-500">No calls yet.</p>}
+              {(callHistory.data ?? []).map((call) => (
+                <div key={call.id} className="mb-2 rounded-lg border border-white/10 p-3 text-sm">
+                  <p>{call.peerName}</p>
+                  <p className="text-xs text-zinc-500">{call.direction} · {call.media} · {call.status}</p>
+                </div>
+              ))}
+            </div>
+          ) : tab === "requests" ? (
             <>
               {(requests.data ?? []).length === 0 && <p className="p-3 text-sm text-zinc-500">No conversation requests.</p>}
               {(requests.data ?? []).map((convo) => (
@@ -570,7 +665,7 @@ export default function Messages() {
           ) : (
             <>
               <p className="px-2 pb-1 font-mono text-[10px] tracking-[0.2em] text-white/35">GROUPS</p>
-              {(groups.data ?? []).map((room) => (
+              {groupItems.map((room) => (
                 <button
                   key={`g-${room.id}`}
                   type="button"
@@ -578,7 +673,7 @@ export default function Messages() {
                   className={`mb-1 w-full rounded-lg border p-3 text-left ${roomId === room.id ? "border-[#00ff9d]/40 bg-[#00ff9d]/10" : "border-transparent hover:bg-white/5"}`}
                 >
                   <div className="flex justify-between text-sm">
-                    <span>{room.name}{room.muted ? " · muted" : ""}</span>
+                    <span>{room.pinned ? "📌 " : ""}{room.name}{room.muted ? " · muted" : ""}</span>
                     <span className="flex items-center gap-1">{(room.unreadCount ?? 0) > 0 && <Badge>{room.unreadCount}</Badge>}<Users className="h-3 w-3" /></span>
                   </div>
                   <p className="truncate text-xs text-zinc-500">{room.lastMessage}</p>
@@ -634,6 +729,16 @@ export default function Messages() {
                       if (roomId) muteGroup.mutate({ roomId, muted: !selectedGroup?.muted });
                       setMenuOpen(false);
                     }}><BellOff className="h-3 w-3" /> {selected?.muted || selectedGroup?.muted ? "Unmute" : "Mute"}</button>
+                    <button type="button" className="flex w-full items-center gap-2 rounded px-2 py-1.5 hover:bg-white/5" onClick={() => {
+                      if (threadId) pinThread.mutate({ threadId, pinned: !selected?.pinned });
+                      if (roomId) pinGroup.mutate({ roomId, pinned: !selectedGroup?.pinned });
+                      setMenuOpen(false);
+                    }}><Pin className="h-3 w-3" /> {selected?.pinned || selectedGroup?.pinned ? "Unpin" : "Pin"}</button>
+                    <button type="button" className="flex w-full items-center gap-2 rounded px-2 py-1.5 hover:bg-white/5" onClick={() => {
+                      if (threadId) archiveThread.mutate({ threadId, archived: !selected?.archived });
+                      if (roomId) archiveGroup.mutate({ roomId, archived: !selectedGroup?.archived });
+                      setMenuOpen(false);
+                    }}><Archive className="h-3 w-3" /> {selected?.archived || selectedGroup?.archived ? "Unarchive" : "Archive"}</button>
                     {selected && (
                       <>
                         <button type="button" className="block w-full rounded px-2 py-1.5 text-left hover:bg-white/5" onClick={() => { report.mutate({ targetUserId: selected.peerId, threadId: selected.id, reason: SPRINT95_REPORT_REASONS[0] }); setMenuOpen(false); }}>Report spam</button>
@@ -647,7 +752,7 @@ export default function Messages() {
 
             {pendingRequest && selected && (
               <div className="border-b border-[#f59e0b]/30 bg-[#f59e0b]/10 p-3 text-sm">
-                This is a conversation request from someone you do not follow.
+                This is a message request from someone who is not a friend.
                 <div className="mt-2 flex gap-2">
                   <Button size="sm" onClick={() => respond.mutate({ threadId: selected.id, accept: true })}>Accept</Button>
                   <Button size="sm" variant="outline" onClick={() => { respond.mutate({ threadId: selected.id, accept: false }); setPane(null); }}>Decline</Button>
@@ -676,6 +781,11 @@ export default function Messages() {
                       setCameraOff(!cameraOff);
                     }}>{cameraOff ? <VideoOff className="h-4 w-4" /> : <Video className="h-4 w-4" />} Camera</Button>
                   )}
+                  <Button size="sm" variant="outline" onClick={() => {
+                    const next = !speakerOn;
+                    setSpeakerOn(next);
+                    if (remoteVideo.current) remoteVideo.current.muted = !next;
+                  }}>{speakerOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />} Speaker</Button>
                   <Button size="sm" variant="outline" onClick={() => void toggleScreen()}><MonitorUp className="mr-1 h-4 w-4" /> {sharing ? "Sharing" : "Screen share"}</Button>
                   <Button size="sm" variant="destructive" onClick={() => void hangUp()}><PhoneOff className="mr-1 h-4 w-4" /> Hang up</Button>
                 </div>
@@ -695,6 +805,12 @@ export default function Messages() {
                   ) : message.kind === "voice" ? (
                     <VoiceNotePlayer payload={message.attachmentUrl || message.voicePayload || message.ciphertext} label={message.content} />
                   ) : message.encrypted ? "PGP encrypted message" : message.content}
+                  {message.linkPreviewUrl && (
+                    <a href={message.linkPreviewUrl} target="_blank" rel="noreferrer" className="mt-1 block truncate rounded-md bg-black/20 px-2 py-1 text-[11px] text-cyan-200">
+                      {message.linkPreviewTitle || message.linkPreviewUrl}
+                    </a>
+                  )}
+                  {message.editedAt && <span className="ml-2 text-[10px] text-white/35">edited</span>}
                   {message.kind !== "voice" && message.kind !== "image" && message.kind !== "missed_call" && !message.encrypted && message.content && <InlineTranslateButton text={message.content} surface="dm" contentId={message.id} />}
                   {message.burnAfterReading && <span className="ml-2 text-[10px] text-[#f59e0b]">burn after reading</span>}
                   {message.senderId === user?.id && message.kind !== "missed_call" && (
@@ -705,6 +821,12 @@ export default function Messages() {
                       <button type="button" className="rounded-full bg-black/20 px-1.5 text-[10px]" onClick={() => setReplyTo({ id: message.id, preview: message.encrypted ? "PGP message" : message.content })}>
                         <Reply className="inline h-3 w-3" />
                       </button>
+                      {message.senderId === user?.id && message.kind === "text" && !message.deletedAt && (
+                        <>
+                          <button type="button" className="rounded-full bg-black/20 px-1.5 text-[10px]" onClick={() => setEditing({ id: message.id, content: message.content })}>Edit</button>
+                          <button type="button" className="rounded-full bg-black/20 px-1.5 text-[10px]" onClick={() => deleteMessage.mutate({ scope: roomId ? "group" : "dm", messageId: message.id })}>Delete</button>
+                        </>
+                      )}
                       {SPRINT95_REACTIONS.map((emoji) => {
                         const count = message.reactions?.counts?.[emoji] ?? 0;
                         return (
@@ -727,6 +849,13 @@ export default function Messages() {
             </div>
 
             <div className="border-t border-white/10 p-3">
+              {editing && (
+                <div className="mb-2 flex gap-2">
+                  <Input value={editing.content} onChange={(event) => setEditing({ ...editing, content: event.target.value })} className="border-white/10 bg-white/5" />
+                  <Button size="sm" onClick={() => editMessage.mutate({ scope: roomId ? "group" : "dm", messageId: editing.id, content: editing.content })}>Save</Button>
+                  <Button size="sm" variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
+                </div>
+              )}
               {replyTo && (
                 <div className="mb-2 flex items-center justify-between rounded-lg bg-white/5 px-2 py-1 text-xs text-zinc-400">
                   <span className="truncate">Replying to {replyTo.preview}</span>
@@ -764,7 +893,13 @@ export default function Messages() {
                   if (file) void sendImage(file);
                   event.target.value = "";
                 }} />
+                <input ref={gifInput} type="file" accept="image/gif" className="hidden" onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) void sendImage(file);
+                  event.target.value = "";
+                }} />
                 <Button variant="outline" size="icon" onClick={() => imageInput.current?.click()} aria-label="Send image"><ImagePlus className="h-4 w-4" /></Button>
+                <Button variant="outline" size="sm" onClick={() => gifInput.current?.click()} aria-label="Send GIF">GIF</Button>
                 <Button variant={recording ? "destructive" : "outline"} onClick={() => void toggleRecord()} aria-label="Record voice note">{recording ? "Stop" : "Voice"}</Button>
                 <Input
                   value={text}

@@ -3,7 +3,7 @@ import { nanoid } from "nanoid";
 import { getDb } from "./db";
 import { pgpIdentities, users } from "../drizzle/schema";
 import { privateInboxMessages, privateInboxThreads, webrtcCallSessions, webrtcCallSignals } from "../drizzle/schema-extended";
-import { missedCallCopy, sanitizeMessageText } from "@shared/sprint95";
+import { extractFirstHttpUrl, isPublicHttpUrl, missedCallCopy, sanitizeMessageText } from "@shared/sprint95";
 import {
   checkMessagingRate,
   guardOutboundText,
@@ -42,6 +42,10 @@ type MessageRow = {
   attachmentUrl?: string | null;
   attachmentMime?: string | null;
   attachmentName?: string | null;
+  editedAt?: Date | null;
+  deletedAt?: Date | null;
+  linkPreviewUrl?: string | null;
+  linkPreviewTitle?: string | null;
   createdAt: Date;
 };
 
@@ -126,9 +130,10 @@ async function decorateMessages(rows: MessageRow[]) {
         ? {
             id: reply.id,
             senderId: reply.senderId,
-            content: reply.encrypted ? "PGP encrypted message" : reply.kind === "voice" ? "Voice note" : reply.content.slice(0, 140),
+            content: reply.deletedAt ? "Message deleted" : reply.encrypted ? "PGP encrypted message" : reply.kind === "voice" ? "Voice note" : reply.content.slice(0, 140),
           }
         : null,
+      content: message.deletedAt ? "Message deleted" : message.content,
     });
   }
   return decorated;
@@ -196,7 +201,15 @@ export async function listInbox(userId: number) {
   for (const thread of threads) {
     const peerId = thread.userLowId === userId ? thread.userHighId : thread.userLowId;
     if (await messagingBlocked(userId, peerId)) continue;
-    const status = threadStatus(thread);
+    let status = threadStatus(thread);
+    if (status === "pending" && await usersAreConnected(userId, peerId)) {
+      status = "accepted";
+      thread.requestStatus = "accepted";
+      await withDb(async (db) => {
+        await db.update(privateInboxThreads).set({ requestStatus: "accepted" }).where(eq(privateInboxThreads.id, thread.id));
+        return true;
+      }, true);
+    }
     if (status === "declined") continue;
     if (status === "pending" && thread.initiatorId && thread.initiatorId !== userId) {
       // Recipients see stranger requests in the requests list, not the main inbox.
@@ -204,14 +217,16 @@ export async function listInbox(userId: number) {
     const messages = await listRawMessages(userId, thread.id);
     const unread = messages.filter((message) => message.recipientId === userId && !message.readAt && !message.burnedAt).length;
     const last = messages[messages.length - 1];
+    const prefs = await getThreadChatPrefs(userId, thread.id);
     conversations.push({
       id: thread.id,
       peerId,
       participantName: await displayName(peerId),
-      lastMessage: last?.burnedAt ? "Burned after reading" : last?.encrypted ? "PGP encrypted message" : last?.kind === "missed_call" ? last.content : last?.kind === "image" ? "Photo" : last?.kind === "voice" ? "Voice note" : last?.content ?? "Start a conversation",
+      lastMessage: last?.deletedAt ? "Message deleted" : last?.burnedAt ? "Burned after reading" : last?.encrypted ? "PGP encrypted message" : last?.kind === "missed_call" ? last.content : last?.kind === "image" ? (last.attachmentMime === "image/gif" ? "GIF" : "Photo") : last?.kind === "voice" ? "Voice note" : last?.content ?? "Start a conversation",
       lastMessageAt: last?.createdAt ?? thread.lastMessageAt,
       unreadCount: unread,
-      pinned: messages.some((message) => message.pinned),
+      pinned: prefs.pinned || messages.some((message) => message.pinned),
+      archived: prefs.archived,
       requestStatus: status,
       initiatorId: thread.initiatorId ?? null,
       context: thread.context ?? "dm",
@@ -223,6 +238,37 @@ export async function listInbox(userId: number) {
   return conversations;
 }
 
+async function getThreadChatPrefs(userId: number, threadId: number) {
+  const { msg95ThreadPrefs } = await import("../drizzle/schema-extended");
+  const dbPref = await withDb(async (db) => {
+    const [row] = await db.select().from(msg95ThreadPrefs).where(and(eq(msg95ThreadPrefs.userId, userId), eq(msg95ThreadPrefs.threadId, threadId))).limit(1);
+    return row ?? null;
+  }, null as { pinned?: boolean; archived?: boolean } | null);
+  return { pinned: Boolean(dbPref?.pinned), archived: Boolean(dbPref?.archived) };
+}
+
+export async function setThreadPinned(userId: number, threadId: number, pinned: boolean) {
+  const thread = await getThreadForUser(userId, threadId);
+  if (!thread) return { success: false as const, message: "Conversation not found." };
+  const { msg95ThreadPrefs } = await import("../drizzle/schema-extended");
+  await withDb(async (db) => {
+    await db.insert(msg95ThreadPrefs).values({ userId, threadId, pinned }).onDuplicateKeyUpdate({ set: { pinned } });
+    return true;
+  }, true);
+  return { success: true as const, pinned };
+}
+
+export async function setThreadArchived(userId: number, threadId: number, archived: boolean) {
+  const thread = await getThreadForUser(userId, threadId);
+  if (!thread) return { success: false as const, message: "Conversation not found." };
+  const { msg95ThreadPrefs } = await import("../drizzle/schema-extended");
+  await withDb(async (db) => {
+    await db.insert(msg95ThreadPrefs).values({ userId, threadId, archived }).onDuplicateKeyUpdate({ set: { archived } });
+    return true;
+  }, true);
+  return { success: true as const, archived };
+}
+
 async function listRawMessages(userId: number, threadId: number) {
   const thread = await getThreadForUser(userId, threadId);
   if (!thread) return [] as MessageRow[];
@@ -231,6 +277,24 @@ async function listRawMessages(userId: number, threadId: number) {
   }, [] as MessageRow[]);
   const rows = dbRows.length > 0 ? dbRows : memory.messages.filter((message) => message.threadId === threadId);
   return rows.filter((message) => !message.burnedAt);
+}
+
+async function previewForContent(content: string) {
+  const url = extractFirstHttpUrl(content);
+  if (!url || !isPublicHttpUrl(url)) return { linkPreviewUrl: null as string | null, linkPreviewTitle: null as string | null };
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2500);
+    const response = await fetch(url, { signal: controller.signal, redirect: "follow", headers: { Accept: "text/html" } });
+    clearTimeout(timer);
+    const html = (await response.text()).slice(0, 80_000);
+    const title = html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)/i)?.[1]
+      ?? html.match(/<title[^>]*>([^<]+)/i)?.[1]
+      ?? url;
+    return { linkPreviewUrl: url.slice(0, 512), linkPreviewTitle: title.replace(/\s+/g, " ").trim().slice(0, 180) };
+  } catch {
+    return { linkPreviewUrl: url.slice(0, 512), linkPreviewTitle: url.slice(0, 180) };
+  }
 }
 
 export async function listMessages(userId: number, threadId: number) {
@@ -302,12 +366,13 @@ export async function sendInboxMessage(input: {
     const spam = guardOutboundText(input.senderId, `dm:${threadId}`, content);
     if (!spam.ok) return { success: false as const, message: spam.message };
   }
+  const preview = !input.encrypted && (input.kind ?? "text") === "text" ? await previewForContent(content) : { linkPreviewUrl: null, linkPreviewTitle: null };
   const row: MessageRow = {
     id: memory.nextMessageId++,
     threadId,
     senderId: input.senderId,
     recipientId,
-    content: input.encrypted ? "[PGP encrypted]" : content.slice(0, 4000) || (input.kind === "image" ? "Photo" : input.kind === "voice" ? "Voice note" : content),
+    content: input.encrypted ? "[PGP encrypted]" : content.slice(0, 4000) || (input.kind === "image" ? (input.attachmentMime === "image/gif" ? "GIF" : "Photo") : input.kind === "voice" ? "Voice note" : content),
     ciphertext: input.ciphertext ?? null,
     encrypted: Boolean(input.encrypted),
     burnAfterReading: Boolean(input.burnAfterReading),
@@ -319,6 +384,10 @@ export async function sendInboxMessage(input: {
     attachmentUrl: input.attachmentUrl ?? null,
     attachmentMime: input.attachmentMime ?? null,
     attachmentName: input.attachmentName ?? null,
+    editedAt: null,
+    deletedAt: null,
+    linkPreviewUrl: preview.linkPreviewUrl,
+    linkPreviewTitle: preview.linkPreviewTitle,
     createdAt: new Date(),
   };
   memory.messages.push(row);
@@ -337,9 +406,11 @@ export async function sendInboxMessage(input: {
       attachmentUrl: row.attachmentUrl,
       attachmentMime: row.attachmentMime,
       attachmentName: row.attachmentName,
+      linkPreviewUrl: row.linkPreviewUrl,
+      linkPreviewTitle: row.linkPreviewTitle,
     });
     await db.update(privateInboxThreads).set({ lastMessageAt: new Date() }).where(eq(privateInboxThreads.id, threadId));
-    return Number((inserted as { insertId?: number }).insertId ?? row.id);
+    return readInsertId(inserted) || row.id;
   }, row.id);
   row.id = dbId || row.id;
   const memThread = memory.threads.find((item) => item.id === threadId);
@@ -577,6 +648,85 @@ export async function searchInboxMessages(userId: number, query: string) {
     }
   }
   return hits.slice(0, 40);
+}
+
+export async function editInboxMessage(userId: number, messageId: number, content: string) {
+  const rate = checkMessagingRate(userId, "api:dm.edit");
+  if (!rate.allowed) return { success: false as const, message: "Edit rate limit exceeded." };
+  const text = sanitizeMessageText(content);
+  if (!text) return { success: false as const, message: "Message cannot be empty." };
+  const spam = guardOutboundText(userId, `edit:${messageId}`, text);
+  if (!spam.ok) return { success: false as const, message: spam.message };
+  const memRow = memory.messages.find((item) => item.id === messageId && item.senderId === userId) ?? null;
+  const dbRow = await withDb(async (db) => {
+    const [row] = await db.select().from(privateInboxMessages).where(and(eq(privateInboxMessages.id, messageId), eq(privateInboxMessages.senderId, userId))).limit(1);
+    return row ?? null;
+  }, null as MessageRow | null);
+  const row = dbRow ?? memRow;
+  if (!row || row.senderId !== userId) return { success: false as const, message: "You can only edit your own messages." };
+  if (row.deletedAt || row.encrypted || row.kind !== "text") return { success: false as const, message: "This message cannot be edited." };
+  const preview = await previewForContent(text);
+  row.content = text;
+  row.editedAt = new Date();
+  row.linkPreviewUrl = preview.linkPreviewUrl;
+  row.linkPreviewTitle = preview.linkPreviewTitle;
+  const mem = memory.messages.find((item) => item.id === messageId);
+  if (mem) Object.assign(mem, row);
+  await withDb(async (db) => {
+    await db.update(privateInboxMessages).set({
+      content: text,
+      editedAt: row.editedAt,
+      linkPreviewUrl: preview.linkPreviewUrl,
+      linkPreviewTitle: preview.linkPreviewTitle,
+    }).where(eq(privateInboxMessages.id, messageId));
+    return true;
+  }, true);
+  broadcastMessagingEvent([row.senderId, row.recipientId], { type: "message", threadId: row.threadId, messageId });
+  return { success: true as const, message: row };
+}
+
+export async function deleteInboxMessage(userId: number, messageId: number) {
+  const memRow = memory.messages.find((item) => item.id === messageId && item.senderId === userId) ?? null;
+  const dbRow = await withDb(async (db) => {
+    const [row] = await db.select().from(privateInboxMessages).where(and(eq(privateInboxMessages.id, messageId), eq(privateInboxMessages.senderId, userId))).limit(1);
+    return row ?? null;
+  }, null as MessageRow | null);
+  const row = dbRow ?? memRow;
+  if (!row || row.senderId !== userId) return { success: false as const, message: "You can only delete your own messages." };
+  row.deletedAt = new Date();
+  row.content = "Message deleted";
+  row.attachmentUrl = null;
+  const mem = memory.messages.find((item) => item.id === messageId);
+  if (mem) Object.assign(mem, row);
+  await withDb(async (db) => {
+    await db.update(privateInboxMessages).set({
+      deletedAt: row.deletedAt,
+      content: "Message deleted",
+      attachmentUrl: null,
+      ciphertext: null,
+    }).where(eq(privateInboxMessages.id, messageId));
+    return true;
+  }, true);
+  broadcastMessagingEvent([row.senderId, row.recipientId], { type: "message", threadId: row.threadId, messageId });
+  return { success: true as const };
+}
+
+export async function listCallHistory(userId: number) {
+  const dbRows = await withDb(async (db) => {
+    return db.select().from(webrtcCallSessions).where(or(eq(webrtcCallSessions.callerId, userId), eq(webrtcCallSessions.calleeId, userId))).orderBy(desc(webrtcCallSessions.createdAt));
+  }, [] as CallRow[]);
+  const rows = (dbRows.length > 0 ? dbRows : memory.calls.filter((call) => call.callerId === userId || call.calleeId === userId)).slice(0, 40);
+  const history = [];
+  for (const call of rows) {
+    const peerId = call.callerId === userId ? call.calleeId : call.callerId;
+    history.push({
+      ...call,
+      peerId,
+      peerName: await displayName(peerId),
+      direction: call.callerId === userId ? "outgoing" : "incoming",
+    });
+  }
+  return history;
 }
 
 export function resetPrivateInboxMemoryForTests() {

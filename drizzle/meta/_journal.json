@@ -372,6 +372,13 @@
       "when": 1798228800000,
       "tag": "0057_sprint106_token_features",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "5",
+      "when": 1798240000000,
+      "tag": "0058_sprint95_friends_chat_calls",
+      "breakpoints": true
     }
   ]
 }

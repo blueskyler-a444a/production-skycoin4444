@@ -535,3 +535,18 @@ test('sprint 106 token features migration is journaled as 0057 and stays MySQL-c
   assert.match(sql, /--> statement-breakpoint/);
 });
 
+test('sprint 95 friends chat calls migration is journaled as 0058 and stays MySQL-compatible', () => {
+  const sql = readFileSync(new URL('../drizzle/0058_sprint95_friends_chat_calls.sql', import.meta.url), 'utf8');
+  const tags = journal.entries.map(entry => entry.tag);
+  assert.equal(tags.includes('0058_sprint95_friends_chat_calls'), true);
+  assert.equal(tags.at(-1), '0058_sprint95_friends_chat_calls');
+  const followup = journal.entries.find(entry => entry.tag === '0058_sprint95_friends_chat_calls');
+  assert.equal(followup.when, 1798240000000);
+  assert.equal(followup.when, Math.max(...journal.entries.map(entry => entry.when)));
+  assert.ok(followup.when > 1798228800000);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `friend_requests`/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS `friendships`/);
+  assert.doesNotMatch(sql, /ADD COLUMN IF NOT EXISTS/);
+  assert.match(sql, /--> statement-breakpoint/);
+});
+
