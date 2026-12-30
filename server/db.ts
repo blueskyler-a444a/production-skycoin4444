@@ -642,9 +642,6 @@ export async function getCommunityMembers(communityId: number, limit = 50) {
 export async function createStream(data: { streamerId: number; title: string; description?: string; category?: string; scheduledAt?: Date }) {
   const db = await getDb();
   if (!db) return null;
-  // Generate a unique stream key
-  const streamKey = `sk_live_${data.streamerId}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
-  const rtmpUrl = `rtmp://live.shadowchat.app/live`;
   const [result] = await db.insert(streams).values({
     streamerId: data.streamerId,
     title: data.title,
@@ -653,10 +650,8 @@ export async function createStream(data: { streamerId: number; title: string; de
     status: data.scheduledAt ? "scheduled" : "live",
     scheduledAt: data.scheduledAt || null,
     startedAt: data.scheduledAt ? null : new Date(),
-    streamKey,
-    rtmpUrl,
   } as any).$returningId();
-  return result ? { ...result, streamKey, rtmpUrl } : null;
+  return result || null;
 }
 
 export async function getLiveStreams(limit = 20) {
@@ -671,13 +666,17 @@ export async function getLiveStreams(limit = 20) {
   const streamerIds = Array.from(new Set(result.map(s => s.streamerId)));
   const streamers = streamerIds.length > 0 ? await db.select().from(users).where(sql`${users.id} IN (${sql.raw(streamerIds.join(","))})`) : [];
   const streamerMap = new Map(streamers.map(s => [s.id, s]));
-  return result.map(s => ({ ...s, streamer: streamerMap.get(s.streamerId) || null }));
+  return result.map(({ streamKey: _streamKey, rtmpUrl: _rtmpUrl, ...stream }) => ({
+    ...stream,
+    streamer: streamerMap.get(stream.streamerId) || null,
+  }));
 }
 
 export async function getScheduledStreams(limit = 20) {
   const db = await getDb();
   if (!db) return [];
-  return db.select().from(streams).where(eq(streams.status, "scheduled")).orderBy(streams.scheduledAt).limit(limit);
+  const result = await db.select().from(streams).where(eq(streams.status, "scheduled")).orderBy(streams.scheduledAt).limit(limit);
+  return result.map(({ streamKey: _streamKey, rtmpUrl: _rtmpUrl, ...stream }) => stream);
 }
 
 export async function sendStreamDonation(data: { streamId: number; userId: number; amount: number; message?: string; streamerId: number }) {
@@ -1479,18 +1478,21 @@ export async function getStreamById(streamId: number) {
   if (!db) return null;
   try {
     const result = await db.select().from(streams).where(eq(streams.id, streamId)).limit(1);
-    return result[0] || null;
+    if (!result[0]) return null;
+    const { streamKey: _streamKey, rtmpUrl: _rtmpUrl, ...stream } = result[0];
+    return stream;
   } catch { return null; }
 }
 
 export async function endStream(streamId: number, streamerId: number) {
   const db = await getDb();
-  if (!db) return;
-  try {
-    await db.update(streams)
-      .set({ status: "ended", endedAt: new Date() } as any)
-      .where(and(eq(streams.id, streamId), eq(streams.streamerId, streamerId)));
-  } catch { /* ignore */ }
+  if (!db) return false;
+  const [stream] = await db.select({ streamerId: streams.streamerId }).from(streams).where(eq(streams.id, streamId)).limit(1);
+  if (!stream || stream.streamerId !== streamerId) return false;
+  await db.update(streams)
+    .set({ status: "ended", endedAt: new Date() } as any)
+    .where(and(eq(streams.id, streamId), eq(streams.streamerId, streamerId)));
+  return true;
 }
 
 export async function leaveCommunity(communityId: number, userId: number) {

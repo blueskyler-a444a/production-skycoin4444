@@ -1098,23 +1098,23 @@ export const appRouter = router({
       }))
       .mutation(async ({ ctx, input }) => {
         const result = await db.createStream({ streamerId: ctx.user.id, ...input });
-        if (result?.id) {
-          sseManager.broadcastToChannel("feed:global", {id: `evt-${Date.now()}`, type: "stream:started", channel: "feed:global", payload: {
-            streamId: result.id,
-            streamerId: ctx.user.id,
-            title: input.title,
-            category: input.category,
-          }, timestamp: new Date(), priority: "normal"});
-          liveActivityFeed.publishActivity("stream_started", `${ctx.user.name} created a stored stream record: ${input.title}`, ctx.user.id);
-          await (queueManager.enqueueAnalytics as any)({ type: "track_event", userId: ctx.user.id, event: "stream_created", properties: { streamId: result.id, title: input.title } });
-          structuredLogger.info("stream.created", { userId: ctx.user.id, streamId: result.id });
-        }
-        return { success: true, streamId: result?.id };
+        if (!result?.id) return { success: false, message: "Could not save the stream record. Try again." };
+        sseManager.broadcastToChannel("feed:global", {id: `evt-${Date.now()}`, type: "stream:record_created", channel: "feed:global", payload: {
+          streamId: result.id,
+          streamerId: ctx.user.id,
+          title: input.title,
+          category: input.category,
+        }, timestamp: new Date(), priority: "normal"});
+        liveActivityFeed.publishActivity("stream_created", `${ctx.user.name} created a stored stream record: ${input.title}`, ctx.user.id);
+        await (queueManager.enqueueAnalytics as any)({ type: "track_event", userId: ctx.user.id, event: "stream_created", properties: { streamId: result.id, title: input.title } });
+        structuredLogger.info("stream.created", { userId: ctx.user.id, streamId: result.id });
+        return { success: true, streamId: result.id };
       }),
     end: protectedProcedure
       .input(z.object({ streamId: z.number() }))
       .mutation(async ({ ctx, input }) => {
-        await db.endStream(input.streamId, ctx.user.id);
+        const ended = await db.endStream(input.streamId, ctx.user.id);
+        if (!ended) return { success: false, message: "Room could not be closed. It may not exist or belong to you." };
         sseManager.broadcastToChannel(`stream:${input.streamId}`, {id: `evt-${Date.now()}`, type: "stream:ended", channel: `stream:${input.streamId}`, payload: { streamId: input.streamId }, timestamp: new Date(), priority: "normal"});
         return { success: true };
       }),
@@ -1142,6 +1142,7 @@ export const appRouter = router({
       .input(z.object({ streamId: z.number(), message: z.string().min(1).max(500) }))
       .mutation(async ({ ctx, input }) => {
         const result = await db.sendStreamChatMessage({ userId: ctx.user.id, ...input });
+        if (!result?.id) return { success: false, message: "Could not save your chat message." };
         // Broadcast to stream channel subscribers
         sseManager.broadcastToChannel(`stream:${input.streamId}`, {id: `evt-${Date.now()}`, type: "stream:chat", channel: `stream:${input.streamId}`, payload: {
           userId: ctx.user.id,

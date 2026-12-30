@@ -65,7 +65,17 @@ export default function VideoLiveHub() {
       }
     },
   });
-  const sendChat = trpc.stream.sendChat.useMutation({ onSuccess: () => { setChatText(""); chat.refetch(); } });
+  const sendChat = trpc.stream.sendChat.useMutation({
+    onSuccess: (result) => {
+      if (!result.success) {
+        toast.error(result.message ?? "Could not save your chat message.");
+        return;
+      }
+      setChatText("");
+      void chat.refetch();
+    },
+    onError: () => toast.error("Could not save your chat message. Try again."),
+  });
   const participate = trpc.ecosystemPillars.award.useMutation();
 
   const gallery = videos.data ?? [];

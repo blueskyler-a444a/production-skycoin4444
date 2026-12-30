@@ -1,46 +1,35 @@
 /**
- * WebRTCBroadcaster — Real camera/mic access via getUserMedia
- * Shows live preview, mic/cam toggles, and stream key for OBS/external tools.
- * In a production deployment with a media server (e.g. mediasoup, LiveKit),
- * this component would push the WebRTC track to the server. Here it provides
- * the full UI + real local preview, ready to wire to any signaling layer.
+ * Camera and microphone preview. This component does not publish media to a stream.
  */
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import {
-  Mic, MicOff, Video, VideoOff, Radio, Eye, Copy, Settings,
-  AlertCircle, CheckCircle2, Loader2, Monitor, Camera, RefreshCw
+  Mic, MicOff, Video, VideoOff, Radio, Settings,
+  AlertCircle, Loader2, Monitor, Camera, RefreshCw
 } from "lucide-react";
 
 interface WebRTCBroadcasterProps {
-  streamKey?: string;
-  rtmpUrl?: string;
-  isLive?: boolean;
-  viewerCount?: number;
-  onGoLive?: () => void;
-  onEndStream?: () => void;
-  title?: string;
+  hasStoredRecord?: boolean;
+  isBusy?: boolean;
+  onCreateRoom?: () => void;
+  onCloseRoom?: () => void;
 }
 
 type MediaState = "idle" | "requesting" | "active" | "error";
 
 export default function WebRTCBroadcaster({
-  streamKey,
-  rtmpUrl,
-  isLive = false,
-  viewerCount: _viewerCount = 0,
-  onGoLive,
-  onEndStream,
-  title,
+  hasStoredRecord = false,
+  isBusy = false,
+  onCreateRoom,
+  onCloseRoom,
 }: WebRTCBroadcasterProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [mediaState, setMediaState] = useState<MediaState>("idle");
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(true);
-  const [keyVisible, setKeyVisible] = useState(false);
   const [videoDevices, setVideoDevices] = useState<MediaDeviceInfo[]>([]);
   const [audioDevices, setAudioDevices] = useState<MediaDeviceInfo[]>([]);
   const [selectedVideo, setSelectedVideo] = useState<string>("");
@@ -127,12 +116,6 @@ export default function WebRTCBroadcaster({
     };
   }, []);
 
-  const copyToClipboard = (text: string, label: string) => {
-    navigator.clipboard.writeText(text)
-      .then(() => toast.success(`${label} copied!`))
-      .catch(() => toast.error("Copy failed"));
-  };
-
   return (
     <div className="flex flex-col gap-3">
       {/* Video Preview */}
@@ -184,14 +167,16 @@ export default function WebRTCBroadcaster({
         )}
 
         {/* Live badge + stats */}
-        {isLive && (
+        {hasStoredRecord && (
           <div className="absolute top-3 left-3 flex items-center gap-2">
-            <span className="flex items-center gap-1.5 bg-slate-700 text-white text-xs font-bold px-3 py-1 rounded-full" aria-label="Stored stream record, not a verified live broadcast">
-              Stored
+            <span className="flex items-center gap-1.5 bg-slate-700 text-white text-xs font-bold px-3 py-1 rounded-full">
+              Stored room
             </span>
-            <span className="flex items-center gap-1.5 bg-black/60 text-white text-xs px-2.5 py-1 rounded-full">
-              <Eye className="w-3 h-3" /> Unpublished
-            </span>
+          </div>
+        )}
+        {mediaState === "active" && !hasStoredRecord && (
+          <div className="absolute left-3 top-3 rounded-full bg-black/60 px-3 py-1 text-xs text-white">
+            Local preview only
           </div>
         )}
 
@@ -239,21 +224,23 @@ export default function WebRTCBroadcaster({
               <Settings className="w-4 h-4 text-white" />
             </button>
 
-            {/* Go live / end */}
-            {!isLive ? (
+            {/* Stored room lifecycle */}
+            {!hasStoredRecord ? (
               <Button
-                onClick={onGoLive}
+                onClick={onCreateRoom}
+                disabled={isBusy}
                 className="bg-red-500 hover:bg-red-600 text-white font-bold px-5 h-10 rounded-full gap-2"
               >
-                <Radio className="w-4 h-4" /> Create stored record
+                <Radio className="w-4 h-4" /> Create stored room
               </Button>
             ) : (
               <Button
-                onClick={onEndStream}
+                onClick={onCloseRoom}
+                disabled={isBusy}
                 variant="outline"
                 className="border-red-500/50 text-red-400 hover:bg-red-500/10 font-bold px-5 h-10 rounded-full"
               >
-                End Stream
+                Close Room
               </Button>
             )}
           </div>
@@ -286,41 +273,6 @@ export default function WebRTCBroadcaster({
         )}
       </div>
 
-      {/* Stream Key Panel */}
-      {streamKey && (
-        <div className="bg-[#0e0a1a]/80 border border-white/10 rounded-xl p-4 space-y-3">
-          <div className="flex items-center gap-2 mb-1">
-            <CheckCircle2 className="w-4 h-4 text-green-400" />
-            <span className="text-sm font-semibold text-white">Stream Key Generated</span>
-          </div>
-          <div className="space-y-2">
-            <div>
-              <p className="text-xs text-slate-500 mb-1">RTMP URL</p>
-              <div className="flex items-center gap-2 bg-black/40 rounded-lg px-3 py-2">
-                <code className="text-xs text-cyan-400 font-mono flex-1 truncate">{rtmpUrl}</code>
-                <button onClick={() => copyToClipboard(rtmpUrl || "", "RTMP URL")} className="text-slate-500 hover:text-white transition-colors">
-                  <Copy className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-            <div>
-              <p className="text-xs text-slate-500 mb-1">Stream Key</p>
-              <div className="flex items-center gap-2 bg-black/40 rounded-lg px-3 py-2">
-                <code className="text-xs text-purple-400 font-mono flex-1 truncate">
-                  {keyVisible ? streamKey : "•".repeat(Math.min(streamKey.length, 32))}
-                </code>
-                <button onClick={() => setKeyVisible(v => !v)} className="text-slate-500 hover:text-white transition-colors text-xs">
-                  {keyVisible ? "Hide" : "Show"}
-                </button>
-                <button onClick={() => copyToClipboard(streamKey, "Stream Key")} className="text-slate-500 hover:text-white transition-colors">
-                  <Copy className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          </div>
-          <p className="text-xs text-slate-600">Use these in OBS Studio: Settings → Stream → Custom RTMP</p>
-        </div>
-      )}
     </div>
   );
 }

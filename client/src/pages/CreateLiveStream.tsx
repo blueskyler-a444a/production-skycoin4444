@@ -10,8 +10,8 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
 import WebRTCBroadcaster from "@/components/WebRTCBroadcaster";
 import {
-  Radio, MessageSquare, Gift, ChevronLeft, Globe, Star, Eye,
-  Zap, Users, Settings, Send, Crown, Flame
+  Radio, MessageSquare, ChevronLeft, Eye,
+  Settings, Send, Flame
 } from "lucide-react";
 
 const CATEGORIES = ["Gaming", "Music", "Just Chatting", "Crypto", "Art", "Education", "Sports", "Technology", "AMA", "Trading"];
@@ -21,52 +21,71 @@ export default function CreateLiveStream() {
   const [, navigate] = useLocation();
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("Just Chatting");
-  const [visibility, setVisibility] = useState<"public" | "subscribers">("public");
-  const [isLive, setIsLive] = useState(false);
-  const [streamKeyData, setStreamKeyData] = useState<{ key: string; rtmpUrl: string } | null>(null);
+  const [streamId, setStreamId] = useState<number | null>(null);
   const [chatMsg, setChatMsg] = useState("");
-  const [localChat, setLocalChat] = useState<Array<{ id: number; user: string; text: string }>>([]);
+  const hasStoredRecord = streamId !== null;
 
   const createStream = trpc.stream.create.useMutation({
-    onSuccess: (data: any) => {
-      if (!data?.streamKey || !data?.rtmpUrl) {
-        toast.error("The server did not return a stream key. Live ingest is unpublished.");
+    onSuccess: (data) => {
+      if (!data.success) {
+        toast.error(data.message);
         return;
       }
-      setStreamKeyData({ key: data.streamKey, rtmpUrl: data.rtmpUrl });
-      setIsLive(true);
-      toast.success("Stream record created. Use the returned key only if ingest is configured.");
+      if (!data.streamId) {
+        toast.error("The server did not return a stored room ID.");
+        return;
+      }
+      setStreamId(data.streamId);
+      toast.success("Stored room created. Live video ingest is not configured.");
     },
     onError: () => {
-      toast.error("Could not create a stream. Live ingest is unpublished in this preview.");
+      toast.error("Could not create the stored room. Try again.");
     },
   });
 
   const endStream = trpc.stream.end.useMutation({
-    onSuccess: () => { setIsLive(false); setStreamKeyData(null); toast.info("Stream ended."); navigate("/streaming"); },
-    onError: () => { setIsLive(false); setStreamKeyData(null); navigate("/streaming"); },
+    onSuccess: (result) => {
+      if (!result.success) {
+        toast.error(result.message);
+        return;
+      }
+      setStreamId(null);
+      toast.info("Stored room closed.");
+      navigate("/streaming");
+    },
+    onError: () => toast.error("Could not close the stored room. Try again."),
   });
 
-  const handleGoLive = () => {
+  const chat = trpc.stream.chat.useQuery(
+    { streamId: streamId ?? 0, limit: 100 },
+    { enabled: streamId !== null, refetchInterval: 3000 },
+  );
+  const sendChat = trpc.stream.sendChat.useMutation({
+    onSuccess: (result) => {
+      if (!result.success) {
+        toast.error("Could not save your chat message.");
+        return;
+      }
+      setChatMsg("");
+      void chat.refetch();
+    },
+    onError: () => toast.error("Could not save your chat message. Try again."),
+  });
+
+  const handleCreateRoom = () => {
     if (!isAuthenticated) { window.location.href = getLoginUrl(); return; }
     if (!title.trim()) { toast.error("Please enter a stream title"); return; }
+    if (hasStoredRecord || createStream.isPending) return;
     createStream.mutate({ title, category, description: `${category} stream by ${user?.name}` });
   };
 
-  const handleEndStream = () => {
-    if (createStream.data?.streamId) {
-      endStream.mutate({ streamId: createStream.data.streamId });
-    } else {
-      setIsLive(false);
-      setStreamKeyData(null);
-      navigate("/streaming");
-    }
+  const handleCloseRoom = () => {
+    if (streamId !== null && !endStream.isPending) endStream.mutate({ streamId });
   };
 
   const handleSendChat = () => {
-    if (!chatMsg.trim()) return;
-    setLocalChat(prev => [...prev, { id: Date.now(), user: user?.name || "You", text: chatMsg }]);
-    setChatMsg("");
+    if (!chatMsg.trim() || streamId === null || sendChat.isPending) return;
+    sendChat.mutate({ streamId, message: chatMsg.trim() });
   };
 
   return (
@@ -78,52 +97,49 @@ export default function CreateLiveStream() {
             <ChevronLeft className="h-4 w-4" /> Back
           </Button>
         </Link>
-        <Badge className={`text-xs font-mono ${isLive ? "bg-slate-500/20 text-slate-300 border-slate-500/30" : "bg-white/5 text-slate-400 border-white/10"}`}>
-          {isLive ? "Stored record" : "Create Stream"}
+        <Badge className={`text-xs font-mono ${hasStoredRecord ? "bg-slate-500/20 text-slate-300 border-slate-500/30" : "bg-white/5 text-slate-400 border-white/10"}`}>
+          {hasStoredRecord ? "Stored room" : "Room setup"}
         </Badge>
-        {isLive && (
+        {hasStoredRecord && (
           <span className="flex items-center gap-1 text-xs text-slate-400">
-            <Eye className="h-3.5 w-3.5" /> Viewer counts unpublished
+            <Eye className="h-3.5 w-3.5" /> Room #{streamId} · no broadcast
           </span>
         )}
         <div className="hidden sm:block flex-1" />
         <Button
           size="sm"
-          onClick={isLive ? handleEndStream : handleGoLive}
-          disabled={createStream.isPending || (!isLive && !title.trim())}
-          className={isLive
+          onClick={hasStoredRecord ? handleCloseRoom : handleCreateRoom}
+          disabled={createStream.isPending || endStream.isPending || (!hasStoredRecord && !title.trim())}
+          className={hasStoredRecord
             ? "ml-auto bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/30"
             : "ml-auto bg-red-500 hover:bg-red-600 text-white font-bold gap-1.5 whitespace-nowrap"
           }
         >
-          {isLive ? (
-            "End Stream"
+          {hasStoredRecord ? (
+            "Close Room"
           ) : (
-            <><Radio className="h-4 w-4 shrink-0" /> Create stored record</>
+            <><Radio className="h-4 w-4 shrink-0" /> Create stored room</>
           )}
         </Button>
       </div>
 
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 flex-col overflow-hidden lg:flex-row">
         {/* Main — broadcaster */}
         <div className="flex-1 p-4 overflow-y-auto">
           <div className="max-w-3xl mx-auto space-y-4">
             {/* WebRTC Broadcaster */}
             <WebRTCBroadcaster
-              streamKey={streamKeyData?.key}
-              rtmpUrl={streamKeyData?.rtmpUrl}
-              isLive={isLive}
-              viewerCount={0}
-              onGoLive={handleGoLive}
-              onEndStream={handleEndStream}
-              title={title}
+              hasStoredRecord={hasStoredRecord}
+              isBusy={createStream.isPending || endStream.isPending}
+              onCreateRoom={handleCreateRoom}
+              onCloseRoom={handleCloseRoom}
             />
 
             {/* Stream Setup (only before going live) */}
-            {!isLive && (
+            {!hasStoredRecord && (
               <div className="bg-[#0e0a1a]/80 border border-white/5 rounded-2xl p-5 space-y-4">
                 <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <Settings className="w-4 h-4 text-purple-400" /> Stream Settings
+                  <Settings className="w-4 h-4 text-purple-400" /> Room Settings
                 </h3>
 
                 <div className="space-y-1.5">
@@ -155,51 +171,23 @@ export default function CreateLiveStream() {
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label className="text-xs text-slate-400">Visibility</Label>
-                  <div className="flex gap-3">
-                    {([
-                      { value: "public" as const, label: "Public", icon: Globe, desc: "Anyone can watch" },
-                      { value: "subscribers" as const, label: "Subscribers", icon: Star, desc: "Subscribers only" },
-                    ]).map(v => (
-                      <button
-                        key={v.value}
-                        onClick={() => setVisibility(v.value)}
-                        className={`flex-1 flex items-center gap-2 px-4 py-3 rounded-xl border text-sm transition-all ${
-                          visibility === v.value
-                            ? "border-purple-500/50 bg-purple-500/10 text-purple-300"
-                            : "border-white/10 text-slate-500 hover:border-white/20"
-                        }`}
-                      >
-                        <v.icon className="h-4 w-4" />
-                        <div className="text-left">
-                          <p className="font-medium text-xs">{v.label}</p>
-                          <p className="text-[10px] opacity-60">{v.desc}</p>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Tips */}
                 <div className="bg-purple-500/5 border border-purple-500/10 rounded-xl p-3">
-                  <p className="text-xs font-semibold text-purple-400 mb-2">💡 Streaming Tips</p>
+                  <p className="text-xs font-semibold text-purple-400 mb-2">Preview and room status</p>
                   <ul className="text-xs text-slate-500 space-y-1">
-                    <li>• Use OBS Studio with the RTMP URL + Stream Key for best quality</li>
-                    <li>• Enable camera preview above to test your setup before going live</li>
-                    <li>• Recommended: 1080p30 or 720p60, 4-6 Mbps bitrate</li>
+                    <li>Camera and microphone are only previewed in this browser.</li>
+                    <li>Creating a room does not start a broadcast; no media provider is connected.</li>
                   </ul>
                 </div>
               </div>
             )}
 
             {/* Live stats */}
-            {isLive && (
+            {hasStoredRecord && (
               <div className="grid grid-cols-3 gap-3">
                 {[
-                  { label: "Viewers", value: "Unpublished", icon: Eye, color: "text-blue-400" },
-                  { label: "Peak", value: "Unpublished", icon: Flame, color: "text-orange-400" },
-                  { label: "Live ingest", value: "Unpublished", icon: Radio, color: "text-red-400" },
+                  { label: "Room", value: `#${streamId}`, icon: Eye, color: "text-blue-400" },
+                  { label: "Viewers", value: "Unavailable", icon: Flame, color: "text-orange-400" },
+                  { label: "Broadcast", value: "Not connected", icon: Radio, color: "text-red-400" },
                 ].map(stat => (
                   <div key={stat.label} className="bg-[#0e0a1a]/80 border border-white/5 rounded-xl p-3 text-center">
                     <stat.icon className={`w-5 h-5 mx-auto mb-1 ${stat.color}`} />
@@ -213,31 +201,37 @@ export default function CreateLiveStream() {
         </div>
 
         {/* Chat sidebar */}
-        <div className="hidden lg:flex w-72 border-l border-white/5 flex-col bg-[#0a0614]">
+        <div className="flex h-64 w-full shrink-0 flex-col border-t border-white/5 bg-[#0a0614] lg:h-auto lg:w-72 lg:border-l lg:border-t-0">
           <div className="p-3 border-b border-white/5 flex items-center justify-between">
             <span className="text-sm font-bold text-white flex items-center gap-2">
-              <MessageSquare className="w-4 h-4 text-purple-400" /> Local chat preview
+              <MessageSquare className="w-4 h-4 text-purple-400" /> Stored room chat
             </span>
-            {isLive && (
+            {hasStoredRecord && (
               <Badge className="bg-slate-500/10 text-slate-300 border-slate-500/20 text-xs">Stored</Badge>
             )}
           </div>
 
-          <div className="flex-1 overflow-y-auto p-3 space-y-2 min-h-0">
-            {localChat.length === 0 ? (
+          <div className="flex-1 overflow-y-auto p-3 space-y-2 min-h-0" aria-live="polite">
+            {!hasStoredRecord ? (
               <div className="text-center py-8">
                 <MessageSquare className="w-8 h-8 mx-auto mb-2 text-slate-700" />
-                <p className="text-xs text-slate-600">Local chat stays on this device. Live ingest is unpublished.</p>
+                <p className="text-xs text-slate-600">Create a stored room to use its persistent chat.</p>
               </div>
+            ) : chat.isPending ? (
+              <p role="status" className="text-xs text-slate-500">Loading room chat…</p>
+            ) : chat.isError ? (
+              <p role="alert" className="text-xs text-amber-300">Room chat could not load.</p>
+            ) : (chat.data ?? []).length === 0 ? (
+              <p className="text-xs text-slate-600 text-center py-4">No messages yet.</p>
             ) : (
-              localChat.map(msg => (
+              (chat.data ?? []).map(msg => (
                 <div key={msg.id} className="flex items-start gap-2">
                   <div className="w-5 h-5 rounded-full bg-purple-600 flex items-center justify-center shrink-0 text-[10px] text-white font-bold">
-                    {msg.user[0]}
+                    {(msg.user?.displayName || msg.user?.name || "U")[0]}
                   </div>
                   <div>
-                    <span className="text-xs font-semibold text-purple-400 mr-1">{msg.user}</span>
-                    <span className="text-xs text-slate-300">{msg.text}</span>
+                    <span className="text-xs font-semibold text-purple-400 mr-1">{msg.user?.displayName || msg.user?.name || `User ${msg.userId}`}</span>
+                    <span className="text-xs text-slate-300">{msg.message}</span>
                   </div>
                 </div>
               ))
@@ -248,16 +242,22 @@ export default function CreateLiveStream() {
             <div className="flex gap-2">
               <Input
                 value={chatMsg}
+                aria-label="Room chat message"
                 onChange={e => setChatMsg(e.target.value)}
-                onKeyDown={e => e.key === "Enter" && handleSendChat()}
-                placeholder={isLive ? "Say something..." : "Create a stored record to preview chat"}
-                disabled={!isLive}
+                onKeyDown={e => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSendChat();
+                  }
+                }}
+                placeholder={hasStoredRecord ? "Say something..." : "Create a stored room to chat"}
+                disabled={!hasStoredRecord || sendChat.isPending}
                 className="bg-white/5 border-white/10 text-white placeholder:text-slate-600 text-xs h-9"
               />
               <Button
                 size="sm"
                 onClick={handleSendChat}
-                disabled={!chatMsg.trim() || !isLive}
+                disabled={!chatMsg.trim() || !hasStoredRecord || sendChat.isPending}
                 className="h-9 w-9 p-0 bg-purple-500/20 hover:bg-purple-500/40 border border-purple-500/30"
               >
                 <Send className="w-3.5 h-3.5 text-purple-400" />
