@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useRef } from "react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -19,12 +20,27 @@ export default function HopeHub() {
   ]);
   const [pendingCart, setPendingCart] = useState<{ sku: string; title: string; quantity: number } | null>(null);
   const [error, setError] = useState("");
+  const [historyError, setHistoryError] = useState("");
+  const failedTextRef = useRef("");
   const search = trpc.sprint105.hubSearch.useQuery({ query }, { enabled: query.trim().length > 0 });
   const history = trpc.sprint105.hubHistory.useQuery();
   const chat = trpc.sprint105.hubChat.useMutation();
   const confirmCart = trpc.sprint105.hubConfirmCart.useMutation();
-  const setPrefs = trpc.sprint105.hubSetPrefs.useMutation({ onSuccess: () => history.refetch() });
-  const deleteHistory = trpc.sprint105.hubDeleteHistory.useMutation({ onSuccess: () => history.refetch() });
+  const setPrefs = trpc.sprint105.hubSetPrefs.useMutation({
+    onSuccess: () => {
+      setHistoryError("");
+      void history.refetch();
+    },
+    onError: () => setHistoryError("History preferences could not be updated."),
+  });
+  const deleteHistory = trpc.sprint105.hubDeleteHistory.useMutation({
+    onSuccess: () => {
+      setHistoryError("");
+      setMessages((current) => current.length <= 1 ? current : [current[0]]);
+      void history.refetch();
+    },
+    onError: () => setHistoryError("Conversation history could not be deleted."),
+  });
 
   useEffect(() => {
     const restored = history.data?.messages ?? [];
@@ -39,8 +55,10 @@ export default function HopeHub() {
     const trimmed = text.trim();
     if (!trimmed || chat.isPending) return;
     setError("");
+    failedTextRef.current = trimmed;
     setInput("");
-    setMessages((prev) => [...prev, { id: `u-${Date.now()}`, role: "user", content: trimmed }]);
+    const userId = `u-${Date.now()}`;
+    setMessages((prev) => [...prev, { id: userId, role: "user", content: trimmed }]);
     try {
       const result = await chat.mutateAsync({
         messageText: trimmed,
@@ -54,7 +72,9 @@ export default function HopeHub() {
         content: result.message,
         followUps: finalizeHopeFollowUps(result.followUpPrompts ?? [], result.message, "companion").slice(0, 3),
       }]);
+      failedTextRef.current = "";
     } catch (err) {
+      setMessages((prev) => prev.filter((message) => message.id !== userId));
       setError(err instanceof Error ? err.message : "HOPE could not reply just now.");
       setInput(trimmed);
     }
@@ -62,11 +82,15 @@ export default function HopeHub() {
 
   const confirmAdd = async () => {
     if (!pendingCart) return;
-    const result = await confirmCart.mutateAsync({ sku: pendingCart.sku, quantity: pendingCart.quantity });
-    if (result.success && "guest" in result && result.guest) {
-      addGuestCartLine(result.line);
+    try {
+      const result = await confirmCart.mutateAsync({ sku: pendingCart.sku, quantity: pendingCart.quantity });
+      if (result.success && "guest" in result && result.guest) {
+        addGuestCartLine(result.line);
+      }
+      setPendingCart(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "The cart action could not be completed.");
     }
-    setPendingCart(null);
   };
 
   return (
@@ -84,11 +108,26 @@ export default function HopeHub() {
         <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4" data-testid="hope-hub-search">
           <label className="text-xs text-white/50" htmlFor="hope-hub-search-input">Ecosystem search</label>
           <div className="mt-2 flex gap-2">
-            <Input id="hope-hub-search-input" value={query} onChange={(event) => setQuery(event.target.value)} className="bg-black/40" />
-            <Button type="button" onClick={() => search.refetch()}>Search</Button>
+            <Input
+              id="hope-hub-search-input"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  void search.refetch();
+                }
+              }}
+              className="bg-black/40"
+            />
+            <Button type="button" onClick={() => void search.refetch()} disabled={search.isFetching}>Search</Button>
           </div>
           <div className="mt-3 space-y-2" data-testid="hope-hub-search-results">
-            {(search.data?.results ?? []).length === 0 && <p className="text-sm text-white/45">No matches yet. Try “HTTP”, “shop”, or “help”.</p>}
+            {search.isFetching && <p role="status" className="text-sm text-white/45">Searching the ecosystem…</p>}
+            {search.isError && (
+              <p role="alert" className="text-sm text-amber-200">Search could not load. <button type="button" className="underline" onClick={() => void search.refetch()}>Retry</button></p>
+            )}
+            {!search.isFetching && !search.isError && (search.data?.results ?? []).length === 0 && <p className="text-sm text-white/45">No matches yet. Try “HTTP”, “shop”, or “help”.</p>}
             {(search.data?.results ?? []).map((hit) => (
               <Link key={`${hit.kind}-${hit.id}`} href={hit.href} className="block rounded-xl border border-white/10 p-3 hover:border-cyan-300/40">
                 <p className="text-[10px] uppercase tracking-wider text-cyan-300">{hit.kind}</p>
@@ -106,25 +145,48 @@ export default function HopeHub() {
                 {message.content}
               </div>
             ))}
+            {chat.isPending && (
+              <div role="status" className="mr-8 rounded-2xl bg-white/5 px-3 py-2 text-sm text-white/45">
+                HOPE is thinking…
+              </div>
+            )}
           </div>
           {pendingCart && (
             <div className="mt-3 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-sm" data-testid="hope-hub-cart-confirm">
               Add {pendingCart.quantity} × {pendingCart.title} to your cart?
               <div className="mt-2 flex gap-2">
-                <Button size="sm" onClick={() => void confirmAdd()}>Confirm add</Button>
-                <Button size="sm" variant="outline" onClick={() => setPendingCart(null)}>Cancel</Button>
+                <Button size="sm" onClick={() => void confirmAdd()} disabled={confirmCart.isPending}>{confirmCart.isPending ? "Adding…" : "Confirm add"}</Button>
+                <Button size="sm" variant="outline" onClick={() => setPendingCart(null)} disabled={confirmCart.isPending}>Cancel</Button>
               </div>
             </div>
           )}
-          {error && <p role="alert" className="mt-2 text-sm text-red-300">{error}</p>}
+          {error && (
+            <div role="alert" className="mt-2 rounded-xl border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-200">
+              <p>{error}</p>
+              <button type="button" className="mt-1 text-xs underline" onClick={() => void send(failedTextRef.current)}>Retry</button>
+            </div>
+          )}
           <div className="mt-3 flex flex-wrap gap-2">
             {chips.slice(0, 3).map((chip) => (
               <button key={chip} type="button" className="rounded-full border border-white/15 px-3 py-1 text-xs" onClick={() => void send(chip)}>{chip}</button>
             ))}
           </div>
           <div className="mt-3 flex gap-2">
-            <Textarea value={input} onChange={(event) => setInput(event.target.value)} rows={2} className="bg-black/40" placeholder="Ask HOPE to search, compare, or explain" />
-            <Button onClick={() => void send()} disabled={chat.isPending}>Send</Button>
+            <Textarea
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault();
+                  void send();
+                }
+              }}
+              rows={2}
+              className="bg-black/40"
+              placeholder="Ask HOPE to search, compare, or explain"
+              aria-label="Ask HOPE"
+            />
+            <Button onClick={() => void send()} disabled={chat.isPending || !input.trim()}>{chat.isPending ? "Sending…" : "Send"}</Button>
           </div>
         </section>
 
@@ -132,12 +194,13 @@ export default function HopeHub() {
           <p className="font-medium">Conversation history</p>
           <p className="mt-1 text-xs text-white/50">{user ? "Saved to your account unless you opt out." : "Guest history stays on this device session unless you opt out."}</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button size="sm" variant="outline" onClick={() => setPrefs.mutate({ historyEnabled: !(history.data?.prefs.historyEnabled ?? true) })}>
+            <Button size="sm" variant="outline" disabled={setPrefs.isPending} onClick={() => setPrefs.mutate({ historyEnabled: !(history.data?.prefs.historyEnabled ?? true) })}>
               {history.data?.prefs.historyEnabled === false ? "Turn history on" : "Turn history off"}
             </Button>
-            <Button size="sm" variant="outline" onClick={() => setPrefs.mutate({ optedOut: true })}>Opt out</Button>
-            <Button size="sm" variant="outline" onClick={() => deleteHistory.mutate()}>Delete history</Button>
+            <Button size="sm" variant="outline" disabled={setPrefs.isPending} onClick={() => setPrefs.mutate({ optedOut: true })}>Opt out</Button>
+            <Button size="sm" variant="outline" disabled={deleteHistory.isPending} onClick={() => deleteHistory.mutate()}>{deleteHistory.isPending ? "Deleting…" : "Delete history"}</Button>
           </div>
+          {historyError && <p role="alert" className="mt-2 text-xs text-amber-200">{historyError}</p>}
         </section>
       </div>
     </div>

@@ -68,6 +68,7 @@ export default function HopeAI() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const failedMessageRef = useRef("");
+  const failedMessageIdRef = useRef("");
 
   const [showGrayArea, setShowGrayArea] = useState(false);
   const [graySignals, setGraySignals] = useState<GraySignal[]>([]);
@@ -139,6 +140,7 @@ export default function HopeAI() {
       setMessages(prev => [...prev, msg]);
       setRevealId(msg.id);
       failedMessageRef.current = "";
+      failedMessageIdRef.current = "";
       setCurrentState(data.emotionalState as EmotionalState);
       setIsLoading(false);
       const billed = data.metering && "displayCost" in data.metering ? data.metering.displayCost : data.metering && "meter" in data.metering ? data.metering.meter.displayCost : null;
@@ -152,6 +154,9 @@ export default function HopeAI() {
       if (user) saveMessage.mutate({ role: "assistant", content: data.message, tone: data.tone, emotionalState: data.emotionalState, sessionId });
     },
     onError(error) {
+      if (failedMessageIdRef.current) {
+        setMessages(prev => prev.filter(message => message.id !== failedMessageIdRef.current));
+      }
       setIsLoading(false);
       setChatError(error.message || "Hope couldn't reply just now. Please try again.");
       setInput(current => current || failedMessageRef.current);
@@ -220,6 +225,7 @@ export default function HopeAI() {
     setInput("");
     setChatError("");
     failedMessageRef.current = userMsg.content;
+    failedMessageIdRef.current = userMsg.id;
     setIsLoading(true);
     setMsgCount(c => c + 1);
     // Persist user message to DB

@@ -130,6 +130,7 @@ export function HopeCompanion() {
   const [revealId, setRevealId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const failedTextRef = useRef("");
+  const failedUserIdRef = useRef("");
   const viewport = useVisualViewportBox(isOpen && isMobile);
 
   const chatMutation = trpc.sprint105.hubChat.useMutation();
@@ -176,8 +177,9 @@ export function HopeCompanion() {
   const sendMessage = async (text = input) => {
     const trimmed = text.trim();
     if (!trimmed || isTyping) return;
+    const userId = `user-${Date.now()}`;
     const userMsg: HopeMessage = {
-      id: `user-${Date.now()}`,
+      id: userId,
       role: "user",
       content: trimmed,
       timestamp: new Date(),
@@ -186,6 +188,7 @@ export function HopeCompanion() {
     setInput("");
     setChatError("");
     failedTextRef.current = trimmed;
+    failedUserIdRef.current = userId;
     setIsTyping(true);
 
     try {
@@ -213,7 +216,9 @@ export function HopeCompanion() {
       setRevealId(hopeMsg.id);
       setMessages((prev) => [...prev, hopeMsg]);
       failedTextRef.current = "";
+      failedUserIdRef.current = "";
     } catch {
+      setMessages((prev) => prev.filter((message) => message.id !== failedUserIdRef.current));
       setChatError("Hope couldn't reply just now. Your message is still here if you want to retry.");
       setInput((current) => current || failedTextRef.current);
     } finally {

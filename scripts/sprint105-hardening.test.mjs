@@ -11,6 +11,11 @@ test("Sprint 105 wires HOPE hub, onboarding, investors, Sky Plus, and developer 
   assert.match(read("client/src/App.tsx"), /path="\/plus"/);
   assert.match(read("client/src/components/HopeCompanion.tsx"), /sprint105.hubChat/);
   assert.match(read("client/src/pages/HopeHub.tsx"), /hope-hub-search-results/);
+  assert.match(read("client/src/pages/HopeHub.tsx"), /HOPE is thinking/);
+  assert.match(read("client/src/pages/HopeHub.tsx"), /failedTextRef/);
+  assert.match(read("client/src/pages/HopeHub.tsx"), /Conversation history could not be deleted/);
+  assert.match(read("client/src/components/HopeCompanion.tsx"), /failedUserIdRef/);
+  assert.match(read("client/src/pages/HopeAI.tsx"), /failedMessageIdRef/);
   assert.match(read("server/hope-hub.ts"), /invokeLLM/);
   assert.match(read("server/hope-hub.ts"), /HOPE_HUB_TOOLS/);
   assert.match(read("server/_core/llm-config.ts"), /BUILT_IN_FORGE_API_KEY/);
