@@ -68,18 +68,24 @@ function nextStreak(lastDay: string | null, today: string, current: number) {
 export async function getLteCatalog(userId?: number | null) {
   const rows = userId ? await progressFor(userId) : [];
   const today = utcDayStamp();
-  const streak = rows.reduce((max, row) => Math.max(max, row.lastStudyDay === today || row.streakDays ? row.streakDays : 0), 0);
+  const streak = rows.reduce((max, row) => {
+    if (row.lastStudyDay !== today) return max;
+    return Math.max(max, row.streakDays);
+  }, 0);
   const hearts = rows.length ? Math.min(...rows.map((row) => row.hearts)) : 5;
   return {
     tracks: LTE_TRACKS.map((track) => {
       const lessons = lessonsForLteTrack(track.id);
       const completed = lessons.filter((lesson) => rows.some((row) => row.lessonId === lesson.id && row.completed)).length;
+      const nextLesson = lessons.find((lesson) => !rows.some((row) => row.lessonId === lesson.id && row.completed)) ?? null;
       return {
         ...track,
         lessonCount: lessons.length,
         completedLessons: completed,
         progress: lessons.length ? Math.round((completed / lessons.length) * 100) : 0,
         certified: false,
+        nextLessonId: nextLesson?.id ?? null,
+        nextLessonTitle: nextLesson?.title ?? null,
       };
     }),
     hearts,

@@ -30,6 +30,12 @@ export default function SkySchoolAcademyLesson() {
   });
 
   if (lesson.isLoading) return <div className="p-8 text-white/60">Loading lesson…</div>;
+  if (lesson.isError) return (
+    <div className="p-8 text-white">
+      <p role="alert" className="text-amber-200">Lesson could not load.</p>
+      <Button variant="link" className="px-0 text-cyan-300" onClick={() => lesson.refetch()}>Retry</Button>
+    </div>
+  );
   if (!lesson.data) return <div className="p-8 text-white">Lesson not found.</div>;
   const data = lesson.data;
   const ordered = data.quiz.map((_, index) => answers[index] ?? -1);
@@ -63,10 +69,25 @@ export default function SkySchoolAcademyLesson() {
           ) : (
             <Link href="/login" className="text-cyan-300 underline">Sign in with PGP to earn SKY444T</Link>
           )}
+          {submit.isError && (
+            <p role="alert" className="rounded-xl border border-amber-400/30 p-3 text-sm text-amber-200">
+              The quiz could not be submitted. Your answers are unchanged; try again.
+            </p>
+          )}
+          {submit.data?.success && (
+            <div role="status" className={`rounded-2xl border p-4 ${submit.data.passed ? "border-emerald-400/30 bg-emerald-400/5" : "border-rose-400/30 bg-rose-400/5"}`}>
+              <p className="font-semibold">{submit.data.alreadyCompleted ? "This lesson is already complete" : submit.data.passed ? "Lesson complete" : "Try this lesson again"}</p>
+              <p className="mt-1 text-sm text-white/60">
+                {submit.data.alreadyCompleted
+                  ? `Score: ${submit.data.passed ? "passed" : "saved"} · no duplicate reward`
+                  : `${submit.data.percent}% score · ${submit.data.hearts} hearts · ${submit.data.streak} day streak${submit.data.sky444t ? ` · ${submit.data.sky444t} SKY444T` : ""}`}
+              </p>
+            </div>
+          )}
           {submit.data?.success && submit.data.certificate && (
             <ViralShareCard kind="certificate" headline={`Certified in ${data.track?.title ?? "Sky School"} on Sky School — earn SKY444T while learning`} trackTitle={data.track?.title} />
           )}
-          {data.nextLessonId && <Link href={`/academy/lesson/${data.nextLessonId}`} className="block text-cyan-300">Next lesson →</Link>}
+          {data.completed && data.nextLessonId && <Link href={`/academy/lesson/${data.nextLessonId}`} className="block text-cyan-300">Next lesson →</Link>}
         </div>
         <aside className="h-fit rounded-3xl border border-white/10 p-4">
           <Button className="w-full" variant="outline" onClick={() => setDrawer((open) => !open)}>Ask HOPE AI Tutor</Button>

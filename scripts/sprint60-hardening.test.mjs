@@ -45,7 +45,6 @@ test('live leftover mock routes now present honest unpublished or disabled state
     'client/src/pages/Learning.tsx': /Lesson rewards are disabled/,
     'client/src/pages/FeedbackHub.tsx': /Feedback records are unpublished/,
     'client/src/pages/CompetitiveRadar.tsx': /Market-share figures are unpublished/,
-    'client/src/pages/SchoolDashboard.tsx': /Course progress is unpublished/,
     'client/src/pages/SchoolQuiz.tsx': /Assessments are not enabled/,
     'client/src/pages/Economics.tsx': /Token economics are unpublished/,
     'client/src/pages/TokenDashboard.tsx': /Token supply and allocation are unpublished/,
@@ -63,6 +62,9 @@ test('live leftover mock routes now present honest unpublished or disabled state
     assert.match(source, /HonestPreviewPage/, path);
     assert.doesNotMatch(source, /Alex Chen|FEATURED_AGENTS|SCAN_RESULTS|ENDORSEMENTS|MY_COURSES|\+200 XP|67\.3%|\$1,740|Total TVL|Shadow Walker|you are now invisible|3 high-risk exposures/, path);
   }
+  assert.match(read('client/src/pages/SchoolDashboard.tsx'), /Learning dashboard/);
+  assert.match(read('client/src/pages/SchoolDashboard.tsx'), /skySchoolLte\.catalog/);
+  assert.match(read('client/src/pages/SchoolDashboard.tsx'), /Continue lesson/);
 
   assert.match(read('client/src/pages/CreateArticle.tsx'), /Monetization disabled/);
   assert.doesNotMatch(read('client/src/pages/CreateArticle.tsx'), /Earn SKY444 from tips/);

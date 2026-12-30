@@ -12,6 +12,10 @@ test("Sprint 81 wires messaging 2.0, charity arcade, academy, and viral cards", 
   assert.match(read("client/src/components/CharityArcade.tsx"), /Drop ball/);
   assert.match(read("client/src/components/ViralShareCard.tsx"), /Copy Share Image/);
   assert.match(read("client/src/pages/SkySchoolAcademy.tsx"), /Learn-to-earn/);
+  assert.match(read("client/src/pages/SkySchoolAcademy.tsx"), /CONTINUE LEARNING/);
+  assert.match(read("client/src/pages/SkySchoolAcademyLesson.tsx"), /Lesson complete|Try this lesson again/);
+  assert.match(read("client/src/pages/SchoolDashboard.tsx"), /Learning dashboard/);
+  assert.match(read("server/sprint81-school-store.ts"), /nextLessonId/);
   assert.match(read("client/src/App.tsx"), /path="\/academy"/);
   assert.match(read("server/routers.ts"), /charityArcade: charityArcadeRouter/);
   assert.match(read("client/src/pages/About.tsx"), /Founder of SKYCOIN4444 and Innovative Information Technology Resolutions LLC\./);
