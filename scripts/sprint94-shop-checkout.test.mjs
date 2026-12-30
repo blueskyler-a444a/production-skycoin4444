@@ -17,7 +17,15 @@ test("Sprint 94 wires persistent cart, checkout, orders, and test-mode Stripe", 
   assert.match(read("server/_core/index.ts"), /stripeWebhookAlreadyProcessed/);
   assert.match(read("server/_core/index.ts"), /sk_live_/);
   assert.match(read("client/src/pages/ShopProduct.tsx"), /loading="lazy"/);
+  assert.match(read("client/src/pages/ShopProduct.tsx"), /https:\/\/schema\.org\/OutOfStock/);
+  assert.match(read("client/src/pages/ShopProduct.tsx"), /Out of stock/);
   assert.match(read("client/src/pages/ShopCheckout.tsx"), /Tax estimate|taxLabel/);
+  assert.match(read("client/src/pages/ShopCheckout.tsx"), /Totals could not load/);
+  assert.match(read("client/src/pages/ShopCheckout.tsx"), /Payment configuration could not load/);
+  assert.match(read("client/src/components/ShopCartDrawer.tsx"), /Cart totals could not load/);
+  assert.match(read("client/src/components/ShopStorefront.tsx"), /No products match this search and filter/);
+  assert.match(read("client/src/pages/ShopOrders.tsx"), /Checking order status/);
+  assert.match(read("client/src/pages/ShopOrderDetail.tsx"), /The request could not be submitted/);
   assert.match(read("client/src/pages/Admin.tsx"), /ordered from supplier/);
   assert.equal(journal.entries.some((entry) => entry.tag === "0044_sprint94_super_shop_checkout"), true);
   assert.equal(existsSync(new URL("../drizzle/0044_sprint94_super_shop_checkout.sql", import.meta.url)), true);

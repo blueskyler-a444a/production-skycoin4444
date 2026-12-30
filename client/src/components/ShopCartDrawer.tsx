@@ -27,6 +27,13 @@ export function ShopCartDrawer({ open, onClose }: { open: boolean; onClose: () =
           <p className="mt-1 text-xs text-zinc-400">{remaining === 0 ? "Free US shipping unlocked" : `${formatUsd(remaining)} away from free US shipping`}</p>
         </div>
         <div className="flex-1 space-y-2 overflow-y-auto">
+          {quote.isPending && lines.length > 0 && <p role="status" className="text-sm text-zinc-500">Loading cart totals…</p>}
+          {quote.isError && (
+            <div role="alert" className="rounded-xl border border-amber-400/30 p-3 text-sm text-amber-200">
+              Cart totals could not load.
+              <button type="button" className="ml-2 underline" onClick={() => quote.refetch()}>Retry</button>
+            </div>
+          )}
           {(quote.data?.lines ?? []).map((line) => (
             <div key={`${line.sku}-${line.variant ?? ""}`} className="flex items-center gap-2 rounded-xl border border-white/10 p-2">
               <ShopProductImage src={line.image} alt="" width={48} height={48} className="h-12 w-12 rounded-lg object-cover" />

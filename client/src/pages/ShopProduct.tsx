@@ -50,6 +50,12 @@ export default function ShopProduct() {
   const recent = readRecentlyViewed().filter((item) => item !== sku).slice(0, 4);
 
   if (product.isLoading) return <div className="cyber-shell min-h-screen p-6"><div className="h-72 animate-pulse rounded-2xl bg-white/5" /></div>;
+  if (product.isError) return (
+    <div role="alert" className="cyber-shell min-h-screen p-6 text-amber-200">
+      This product could not load.
+      <button type="button" className="ml-2 text-cyan-300 underline" onClick={() => product.refetch()}>Retry</button>
+    </div>
+  );
   if (!data) return <div className="cyber-shell min-h-screen p-6 text-zinc-300">This Super Shop listing is unavailable. <Link href="/shop" className="text-cyan-300 underline">Back to shop</Link></div>;
 
   const jsonLd = {
@@ -63,7 +69,7 @@ export default function ShopProduct() {
       "@type": "Offer",
       priceCurrency: "USD",
       price: (data.retailPriceCents / 100).toFixed(2),
-      availability: "https://schema.org/InStock",
+      availability: data.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
     },
   };
 
@@ -113,15 +119,18 @@ export default function ShopProduct() {
           )}
           <label className="block text-xs text-zinc-400">
             Quantity
-            <input type="number" min={1} max={10} value={qty} onChange={(event) => setQty(Math.max(1, Math.min(10, Number(event.target.value) || 1)))} className="mt-1 w-20 rounded-md border border-white/10 bg-black/40 px-2 py-1" />
+            <input type="number" min={1} max={Math.max(1, Math.min(10, data.stock ?? 10))} value={qty} onChange={(event) => setQty(Math.max(1, Math.min(Math.max(1, Math.min(10, data.stock ?? 10)), Number(event.target.value) || 1)))} className="mt-1 w-20 rounded-md border border-white/10 bg-black/40 px-2 py-1" />
           </label>
           <p className="text-xs text-zinc-400">US shipping estimate: free over $50, otherwise $4.44. Typical delivery note: 10–20 days after the supplier ships. Admin confirms tracking.</p>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={() => { addItem({ sku: data.sku, quantity: qty, variant: selectedVariant }); toast.success("Added to cart"); }}>Add to cart</Button>
+            <Button disabled={data.stock <= 0} onClick={() => { addItem({ sku: data.sku, quantity: qty, variant: selectedVariant }); toast.success("Added to cart"); }}>
+              {data.stock <= 0 ? "Out of stock" : "Add to cart"}
+            </Button>
             <Button variant="outline" onClick={() => {
-              setWish(toggleLocalWishlist(data.sku));
+              const nextWish = toggleLocalWishlist(data.sku);
+              setWish(nextWish);
               if (isAuthenticated) addWishlist.mutate({ sku: data.sku });
-              toast.success(wish.includes(data.sku) ? "Removed from wishlist" : "Saved to wishlist");
+              toast.success(nextWish.includes(data.sku) ? "Saved to wishlist" : "Removed from wishlist");
             }}>{wish.includes(data.sku) ? "Wishlisted" : "Wishlist"}</Button>
             <Link href="/shop/checkout"><Button variant="outline">Checkout</Button></Link>
             <Link href="/shop"><Button variant="outline">Continue shopping</Button></Link>

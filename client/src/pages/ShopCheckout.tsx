@@ -68,7 +68,16 @@ export default function ShopCheckout() {
   });
 
   const totals = quote.data?.totals;
-  const canPay = lines.length > 0 && email.includes("@") && shipping.line1 && shipping.city && shipping.postal;
+  const canPay = lines.length > 0
+    && Boolean(totals)
+    && !config.isLoading
+    && !config.isError
+    && !quote.isPending
+    && !quote.isError
+    && email.includes("@")
+    && shipping.line1
+    && shipping.city
+    && shipping.postal;
 
   const summary = useMemo(() => quote.data?.lines ?? [], [quote.data]);
 
@@ -79,6 +88,13 @@ export default function ShopCheckout() {
           <p className="font-mono text-[11px] tracking-[0.3em] text-cyan-400">SUPER SHOP CHECKOUT</p>
           <h1 className="text-3xl font-black">One-page checkout</h1>
           <p className="text-sm text-zinc-400">Guest checkout needs only an email. Signed-in carts stay saved. Stripe stays in TEST mode.</p>
+          {config.isLoading && <p role="status" className="text-sm text-zinc-500">Loading payment configuration…</p>}
+          {config.isError && (
+            <p role="alert" className="rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-200">
+              Payment configuration could not load. Payment stays disabled.
+              <button type="button" className="ml-2 underline" onClick={() => config.refetch()}>Retry</button>
+            </p>
+          )}
           {config.data?.stripeMode === "blocked-live" && <p className="rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-sm text-rose-200">Live Stripe keys are blocked on this shop.</p>}
           <section className="rounded-2xl border border-white/10 bg-[#0b1016] p-4">
             <h2 className="font-semibold">Contact</h2>
@@ -133,6 +149,13 @@ export default function ShopCheckout() {
           <h2 className="font-semibold">Order summary</h2>
           {lines.length === 0 ? <p className="mt-3 text-sm text-zinc-500">Cart is empty. <Link href="/shop" className="text-cyan-300 underline">Browse the shop</Link></p> : (
             <div className="mt-3 space-y-3">
+              {quote.isPending && <p role="status" className="text-xs text-zinc-500">Loading verified cart totals…</p>}
+              {quote.isError && (
+                <div role="alert" className="rounded-xl border border-amber-400/30 p-3 text-xs text-amber-200">
+                  Totals could not load. Payment stays disabled.
+                  <button type="button" className="ml-2 underline" onClick={() => quote.refetch()}>Retry</button>
+                </div>
+              )}
               {summary.map((line) => (
                 <div key={`${line.sku}-${line.variant ?? ""}`} className="flex items-center gap-3">
                   <ShopProductImage src={line.image} alt="" width={48} height={48} className="h-12 w-12 rounded-lg object-cover" />

@@ -10,13 +10,16 @@ function DisputeForm({ orderId, email, token }: { orderId: number; email: string
   const [message, setMessage] = useState("");
   const dispute = trpc.shopCheckout.requestDispute.useMutation({
     onSuccess: (result) => setMessage(result.success ? "Refund or dispute request received." : result.message),
+    onError: () => setMessage("The request could not be submitted. Try again."),
   });
   return (
-    <form className="space-y-2 rounded-2xl border border-white/10 p-4" onSubmit={(event) => { event.preventDefault(); dispute.mutate({ orderId, email, reason, token }); }}>
+    <form className="space-y-2 rounded-2xl border border-white/10 p-4" onSubmit={(event) => { event.preventDefault(); if (reason.trim().length >= 8) dispute.mutate({ orderId, email, reason: reason.trim(), token }); }}>
       <h2 className="font-semibold">Request a refund or dispute</h2>
-      <textarea value={reason} onChange={(event) => setReason(event.target.value)} className="min-h-24 w-full rounded-md border border-white/10 bg-black/40 p-2 text-sm" placeholder="What went wrong?" />
-      <Button type="submit" size="sm" disabled={dispute.isPending}>Submit request</Button>
-      {message ? <p className="text-xs text-cyan-300">{message}</p> : null}
+      <textarea value={reason} onChange={(event) => setReason(event.target.value)} className="min-h-24 w-full rounded-md border border-white/10 bg-black/40 p-2 text-sm" placeholder="What went wrong?" aria-label="Refund or dispute reason" />
+      {reason.length > 0 && reason.trim().length < 8 && <p role="status" className="text-xs text-amber-200">Describe the issue in at least 8 characters.</p>}
+      <Button type="submit" size="sm" disabled={dispute.isPending || reason.trim().length < 8}>{dispute.isPending ? "Submitting…" : "Submit request"}</Button>
+      {dispute.isPending && <p role="status" className="text-xs text-zinc-500">Submitting your request…</p>}
+      {message ? <p role={message.includes("could not") ? "alert" : "status"} className="text-xs text-cyan-300">{message}</p> : null}
     </form>
   );
 }
@@ -32,6 +35,12 @@ export default function ShopOrderDetail() {
   const order = trpc.shopCheckout.order.useQuery({ orderId, token }, { enabled: orderId > 0 });
 
   if (order.isLoading) return <div className="cyber-shell min-h-screen p-6 text-zinc-400">Loading order…</div>;
+  if (order.isError) return (
+    <div role="alert" className="cyber-shell min-h-screen p-6 text-amber-200">
+      Order status could not load.
+      <button type="button" className="ml-2 text-cyan-300 underline" onClick={() => order.refetch()}>Retry</button>
+    </div>
+  );
   if (!order.data) {
     return (
       <div className="cyber-shell min-h-screen p-6 text-zinc-200">

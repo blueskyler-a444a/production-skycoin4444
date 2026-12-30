@@ -77,6 +77,16 @@ export function ShopStorefront() {
       {category !== "originals" && category !== "bundles" && (
         catalog.isLoading ? (
           <div className="grid grid-cols-2 gap-3">{[0, 1, 2, 3].map((i) => <div key={i} className="h-56 animate-pulse rounded-2xl bg-white/5" />)}</div>
+        ) : catalog.isError ? (
+          <div role="alert" className="rounded-2xl border border-amber-400/30 p-6 text-sm text-amber-200">
+            Products could not load.
+            <button type="button" className="ml-3 underline" onClick={() => catalog.refetch()}>Retry</button>
+          </div>
+        ) : products.length === 0 ? (
+          <div role="status" className="rounded-2xl border border-white/10 p-6 text-sm text-zinc-400">
+            No products match this search and filter.
+            <button type="button" className="ml-3 text-cyan-300 underline" onClick={() => { setQuery(""); setCategory("all"); setMaxPrice(10000); }}>Clear filters</button>
+          </div>
         ) : (
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-3" data-testid="shop-product-grid">
             {products.map((product) => (
