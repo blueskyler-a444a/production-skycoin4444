@@ -14,7 +14,7 @@ const SENSITIVE_KEY_FRAGMENT =
 const JWT_LIKE = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9._-]+\.[A-Za-z0-9._-]+\b/;
 const PGP_BLOCK = /-----BEGIN [A-Z0-9 ]*(?:PGP|PRIVATE KEY)[A-Z0-9 ]*-----/i;
 const BEARER = /\bBearer\s+[A-Za-z0-9._\-+=/]+\b/i;
-const EMAIL = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
+const EMAIL = /\b[A-Z0-9._%+-]{1,320}@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
 
 export interface ParsedSentryDsn {
   dsn: string;
@@ -124,7 +124,8 @@ function scrubUrl(value: string): string {
 
     // URLs can carry credentials and secrets outside structured request headers.
     if (url.username || url.password) {
-      url.username = "";
+      // Keep the URL recognizable while replacing all embedded credentials.
+      url.username = SENTRY_REDACTED;
       url.password = "";
     }
     for (const key of Array.from(url.searchParams.keys())) {
@@ -145,7 +146,9 @@ function scrubUrl(value: string): string {
       if (changed) url.hash = params.toString();
     }
 
-    return url.toString() + trailing;
+    // URL serialisation percent-encodes square brackets; restore the visible
+    // marker so event reviewers can recognize that redaction occurred.
+    return url.toString().replace(/%5BFiltered%5D/gi, SENTRY_REDACTED) + trailing;
   });
 }
 
