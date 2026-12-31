@@ -112,6 +112,29 @@ describe("LLM_MODEL forwarding", () => {
   });
 
 
+
+  it("does not retry an explicit provider request timeout", async () => {
+    process.env.BUILT_IN_FORGE_API_KEY = "test-key";
+    process.env.BUILT_IN_FORGE_API_URL = "https://api.groq.com/openai";
+    process.env.LLM_MODEL = "openai/gpt-oss-20b";
+    const timeout = new DOMException("request timed out", "TimeoutError");
+    const fetchMock = vi.fn(async () => { throw timeout; });
+    vi.stubGlobal("fetch", fetchMock);
+    const { invokeLLM } = await import("./llm");
+    await expect(invokeLLM({ messages: [{ role: "user", content: "hello" }] }))
+      .rejects.toMatchObject({ name: "TimeoutError" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("records a model-list network failure without retrying cancellation", async () => {
+    process.env.BUILT_IN_FORGE_API_KEY = "test-key";
+    const fetchMock = vi.fn(async () => { throw new DOMException("aborted", "AbortError"); });
+    vi.stubGlobal("fetch", fetchMock);
+    const { listLLMModels } = await import("./llm");
+    await expect(listLLMModels()).rejects.toMatchObject({ name: "AbortError" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("does not expose provider error bodies from chat completion failures", async () => {
     process.env.BUILT_IN_FORGE_API_KEY = "test-key";
     process.env.BUILT_IN_FORGE_API_URL = "https://api.groq.com/openai";
