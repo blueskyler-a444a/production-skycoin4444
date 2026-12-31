@@ -6,6 +6,7 @@
  * and minified assets from authored totals. No external packages required.
  */
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readFileSync, lstatSync } from "node:fs";
 import { extname, basename } from "node:path";
 
@@ -29,6 +30,32 @@ const EXCLUDED_DIRS = new Set([
   "node_modules", "vendor", "dist", "build", "coverage", ".next",
   ".turbo", ".output", "playwright-report", "test-results",
 ]);
+
+export function buildCountingPolicy() {
+  return {
+    policyVersion: 1,
+    trackedFilesOnly: true,
+    lineDefinition: "split on CRLF, LF, or CR; discard one terminal empty split; blank means trim().length === 0",
+    textEncoding: "UTF-8",
+    binaryDetection: "NUL byte",
+    codeExtensions: [...CODE_EXTENSIONS].sort(),
+    documentationExtensions: [...DOC_EXTENSIONS].sort(),
+    configurationExtensions: [...CONFIG_EXTENSIONS].sort(),
+    excludedNames: [...EXCLUDED_NAMES].sort(),
+    excludedDirectories: [...EXCLUDED_DIRS].sort(),
+    exclusions: [
+      "generated and __generated__ directories",
+      "minified JavaScript and CSS",
+      "source maps",
+      "known binary and media extensions",
+      "dependency lockfiles",
+    ],
+  };
+}
+
+export function fingerprintCountingPolicy(policy = buildCountingPolicy()) {
+  return createHash("sha256").update(JSON.stringify(policy)).digest("hex");
+}
 
 export function classifyFile(path) {
   const parts = path.split("/");
@@ -144,6 +171,7 @@ export function validateReportSchema(report) {
 
   if (!isRecord(report)) return { valid: false, errors: ["report must be an object"] };
   if (report.schemaVersion !== 2) errors.push("schemaVersion must equal 2");
+  if (typeof report.countingPolicyFingerprint !== "string" || !/^[a-f0-9]{64}$/.test(report.countingPolicyFingerprint)) errors.push("countingPolicyFingerprint must be a lowercase SHA-256 hex digest");
   if (typeof report.countingMethod !== "string" || !report.countingMethod) errors.push("countingMethod must be a nonempty string");
   if (!isCount(report.filesCounted)) errors.push("filesCounted must be a nonnegative safe integer");
   if (!isRecord(report.categories)) errors.push("categories must be an object");
@@ -222,6 +250,7 @@ export function buildReport(paths, readFile = (path) => readFileSync(path, "utf8
   const report = {
     schemaVersion: 2,
     countingMethod: "tracked-files; UTF-8 text; physical, nonblank, blank lines and aggregate ratios",
+    countingPolicyFingerprint: fingerprintCountingPolicy(),
     filesCounted,
     categories,
     languages,
