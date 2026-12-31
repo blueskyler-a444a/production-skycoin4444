@@ -108,12 +108,50 @@ function shouldRedactKey(key: string): boolean {
   return SENSITIVE_KEY.test(key) || SENSITIVE_KEY_FRAGMENT.test(key);
 }
 
+function scrubUrl(value: string): string {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return value;
+  }
+
+  if (url.protocol !== "http:" && url.protocol !== "https:") return value;
+
+  // URLs can carry credentials and secrets outside structured request headers.
+  if (url.username || url.password) {
+    url.username = "";
+    url.password = "";
+  }
+  for (const key of Array.from(url.searchParams.keys())) {
+    if (shouldRedactKey(key)) url.searchParams.set(key, SENTRY_REDACTED);
+  }
+
+  // OAuth and reset flows sometimes place credentials in the URL fragment.
+  if (url.hash.length > 1) {
+    const fragment = url.hash.slice(1);
+    const params = new URLSearchParams(fragment.startsWith("?") ? fragment.slice(1) : fragment);
+    let changed = false;
+    for (const key of Array.from(params.keys())) {
+      if (shouldRedactKey(key)) {
+        params.set(key, SENTRY_REDACTED);
+        changed = true;
+      }
+    }
+    if (changed) url.hash = params.toString();
+  }
+
+  return url.toString();
+}
+
 function scrubString(value: string): string {
   if (PGP_BLOCK.test(value) || JWT_LIKE.test(value) || BEARER.test(value)) {
     return SENTRY_REDACTED;
   }
+  // Scrub URL query/fragment credentials before free-form PII filtering.
+  const withUrlSecretsRemoved = scrubUrl(value);
   // Scrub the entire string: truncation or long stack messages must not bypass PII filtering.
-  return value.replace(EMAIL, SENTRY_REDACTED);
+  return withUrlSecretsRemoved.replace(EMAIL, SENTRY_REDACTED);
 }
 
 export function scrubSentryValue(value: unknown, key = "", depth = 0): unknown {
