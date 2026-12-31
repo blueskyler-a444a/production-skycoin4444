@@ -10,7 +10,7 @@ import {
   polishHopeReply,
   sanitizeHopeFollowUpChip,
 } from "@shared/hope-ai-reply";
-import { clearConversationMemory, generateHopeResponse, getConversationMemory, inferEmotionalState, normalizeHopePromptContext, normalizeHopeSignalNumbers, updateConversationMemory, HOPE_CONVERSATION_MEMORY_MAX_USERS, HOPE_CONVERSATION_MEMORY_TTL_MS } from "./hope-ai-engine";
+import { clearConversationMemory, generateHopeResponse, getConversationMemory, inferEmotionalState, normalizeHopePromptContext, normalizeHopeSignalNumbers, updateConversationMemory, HOPE_CONVERSATION_MEMORY_MAX_USERS, HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS, HOPE_CONVERSATION_MEMORY_TTL_MS } from "./hope-ai-engine";
 import { hopeModeSystemPrompt } from "@shared/hope-ai-modes";
 
 const invokeLLMMock = vi.fn();
@@ -254,6 +254,20 @@ describe("HOPE in-process conversation memory bounds", () => {
     for (let index = 0; index < HOPE_CONVERSATION_MEMORY_MAX_USERS; index += 1) {
       clearConversationMemory(`hope-memory-cap-${index}`);
     }
+  });
+
+  it("caps each stored user and assistant message", () => {
+    updateConversationMemory(
+      "hope-memory-message-cap",
+      "u".repeat(HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS + 500),
+      "a".repeat(HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS + 500),
+      "empathetic",
+      "neutral",
+    );
+    const memory = getConversationMemory("hope-memory-message-cap");
+    expect(memory.messages[0]?.content).toHaveLength(HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS);
+    expect(memory.messages[1]?.content).toHaveLength(HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS);
+    clearConversationMemory("hope-memory-message-cap");
   });
 
   it("caps per-user history arrays while preserving the cumulative message count", () => {
