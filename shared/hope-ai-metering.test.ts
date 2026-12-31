@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+import {
+  billedCostUsd,
+  groqProviderCostUsd,
+  meterHopeAiTurn,
+  microUsdToUsd,
+  resolveTokenUsage,
+  unitEconomicsFromEvents,
+  usdToMicroUsd,
+} from "./hope-ai-metering";
+
+describe("HOPE AI metering invariants", () => {
+  it("uses valid provider token counts and floors fractional counts", () => {
+    expect(resolveTokenUsage({
+      promptText: "prompt",
+      completionText: "answer",
+      providerUsage: { prompt_tokens: 12.9, completion_tokens: 4.8 },
+    })).toEqual({ inputTokens: 12, outputTokens: 4, source: "provider" });
+  });
+
+  it("falls back to estimates when provider counts are incomplete or invalid", () => {
+    expect(resolveTokenUsage({
+      promptText: "12345678",
+      completionText: "abcd",
+      providerUsage: { prompt_tokens: -1, completion_tokens: 4 },
+    })).toEqual({ inputTokens: 2, outputTokens: 1, source: "estimate" });
+    expect(resolveTokenUsage({
+      promptText: "1234",
+      completionText: "123456",
+      providerUsage: { prompt_tokens: 4 },
+    }).source).toBe("estimate");
+  });
+
+  it("rejects negative, fractional, or unsafe token counts in cost calculations", () => {
+    expect(() => groqProviderCostUsd({ inputTokens: -1, outputTokens: 0 })).toThrow(/safe integer/);
+    expect(() => groqProviderCostUsd({ inputTokens: 1.5, outputTokens: 0 })).toThrow(/safe integer/);
+    expect(() => groqProviderCostUsd({ inputTokens: Number.MAX_SAFE_INTEGER + 1, outputTokens: 0 })).toThrow(/safe integer/);
+  });
+
+  it("rejects negative and non-finite USD amounts", () => {
+    expect(() => usdToMicroUsd(-0.01)).toThrow(/finite and non-negative/);
+    expect(() => usdToMicroUsd(Number.NaN)).toThrow(/finite and non-negative/);
+    expect(() => usdToMicroUsd(Number.POSITIVE_INFINITY)).toThrow(/finite and non-negative/);
+  });
+
+  it("rounds USD upward into integer micro-USD without exceeding safe precision", () => {
+    expect(usdToMicroUsd(0)).toBe(1);
+    expect(usdToMicroUsd(0.0000011)).toBe(2);
+    expect(microUsdToUsd(125000)).toBe(0.125);
+    expect(() => usdToMicroUsd(Number.MAX_SAFE_INTEGER)).toThrow(/safe micro-USD precision/);
+    expect(() => microUsdToUsd(-1)).toThrow(/safe integer/);
+  });
+
+  it("rejects invalid provider cost and margin multipliers", () => {
+    expect(() => billedCostUsd(-0.1)).toThrow(/non-negative/);
+    expect(() => billedCostUsd(0.1, 0.9)).toThrow(/at least 1/);
+  });
+
+  it("aggregates only validated event values", () => {
+    const summary = unitEconomicsFromEvents([{
+      inputTokens: 100,
+      outputTokens: 50,
+      providerCostUsd: 0.00001,
+      billedMicroUsd: 13,
+    }]);
+    expect(summary.requestCount).toBe(1);
+    expect(summary.totalTokens).toBe(150);
+    expect(summary.billedMicroUsd).toBe(13);
+    expect(() => unitEconomicsFromEvents([{
+      inputTokens: -100,
+      outputTokens: 50,
+      providerCostUsd: 0.00001,
+      billedMicroUsd: 13,
+    }])).toThrow(/safe integer/);
+    expect(() => unitEconomicsFromEvents([{
+      inputTokens: 100,
+      outputTokens: 50,
+      providerCostUsd: Number.NaN,
+      billedMicroUsd: 13,
+    }])).toThrow(/Provider cost/);
+  });
+
+  it("preserves the normal metering result for valid turns", () => {
+    const result = meterHopeAiTurn({
+      promptText: "Hello",
+      completionText: "Hi there",
+      providerUsage: { prompt_tokens: 10, completion_tokens: 5 },
+    });
+    expect(result.usage.source).toBe("provider");
+    expect(result.usage.inputTokens).toBe(10);
+    expect(result.usage.outputTokens).toBe(5);
+    expect(result.billedMicroUsd).toBeGreaterThan(0);
+  });
+});
