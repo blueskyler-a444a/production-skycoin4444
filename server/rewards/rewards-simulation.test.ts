@@ -64,8 +64,8 @@ describe("RewardsSimulationLedger (test-only)", () => {
   it("exports only pseudonymous account references and rejects repeat reviews", () => {
     const ledger = new RewardsSimulationLedger();
     const event = ledger.submit({ idempotencyKey: "language:acct_01:001", accountRef: "acct_01", activityCode: "language_exchange_session" }).event;
-    ledger.review(event.eventId, "admin_01", "approve", "verified");
+    ledger.review(event.eventId, "approve", "admin_01", "verified");
     expect(ledger.exportPseudonymous()[0].accountRef).toBe("acct_01");
-    expect(() => ledger.review(event.eventId, "admin_01", "approve", "again")).toThrow("event_not_pending");
+    expect(() => ledger.review(event.eventId, "approve", "admin_01", "again")).toThrow("event_not_pending");
   });
 });
