@@ -581,7 +581,7 @@ export interface ConversationMemory {
 const memoryStore = new Map<string, ConversationMemory>();
 
 export function isHopeConversationMemoryExpired(lastActivityMs: number, now = Date.now()): boolean {
-  return !Number.isFinite(lastActivityMs) || now - lastActivityMs > HOPE_CONVERSATION_MEMORY_TTL_MS;
+  return !Number.isFinite(lastActivityMs) || lastActivityMs > now || now - lastActivityMs > HOPE_CONVERSATION_MEMORY_TTL_MS;
 }
 
 export function pruneExpiredConversationMemory(): number {
