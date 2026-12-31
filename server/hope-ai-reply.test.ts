@@ -213,6 +213,19 @@ describe("HOPE provider text content extraction", () => {
       { type: "text", text: "Second\\u001f line." },
     ])).toBe("First line.\\nSecond line.");
   });
+
+  it("stops inspecting multimodal payloads after the bounded part budget", () => {
+    const content = [
+      ...Array.from({ length: 256 }, () => ({ type: "image_url", image_url: {} })),
+      { type: "text", text: "outside the inspection budget" },
+    ];
+    expect(extractHopeTextContent(content)).toBeNull();
+  });
+
+  it("bounds aggregate text across many multimodal parts", () => {
+    const content = Array.from({ length: 400 }, () => ({ type: "text", text: "x".repeat(100) }));
+    expect(extractHopeTextContent(content)).toHaveLength(16_000);
+  });
 });
 
 describe("HOPE inference signal normalization", () => {
