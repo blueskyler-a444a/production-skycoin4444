@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { resolveLlmConfig, resolveOpenAiCompatibleUrl } from "./llm-config";
+import { resolveLlmConfig, resolveLlmMaxCompletionTokens, resolveOpenAiCompatibleUrl } from "./llm-config";
 import { getLlmRuntimeStats, recordLlmFallback, recordLlmSuccess, resetLlmStatsForTests } from "./llm-stats";
 import { consumeGuestHopeTrial, guestTrialKey, HOPE_AI_GUEST_TRIAL_LIMIT, peekGuestHopeTrial, resetGuestHopeTrialForTests } from "../hope-ai-guest-trial";
 
@@ -9,6 +9,7 @@ afterEach(() => {
   delete process.env.GROQ_API_KEY;
   delete process.env.OPENAI_API_KEY;
   delete process.env.LLM_MODEL;
+  delete process.env.LLM_MAX_COMPLETION_TOKENS;
   resetLlmStatsForTests();
   resetGuestHopeTrialForTests();
 });
@@ -69,5 +70,37 @@ describe("AI status stats and guest trial", () => {
     }
     expect(peekGuestHopeTrial(key).exhausted).toBe(true);
     expect(consumeGuestHopeTrial(key).remaining).toBe(0);
+  });
+});
+
+
+describe("LLM completion-token cap", () => {
+  it("preserves existing behavior when the cap is unset", () => {
+    expect(resolveLlmMaxCompletionTokens()).toBeUndefined();
+    expect(resolveLlmMaxCompletionTokens(500)).toBe(500);
+  });
+
+  it("supplies the configured cap when no request limit is provided", () => {
+    process.env.LLM_MAX_COMPLETION_TOKENS = "800";
+    expect(resolveLlmMaxCompletionTokens()).toBe(800);
+  });
+
+  it("clamps caller limits to the configured ceiling", () => {
+    process.env.LLM_MAX_COMPLETION_TOKENS = "800";
+    expect(resolveLlmMaxCompletionTokens(1200)).toBe(800);
+    expect(resolveLlmMaxCompletionTokens(300)).toBe(300);
+  });
+
+  it.each(["0", "-1", "1.5", "not-a-number", "9007199254740992"])(
+    "rejects an invalid configured cap: %s",
+    value => {
+      process.env.LLM_MAX_COMPLETION_TOKENS = value;
+      expect(() => resolveLlmMaxCompletionTokens(100)).toThrow(/LLM_MAX_COMPLETION_TOKENS/);
+    },
+  );
+
+  it("rejects an invalid caller limit when a cap is enabled", () => {
+    process.env.LLM_MAX_COMPLETION_TOKENS = "800";
+    expect(() => resolveLlmMaxCompletionTokens(0)).toThrow(/positive safe integer/);
   });
 });

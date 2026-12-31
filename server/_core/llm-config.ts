@@ -135,6 +135,24 @@ export function resolveLlmConfig(explicitModel?: string): LlmConfig {
   };
 }
 
+/**
+ * Optional per-request completion-token ceiling. This is an opt-in guardrail:
+ * unset means existing caller/provider behavior is preserved.
+ */
+export function resolveLlmMaxCompletionTokens(requested?: number): number | undefined {
+  const rawLimit = (process.env.LLM_MAX_COMPLETION_TOKENS ?? "").trim();
+  if (!rawLimit) return requested;
+
+  const limit = Number(rawLimit);
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1_000_000) {
+    throw new Error("LLM_MAX_COMPLETION_TOKENS must be a positive safe integer no greater than 1000000");
+  }
+  if (requested !== undefined && (!Number.isSafeInteger(requested) || requested < 1)) {
+    throw new Error("LLM max completion tokens must be a positive safe integer when a token cap is enabled");
+  }
+  return requested === undefined ? limit : Math.min(requested, limit);
+}
+
 export function isLlmConfigured(): boolean {
   return resolveLlmConfig().configured;
 }

@@ -1,6 +1,7 @@
 import {
   groqApiKey as resolveSharedApiKey,
   resolveLlmConfig,
+  resolveLlmMaxCompletionTokens,
 } from "./llm-config";
 import { recordLlmFailure, recordLlmSuccess, recordLlmUsage } from "./llm-stats";
 
@@ -474,6 +475,12 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   const resolvedMaxTokens = max_tokens ?? maxTokens;
   if (typeof resolvedMaxTokens === "number") {
     payload.max_tokens = resolvedMaxTokens;
+  }
+  const cappedMaxTokens = resolveLlmMaxCompletionTokens(
+    typeof payload.max_tokens === "number" ? payload.max_tokens : undefined
+  );
+  if (cappedMaxTokens !== undefined) {
+    payload.max_tokens = cappedMaxTokens;
   }
 
   if (thinking) {

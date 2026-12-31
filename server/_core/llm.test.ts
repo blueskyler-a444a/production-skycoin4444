@@ -106,6 +106,30 @@ describe("LLM_MODEL forwarding", () => {
     expect(String(init?.headers && (init.headers as Record<string, string>).authorization)).toContain("alias-key");
   });
 
+  it("clamps provider completion tokens to the configured ceiling", async () => {
+    process.env.BUILT_IN_FORGE_API_KEY = "test-key";
+    process.env.BUILT_IN_FORGE_API_URL = "https://api.groq.com/openai";
+    process.env.LLM_MODEL = "openai/gpt-oss-20b";
+    process.env.LLM_MAX_COMPLETION_TOKENS = "256";
+
+    const fetchMock = vi.fn(async () =>
+      new Response(JSON.stringify({
+        id: "cmpl",
+        created: 1,
+        model: "openai/gpt-oss-20b",
+        choices: [{ index: 0, message: { role: "assistant", content: "ok" }, finish_reason: "stop" }],
+      }), { status: 200, headers: { "content-type": "application/json" } }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { invokeLLM } = await import("./llm");
+    await invokeLLM({ messages: [{ role: "user", content: "hello" }], max_tokens: 900 });
+
+    const [, init] = fetchMock.mock.calls[0];
+    const payload = JSON.parse(String(init?.body));
+    expect(payload.max_tokens).toBe(256);
+  });
+
   it("throws a clear error when no provider key is configured", async () => {
     const { invokeLLM } = await import("./llm");
     await expect(invokeLLM({ messages: [{ role: "user", content: "hello" }] })).rejects.toThrow(/not configured/);
