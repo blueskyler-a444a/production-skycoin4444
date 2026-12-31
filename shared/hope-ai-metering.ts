@@ -58,7 +58,8 @@ export function billedCostUsd(providerCostUsd: number, marginMultiplier = DEFAUL
 }
 
 export function assertValidTokenCounts(usage: Pick<TokenUsage, "inputTokens" | "outputTokens">): void {
-  for (const [field, value] of Object.entries(usage)) {
+  for (const field of ["inputTokens", "outputTokens"] as const) {
+    const value = usage[field];
     if (!Number.isSafeInteger(value) || value < 0) {
       throw new Error(`Token usage ${field} must be a non-negative safe integer`);
     }
