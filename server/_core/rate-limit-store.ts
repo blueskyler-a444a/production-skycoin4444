@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { ClientRateLimitInfo, Options, Store } from "express-rate-limit";
 import { sql } from "drizzle-orm";
 import { getDb } from "../db";
@@ -7,6 +8,12 @@ import { getDb } from "../db";
  * multiple app instances. Falls back to the default memory store only when
  * the database is unavailable (local tests without DATABASE_URL).
  */
+export function rateLimitBucketKey(prefix: string, key: string): string {
+  if (!prefix || prefix.length > 126) throw new Error("Rate-limit prefix must contain 1–126 characters");
+  const digest = createHash("sha256").update(key).digest("hex");
+  return `${prefix}:${digest}`;
+}
+
 export class MysqlRateLimitStore implements Store {
   windowMs = 60_000;
   prefix: string;
@@ -20,7 +27,7 @@ export class MysqlRateLimitStore implements Store {
   }
 
   async increment(key: string): Promise<ClientRateLimitInfo> {
-    const bucket = `${this.prefix}:${key}`.slice(0, 191);
+    const bucket = rateLimitBucketKey(this.prefix, key);
     const db = await getDb();
     const now = Date.now();
     if (!db) {
@@ -46,7 +53,7 @@ export class MysqlRateLimitStore implements Store {
   }
 
   async decrement(key: string): Promise<void> {
-    const bucket = `${this.prefix}:${key}`.slice(0, 191);
+    const bucket = rateLimitBucketKey(this.prefix, key);
     const db = await getDb();
     if (!db) return;
     await db.execute(sql`
@@ -55,7 +62,7 @@ export class MysqlRateLimitStore implements Store {
   }
 
   async resetKey(key: string): Promise<void> {
-    const bucket = `${this.prefix}:${key}`.slice(0, 191);
+    const bucket = rateLimitBucketKey(this.prefix, key);
     const db = await getDb();
     if (!db) return;
     await db.execute(sql`DELETE FROM rate_limit_windows WHERE bucket_key = ${bucket}`);
