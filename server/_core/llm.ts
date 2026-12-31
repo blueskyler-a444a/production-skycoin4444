@@ -431,6 +431,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   }
 
   const config = resolveLlmConfig(model);
+  const startedAt = Date.now();
   let response: Response;
   try {
     response = await fetchWithBackoff(config.chatUrl, {
@@ -442,13 +443,13 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
       body: JSON.stringify(payload),
     });
   } catch (error) {
-    recordLlmFailure(null);
+    recordLlmFailure(null, Date.now() - startedAt);
     throw error;
   }
 
   if (!response.ok) {
     const errorText = await response.text();
-    recordLlmFailure(response.status);
+    recordLlmFailure(response.status, Date.now() - startedAt);
     throw new Error(
       `LLM invoke failed: ${response.status} ${response.statusText} – ${errorText.slice(0, 300)}`
     );
@@ -459,7 +460,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   if (first && typeof first.content !== "string") {
     first.content = stringifyMessageContent(first.content);
   }
-  recordLlmSuccess();
+  recordLlmSuccess(Date.now() - startedAt);
   if (result.usage) {
     console.info("[LLM] provider usage", {
       model: result.model || resolvedModel || "unknown",
