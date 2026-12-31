@@ -211,6 +211,15 @@ describe("Sentry PII scrubbing", () => {
     expect(scrubbed.message).toContain(SENTRY_REDACTED);
     expect(scrubbed.message).not.toContain("person@example.com");
   });
+
+  it("redacts every email address in a free-form message", () => {
+    const message = "from first@example.com to second@example.org; copy third+tag@example.net";
+    const scrubbed = scrubSentryEvent({ message }) as { message: string };
+    expect(scrubbed.message).toBe(
+      `from ${SENTRY_REDACTED} to ${SENTRY_REDACTED}; copy ${SENTRY_REDACTED}`,
+    );
+    expect(scrubbed.message).not.toMatch(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+  });
 });
 
 describe("Sentry unset-DSN no-op", () => {
