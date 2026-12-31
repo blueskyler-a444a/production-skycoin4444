@@ -840,3 +840,58 @@ export function studyTutorFallback(lesson: SkySchoolLesson, message: string) {
     message.trim() ? `You asked: ${message.trim().slice(0, 180)}` : "Ask a question about this lesson.",
   ].join(" ");
 }
+
+export type SkySchoolCatalogIssue = {
+  code: "duplicate-id" | "missing-track" | "track-course-mismatch" | "invalid-duration" | "invalid-order" | "empty-content" | "invalid-quiz-threshold" | "invalid-question" | "invalid-answer-key" | "missing-badge";
+  entity: string;
+  message: string;
+};
+
+/** Inspect catalog records before they are seeded or exposed to learners. */
+export function validateSkySchoolCatalog(): SkySchoolCatalogIssue[] {
+  const issues: SkySchoolCatalogIssue[] = [];
+  const uniqueIds = <T extends { id: string }>(items: T[], kind: string) => {
+    const seen = new Set<string>();
+    for (const item of items) {
+      if (seen.has(item.id)) issues.push({ code: "duplicate-id", entity: item.id, message: `Duplicate ${kind} id: ${item.id}` });
+      seen.add(item.id);
+    }
+  };
+
+  uniqueIds(SKY_SCHOOL_TRACKS, "track");
+  uniqueIds(SKY_SCHOOL_LESSONS, "lesson");
+  uniqueIds(SKY_SCHOOL_QUIZZES, "quiz");
+  uniqueIds(SKY_SCHOOL_BADGES, "badge");
+
+  const tracks = new Map(SKY_SCHOOL_TRACKS.map((track) => [track.id, track]));
+  const badges = new Set(SKY_SCHOOL_BADGES.map((badge) => badge.id));
+  for (const track of SKY_SCHOOL_TRACKS) {
+    if (!badges.has(track.badgeId)) issues.push({ code: "missing-badge", entity: track.id, message: `Track ${track.id} references missing badge ${track.badgeId}` });
+  }
+  for (const lesson of SKY_SCHOOL_LESSONS) {
+    const track = tracks.get(lesson.trackId);
+    if (!track) issues.push({ code: "missing-track", entity: lesson.id, message: `Lesson ${lesson.id} references missing track ${lesson.trackId}` });
+    else if (lesson.courseId !== track.courseId) issues.push({ code: "track-course-mismatch", entity: lesson.id, message: `Lesson ${lesson.id} course does not match its track` });
+    if (!Number.isInteger(lesson.minutes) || lesson.minutes <= 0 || lesson.minutes > 600) issues.push({ code: "invalid-duration", entity: lesson.id, message: `Lesson ${lesson.id} has an invalid duration` });
+    if (!Number.isInteger(lesson.order) || lesson.order < 1) issues.push({ code: "invalid-order", entity: lesson.id, message: `Lesson ${lesson.id} has an invalid order` });
+    if (!lesson.title.trim() || !lesson.summary.trim() || lesson.body.length === 0 || lesson.body.some((part) => !part.trim()) || lesson.keyPoints.length === 0 || lesson.keyPoints.some((point) => !point.trim()) || !lesson.practice.trim()) {
+      issues.push({ code: "empty-content", entity: lesson.id, message: `Lesson ${lesson.id} is missing learner-facing content` });
+    }
+  }
+  for (const quiz of SKY_SCHOOL_QUIZZES) {
+    const track = tracks.get(quiz.trackId);
+    if (!track) issues.push({ code: "missing-track", entity: quiz.id, message: `Quiz ${quiz.id} references missing track ${quiz.trackId}` });
+    else if (quiz.courseId !== track.courseId) issues.push({ code: "track-course-mismatch", entity: quiz.id, message: `Quiz ${quiz.id} course does not match its track` });
+    if (!Number.isFinite(quiz.passPercent) || quiz.passPercent < 1 || quiz.passPercent > 100) issues.push({ code: "invalid-quiz-threshold", entity: quiz.id, message: `Quiz ${quiz.id} has an invalid pass threshold` });
+    if (quiz.questions.length === 0) issues.push({ code: "invalid-question", entity: quiz.id, message: `Quiz ${quiz.id} has no questions` });
+    for (const question of quiz.questions) {
+      if (!question.id.trim() || !question.prompt.trim() || question.options.length < 2 || question.options.some((option) => !option.trim()) || !question.explanation.trim()) {
+        issues.push({ code: "invalid-question", entity: question.id || quiz.id, message: `Question in ${quiz.id} is incomplete` });
+      }
+      if (!Number.isInteger(question.correctIndex) || question.correctIndex < 0 || question.correctIndex >= question.options.length) {
+        issues.push({ code: "invalid-answer-key", entity: question.id || quiz.id, message: `Question in ${quiz.id} has an invalid answer key` });
+      }
+    }
+  }
+  return issues;
+}
