@@ -583,11 +583,15 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   }
 
   if (!response.ok) {
-    const errorText = await response.text();
+    // Provider bodies may contain echoed prompts, request metadata, or credentials.
+    // Keep operational errors limited to the HTTP status; never serialize the body.
+    try {
+      await response.body?.cancel();
+    } catch {
+      // The body may already be consumed or closed.
+    }
     recordLlmFailure(response.status, Date.now() - startedAt);
-    throw new Error(
-      `LLM invoke failed: ${response.status} ${response.statusText} – ${errorText.slice(0, 300)}`
-    );
+    throw new Error(`LLM invoke failed: HTTP ${response.status}`);
   }
 
   const result = (await response.json()) as InvokeResult;
@@ -629,11 +633,14 @@ export async function listLLMModels(): Promise<ModelsResponse> {
   }));
 
   if (!response.ok) {
-    const errorText = await response.text();
+    // Provider bodies are untrusted and may contain sensitive diagnostic data.
+    try {
+      await response.body?.cancel();
+    } catch {
+      // The body may already be consumed or closed.
+    }
     recordLlmFailure(response.status);
-    throw new Error(
-      `List LLM models failed: ${response.status} ${response.statusText} – ${errorText.slice(0, 300)}`
-    );
+    throw new Error(`List LLM models failed: HTTP ${response.status}`);
   }
 
   return (await response.json()) as ModelsResponse;
