@@ -119,6 +119,56 @@ export function reconcileReport(report) {
   };
 }
 
+export function validateReportSchema(report) {
+  const errors = [];
+  const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+  const isCount = (value) => Number.isSafeInteger(value) && value >= 0;
+  const checkCountRow = (row, label) => {
+    if (!isRecord(row)) {
+      errors.push(label + " must be an object");
+      return;
+    }
+    for (const key of ["files", "physicalLines", "nonblankLines", "blankLines"]) {
+      if (!isCount(row[key])) errors.push(label + "." + key + " must be a nonnegative safe integer");
+    }
+    for (const key of ["blankLineRatio", "nonblankLineRatio"]) {
+      if (typeof row[key] !== "number" || !Number.isFinite(row[key]) || row[key] < 0 || row[key] > 1) {
+        errors.push(label + "." + key + " must be a finite number from 0 to 1");
+      }
+    }
+    if (isCount(row.physicalLines) && isCount(row.nonblankLines) && isCount(row.blankLines)
+      && row.nonblankLines + row.blankLines !== row.physicalLines) {
+      errors.push(label + " line counts do not add up");
+    }
+  };
+
+  if (!isRecord(report)) return { valid: false, errors: ["report must be an object"] };
+  if (report.schemaVersion !== 2) errors.push("schemaVersion must equal 2");
+  if (typeof report.countingMethod !== "string" || !report.countingMethod) errors.push("countingMethod must be a nonempty string");
+  if (!isCount(report.filesCounted)) errors.push("filesCounted must be a nonnegative safe integer");
+  if (!isRecord(report.categories)) errors.push("categories must be an object");
+  else for (const [key, row] of Object.entries(report.categories)) checkCountRow(row, "categories." + key);
+  if (!isRecord(report.languages)) errors.push("languages must be an object");
+  else {
+    for (const [key, row] of Object.entries(report.languages)) {
+      checkCountRow(row, "languages." + key);
+      if (isRecord(row) && !isRecord(row.categories)) errors.push("languages." + key + ".categories must be an object");
+    }
+  }
+  checkCountRow(report.total, "total");
+  if (isCount(report.filesCounted) && isRecord(report.total) && isCount(report.total.files)
+    && report.filesCounted !== report.total.files) errors.push("filesCounted must equal total.files");
+  if (!isRecord(report.skipped)) errors.push("skipped must be an object");
+  else for (const key of ["excluded-generated", "excluded-metadata", "excluded-binary", "unreadable"]) {
+    if (!isCount(report.skipped[key])) errors.push("skipped." + key + " must be a nonnegative safe integer");
+  }
+  if (!isRecord(report.reconciliation) || typeof report.reconciliation.consistent !== "boolean"
+    || !Array.isArray(report.reconciliation.mismatches)) {
+    errors.push("reconciliation must include a boolean consistent field and mismatches array");
+  }
+  return { valid: errors.length === 0, errors };
+}
+
 export function buildReport(paths, readFile = (path) => readFileSync(path, "utf8")) {
   const categories = {};
   const languages = {};
@@ -179,6 +229,8 @@ export function buildReport(paths, readFile = (path) => readFileSync(path, "utf8
     skipped,
   };
   report.reconciliation = reconcileReport(report);
+  const validation = validateReportSchema(report);
+  if (!validation.valid) throw new Error("LOC report schema validation failed: " + validation.errors.join("; "));
   return report;
 }
 
