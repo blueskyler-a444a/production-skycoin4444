@@ -26,6 +26,7 @@ import {
 import { handleFromTickerMessage, sanitizePublicTickerItems } from "@shared/public-ticker";
 import { SKY444T_TOKEN } from "@shared/sky444t-treasury";
 import { creditSandboxAmount, getTreasurySnapshot, getImpactSummary } from "./ecosystem-pillars-store";
+import { learningActivityMessage } from "./learning-event-privacy";
 
 type ProfileRow = {
   userId: number;
@@ -209,7 +210,7 @@ function actionMessage(handle: string, action: EngagementAction, xp: number) {
     marketplaceShop: "checked out a Super Shop sandbox cart",
     languagePractice: "practiced in Language Exchange",
   };
-  return `${handle} ${labels[action]} · +${xp} XP`;
+  return learningActivityMessage(action, xp) ?? `${handle} ${labels[action]} · +${xp} XP`;
 }
 
 async function actorHandle(userId: number) {
