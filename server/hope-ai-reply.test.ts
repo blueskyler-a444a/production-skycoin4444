@@ -8,7 +8,7 @@ import {
   parseHopeModelOutput,
   polishHopeReply,
 } from "@shared/hope-ai-reply";
-import { buildHopeContext, generateHopeResponse, inferEmotionalState } from "./hope-ai-engine";
+import { buildHopeContext, buildHopeTutorProgress, buildHopeTutorProgressPrompt, generateHopeResponse, inferEmotionalState } from "./hope-ai-engine";
 import { hopeModeSystemPrompt } from "@shared/hope-ai-modes";
 
 const invokeLLMMock = vi.fn();
@@ -258,5 +258,40 @@ describe("HOPE user-controlled in-process memory controls", () => {
     expect(getConversationMemory(other).messages[0].content).toBe("other message");
     expect(clearConversationMemory(owner)).toBe(false);
     clearConversationMemory(other);
+  });
+});
+
+
+describe("HOPE tutor learning progress", () => {
+  it("normalizes and bounds completed topics and current learning context", () => {
+    const progress = buildHopeTutorProgress({
+      currentTopic: "  Fractions  ",
+      completedTopics: ["", "Addition", "Subtraction", "Multiplication", "Division", "Decimals", "Ratios", "Percentages", "Geometry", "Algebra", "Graphs", "Equations", "Probability", "Statistics"],
+      recentQuizScore: 87,
+      learningGoal: "Prepare for the next math assessment",
+    });
+    expect(progress.currentTopic).toBe("Fractions");
+    expect(progress.completedTopics).toHaveLength(12);
+    expect(progress.completedTopics[0]).toBe("Subtraction");
+    expect(progress.recentQuizScore).toBe(87);
+    expect(progress.learningGoal).toContain("math assessment");
+  });
+
+  it("rejects invalid scores and malformed progress fields", () => {
+    expect(buildHopeTutorProgress({
+      currentTopic: 42 as never,
+      completedTopics: "not-an-array" as never,
+      recentQuizScore: 140,
+      learningGoal: "  ",
+    })).toEqual({ completedTopics: [] });
+    expect(buildHopeTutorProgress({ recentQuizScore: Number.NaN })).toEqual({ completedTopics: [] });
+  });
+
+  it("builds bounded progress context only for Sky School Tutor mode", () => {
+    const progress = { currentTopic: "Fractions", completedTopics: ["Addition"], recentQuizScore: 90 };
+    const tutorPrompt = buildHopeTutorProgressPrompt("sky-school-tutor", progress);
+    expect(tutorPrompt).toContain("<tutor_progress>");
+    expect(tutorPrompt).toContain('"currentTopic":"Fractions"');
+    expect(buildHopeTutorProgressPrompt("companion", progress)).toBeUndefined();
   });
 });
