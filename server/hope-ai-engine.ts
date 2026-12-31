@@ -156,7 +156,48 @@ Unpredictable but brilliant. Use this sparingly — it's a feature, not a bug.`,
 
 // ─── Signal Inference ─────────────────────────────────────────────────────────
 
+// Clamp untrusted signal values before they affect inference or energy scoring.
+const HOPE_SIGNAL_LIMITS = {
+  typingWpm: [0, 300],
+  backspaceRate: [0, 100],
+  pausePatternMs: [0, 60_000],
+  scrollVelocityPx: [0, 10_000],
+  scrollDepthPct: [0, 100],
+  sessionDurationMs: [0, 7 * 24 * 60 * 60 * 1000],
+  idleTimeMs: [0, 7 * 24 * 60 * 60 * 1000],
+  timeOfDay: [0, 23],
+  recentPostCount: [0, 10_000],
+  recentLikeCount: [0, 10_000],
+  recentTradeCount: [0, 10_000],
+  platformEngagementScore: [0, 100],
+  clicksPerMinute: [0, 600],
+} as const;
+
+export function normalizeHopeSignalNumbers(signals: UserSignals): UserSignals {
+  const normalized: UserSignals = { ...signals };
+  for (const [key, [minimum, maximum]] of Object.entries(HOPE_SIGNAL_LIMITS)) {
+    const value = signals[key as keyof typeof HOPE_SIGNAL_LIMITS];
+    normalized[key as keyof typeof HOPE_SIGNAL_LIMITS] =
+      typeof value === "number" && Number.isFinite(value)
+        ? Math.min(maximum, Math.max(minimum, value))
+        : undefined;
+  }
+
+  normalized.recentMessageSentiments = Array.isArray(signals.recentMessageSentiments)
+    ? signals.recentMessageSentiments
+        .slice(-12)
+        .filter((value): value is number => typeof value === "number" && Number.isFinite(value))
+        .map(value => Math.min(1, Math.max(-1, value)))
+    : undefined;
+
+  if (normalized.preferredTone && !Object.prototype.hasOwnProperty.call(TONE_PERSONAS, normalized.preferredTone)) {
+    normalized.preferredTone = undefined;
+  }
+  return normalized;
+}
+
 export function inferEmotionalState(signals: UserSignals): HopeAnalysis {
+  signals = normalizeHopeSignalNumbers(signals);
   let stateScores: Record<EmotionalState, number> = {
     calm: 0, focused: 0, anxious: 0, excited: 0, frustrated: 0,
     sad: 0, confident: 0, lost: 0, inspired: 0, tired: 0, neutral: 5,
