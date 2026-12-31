@@ -183,14 +183,19 @@ describe("LLM_MODEL forwarding", () => {
   });
 
   it("rejects excess concurrent requests and releases the slot after completion", async () => {
+    const { getLlmRuntimeStats, resetLlmStatsForTests: resetRuntimeStats } = await import("./llm-stats");
+    const { resolveLlmConfig } = await import("./llm-config");
+    resetRuntimeStats();
     let release!: () => void;
     const { getActiveLlmRequestCount, withLlmConcurrencyLimit } = await import("./llm");
     const first = withLlmConcurrencyLimit(() => new Promise<void>((resolve) => { release = resolve; }), 1);
     expect(getActiveLlmRequestCount()).toBe(1);
+    expect(getLlmRuntimeStats(resolveLlmConfig()).activeRequestCount).toBe(1);
     await expect(withLlmConcurrencyLimit(async () => "second", 1)).rejects.toThrow(/concurrency limit reached/);
     release();
     await first;
     expect(getActiveLlmRequestCount()).toBe(0);
+    expect(getLlmRuntimeStats(resolveLlmConfig()).activeRequestCount).toBe(0);
     await expect(withLlmConcurrencyLimit(async () => "after release", 1)).resolves.toBe("after release");
   });
 

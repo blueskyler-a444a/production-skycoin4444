@@ -2,7 +2,7 @@ import {
   groqApiKey as resolveSharedApiKey,
   resolveLlmConfig,
 } from "./llm-config";
-import { recordLlmFailure, recordLlmRetry, recordLlmSuccess } from "./llm-stats";
+import { recordLlmFailure, recordLlmRequestEnd, recordLlmRequestStart, recordLlmRetry, recordLlmSuccess } from "./llm-stats";
 
 export { resolveOpenAiCompatibleUrl } from "./llm-config";
 
@@ -357,10 +357,12 @@ export async function withLlmConcurrencyLimit<T>(
     throw new Error("LLM concurrency limit reached");
   }
   activeLlmRequests += 1;
+  recordLlmRequestStart();
   try {
     return await operation();
   } finally {
     activeLlmRequests -= 1;
+    recordLlmRequestEnd();
   }
 }
 
