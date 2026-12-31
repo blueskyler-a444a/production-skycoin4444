@@ -1,3 +1,4 @@
+import { TRPCError } from "@trpc/server";
 import {
   groqApiKey as resolveSharedApiKey,
   resolveLlmConfig,
@@ -333,12 +334,11 @@ export function resolveTotalTimeoutMs(raw = process.env.LLM_TOTAL_TIMEOUT_MS): n
   return value;
 }
 
-export class LlmConcurrencyLimitError extends Error {
-  readonly code = "LLM_CONCURRENCY_LIMIT";
-  readonly statusCode = 429;
+export class LlmConcurrencyLimitError extends TRPCError {
+  readonly reasonCode = "LLM_CONCURRENCY_LIMIT";
 
   constructor() {
-    super("LLM concurrency limit reached");
+    super({ code: "TOO_MANY_REQUESTS", message: "LLM concurrency limit reached" });
     this.name = "LlmConcurrencyLimitError";
   }
 }
