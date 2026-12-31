@@ -126,7 +126,7 @@ describe("LLM_MODEL forwarding", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it("records a model-list network failure without retrying cancellation", async () => {
+  it("fails fast on a cancelled model-list request", async () => {
     process.env.BUILT_IN_FORGE_API_KEY = "test-key";
     const fetchMock = vi.fn(async () => { throw new DOMException("aborted", "AbortError"); });
     vi.stubGlobal("fetch", fetchMock);
