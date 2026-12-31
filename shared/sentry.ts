@@ -109,7 +109,7 @@ function shouldRedactKey(key: string): boolean {
 }
 
 function scrubUrl(value: string): string {
-  return value.replace(/\\bhttps?:\\/\\/[^\\s<>"']+/gi, (candidate) => {
+  return value.replace(/\bhttps?:\/\/[^\s<>"']+/gi, (candidate) => {
     // Keep sentence punctuation outside the URL so the surrounding message is preserved.
     const trailing = candidate.match(/[),.;!?]+$/)?.[0] ?? "";
     const rawUrl = trailing ? candidate.slice(0, -trailing.length) : candidate;
