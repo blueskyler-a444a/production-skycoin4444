@@ -191,7 +191,7 @@ describe("LLM_MODEL forwarding", () => {
     const first = withLlmConcurrencyLimit(() => new Promise<void>((resolve) => { release = resolve; }), 1);
     expect(getActiveLlmRequestCount()).toBe(1);
     expect(getLlmRuntimeStats(resolveLlmConfig()).activeRequestCount).toBe(1);
-    await expect(withLlmConcurrencyLimit(async () => "second", 1)).rejects.toThrow(/concurrency limit reached/);
+    await expect(withLlmConcurrencyLimit(async () => "second", 1)).rejects.toMatchObject({ code: "LLM_CONCURRENCY_LIMIT", statusCode: 429 });
     release();
     await first;
     expect(getActiveLlmRequestCount()).toBe(0);
