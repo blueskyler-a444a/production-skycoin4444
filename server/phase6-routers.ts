@@ -323,7 +323,7 @@ export const hopeAIRouter = router({
     }),
   // ─── Chat History Persistence ─────────────────────────────────────────────
   getChatHistory: protectedProcedure
-    .input(z.object({ limit: z.number().int().min(1).max(100).default(50), sessionId: hopeAiSessionIdSchema.optional() }).strict())
+    .input(z.object({ consent: z.literal(true), limit: z.number().int().min(1).max(100).default(50), sessionId: hopeAiSessionIdSchema.optional() }).strict())
     .query(async ({ ctx, input }) => {
       const { getHopeAIChatHistory } = await import("./db");
       const history = await getHopeAIChatHistory(ctx.user!.id, input.limit, input.sessionId);
@@ -331,7 +331,7 @@ export const hopeAIRouter = router({
       return history.reverse().map(m => ({ role: m.role, content: m.content, tone: m.tone, emotionalState: m.emotionalState, createdAt: m.createdAt }));
     }),
   saveChatMessage: protectedProcedure
-    .input(z.object({ role: z.enum(["user", "assistant"]), content: z.string().trim().min(1).max(8000), tone: z.string().max(40).optional(), emotionalState: z.string().max(40).optional(), sessionId: hopeAiSessionIdSchema.optional() }).strict())
+    .input(z.object({ consent: z.literal(true), role: z.enum(["user", "assistant"]), content: z.string().trim().min(1).max(8000), tone: z.string().max(40).optional(), emotionalState: z.string().max(40).optional(), sessionId: hopeAiSessionIdSchema.optional() }).strict())
     .mutation(async ({ ctx, input }) => {
       const { saveHopeAIMessage } = await import("./db");
       return saveHopeAIMessage({ userId: ctx.user!.id, role: input.role, content: input.content, tone: input.tone, emotionalState: input.emotionalState, sessionId: input.sessionId });

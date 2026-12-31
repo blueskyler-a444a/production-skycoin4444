@@ -101,7 +101,7 @@ export default function HopeAI() {
 
   // Load chat history from DB on mount (authenticated users only)
   const { data: savedHistory } = trpc.hopeAI.getChatHistory.useQuery(
-    { limit: 50, sessionId },
+    { consent: true, limit: 50, sessionId },
     { enabled: !!user && saveHistoryConsent, staleTime: Infinity }
   );
 
@@ -153,7 +153,7 @@ export default function HopeAI() {
       }
       aiCredits.refetch();
       // Persist assistant message to DB
-      if (user && saveHistoryConsent) saveMessage.mutate({ role: "assistant", content: data.message, tone: data.tone, emotionalState: data.emotionalState, sessionId });
+      if (user && saveHistoryConsent) saveMessage.mutate({ consent: true, role: "assistant", content: data.message, tone: data.tone, emotionalState: data.emotionalState, sessionId });
     },
     onError(error) {
       if (failedMessageIdRef.current) {
@@ -232,7 +232,7 @@ export default function HopeAI() {
     setMsgCount(c => c + 1);
     // Persist user message to DB
     if (user) {
-      if (saveHistoryConsent) saveMessage.mutate({ role: "user", content: userMsg.content, sessionId });
+      if (saveHistoryConsent) saveMessage.mutate({ consent: true, role: "user", content: userMsg.content, sessionId });
       markOnboardingFlag(ONBOARDING_HOPE_KEY);
     }
     const words = userMsg.content.toLowerCase().split(/\s+/).filter(w => w.length > 4);
