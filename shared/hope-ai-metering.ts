@@ -41,6 +41,7 @@ export function resolveTokenUsage(input: {
 }
 
 export function groqProviderCostUsd(usage: Pick<TokenUsage, "inputTokens" | "outputTokens">): number {
+  assertValidTokenCounts(usage);
   const input = (usage.inputTokens / 1_000_000) * GROQ_LLAMA_31_8B_INSTANT.inputUsdPerMillion;
   const output = (usage.outputTokens / 1_000_000) * GROQ_LLAMA_31_8B_INSTANT.outputUsdPerMillion;
   return input + output;
@@ -56,11 +57,28 @@ export function billedCostUsd(providerCostUsd: number, marginMultiplier = DEFAUL
   return providerCostUsd * marginMultiplier;
 }
 
+export function assertValidTokenCounts(usage: Pick<TokenUsage, "inputTokens" | "outputTokens">): void {
+  for (const field of ["inputTokens", "outputTokens"] as const) {
+    const value = usage[field];
+    if (!Number.isSafeInteger(value) || value < 0) {
+      throw new Error(`Token usage ${field} must be a non-negative safe integer`);
+    }
+  }
+}
+
 export function usdToMicroUsd(usd: number): number {
-  return Math.max(1, Math.ceil(usd * MICRO_USD_PER_USD));
+  if (!Number.isFinite(usd) || usd < 0) {
+    throw new Error("USD amount must be finite and non-negative");
+  }
+  const microUsd = Math.ceil(usd * MICRO_USD_PER_USD);
+  if (!Number.isSafeInteger(microUsd)) throw new Error("USD amount exceeds safe micro-USD precision");
+  return Math.max(1, microUsd);
 }
 
 export function microUsdToUsd(microUsd: number): number {
+  if (!Number.isSafeInteger(microUsd) || microUsd < 0) {
+    throw new Error("Micro-USD amount must be a non-negative safe integer");
+  }
   return microUsd / MICRO_USD_PER_USD;
 }
 
@@ -96,6 +114,15 @@ export function unitEconomicsFromEvents(events: Array<{
   providerCostUsd: number;
   billedMicroUsd: number;
 }>) {
+  for (const event of events) {
+    assertValidTokenCounts(event);
+    if (!Number.isFinite(event.providerCostUsd) || event.providerCostUsd < 0) {
+      throw new Error("Provider cost must be finite and non-negative");
+    }
+    if (!Number.isSafeInteger(event.billedMicroUsd) || event.billedMicroUsd < 0) {
+      throw new Error("Billed micro-USD must be a non-negative safe integer");
+    }
+  }
   const totalInputTokens = events.reduce((sum, event) => sum + event.inputTokens, 0);
   const totalOutputTokens = events.reduce((sum, event) => sum + event.outputTokens, 0);
   const estimatedGroqCostUsd = events.reduce((sum, event) => sum + event.providerCostUsd, 0);
