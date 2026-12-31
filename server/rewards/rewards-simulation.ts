@@ -164,7 +164,7 @@ export class RewardsSimulationLedger {
 
   approvedBalance(accountRef: string): number {
     return this.history(accountRef)
-      .filter((event) => event.status === "approved")
+      .filter((event) => event.status === "approved" || (event.status === "reversed" && event.pointsDelta < 0))
       .reduce((total, event) => total + event.pointsDelta, 0);
   }
 
