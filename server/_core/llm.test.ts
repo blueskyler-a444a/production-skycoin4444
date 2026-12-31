@@ -128,6 +128,18 @@ describe("LLM_MODEL forwarding", () => {
     expect(() => resolveMaxTokens({ max_tokens: 0, maxTokens: 512 })).toThrow(/positive safe integer/);
   });
 
+
+  it("resolves a bounded configurable per-attempt request timeout", async () => {
+    const { resolveRequestTimeoutMs } = await import("./llm");
+    expect(resolveRequestTimeoutMs(undefined)).toBe(20_000);
+    expect(resolveRequestTimeoutMs("")).toBe(20_000);
+    expect(resolveRequestTimeoutMs("5000")).toBe(5_000);
+    expect(resolveRequestTimeoutMs("120000")).toBe(120_000);
+    for (const invalid of ["999", "120001", "1.5", "NaN", "not-a-number"]) {
+      expect(() => resolveRequestTimeoutMs(invalid)).toThrow(/LLM_REQUEST_TIMEOUT_MS/);
+    }
+  });
+
   it("throws a clear error when no provider key is configured", async () => {
     const { invokeLLM } = await import("./llm");
     await expect(invokeLLM({ messages: [{ role: "user", content: "hello" }] })).rejects.toThrow(/not configured/);
