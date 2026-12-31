@@ -15,6 +15,7 @@ import {
 import { ENV } from './_core/env';
 import { shouldPromoteOpenIdToAdmin } from './_core/admin-pgp';
 import { computeCampaignImpact, EMPTY_CAMPAIGN_IMPACT } from "@shared/charity-impact";
+import { requireHopeAIHistoryDatabase } from "./hope-ai-history-storage";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -2524,8 +2525,7 @@ export const db = new Proxy({} as NonNullable<ReturnType<typeof drizzle>>, {
 
 // ─── HopeAI Chat History ──────────────────────────────────────────────────────
 export async function saveHopeAIMessage(data: { userId: number; role: "user" | "assistant"; content: string; tone?: string; emotionalState?: string; sessionId?: string }) {
-  const db = await getDb();
-  if (!db) return null;
+  const db = requireHopeAIHistoryDatabase(await getDb());
   const [result] = await db.insert(hopeAIChatHistory).values({
     userId: data.userId,
     role: data.role,
@@ -2539,8 +2539,7 @@ export async function saveHopeAIMessage(data: { userId: number; role: "user" | "
 }
 
 export async function getHopeAIChatHistory(userId: number, limit = 50, sessionId?: string) {
-  const db = await getDb();
-  if (!db) return [];
+  const db = requireHopeAIHistoryDatabase(await getDb());
   const conditions = sessionId
     ? and(eq(hopeAIChatHistory.userId, userId), eq(hopeAIChatHistory.sessionId, sessionId))
     : eq(hopeAIChatHistory.userId, userId);
@@ -2551,8 +2550,7 @@ export async function getHopeAIChatHistory(userId: number, limit = 50, sessionId
 }
 
 export async function clearHopeAIChatHistory(userId: number, sessionId?: string) {
-  const db = await getDb();
-  if (!db) return;
+  const db = requireHopeAIHistoryDatabase(await getDb());
   const conditions = sessionId
     ? and(eq(hopeAIChatHistory.userId, userId), eq(hopeAIChatHistory.sessionId, sessionId))
     : eq(hopeAIChatHistory.userId, userId);
