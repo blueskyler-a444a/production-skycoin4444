@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { classifyFile, countText, calculateLineRatios, buildReport, reconcileReport } from "./loc-audit.mjs";
+import { classifyFile, countText, calculateLineRatios, buildReport, reconcileReport, validateReportSchema } from "./loc-audit.mjs";
 
 test("counts LF, CRLF, blank, and final newline correctly", () => {
   assert.deepEqual(countText("alpha\n\n beta\n"), {
@@ -67,4 +67,19 @@ test("detects a category total mismatch", () => {
   const result = reconcileReport(report);
   assert.equal(result.consistent, false);
   assert.ok(result.mismatches.includes("category totals do not match overall totals"));
+});
+
+test("validates the LOC report schema and rejects malformed totals", () => {
+  const valid = buildReport(["scripts/loc-audit.test.mjs", "scripts/loc-audit.mjs"]);
+  assert.deepEqual(validateReportSchema(valid), { valid: true, errors: [] });
+
+  const invalid = {
+    ...valid,
+    filesCounted: -1,
+    total: { ...valid.total, blankLineRatio: 1.5 },
+  };
+  const result = validateReportSchema(invalid);
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.includes("filesCounted must be a nonnegative safe integer"));
+  assert.ok(result.errors.includes("total.blankLineRatio must be a finite number from 0 to 1"));
 });
