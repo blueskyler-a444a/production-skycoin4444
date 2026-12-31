@@ -117,6 +117,15 @@ describe("LLM_MODEL forwarding", () => {
     }
   });
 
+
+  it("resolves snake_case and camelCase max-token aliases consistently", async () => {
+    const { resolveMaxTokens } = await import("./llm");
+    expect(resolveMaxTokens({ max_tokens: 128, maxTokens: 512 })).toBe(128);
+    expect(resolveMaxTokens({ maxTokens: 512 })).toBe(512);
+    expect(resolveMaxTokens({})).toBeUndefined();
+    expect(() => resolveMaxTokens({ max_tokens: 0, maxTokens: 512 })).toThrow(/positive safe integer/);
+  });
+
   it("throws a clear error when no provider key is configured", async () => {
     const { invokeLLM } = await import("./llm");
     await expect(invokeLLM({ messages: [{ role: "user", content: "hello" }] })).rejects.toThrow(/not configured/);
