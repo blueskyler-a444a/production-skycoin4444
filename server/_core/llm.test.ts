@@ -136,7 +136,8 @@ describe("LLM_MODEL forwarding", () => {
     await expect(invokeLLM({ messages: [{ role: "user", content: "hello" }] })).rejects.toThrow(/404/);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
-
+  });
+});
 
 describe("LLM provider response validation", () => {
   afterEach(() => {
