@@ -597,7 +597,6 @@ function getMutableConversationMemory(userId: string): ConversationMemory {
   const now = Date.now();
   const existing = memoryStore.get(userId);
   if (existing && now - existing.lastActivityMs <= HOPE_CONVERSATION_MEMORY_TTL_MS) {
-    existing.lastActivityMs = now;
     return existing;
   }
   if (existing) memoryStore.delete(userId);
