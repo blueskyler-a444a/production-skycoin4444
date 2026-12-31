@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { createOrGetQuizAttempt } from "@shared/sky-school-quiz-idempotency";
 import { getDb } from "./db";
 import {
   SKY_SCHOOL_BADGES,
@@ -364,52 +365,35 @@ export async function submitAcademyQuiz(
       return { success: false as const, message: "Quiz submission is temporarily unavailable. Please retry." };
     }
 
-    const existing = await db.select().from(skySchoolQuizAttempts).where(and(
-      eq(skySchoolQuizAttempts.userId, userId),
-      eq(skySchoolQuizAttempts.quizId, quizId),
-      eq(skySchoolQuizAttempts.clientRequestId, clientRequestId),
-    )).limit(1);
-
-    if (existing[0]) {
-      answers = existing[0].answers;
-      scored = {
-        ...scoreQuiz(quiz, answers),
-        percent: existing[0].percent,
-        passed: existing[0].passed,
-      };
-      duplicateSubmission = true;
-    } else {
-      try {
-        await db.insert(skySchoolQuizAttempts).values({
-          userId,
-          quizId,
-          trackId: quiz.trackId,
-          answers,
-          percent: scored.percent,
-          passed: scored.passed,
-          clientRequestId,
-        });
-      } catch (error) {
-        // Concurrent retries can both miss the initial read. The unique
-        // constraint elects one winner; the loser reads and reuses that row.
-        const duplicateCode = (error as { code?: string; cause?: { code?: string } })?.code
-          ?? (error as { cause?: { code?: string } })?.cause?.code;
-        if (duplicateCode !== "ER_DUP_ENTRY" && duplicateCode !== "SQLITE_CONSTRAINT_UNIQUE") throw error;
-        const raced = await db.select().from(skySchoolQuizAttempts).where(and(
-          eq(skySchoolQuizAttempts.userId, userId),
-          eq(skySchoolQuizAttempts.quizId, quizId),
-          eq(skySchoolQuizAttempts.clientRequestId, clientRequestId),
+    const persisted = await createOrGetQuizAttempt({
+      find: async (key) => {
+        const rows = await db.select().from(skySchoolQuizAttempts).where(and(
+          eq(skySchoolQuizAttempts.userId, key.userId),
+          eq(skySchoolQuizAttempts.quizId, key.quizId),
+          eq(skySchoolQuizAttempts.clientRequestId, key.clientRequestId),
         )).limit(1);
-        if (!raced[0]) throw error;
-        answers = raced[0].answers;
-        scored = {
-          ...scoreQuiz(quiz, answers),
-          percent: raced[0].percent,
-          passed: raced[0].passed,
-        };
-        duplicateSubmission = true;
-      }
-    }
+        return rows[0] ?? null;
+      },
+      insert: async (attempt) => {
+        await db.insert(skySchoolQuizAttempts).values(attempt);
+      },
+    }, {
+      userId,
+      quizId,
+      trackId: quiz.trackId,
+      answers,
+      percent: scored.percent,
+      passed: scored.passed,
+      clientRequestId,
+    });
+
+    answers = persisted.attempt.answers;
+    scored = {
+      ...scoreQuiz(quiz, answers),
+      percent: persisted.attempt.percent,
+      passed: persisted.attempt.passed,
+    };
+    duplicateSubmission = !persisted.created;
   } else {
     // Backward-compatible path for older clients. These requests do not have
     // cross-process retry protection until the client sends clientRequestId.
