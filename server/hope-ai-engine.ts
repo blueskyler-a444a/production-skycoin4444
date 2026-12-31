@@ -535,12 +535,16 @@ export function quickSentimentScore(text: string): number {
 
 // ─── Conversation Memory ──────────────────────────────────────────────────────
 
+export const HOPE_CONVERSATION_MEMORY_MAX_USERS = 10_000;
+export const HOPE_CONVERSATION_MEMORY_TTL_MS = 24 * 60 * 60 * 1000;
+
 export interface ConversationMemory {
   userId: string;
   messages: Array<{ role: "user" | "assistant"; content: string; timestamp: number; tone: ToneMode; emotionalState: EmotionalState }>;
   dominantStates: EmotionalState[];
   toneHistory: ToneMode[];
   sessionStartMs: number;
+  lastActivityMs: number;
   totalMessages: number;
   breakthroughMoments: string[];  // notable insights or shifts
 }
@@ -548,18 +552,46 @@ export interface ConversationMemory {
 const memoryStore = new Map<string, ConversationMemory>();
 
 export function getConversationMemory(userId: string): ConversationMemory {
-  if (!memoryStore.has(userId)) {
-    memoryStore.set(userId, {
-      userId,
-      messages: [],
-      dominantStates: [],
-      toneHistory: [],
-      sessionStartMs: Date.now(),
-      totalMessages: 0,
-      breakthroughMoments: [],
-    });
+  const now = Date.now();
+  const existing = memoryStore.get(userId);
+  if (existing && now - existing.lastActivityMs <= HOPE_CONVERSATION_MEMORY_TTL_MS) {
+    existing.lastActivityMs = now;
+    return existing;
   }
-  return memoryStore.get(userId)!;
+  if (existing) memoryStore.delete(userId);
+
+  // Only scan the bounded store when admitting a new user, not on every read.
+  if (memoryStore.size >= HOPE_CONVERSATION_MEMORY_MAX_USERS) {
+    for (const [storedUserId, memory] of memoryStore) {
+      if (now - memory.lastActivityMs > HOPE_CONVERSATION_MEMORY_TTL_MS) {
+        memoryStore.delete(storedUserId);
+      }
+    }
+    if (memoryStore.size >= HOPE_CONVERSATION_MEMORY_MAX_USERS) {
+      let leastRecentlyActiveUserId: string | undefined;
+      let leastRecentlyActiveAt = Number.POSITIVE_INFINITY;
+      for (const [storedUserId, memory] of memoryStore) {
+        if (memory.lastActivityMs < leastRecentlyActiveAt) {
+          leastRecentlyActiveAt = memory.lastActivityMs;
+          leastRecentlyActiveUserId = storedUserId;
+        }
+      }
+      if (leastRecentlyActiveUserId !== undefined) memoryStore.delete(leastRecentlyActiveUserId);
+    }
+  }
+
+  const memory: ConversationMemory = {
+    userId,
+    messages: [],
+    dominantStates: [],
+    toneHistory: [],
+    sessionStartMs: now,
+    lastActivityMs: now,
+    totalMessages: 0,
+    breakthroughMoments: [],
+  };
+  memoryStore.set(userId, memory);
+  return memory;
 }
 
 export function updateConversationMemory(
@@ -577,9 +609,12 @@ export function updateConversationMemory(
     { role: "assistant", content: assistantMessage, timestamp: now, tone, emotionalState: state }
   );
 
+  memory.lastActivityMs = now;
   memory.dominantStates.push(state);
   memory.toneHistory.push(tone);
   memory.totalMessages += 1;
+  if (memory.dominantStates.length > 40) memory.dominantStates = memory.dominantStates.slice(-40);
+  if (memory.toneHistory.length > 40) memory.toneHistory = memory.toneHistory.slice(-40);
 
   // Keep last 20 messages in memory
   if (memory.messages.length > 40) {
@@ -592,6 +627,9 @@ export function updateConversationMemory(
   const isPositive = ["confident", "inspired", "excited", "focused"].includes(state);
   if (wasNegative && isPositive) {
     memory.breakthroughMoments.push(`Shifted from ${recentStates[0]} to ${state} at ${new Date(now).toISOString()}`);
+    if (memory.breakthroughMoments.length > 20) {
+      memory.breakthroughMoments = memory.breakthroughMoments.slice(-20);
+    }
   }
 }
 

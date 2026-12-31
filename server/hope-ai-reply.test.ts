@@ -10,7 +10,7 @@ import {
   polishHopeReply,
   sanitizeHopeFollowUpChip,
 } from "@shared/hope-ai-reply";
-import { generateHopeResponse, inferEmotionalState, normalizeHopePromptContext, normalizeHopeSignalNumbers } from "./hope-ai-engine";
+import { clearConversationMemory, generateHopeResponse, getConversationMemory, inferEmotionalState, normalizeHopePromptContext, normalizeHopeSignalNumbers, updateConversationMemory, HOPE_CONVERSATION_MEMORY_MAX_USERS, HOPE_CONVERSATION_MEMORY_TTL_MS } from "./hope-ai-engine";
 import { hopeModeSystemPrompt } from "@shared/hope-ai-modes";
 
 const invokeLLMMock = vi.fn();
@@ -225,6 +225,54 @@ describe("HOPE provider text content extraction", () => {
   it("bounds aggregate text across many multimodal parts", () => {
     const content = Array.from({ length: 400 }, () => ({ type: "text", text: "x".repeat(100) }));
     expect(extractHopeTextContent(content)).toHaveLength(16_000);
+  });
+});
+
+describe("HOPE in-process conversation memory bounds", () => {
+  it("expires inactive user memory after the retention window", () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-12-31T00:00:00.000Z"));
+      updateConversationMemory("hope-memory-expiry", "hello", "hi", "empathetic", "neutral");
+      expect(getConversationMemory("hope-memory-expiry").totalMessages).toBe(1);
+
+      vi.advanceTimersByTime(HOPE_CONVERSATION_MEMORY_TTL_MS + 1);
+      expect(getConversationMemory("hope-memory-expiry").totalMessages).toBe(0);
+    } finally {
+      clearConversationMemory("hope-memory-expiry");
+      vi.useRealTimers();
+    }
+  });
+
+  it("evicts the least recently active entry when the user cap is reached", () => {
+    updateConversationMemory("hope-memory-oldest", "hello", "hi", "empathetic", "neutral");
+    for (let index = 0; index < HOPE_CONVERSATION_MEMORY_MAX_USERS; index += 1) {
+      getConversationMemory(`hope-memory-cap-${index}`);
+    }
+    expect(getConversationMemory("hope-memory-oldest").totalMessages).toBe(0);
+    clearConversationMemory("hope-memory-oldest");
+    for (let index = 0; index < HOPE_CONVERSATION_MEMORY_MAX_USERS; index += 1) {
+      clearConversationMemory(`hope-memory-cap-${index}`);
+    }
+  });
+
+  it("caps per-user history arrays while preserving the cumulative message count", () => {
+    for (let index = 0; index < 60; index += 1) {
+      updateConversationMemory(
+        "hope-memory-array-bounds",
+        `user-${index}`,
+        `assistant-${index}`,
+        "empathetic",
+        index % 2 === 0 ? "sad" : "inspired",
+      );
+    }
+    const memory = getConversationMemory("hope-memory-array-bounds");
+    expect(memory.messages).toHaveLength(40);
+    expect(memory.dominantStates).toHaveLength(40);
+    expect(memory.toneHistory).toHaveLength(40);
+    expect(memory.breakthroughMoments.length).toBeLessThanOrEqual(20);
+    expect(memory.totalMessages).toBe(60);
+    clearConversationMemory("hope-memory-array-bounds");
   });
 });
 
