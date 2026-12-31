@@ -394,6 +394,16 @@ describe("HOPE conversation memory snapshot isolation", () => {
   });
 });
 
+describe("HOPE Unicode-safe memory text truncation", () => {
+  it("does not split a surrogate pair at the message length boundary", () => {
+    const input = "a".repeat(HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS - 1) + "😀" + "tail";
+    const output = normalizeHopeMemoryWriteText(input);
+    expect(Array.from(output)).toHaveLength(HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS);
+    expect(output.endsWith("😀")).toBe(true);
+    expect(output.includes("\uFFFD")).toBe(false);
+  });
+});
+
 describe("HOPE memory C1 control filtering", () => {
   it("removes C1 controls while preserving ordinary Unicode and formatting", () => {
     expect(normalizeHopeMemoryWriteText("hello\u0085world\u009f!")).toBe("helloworld!");

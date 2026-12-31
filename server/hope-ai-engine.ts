@@ -657,8 +657,8 @@ export function normalizeHopeMemoryWriteText(value: unknown): string {
         (code >= 0x7f && code <= 0x9f)
       );
     })
-    .join("")
-    .slice(0, HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS);
+    .slice(0, HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS)
+    .join("");
 }
 
 const HOPE_MEMORY_EMOTIONAL_STATES: readonly EmotionalState[] = [
