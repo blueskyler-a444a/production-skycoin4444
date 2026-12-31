@@ -159,6 +159,31 @@ function scrubString(value: string): string {
   return withUrlSecretsRemoved.replace(EMAIL, SENTRY_REDACTED);
 }
 
+function normalizeHeaderCollection(value: unknown, rawHeaders = false): unknown {
+  if (typeof Headers !== "undefined" && value instanceof Headers) {
+    return Object.fromEntries(value.entries());
+  }
+
+  if (Array.isArray(value)) {
+    if (value.every((entry) => Array.isArray(entry) && typeof entry[0] === "string")) {
+      return Object.fromEntries(value as Array<[string, unknown]>);
+    }
+    if (
+      rawHeaders &&
+      value.length % 2 === 0 &&
+      value.every((entry, index) => index % 2 !== 0 || typeof entry === "string")
+    ) {
+      const output: Record<string, unknown> = {};
+      for (let index = 0; index < value.length; index += 2) {
+        output[String(value[index])] = value[index + 1];
+      }
+      return output;
+    }
+  }
+
+  return value;
+}
+
 export function scrubSentryValue(value: unknown, key = "", depth = 0): unknown {
   if (depth > 8) return SENTRY_REDACTED;
   if (key && shouldRedactKey(key)) return SENTRY_REDACTED;
@@ -180,7 +205,13 @@ export function scrubSentryValue(value: unknown, key = "", depth = 0): unknown {
   if (value && typeof value === "object") {
     const output: Record<string, unknown> = {};
     for (const [childKey, childValue] of Object.entries(value as Record<string, unknown>)) {
-      output[childKey] = scrubSentryValue(childValue, childKey, depth + 1);
+      const normalizedValue =
+        childKey.toLowerCase() === "headers"
+          ? normalizeHeaderCollection(childValue)
+          : childKey.toLowerCase() === "rawheaders"
+            ? normalizeHeaderCollection(childValue, true)
+            : childValue;
+      output[childKey] = scrubSentryValue(normalizedValue, childKey, depth + 1);
     }
     return output;
   }
