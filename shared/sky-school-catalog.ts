@@ -813,7 +813,7 @@ export function scoreQuiz(quiz: SkySchoolQuiz, answers: number[]) {
 /** Redact common credential formats before learner text is sent to an LLM provider. */
 export function redactSkySchoolTutorInput(value: string): string {
   return value
-    .replace(/-----BEGIN [A-Z ]*PRIVATE KEY-----[\\s\\S]*?-----END [A-Z ]*PRIVATE KEY-----/g, "[REDACTED PRIVATE KEY]")
+    .replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----/g, "[REDACTED PRIVATE KEY]")
     .replace(/\\b(seed phrase|recovery phrase|mnemonic)\\s*[:=]\\s*[^\\n]+/gi, "$1: [REDACTED]")
     .replace(/\\b(password|passphrase|api[_-]?key|access[_-]?token|secret)\\s*[:=]\\s*[^\\s,;]+/gi, "$1: [REDACTED]");
 }
