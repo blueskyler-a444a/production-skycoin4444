@@ -142,6 +142,31 @@ describe("generateHopeResponse parsing integration", () => {
     invokeLLMMock.mockReset();
   });
 
+
+  it("uses a safe fallback without logging provider-controlled error text", async () => {
+    invokeLLMMock.mockRejectedValue(new Error("provider-secret private prompt echo"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const analysis = inferEmotionalState({ userId: "hope-safe-fallback", messageText: "Hey Hope" });
+    try {
+      const response = await generateHopeResponse(
+        { userId: "hope-safe-fallback", messageText: "Hey Hope" },
+        analysis,
+        undefined,
+        "companion",
+      );
+      expect(response.message.length).toBeGreaterThan(0);
+      expect(response.message).not.toContain("provider-secret");
+      expect(warn).toHaveBeenCalledWith(
+        "[HopeAI] Provider request failed; using safe fallback.",
+        { errorType: "Error" },
+      );
+      expect(JSON.stringify(warn.mock.calls)).not.toContain("provider-secret");
+      expect(JSON.stringify(warn.mock.calls)).not.toContain("private prompt echo");
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it("does not return the whole model paragraph as a follow-up chip", async () => {
     invokeLLMMock.mockResolvedValue({
       choices: [{ message: { content: LIVE_BUG_REPLY } }],
