@@ -8,6 +8,7 @@ import {
   validateSkySchoolQuizAnswers,
   studyTutorFallback,
   guardSkySchoolTutorReply,
+  redactSkySchoolTutorInput,
   SKY_SCHOOL_TUTOR_REPLY_MAX_CHARS,
   getSkySchoolLesson,
 } from "../shared/sky-school-catalog";
@@ -49,6 +50,21 @@ describe("Sky School academy catalog", () => {
     expect(validateSkySchoolQuizAnswers(quiz, quiz.questions.map(() => -1))).toBe(false);
     expect(validateSkySchoolQuizAnswers(quiz, "0,1,2")).toBe(false);
     expect(scoreQuiz(quiz, quiz.questions.map(() => 99)).correctCount).toBe(0);
+  });
+
+  it("redacts common private-key and credential formats from tutor input", () => {
+    const input = [
+      "Please check this key: -----BEGIN PGP PRIVATE KEY BLOCK-----\\nprivate-material\\n-----END PGP PRIVATE KEY BLOCK-----",
+      "seed phrase: alpha beta gamma delta epsilon zeta",
+      "api_key=sk-test-secret password=hunter2",
+    ].join("\\n");
+    const redacted = redactSkySchoolTutorInput(input);
+    expect(redacted).not.toContain("private-material");
+    expect(redacted).not.toContain("alpha beta gamma");
+    expect(redacted).not.toContain("sk-test-secret");
+    expect(redacted).not.toContain("hunter2");
+    expect(redacted).toContain("[REDACTED PRIVATE KEY]");
+    expect(redacted).toContain("seed phrase: [REDACTED]");
   });
 
   it("bounds and normalizes model-generated tutor replies", () => {
