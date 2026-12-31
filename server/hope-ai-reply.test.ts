@@ -375,6 +375,14 @@ describe("HOPE conversation memory snapshot isolation", () => {
   });
 });
 
+describe("HOPE memory C1 control filtering", () => {
+  it("removes C1 controls while preserving ordinary Unicode and formatting", () => {
+    expect(normalizeHopeMemoryWriteText("hello\\u0085world\\u009f!")).toBe("helloworld!");
+    expect(normalizeHopeMemoryWriteText("café — 東京")).toBe("café — 東京");
+    expect(normalizeHopeMemoryWriteText("line one\\nline two\\ttab")).toBe("line one\nline two\ttab");
+  });
+});
+
 describe("HOPE memory write input normalization", () => {
   it("accepts only strings, removes unsafe controls, and caps stored text", () => {
     expect(normalizeHopeMemoryWriteText("hello\u0000\u007f\nworld\t")).toBe("hello\nworld\t");
