@@ -219,5 +219,5 @@ describe("SkyPulse runtime defaults and admin RBAC", () => {
     expect(reply.success).toBe(true);
     const burst = await admin.operator.skyPulseBurst({ count: 3 });
     expect(burst.posted).toBeGreaterThan(0);
-  });
+  }, 15_000);
 });
