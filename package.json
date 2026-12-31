@@ -12,6 +12,7 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:static": "node --test scripts/*.test.mjs",
+    "test:rewards:mysql": "node --test scripts/rewards-mysql-integration.test.mjs",
     "test:e2e:smoke": "playwright test e2e/smoke.spec.ts",
     "test:db": "node --test scripts/db-integration.test.mjs",
     "db:backup": "bash scripts/nightly-mysql-backup.sh",
