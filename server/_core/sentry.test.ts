@@ -220,6 +220,35 @@ describe("Sentry PII scrubbing", () => {
     expect(scrubbed.message).not.toContain("long-message@example.com");
   });
 
+  it("scrubs Error messages, stacks, causes, aggregate errors, and custom fields", () => {
+    const cause = new Error("caused by contact cause@example.com");
+    const error = new Error("request failed for user@example.com", { cause });
+    Object.assign(error, { apiToken: "sensitive-token", context: "contact extra@example.org" });
+    const scrubbed = scrubSentryEvent({ error }) as {
+      error: { message: string; stack?: string; cause: { message: string }; apiToken: string; context: string };
+    };
+
+    expect(scrubbed.error.message).toContain(SENTRY_REDACTED);
+    expect(scrubbed.error.message).not.toContain("user@example.com");
+    expect(scrubbed.error.stack).not.toContain("user@example.com");
+    expect(scrubbed.error.cause.message).toContain(SENTRY_REDACTED);
+    expect(scrubbed.error.cause.message).not.toContain("cause@example.com");
+    expect(scrubbed.error.apiToken).toBe(SENTRY_REDACTED);
+    expect(scrubbed.error.context).not.toContain("extra@example.org");
+  });
+
+  it("scrubs AggregateError member errors", () => {
+    const aggregate = new AggregateError(
+      [new Error("failed for aggregate@example.com")],
+      "multiple operations failed",
+    );
+    const scrubbed = scrubSentryEvent({ error: aggregate }) as {
+      error: { errors: Array<{ message: string }> };
+    };
+    expect(scrubbed.error.errors[0].message).toContain(SENTRY_REDACTED);
+    expect(scrubbed.error.errors[0].message).not.toContain("aggregate@example.com");
+  });
+
   it("redacts every email address in a free-form message", () => {
     const message = "from first@example.com to second@example.org; copy third+tag@example.net";
     const scrubbed = scrubSentryEvent({ message }) as { message: string };
