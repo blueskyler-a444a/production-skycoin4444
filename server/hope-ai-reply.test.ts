@@ -505,7 +505,7 @@ describe("HOPE in-process conversation memory bounds", () => {
   it("evicts the least recently active entry when the user cap is reached", () => {
     updateConversationMemory("hope-memory-oldest", "hello", "hi", "empathetic", "neutral");
     for (let index = 0; index < HOPE_CONVERSATION_MEMORY_MAX_USERS; index += 1) {
-      getConversationMemory(`hope-memory-cap-${index}`);
+      updateConversationMemory(`hope-memory-cap-${index}`, "hello", "hi", "empathetic", "neutral");
     }
     expect(getConversationMemory("hope-memory-oldest").totalMessages).toBe(0);
     clearConversationMemory("hope-memory-oldest");
