@@ -9,7 +9,7 @@ import {
   parseHopeModelOutput,
   polishHopeReply,
 } from "@shared/hope-ai-reply";
-import { generateHopeResponse, inferEmotionalState } from "./hope-ai-engine";
+import { generateHopeResponse, inferEmotionalState, normalizeHopeSignalNumbers } from "./hope-ai-engine";
 import { hopeModeSystemPrompt } from "@shared/hope-ai-modes";
 
 const invokeLLMMock = vi.fn();
@@ -172,5 +172,48 @@ describe("HOPE provider text content extraction", () => {
     expect(extractHopeTextContent(null)).toBeNull();
     expect(extractHopeTextContent([{ type: "image_url", image_url: {} }])).toBeNull();
     expect(extractHopeTextContent([{ type: "text", text: "x".repeat(20_000) }])).toHaveLength(16_000);
+  });
+});
+
+describe("HOPE inference signal normalization", () => {
+  it("drops non-finite values and clamps out-of-range signal values", () => {
+    const normalized = normalizeHopeSignalNumbers({
+      userId: "signal-bounds",
+      typingWpm: Number.POSITIVE_INFINITY,
+      backspaceRate: -5,
+      scrollDepthPct: 900,
+      timeOfDay: 99,
+      clicksPerMinute: 100_000,
+      recentMessageSentiments: [-8, -0.5, Number.NaN, 0.5, 7],
+    });
+    expect(normalized.typingWpm).toBeUndefined();
+    expect(normalized.backspaceRate).toBe(0);
+    expect(normalized.scrollDepthPct).toBe(100);
+    expect(normalized.timeOfDay).toBe(23);
+    expect(normalized.clicksPerMinute).toBe(600);
+    expect(normalized.recentMessageSentiments).toEqual([-1, -0.5, 0.5, 1]);
+  });
+
+  it("limits sentiment history to the most recent twelve finite scores", () => {
+    const normalized = normalizeHopeSignalNumbers({
+      userId: "sentiment-window",
+      recentMessageSentiments: Array.from({ length: 20 }, (_, index) => index / 10 - 1),
+    });
+    expect(normalized.recentMessageSentiments).toHaveLength(12);
+    expect(normalized.recentMessageSentiments?.[0]).toBeCloseTo(-0.2);
+    expect(normalized.recentMessageSentiments?.[11]).toBe(1);
+  });
+
+  it("keeps inference confidence and energy finite for malformed signal inputs", () => {
+    const analysis = inferEmotionalState({
+      userId: "malformed-signals",
+      typingWpm: Number.NaN,
+      sessionDurationMs: Number.NEGATIVE_INFINITY,
+      timeOfDay: Number.POSITIVE_INFINITY,
+      recentMessageSentiments: [Number.NaN, Number.POSITIVE_INFINITY],
+      clicksPerMinute: Number.NaN,
+    });
+    expect(Number.isFinite(analysis.confidence)).toBe(true);
+    expect(Number.isFinite(analysis.energyLevel)).toBe(true);
   });
 });
