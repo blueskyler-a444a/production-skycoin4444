@@ -204,18 +204,18 @@ export function parseHopeModelOutput(
   };
 }
 
-function modeLengthLimits(mode: HopeAssistantMode): { sentences: number; words: number; questions: number } {
+function modeLengthLimits(mode: HopeAssistantMode): { sentences: number; words: number; questions: number; characters: number } {
   switch (mode) {
     case "companion":
-      return { sentences: HOPE_COMPANION_MAX_SENTENCES, words: HOPE_COMPANION_MAX_WORDS, questions: 1 };
+      return { sentences: HOPE_COMPANION_MAX_SENTENCES, words: HOPE_COMPANION_MAX_WORDS, questions: 1, characters: 1_600 };
     case "dating-wingman":
     case "shop-stylist":
-      return { sentences: 5, words: 90, questions: 2 };
+      return { sentences: 5, words: 90, questions: 2, characters: 2_600 };
     case "sky-school-tutor":
     case "code-coach":
-      return { sentences: 8, words: 140, questions: 2 };
+      return { sentences: 8, words: 140, questions: 2, characters: 4_000 };
     default:
-      return { sentences: HOPE_COMPANION_MAX_SENTENCES, words: HOPE_COMPANION_MAX_WORDS, questions: 1 };
+      return { sentences: HOPE_COMPANION_MAX_SENTENCES, words: HOPE_COMPANION_MAX_WORDS, questions: 1, characters: 1_600 };
   }
 }
 
@@ -224,6 +224,9 @@ export function guardHopeReplyLength(text: string, mode?: string | null): string
   const limits = modeLengthLimits(resolved);
   let value = softenHopeEmDashes(stripHopeSlop(normalizeNewlines(text)));
   if (!value) return resolved === "companion" ? "Hey, I'm here." : "I'm here. What's next?";
+  if (value.length > limits.characters) {
+    value = value.slice(0, limits.characters).replace(/\\s+\\S*$/, "").trim();
+  }
 
   const sentences = splitHopeSentences(value);
   const kept: string[] = [];
