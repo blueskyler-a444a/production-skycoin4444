@@ -137,3 +137,53 @@ describe("LLM_MODEL forwarding", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("LLM provider response validation", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+    resetLlmStatsForTests();
+    delete process.env.LLM_MODEL;
+    delete process.env.BUILT_IN_FORGE_API_KEY;
+    delete process.env.BUILT_IN_FORGE_API_URL;
+  });
+
+  it.each([
+    ["missing choices", { id: "cmpl", created: 1, model: "test-model" }],
+    ["empty choices", { id: "cmpl", created: 1, model: "test-model", choices: [] }],
+    ["invalid assistant role", { id: "cmpl", created: 1, model: "test-model", choices: [{ index: 0, message: { role: "user", content: "bad" }, finish_reason: "stop" }] }],
+    ["invalid content part", { id: "cmpl", created: 1, model: "test-model", choices: [{ index: 0, message: { role: "assistant", content: [{ type: "unknown" }] }, finish_reason: "stop" }] }],
+    ["invalid usage counters", { id: "cmpl", created: 1, model: "test-model", choices: [{ index: 0, message: { role: "assistant", content: "ok" }, finish_reason: "stop" }], usage: { prompt_tokens: -1, completion_tokens: 1, total_tokens: 0 } }],
+  ])("rejects %s without exposing provider payload", async (_label, payload) => {
+    process.env.BUILT_IN_FORGE_API_KEY = "test-key";
+    process.env.BUILT_IN_FORGE_API_URL = "https://api.groq.com/openai";
+    process.env.LLM_MODEL = "openai/gpt-oss-20b";
+    vi.stubGlobal("fetch", vi.fn(async () =>
+      new Response(JSON.stringify(payload), { status: 200, headers: { "content-type": "application/json" } })
+    ));
+
+    const { invokeLLM } = await import("./llm");
+    await expect(invokeLLM({ messages: [{ role: "user", content: "hello" }] }))
+      .rejects.toThrow("LLM provider returned an invalid response payload");
+  });
+
+  it("accepts a valid assistant response with optional usage", async () => {
+    process.env.BUILT_IN_FORGE_API_KEY = "test-key";
+    process.env.BUILT_IN_FORGE_API_URL = "https://api.groq.com/openai";
+    process.env.LLM_MODEL = "openai/gpt-oss-20b";
+    vi.stubGlobal("fetch", vi.fn(async () =>
+      new Response(JSON.stringify({
+        id: "cmpl",
+        created: 1,
+        model: "openai/gpt-oss-20b",
+        choices: [{ index: 0, message: { role: "assistant", content: "valid" }, finish_reason: "stop" }],
+        usage: { prompt_tokens: 8, completion_tokens: 4, total_tokens: 12 },
+      }), { status: 200, headers: { "content-type": "application/json" } })
+    ));
+
+    const { invokeLLM } = await import("./llm");
+    const result = await invokeLLM({ messages: [{ role: "user", content: "hello" }] });
+    expect(result.choices[0]?.message.content).toBe("valid");
+    expect(result.usage?.total_tokens).toBe(12);
+  });
+});
