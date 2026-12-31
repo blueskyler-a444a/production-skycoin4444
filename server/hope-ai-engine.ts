@@ -584,10 +584,16 @@ export function isHopeConversationMemoryExpired(lastActivityMs: number, now = Da
   return !Number.isFinite(lastActivityMs) || lastActivityMs > now || now - lastActivityMs > HOPE_CONVERSATION_MEMORY_TTL_MS;
 }
 
-export function pruneExpiredConversationMemory(): number {
+export function pruneExpiredConversationMemory(maxEntries = HOPE_CONVERSATION_MEMORY_MAX_USERS): number {
+  if (!Number.isSafeInteger(maxEntries) || maxEntries <= 0) return 0;
+
   const now = Date.now();
+  const scanLimit = Math.min(maxEntries, HOPE_CONVERSATION_MEMORY_MAX_USERS);
+  let scanned = 0;
   let removed = 0;
   for (const [userId, memory] of memoryStore) {
+    if (scanned >= scanLimit) break;
+    scanned += 1;
     if (isHopeConversationMemoryExpired(memory.lastActivityMs, now)) {
       memoryStore.delete(userId);
       removed += 1;
