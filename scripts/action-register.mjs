@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value) => typeof value === "string" && value.trim().length > 0;
-const isDate = (value) => isText(value) && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
+const isDate = (value) => isText(value) && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value + "T00:00:00.000Z").toISOString().slice(0, 10) === value;
 const STATUSES = new Set(["open", "in_progress", "blocked", "done", "deferred"]);
 
 export function validateActionRegister(register) {
