@@ -313,7 +313,17 @@ export async function getAcademyQuiz(quizId: string) {
 async function awardBadge(userId: number, badgeId: string, trackId: string) {
   const badges = await earnedBadges(userId);
   if (badges.some((badge) => badge.badgeId === badgeId)) return false;
+
+  // Re-check immediately before mutating process-local fallback state. The
+  // earlier await yields to concurrent submissions, so both callers may have
+  // observed the same pre-award snapshot.
+  if (memory.badges.some((badge) => badge.userId === userId && badge.badgeId === badgeId)) {
+    return false;
+  }
   memory.badges.push({ userId, badgeId, trackId });
+
+  // The database has a unique (user_id, badge_id) index; this upsert keeps
+  // repeated awards from creating duplicate persisted badge rows.
   await withDb(async (db) => {
     await db.insert(skySchoolMasteryBadges).values({ userId, badgeId, trackId }).onDuplicateKeyUpdate({
       set: { trackId },
