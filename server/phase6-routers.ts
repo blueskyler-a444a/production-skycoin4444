@@ -326,7 +326,7 @@ export const hopeAIRouter = router({
     .input(z.object({ limit: z.number().int().min(1).max(100).default(50), sessionId: hopeAiSessionIdSchema.optional() }).strict())
     .query(async ({ ctx, input }) => {
       const { getHopeAIChatHistory } = await import("./db");
-      const history = await getHopeAIChatHistory(ctx.user!.id, input.limit ?? 50, input.sessionId);
+      const history = await getHopeAIChatHistory(ctx.user!.id, input.limit, input.sessionId);
       // Return in chronological order (oldest first)
       return history.reverse().map(m => ({ role: m.role, content: m.content, tone: m.tone, emotionalState: m.emotionalState, createdAt: m.createdAt }));
     }),
