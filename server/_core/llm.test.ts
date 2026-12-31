@@ -111,6 +111,34 @@ describe("LLM_MODEL forwarding", () => {
     await expect(invokeLLM({ messages: [{ role: "user", content: "hello" }] })).rejects.toThrow(/not configured/);
   });
 
+  it("combines caller cancellation with the built-in timeout and does not retry aborts", async () => {
+    process.env.BUILT_IN_FORGE_API_KEY = "test-key";
+    process.env.BUILT_IN_FORGE_API_URL = "https://api.groq.com/openai";
+    process.env.LLM_MODEL = "openai/gpt-oss-20b";
+
+    const controller = new AbortController();
+    let observedSignal: AbortSignal | undefined;
+    const fetchMock = vi.fn(async (_url: unknown, init?: RequestInit) => {
+      observedSignal = init?.signal ?? undefined;
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(init.signal?.reason), { once: true });
+        controller.abort();
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { invokeLLM } = await import("./llm");
+    await expect(invokeLLM({
+      messages: [{ role: "user", content: "hello" }],
+      signal: controller.signal,
+    })).rejects.toBeTruthy();
+
+    expect(observedSignal).toBeDefined();
+    expect(observedSignal).not.toBe(controller.signal);
+    expect(observedSignal?.aborted).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("retries HTTP 429 using Retry-After and does not retry model 404s", async () => {
     process.env.BUILT_IN_FORGE_API_KEY = "test-key";
     process.env.BUILT_IN_FORGE_API_URL = "https://api.groq.com/openai";

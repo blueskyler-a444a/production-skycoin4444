@@ -75,6 +75,8 @@ export type InvokeParams = {
   model?: string;
   thinking?: Record<string, unknown>;
   reasoning?: Record<string, unknown>;
+  /** Optional caller cancellation; the built-in request deadline still applies. */
+  signal?: AbortSignal;
 };
 
 export type ToolCall = {
@@ -307,8 +309,12 @@ const isRetryableStatus = (status: number) =>
   status === 408 || status === 409 || status === 425 || status === 429 || status >= 500;
 
 const withTimeout = (init: FetchInit): FetchInit => {
-  if (init.signal) return init;
-  return { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) };
+  const timeoutSignal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  // A caller-provided cancellation signal must not disable the request deadline.
+  const signal = init.signal
+    ? AbortSignal.any([init.signal, timeoutSignal])
+    : timeoutSignal;
+  return { ...init, signal };
 };
 
 const fetchWithBackoff = async (
@@ -318,8 +324,9 @@ const fetchWithBackoff = async (
   let lastError: unknown;
 
   for (let attempt = 0; attempt <= RETRY_MAX_RETRIES; attempt++) {
+    const requestInit = withTimeout(init);
     try {
-      const response = await fetch(url, withTimeout(init));
+      const response = await fetch(url, requestInit);
       if (response.ok || !isRetryableStatus(response.status) || attempt === RETRY_MAX_RETRIES) {
         return response;
       }
@@ -338,7 +345,8 @@ const fetchWithBackoff = async (
       await sleep(computeBackoffDelay(attempt, retryAfterMs));
     } catch (error) {
       lastError = error;
-      if (attempt === RETRY_MAX_RETRIES) throw error;
+      // Cancellation and request deadlines are terminal, not transient provider failures.
+      if (requestInit.signal?.aborted || attempt === RETRY_MAX_RETRIES) throw error;
       console.warn(
         `LLM request retry ${attempt + 1}/${RETRY_MAX_RETRIES} after network error`
       );
@@ -377,6 +385,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     reasoning,
     maxTokens,
     max_tokens,
+    signal,
   } = params;
 
   const payload: Record<string, unknown> = {
@@ -440,6 +449,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
         authorization: `Bearer ${forgeApiKey()}`,
       },
       body: JSON.stringify(payload),
+      ...(signal ? { signal } : {}),
     });
   } catch (error) {
     recordLlmFailure(null);
