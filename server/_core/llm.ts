@@ -3,7 +3,7 @@ import {
   groqApiKey as resolveSharedApiKey,
   resolveLlmConfig,
 } from "./llm-config";
-import { recordLlmFailure, recordLlmRequestEnd, recordLlmRequestStart, recordLlmRetry, recordLlmSuccess } from "./llm-stats";
+import { getLlmRuntimeStats, recordLlmFailure, recordLlmRequestEnd, recordLlmRequestStart, recordLlmRetry, recordLlmSuccess } from "./llm-stats";
 
 export { resolveOpenAiCompatibleUrl } from "./llm-config";
 
@@ -354,6 +354,14 @@ export function resolveMaxConcurrentLlmRequests(raw = process.env.LLM_MAX_CONCUR
 
 export function getActiveLlmRequestCount(): number {
   return activeLlmRequests;
+}
+
+export function getLlmOperationsSnapshot() {
+  return {
+    capturedAt: new Date().toISOString(),
+    runtime: getLlmRuntimeStats(resolveLlmConfig()),
+    concurrency: getLlmConcurrencySnapshot(),
+  };
 }
 
 export function getLlmConcurrencySnapshot() {

@@ -242,6 +242,20 @@ describe("LLM_MODEL forwarding", () => {
     expect(getHTTPStatusCodeFromError(error)).toBe(429);
   });
 
+
+  it("builds a timestamped operations snapshot from runtime and concurrency stats", async () => {
+    const { resetLlmStatsForTests, recordLlmSuccess } = await import("./llm-stats");
+    resetLlmStatsForTests();
+    recordLlmSuccess(42);
+    const { getLlmOperationsSnapshot } = await import("./llm");
+    const snapshot = getLlmOperationsSnapshot();
+    expect(snapshot.runtime.successCount).toBe(1);
+    expect(snapshot.runtime.lastLatencyMs).toBe(42);
+    expect(snapshot.concurrency.activeRequests).toBe(0);
+    expect(snapshot.concurrency.availableSlots).toBeGreaterThanOrEqual(0);
+    expect(Number.isNaN(Date.parse(snapshot.capturedAt))).toBe(false);
+  });
+
   it("throws a clear error when no provider key is configured", async () => {
     const { invokeLLM } = await import("./llm");
     await expect(invokeLLM({ messages: [{ role: "user", content: "hello" }] })).rejects.toThrow(/not configured/);
