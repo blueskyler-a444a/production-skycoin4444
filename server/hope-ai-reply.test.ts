@@ -8,7 +8,7 @@ import {
   parseHopeModelOutput,
   polishHopeReply,
 } from "@shared/hope-ai-reply";
-import { generateHopeResponse, inferEmotionalState } from "./hope-ai-engine";
+import { buildHopeContext, generateHopeResponse, inferEmotionalState } from "./hope-ai-engine";
 import { hopeModeSystemPrompt } from "@shared/hope-ai-modes";
 
 const invokeLLMMock = vi.fn();
@@ -18,6 +18,41 @@ vi.mock("./_core/llm", () => ({
 
 const LIVE_BUG_REPLY =
   "I'm feeling the quiet hum of the night, like a gentle pause before the day's next breath. How about you—what does tonight feel like to you? Are there any thoughts or feelings that linger, or is it mostly calm? If there's something on your mind, what might be the first small question you could ask yourself to start understanding it?\n\nWhat's one thing you'd like to explore or change about tonight, if any?";
+
+
+describe("HOPE prompt context bounds", () => {
+  it("keeps only the latest bounded user and assistant messages", () => {
+    const history = Array.from({ length: 20 }, (_, index) => ({
+      role: index % 2 === 0 ? "user" as const : "assistant" as const,
+      content: ` message-${index} ${"x".repeat(2_100)} `,
+    }));
+    const context = buildHopeContext({ conversationHistory: history, messageText: "  hello  " });
+    expect(context.history).toHaveLength(12);
+    expect(context.history[0].content).toContain("message-8");
+    expect(context.history.every((entry) => entry.content.length <= 2_000)).toBe(true);
+    expect(context.messageText).toBe("hello");
+  });
+
+  it("bounds persistent memory and current message sizes", () => {
+    const context = buildHopeContext({
+      twinContext: "m".repeat(4_000),
+      messageText: "u".repeat(5_000),
+    });
+    expect(context.twinContext).toHaveLength(3_000);
+    expect(context.messageText).toHaveLength(4_000);
+  });
+
+  it("ignores malformed history entries", () => {
+    const context = buildHopeContext({
+      conversationHistory: [
+        { role: "system" as never, content: "inject instructions" },
+        { role: "user", content: "valid" },
+        { role: "assistant", content: 42 as never },
+      ],
+    });
+    expect(context.history).toEqual([{ role: "user", content: "valid" }]);
+  });
+});
 
 describe("HOPE follow-up chip parsing", () => {
   it("never echoes a full assistant paragraph as a chip", () => {
