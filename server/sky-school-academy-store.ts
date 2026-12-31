@@ -340,6 +340,11 @@ export async function submitAcademyQuiz(userId: number, quizId: string, answers:
   if (answers.length !== quiz.questions.length) {
     return { success: false as const, message: "Submit one answer for every question." };
   }
+  if (!quiz.questions.every((question, index) =>
+    Number.isInteger(answers[index]) && answers[index] >= 0 && answers[index] < question.options.length
+  )) {
+    return { success: false as const, message: "One or more answers are outside the available options." };
+  }
   const scored = scoreQuiz(quiz, answers);
   memory.attempts.push({
     userId,

@@ -778,9 +778,18 @@ export function publicQuiz(quiz: SkySchoolQuiz) {
   };
 }
 
+/** Validate answer count and per-question option bounds before grading or persistence. */
+export function validateSkySchoolQuizAnswers(quiz: SkySchoolQuiz, answers: unknown): answers is number[] {
+  if (!Array.isArray(answers) || answers.length !== quiz.questions.length) return false;
+  return answers.every((answer, index) =>
+    Number.isInteger(answer) && answer >= 0 && answer < quiz.questions[index].options.length
+  );
+}
+
 export function scoreQuiz(quiz: SkySchoolQuiz, answers: number[]) {
+  const safeAnswers = validateSkySchoolQuizAnswers(quiz, answers) ? answers : [];
   const results = quiz.questions.map((question, index) => {
-    const selected = answers[index];
+    const selected = safeAnswers[index];
     const correct = selected === question.correctIndex;
     return {
       id: question.id,

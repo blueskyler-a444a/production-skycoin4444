@@ -5,6 +5,7 @@ import {
   SKY_SCHOOL_TRACKS,
   publicQuiz,
   scoreQuiz,
+  validateSkySchoolQuizAnswers,
   studyTutorFallback,
   getSkySchoolLesson,
 } from "../shared/sky-school-catalog";
@@ -34,6 +35,18 @@ describe("Sky School academy catalog", () => {
     expect(perfect.percent).toBe(100);
     const missed = scoreQuiz(quiz, quiz.questions.map(() => 0));
     expect(missed.percent).toBeLessThan(100);
+  });
+
+  it("rejects answer arrays with missing, extra, or out-of-range choices", () => {
+    const quiz = SKY_SCHOOL_QUIZZES[0];
+    const valid = quiz.questions.map(() => 0);
+    expect(validateSkySchoolQuizAnswers(quiz, valid)).toBe(true);
+    expect(validateSkySchoolQuizAnswers(quiz, valid.slice(1))).toBe(false);
+    expect(validateSkySchoolQuizAnswers(quiz, [...valid, 0])).toBe(false);
+    expect(validateSkySchoolQuizAnswers(quiz, quiz.questions.map(() => 99))).toBe(false);
+    expect(validateSkySchoolQuizAnswers(quiz, quiz.questions.map(() => -1))).toBe(false);
+    expect(validateSkySchoolQuizAnswers(quiz, "0,1,2")).toBe(false);
+    expect(scoreQuiz(quiz, quiz.questions.map(() => 99)).correctCount).toBe(0);
   });
 
   it("returns a grounded offline tutor fallback", () => {
