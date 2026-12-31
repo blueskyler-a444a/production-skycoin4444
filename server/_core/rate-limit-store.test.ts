@@ -55,11 +55,11 @@ describe("MysqlRateLimitStore failure behavior", () => {
     await expect(store.increment("user-1")).rejects.toThrow(/refusing to allow an uncounted request/);
   });
   it("propagates database write failures so middleware can fail closed", async () => {
-    const execute = vi.fn().mockRejectedValue(new Error("connection lost"));
+    const execute = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("connection lost"));
     getDbMock.mockResolvedValue({ execute });
     const store = new MysqlRateLimitStore("api");
     await expect(store.increment("user-2")).rejects.toThrow("connection lost");
-    expect(execute).toHaveBeenCalledTimes(1);
+    expect(execute).toHaveBeenCalledTimes(2);
   });
   it("does not create a persistent limiter unless production DB configuration exists", () => {
     const originalUrl = process.env.DATABASE_URL;
