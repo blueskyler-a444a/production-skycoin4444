@@ -306,6 +306,14 @@ describe("HOPE prompt context bounds", () => {
       messageText: null,
     })).toEqual({ history: [], twinContext: undefined, messageText: "" });
   });
+
+  it("limits how many malformed history entries it inspects", () => {
+    const history = [
+      { role: "user", content: "older valid turn" },
+      ...Array.from({ length: 64 }, () => ({ role: "system", content: "discard me" })),
+    ];
+    expect(normalizeHopePromptContext({ conversationHistory: history }).history).toEqual([]);
+  });
 });
 
 describe("HOPE inference signal normalization", () => {
