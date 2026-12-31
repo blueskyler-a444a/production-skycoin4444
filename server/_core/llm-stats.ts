@@ -12,6 +12,10 @@ export type LlmRuntimeStats = {
   failureCount: number;
   fallbackCount: number;
   fallbackRate: number;
+  promptTokenTotal: number;
+  completionTokenTotal: number;
+  totalTokenTotal: number;
+  usageRecordCount: number;
 };
 
 const stats = {
@@ -21,6 +25,10 @@ const stats = {
   successCount: 0,
   failureCount: 0,
   fallbackCount: 0,
+  promptTokenTotal: 0,
+  completionTokenTotal: 0,
+  totalTokenTotal: 0,
+  usageRecordCount: 0,
 };
 
 export function recordLlmSuccess() {
@@ -34,6 +42,15 @@ export function recordLlmFailure(status?: number | null) {
   stats.lastFailureStatus = typeof status === "number" ? status : null;
 }
 
+export function recordLlmUsage(usage: { prompt_tokens: number; completion_tokens: number; total_tokens: number }) {
+  const values = [usage.prompt_tokens, usage.completion_tokens, usage.total_tokens];
+  if (!values.every(value => Number.isSafeInteger(value) && value >= 0)) return;
+  stats.promptTokenTotal += usage.prompt_tokens;
+  stats.completionTokenTotal += usage.completion_tokens;
+  stats.totalTokenTotal += usage.total_tokens;
+  stats.usageRecordCount += 1;
+}
+
 export function recordLlmFallback() {
   stats.fallbackCount += 1;
 }
@@ -45,6 +62,10 @@ export function resetLlmStatsForTests() {
   stats.successCount = 0;
   stats.failureCount = 0;
   stats.fallbackCount = 0;
+  stats.promptTokenTotal = 0;
+  stats.completionTokenTotal = 0;
+  stats.totalTokenTotal = 0;
+  stats.usageRecordCount = 0;
 }
 
 export function getLlmRuntimeStats(config: {
@@ -70,5 +91,9 @@ export function getLlmRuntimeStats(config: {
     failureCount: stats.failureCount,
     fallbackCount: stats.fallbackCount,
     fallbackRate: denom === 0 ? 0 : Number((stats.fallbackCount / denom).toFixed(4)),
+    promptTokenTotal: stats.promptTokenTotal,
+    completionTokenTotal: stats.completionTokenTotal,
+    totalTokenTotal: stats.totalTokenTotal,
+    usageRecordCount: stats.usageRecordCount,
   };
 }
