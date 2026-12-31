@@ -305,6 +305,23 @@ describe("HOPE memory read retention semantics", () => {
   });
 });
 
+describe("HOPE invalid activity timestamp eviction", () => {
+  it("prioritizes malformed timestamps for eviction", () => {
+    expect(findLeastRecentlyActiveMemoryUser([
+      ["active", { lastActivityMs: 10 }],
+      ["invalid", { lastActivityMs: Number.NaN }],
+      ["older", { lastActivityMs: 1 }],
+    ])).toBe("invalid");
+  });
+
+  it("handles non-finite activity timestamps deterministically", () => {
+    expect(findLeastRecentlyActiveMemoryUser([
+      ["first-invalid", { lastActivityMs: Number.POSITIVE_INFINITY }],
+      ["second-invalid", { lastActivityMs: Number.NaN }],
+    ])).toBe("first-invalid");
+  });
+});
+
 describe("HOPE least-recently-active memory selection", () => {
   it("selects the entry with the oldest activity timestamp", () => {
     const entries = [

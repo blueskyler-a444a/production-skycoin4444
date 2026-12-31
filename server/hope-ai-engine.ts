@@ -598,8 +598,16 @@ export function findLeastRecentlyActiveMemoryUser(
   let selectedUserId: string | undefined;
   let selectedActivity = Number.POSITIVE_INFINITY;
   for (const [userId, memory] of entries) {
-    if (memory.lastActivityMs < selectedActivity) {
-      selectedActivity = memory.lastActivityMs;
+    const activity = memory.lastActivityMs;
+    if (!Number.isFinite(activity)) {
+      if (selectedUserId === undefined || selectedActivity !== Number.NEGATIVE_INFINITY) {
+        selectedActivity = Number.NEGATIVE_INFINITY;
+        selectedUserId = userId;
+      }
+      continue;
+    }
+    if (selectedActivity !== Number.NEGATIVE_INFINITY && activity < selectedActivity) {
+      selectedActivity = activity;
       selectedUserId = userId;
     }
   }
