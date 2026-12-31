@@ -495,6 +495,8 @@ export interface ConversationMemory {
   sessionStartMs: number;
   totalMessages: number;
   breakthroughMoments: string[];  // notable insights or shifts
+  /** Recent client turn IDs prevent duplicate appends when a request is retried. */
+  processedTurnIds: string[];
 }
 
 const memoryStore = new Map<string, ConversationMemory>();
@@ -509,6 +511,7 @@ export function getConversationMemory(userId: string): ConversationMemory {
       sessionStartMs: Date.now(),
       totalMessages: 0,
       breakthroughMoments: [],
+      processedTurnIds: [],
     });
   }
   return memoryStore.get(userId)!;
@@ -519,10 +522,21 @@ export function updateConversationMemory(
   userMessage: string,
   assistantMessage: string,
   tone: ToneMode,
-  state: EmotionalState
-): void {
+  state: EmotionalState,
+  turnId?: string
+): boolean {
   const memory = getConversationMemory(userId);
+  const normalizedTurnId = typeof turnId === "string" ? turnId.trim().slice(0, 128) : "";
+  if (normalizedTurnId && memory.processedTurnIds.includes(normalizedTurnId)) {
+    return false;
+  }
   const now = Date.now();
+  if (normalizedTurnId) {
+    memory.processedTurnIds.push(normalizedTurnId);
+    if (memory.processedTurnIds.length > 200) {
+      memory.processedTurnIds = memory.processedTurnIds.slice(-200);
+    }
+  }
 
   memory.messages.push(
     { role: "user", content: userMessage, timestamp: now, tone, emotionalState: state },
@@ -545,6 +559,20 @@ export function updateConversationMemory(
   if (wasNegative && isPositive) {
     memory.breakthroughMoments.push(`Shifted from ${recentStates[0]} to ${state} at ${new Date(now).toISOString()}`);
   }
+  return true;
+}
+
+/** Return a detached snapshot so callers cannot mutate the live in-process store. */
+export function getConversationMemorySnapshot(userId: string): ConversationMemory {
+  const memory = getConversationMemory(userId);
+  return {
+    ...memory,
+    messages: memory.messages.map((message) => ({ ...message })),
+    dominantStates: [...memory.dominantStates],
+    toneHistory: [...memory.toneHistory],
+    breakthroughMoments: [...memory.breakthroughMoments],
+    processedTurnIds: [...memory.processedTurnIds],
+  };
 }
 
 export function clearConversationMemory(userId: string): void {
