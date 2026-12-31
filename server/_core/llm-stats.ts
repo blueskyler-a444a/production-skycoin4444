@@ -15,6 +15,7 @@ export type LlmRuntimeStats = {
   lastLatencyMs: number | null;
   averageLatencyMs: number | null;
   latencySampleCount: number;
+  retryCount: number;
 };
 
 const stats = {
@@ -27,6 +28,7 @@ const stats = {
   lastLatencyMs: null as number | null,
   averageLatencyMs: null as number | null,
   latencySampleCount: 0,
+  retryCount: 0,
 };
 
 function recordLatency(durationMs?: number) {
@@ -52,6 +54,10 @@ export function recordLlmFailure(status?: number | null, durationMs?: number) {
   recordLatency(durationMs);
 }
 
+export function recordLlmRetry() {
+  stats.retryCount += 1;
+}
+
 export function recordLlmFallback() {
   stats.fallbackCount += 1;
 }
@@ -66,6 +72,7 @@ export function resetLlmStatsForTests() {
   stats.lastLatencyMs = null;
   stats.averageLatencyMs = null;
   stats.latencySampleCount = 0;
+  stats.retryCount = 0;
 }
 
 export function getLlmRuntimeStats(config: {
@@ -94,5 +101,6 @@ export function getLlmRuntimeStats(config: {
     lastLatencyMs: stats.lastLatencyMs,
     averageLatencyMs: stats.averageLatencyMs === null ? null : Number(stats.averageLatencyMs.toFixed(2)),
     latencySampleCount: stats.latencySampleCount,
+    retryCount: stats.retryCount,
   };
 }
