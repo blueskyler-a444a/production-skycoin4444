@@ -52,7 +52,7 @@ export function evaluateReleaseEvidence(evidence) {
     if (deployment.environment !== "production") blockers.push("Deployment environment must be production.");
     if (deployment.status !== "succeeded") blockers.push("Production deployment status must be succeeded.");
     if (!isNonEmptyString(deployment.commitSha) || deployment.commitSha !== commitSha) {
-      blockers.push("Deployed commitSha must match the release commitSha.");
+      blockers.push("deployed commitSha must match the release commitSha.");
     }
     if (!isNonEmptyString(deployment.url)) blockers.push("Production deployment url is required.");
   }
