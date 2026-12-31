@@ -110,7 +110,8 @@ describe("blackjack play-limit glitch", () => {
     expect(reset.success).toBe(true);
     if (reset.success) expect(reset.table.phase).toBe("idle");
 
-    if (chips < 50) {
+    // Reset can settle a live hand and change the authoritative balance.
+    if (reset.chips < 50) {
       const filled = await refillGuestPlayChips(started.token);
       expect(filled.success).toBe(true);
       if (filled.success) expect(filled.chips).toBe(1000);
