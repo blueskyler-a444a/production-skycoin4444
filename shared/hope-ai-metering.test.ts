@@ -3,6 +3,7 @@ import {
   billedCostUsd,
   groqProviderCostUsd,
   meterHopeAiTurn,
+  providerTokenCostUsd,
   microUsdToUsd,
   resolveTokenUsage,
   unitEconomicsFromEvents,
@@ -29,6 +30,28 @@ describe("HOPE AI metering invariants", () => {
       completionText: "123456",
       providerUsage: { prompt_tokens: 4 },
     }).source).toBe("estimate");
+  });
+
+
+  it("calculates costs using explicit provider-specific token rates", () => {
+    const pricing = { model: "example-model", inputUsdPerMillion: 0.1, outputUsdPerMillion: 0.2 };
+    expect(providerTokenCostUsd({ inputTokens: 1_000_000, outputTokens: 1_000_000 }, pricing)).toBeCloseTo(0.3);
+    const result = meterHopeAiTurn({
+      promptText: "prompt",
+      completionText: "completion",
+      providerUsage: { prompt_tokens: 1_000_000, completion_tokens: 1_000_000 },
+      pricing,
+    });
+    expect(result.providerCostUsd).toBeCloseTo(0.3);
+    expect(result.pricingModel).toBe("example-model");
+    expect(result.billedUsd).toBeCloseTo(0.375);
+  });
+
+  it("rejects missing models and invalid provider token rates", () => {
+    const usage = { inputTokens: 10, outputTokens: 5 };
+    expect(() => providerTokenCostUsd(usage, { model: "", inputUsdPerMillion: 0.1, outputUsdPerMillion: 0.1 })).toThrow(/model is required/);
+    expect(() => providerTokenCostUsd(usage, { model: "m", inputUsdPerMillion: -1, outputUsdPerMillion: 0.1 })).toThrow(/finite and non-negative/);
+    expect(() => providerTokenCostUsd(usage, { model: "m", inputUsdPerMillion: 0.1, outputUsdPerMillion: Number.NaN })).toThrow(/finite and non-negative/);
   });
 
   it("rejects negative, fractional, or unsafe token counts in cost calculations", () => {
