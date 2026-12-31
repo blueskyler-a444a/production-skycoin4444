@@ -4,6 +4,7 @@ import {
   guestTrialKey,
   peekGuestHopeTrial,
   readGuestTrialCookie,
+  ensureGuestTrialCookie,
   resetGuestHopeTrialForTests,
 } from "./hope-ai-guest-trial";
 
@@ -38,6 +39,26 @@ describe("HOPE AI guest trial storage bounds", () => {
     timestamp += 24 * 60 * 60 * 1000 + 1;
     expect(consumeGuestHopeTrial("cookie:new").used).toBe(1);
     expect(peekGuestHopeTrial("cookie:expired").used).toBe(0);
+  });
+
+
+  it("sets the secure cookie attribute in production", () => {
+    const setCookie = vi.fn();
+    const previous = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+      const value = ensureGuestTrialCookie(undefined, setCookie);
+      expect(value).toMatch(/^[A-Za-z0-9_-]{1,128}$/);
+      expect(setCookie).toHaveBeenCalledWith("hope_guest_trial", value, expect.objectContaining({
+        httpOnly: true,
+        secure: true,
+        sameSite: "lax",
+        path: "/",
+      }));
+    } finally {
+      if (previous === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previous;
+    }
   });
 
   it("bounds oversized caller-supplied keys to one safe bucket", () => {
