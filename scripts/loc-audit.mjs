@@ -1,0 +1,132 @@
+#!/usr/bin/env node
+/**
+ * Reproducible LOC audit for tracked repository files.
+ * Counts authored source, tests, docs, and configuration separately.
+ * Excludes dependency trees, lockfiles, binaries, generated bundles, vendored code,
+ * and minified assets from authored totals. No external packages required.
+ */
+import { execFileSync } from "node:child_process";
+import { readFileSync, lstatSync } from "node:fs";
+import { extname, basename } from "node:path";
+
+const CODE_EXTENSIONS = new Set([
+  ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts",
+  ".py", ".go", ".rs", ".java", ".kt", ".kts", ".rb", ".php",
+  ".cs", ".cpp", ".c", ".h", ".hpp", ".swift", ".scala", ".vue",
+  ".svelte", ".sql", ".sh", ".bash", ".ps1", ".css", ".scss", ".less",
+  ".html", ".graphql", ".gql", ".prisma",
+]);
+const DOC_EXTENSIONS = new Set([".md", ".mdx", ".rst", ".txt", ".adoc"]);
+const CONFIG_EXTENSIONS = new Set([
+  ".json", ".jsonc", ".yaml", ".yml", ".toml", ".ini", ".conf",
+  ".xml", ".env.example", ".gitignore", ".editorconfig",
+]);
+const EXCLUDED_NAMES = new Set([
+  "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lockb",
+  "composer.lock", "cargo.lock", "gemfile.lock", "poetry.lock",
+]);
+const EXCLUDED_DIRS = new Set([
+  "node_modules", "vendor", "dist", "build", "coverage", ".next",
+  ".turbo", ".output", "playwright-report", "test-results",
+]);
+
+export function classifyFile(path) {
+  const parts = path.split("/");
+  const name = basename(path);
+  const lower = path.toLowerCase();
+  if (EXCLUDED_DIRS.has(parts.some((part) => EXCLUDED_DIRS.has(part)) ? parts.find((part) => EXCLUDED_DIRS.has(part)) : "")) return "excluded-generated";
+  if (EXCLUDED_NAMES.has(name.toLowerCase()) || /(^|\/)(pnpm-lock\.yaml|package-lock\.json|yarn\.lock)$/.test(lower)) return "excluded-metadata";
+  if (/\.(min\.(js|css)|map)$/.test(lower) || /(^|\/)(generated|__generated__)\//.test(lower)) return "excluded-generated";
+  if (/\.(png|jpe?g|gif|webp|ico|pdf|zip|gz|woff2?|ttf|otf|mp[34]|sqlite|db|wasm)$/i.test(name)) return "excluded-binary";
+  if (/(^|\/)(__tests__|tests?|e2e)\//.test(path) || /\.(test|spec)\.[^.]+$/i.test(name)) return "tests";
+  const ext = extname(name).toLowerCase();
+  if (CODE_EXTENSIONS.has(ext)) return "source";
+  if (DOC_EXTENSIONS.has(ext)) return "documentation";
+  if (CONFIG_EXTENSIONS.has(ext) || name.startsWith(".") || name === "Dockerfile" || name === "Makefile") return "configuration";
+  return "other";
+}
+
+export function countText(text) {
+  if (text.length === 0) return { physicalLines: 0, nonblankLines: 0, blankLines: 0 };
+  const lines = text.split(/\r\n|\n|\r/);
+  if (lines.at(-1) === "") lines.pop();
+  const nonblankLines = lines.filter((line) => line.trim().length > 0).length;
+  return {
+    physicalLines: lines.length,
+    nonblankLines,
+    blankLines: lines.length - nonblankLines,
+  };
+}
+
+export function buildReport(paths, readFile = (path) => readFileSync(path, "utf8")) {
+  const categories = {};
+  const skipped = { "excluded-generated": 0, "excluded-metadata": 0, "excluded-binary": 0, unreadable: 0 };
+  let filesCounted = 0;
+  for (const path of paths) {
+    const category = classifyFile(path);
+    if (category.startsWith("excluded-")) {
+      skipped[category] += 1;
+      continue;
+    }
+    try {
+      const stat = lstatSync(path);
+      if (!stat.isFile() || stat.isSymbolicLink()) {
+        skipped.unreadable += 1;
+        continue;
+      }
+      const content = readFile(path);
+      if (typeof content !== "string" || content.includes("\0")) {
+        skipped["excluded-binary"] += 1;
+        continue;
+      }
+      const counts = countText(content);
+      categories[category] ??= { files: 0, physicalLines: 0, nonblankLines: 0, blankLines: 0 };
+      const row = categories[category];
+      row.files += 1;
+      row.physicalLines += counts.physicalLines;
+      row.nonblankLines += counts.nonblankLines;
+      row.blankLines += counts.blankLines;
+      filesCounted += 1;
+    } catch {
+      skipped.unreadable += 1;
+    }
+  }
+  const total = Object.values(categories).reduce((sum, row) => ({
+    files: sum.files + row.files,
+    physicalLines: sum.physicalLines + row.physicalLines,
+    nonblankLines: sum.nonblankLines + row.nonblankLines,
+    blankLines: sum.blankLines + row.blankLines,
+  }), { files: 0, physicalLines: 0, nonblankLines: 0, blankLines: 0 });
+  return {
+    schemaVersion: 1,
+    countingMethod: "tracked-files; UTF-8 text; physical and nonblank lines",
+    filesCounted,
+    categories,
+    total,
+    skipped,
+  };
+}
+
+function main() {
+  const paths = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
+    .split("\0").filter(Boolean);
+  const report = buildReport(paths);
+  const output = {
+    ...report,
+    commit: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
+    generatedAt: new Date().toISOString(),
+  };
+  if (process.argv.includes("--json")) {
+    process.stdout.write(JSON.stringify(output, null, 2) + "\n");
+    return;
+  }
+  process.stdout.write("SKYCOIN4444 LOC audit\n");
+  process.stdout.write(`Commit: ${output.commit}\nFiles counted: ${output.filesCounted}\n\n`);
+  for (const [name, row] of Object.entries(output.categories)) {
+    process.stdout.write(`${name}: ${row.physicalLines} physical / ${row.nonblankLines} nonblank lines (${row.files} files)\n`);
+  }
+  process.stdout.write(`\nTOTAL: ${output.total.physicalLines} physical / ${output.total.nonblankLines} nonblank lines (${output.total.files} files)\n`);
+  process.stdout.write(`Skipped: ${JSON.stringify(output.skipped)}\n`);
+}
+
+if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) main();
