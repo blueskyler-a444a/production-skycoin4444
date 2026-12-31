@@ -99,6 +99,26 @@ export function calculateLineRatios(counts) {
   };
 }
 
+export function reconcileReport(report) {
+  const dimensions = ["files", "physicalLines", "nonblankLines", "blankLines"];
+  const sumRows = (rows) => Object.values(rows).reduce((sum, row) => {
+    for (const key of dimensions) sum[key] += row[key] ?? 0;
+    return sum;
+  }, Object.fromEntries(dimensions.map((key) => [key, 0])));
+  const matches = (left, right) => dimensions.every((key) => left[key] === right[key]);
+  const categoryTotals = sumRows(report.categories);
+  const languageTotals = sumRows(report.languages);
+  const mismatches = [];
+  if (!matches(categoryTotals, report.total)) mismatches.push("category totals do not match overall totals");
+  if (!matches(languageTotals, report.total)) mismatches.push("language totals do not match overall totals");
+  if (!matches(categoryTotals, languageTotals)) mismatches.push("category totals do not match language totals");
+  return {
+    consistent: mismatches.length === 0,
+    dimensions,
+    mismatches,
+  };
+}
+
 export function buildReport(paths, readFile = (path) => readFileSync(path, "utf8")) {
   const categories = {};
   const languages = {};
@@ -149,7 +169,7 @@ export function buildReport(paths, readFile = (path) => readFileSync(path, "utf8
   }), { files: 0, physicalLines: 0, nonblankLines: 0, blankLines: 0 });
   for (const [key, row] of Object.entries(categories)) categories[key] = calculateLineRatios(row);
   for (const [key, row] of Object.entries(languages)) languages[key] = calculateLineRatios(row);
-  return {
+  const report = {
     schemaVersion: 2,
     countingMethod: "tracked-files; UTF-8 text; physical, nonblank, blank lines and aggregate ratios",
     filesCounted,
@@ -158,6 +178,8 @@ export function buildReport(paths, readFile = (path) => readFileSync(path, "utf8
     total: calculateLineRatios(total),
     skipped,
   };
+  report.reconciliation = reconcileReport(report);
+  return report;
 }
 
 function main() {
