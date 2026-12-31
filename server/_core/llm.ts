@@ -333,6 +333,16 @@ export function resolveTotalTimeoutMs(raw = process.env.LLM_TOTAL_TIMEOUT_MS): n
   return value;
 }
 
+export class LlmConcurrencyLimitError extends Error {
+  readonly code = "LLM_CONCURRENCY_LIMIT";
+  readonly statusCode = 429;
+
+  constructor() {
+    super("LLM concurrency limit reached");
+    this.name = "LlmConcurrencyLimitError";
+  }
+}
+
 export function resolveMaxConcurrentLlmRequests(raw = process.env.LLM_MAX_CONCURRENT_REQUESTS): number {
   if (raw === undefined || raw.trim() === "") return DEFAULT_MAX_CONCURRENT_LLM_REQUESTS;
   const value = Number(raw);
@@ -366,7 +376,7 @@ export async function withLlmConcurrencyLimit<T>(
     throw new Error("LLM concurrency limit must be an integer between 1 and 100");
   }
   if (activeLlmRequests >= maxConcurrent) {
-    throw new Error("LLM concurrency limit reached");
+    throw new LlmConcurrencyLimitError();
   }
   activeLlmRequests += 1;
   recordLlmRequestStart();
