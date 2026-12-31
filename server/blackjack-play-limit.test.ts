@@ -27,7 +27,13 @@ function guestContext(): TrpcContext {
 async function playHands(token: string, hands: number, wager = 10) {
   let lastChips = 0;
   for (let i = 0; i < hands; i += 1) {
-    const dealt = await dealGuestBlackjack({ token, wager, clientSeed: `limit-${i}` });
+    let dealt = await dealGuestBlackjack({ token, wager, clientSeed: `limit-${i}` });
+    if (!dealt.success && /not enough demo chips/i.test(dealt.message ?? "")) {
+      const refill = await refillGuestPlayChips(token);
+      if (refill.success) {
+        dealt = await dealGuestBlackjack({ token, wager, clientSeed: `limit-${i}` });
+      }
+    }
     expect(dealt.success, `deal ${i + 1}: ${"message" in dealt ? dealt.message : ""}`).toBe(true);
     if (!dealt.success) return lastChips;
     lastChips = dealt.chips;
