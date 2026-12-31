@@ -228,6 +228,36 @@ describe("HOPE provider text content extraction", () => {
   });
 });
 
+describe("HOPE memory read retention semantics", () => {
+  it("does not extend inactivity retention when memory is only read", () => {
+    vi.useFakeTimers();
+    try {
+      updateConversationMemory("hope-memory-read-ttl", "hello", "hi", "empathetic", "neutral");
+      vi.advanceTimersByTime(HOPE_CONVERSATION_MEMORY_TTL_MS - 1000);
+      expect(getConversationMemory("hope-memory-read-ttl").messages).toHaveLength(2);
+      vi.advanceTimersByTime(1001);
+      expect(hasConversationMemory("hope-memory-read-ttl")).toBe(false);
+    } finally {
+      vi.useRealTimers();
+      clearConversationMemory("hope-memory-read-ttl");
+    }
+  });
+
+  it("refreshes inactivity retention on a new memory write", () => {
+    vi.useFakeTimers();
+    try {
+      updateConversationMemory("hope-memory-write-ttl", "first", "reply", "empathetic", "neutral");
+      vi.advanceTimersByTime(HOPE_CONVERSATION_MEMORY_TTL_MS - 1000);
+      updateConversationMemory("hope-memory-write-ttl", "second", "reply", "empathetic", "neutral");
+      vi.advanceTimersByTime(1001);
+      expect(hasConversationMemory("hope-memory-write-ttl")).toBe(true);
+    } finally {
+      vi.useRealTimers();
+      clearConversationMemory("hope-memory-write-ttl");
+    }
+  });
+});
+
 describe("HOPE expired memory pruning", () => {
   it("removes expired entries and reports the number removed", () => {
     vi.useFakeTimers();
