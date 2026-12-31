@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { classifyFile, countText, calculateLineRatios, buildReport, reconcileReport, validateReportSchema, buildCountingPolicy, fingerprintCountingPolicy, checkBaselineCompatibility } from "./loc-audit.mjs";
+import { classifyFile, countText, calculateLineRatios, buildReport, reconcileReport, validateReportSchema, buildCountingPolicy, fingerprintCountingPolicy, checkBaselineCompatibility, buildLocDelta } from "./loc-audit.mjs";
 
 test("counts LF, CRLF, blank, and final newline correctly", () => {
   assert.deepEqual(countText("alpha\n\n beta\n"), {
@@ -123,4 +123,27 @@ test("blocks malformed baseline reports", () => {
   const result = checkBaselineCompatibility(current, { schemaVersion: 2 });
   assert.equal(result.compatible, false);
   assert.ok(result.reasons.includes("baseline report schema is invalid"));
+});
+
+test("builds signed total and category LOC deltas for compatible reports", () => {
+  const baseline = buildReport(["scripts/loc-audit.test.mjs"]);
+  const current = buildReport(["scripts/loc-audit.test.mjs", "scripts/loc-audit.mjs"]);
+  const result = buildLocDelta(current, baseline);
+  assert.equal(result.comparable, true);
+  assert.equal(result.delta.total.files, 1);
+  assert.ok(result.delta.total.physicalLines > 0);
+  assert.equal(result.delta.categories.source.files, 1);
+  assert.equal(result.delta.categories.tests.files, 0);
+});
+
+test("does not calculate LOC deltas across incompatible policies", () => {
+  const current = buildReport(["scripts/loc-audit.mjs"]);
+  const baseline = {
+    ...current,
+    countingPolicyFingerprint: "f".repeat(64),
+  };
+  const result = buildLocDelta(current, baseline);
+  assert.equal(result.comparable, false);
+  assert.equal(result.delta, null);
+  assert.ok(result.compatibility.reasons.includes("counting policy fingerprints differ"));
 });

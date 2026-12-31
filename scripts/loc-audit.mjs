@@ -215,6 +215,39 @@ export function checkBaselineCompatibility(current, baseline) {
   };
 }
 
+export function buildLocDelta(current, baseline) {
+  const compatibility = checkBaselineCompatibility(current, baseline);
+  if (!compatibility.compatible) {
+    return { comparable: false, compatibility, delta: null };
+  }
+  const dimensions = ["files", "physicalLines", "nonblankLines", "blankLines"];
+  const subtract = (newer, older) => Object.fromEntries(
+    dimensions.map((key) => [key, newer[key] - older[key]])
+  );
+  const categoryNames = [...new Set([
+    ...Object.keys(current.categories),
+    ...Object.keys(baseline.categories),
+  ])].sort();
+  const categories = Object.fromEntries(categoryNames.map((name) => [
+    name,
+    subtract(current.categories[name] ?? Object.fromEntries(dimensions.map((key) => [key, 0])),
+      baseline.categories[name] ?? Object.fromEntries(dimensions.map((key) => [key, 0]))),
+  ]));
+  return {
+    comparable: true,
+    compatibility,
+    delta: {
+      dimensions,
+      total: subtract(current.total, baseline.total),
+      categories,
+      commits: {
+        current: compatibility.currentCommit,
+        baseline: compatibility.baselineCommit,
+      },
+    },
+  };
+}
+
 export function buildReport(paths, readFile = (path) => readFileSync(path, "utf8")) {
   const categories = {};
   const languages = {};
