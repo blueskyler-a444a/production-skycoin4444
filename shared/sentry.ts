@@ -14,7 +14,7 @@ const SENSITIVE_KEY_FRAGMENT =
 const JWT_LIKE = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9._-]+\.[A-Za-z0-9._-]+\b/;
 const PGP_BLOCK = /-----BEGIN [A-Z0-9 ]*(?:PGP|PRIVATE KEY)[A-Z0-9 ]*-----/i;
 const BEARER = /\bBearer\s+[A-Za-z0-9._\-+=/]+\b/i;
-const EMAIL = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i;
+const EMAIL = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
 
 export interface ParsedSentryDsn {
   dsn: string;
@@ -112,7 +112,7 @@ function scrubString(value: string): string {
   if (PGP_BLOCK.test(value) || JWT_LIKE.test(value) || BEARER.test(value)) {
     return SENTRY_REDACTED;
   }
-  if (EMAIL.test(value) && value.length <= 320) {
+  if (value.length <= 320) {
     return value.replace(EMAIL, SENTRY_REDACTED);
   }
   return value;
