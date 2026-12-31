@@ -622,7 +622,7 @@ function getMutableConversationMemory(userId: string): ConversationMemory {
   userId = validateHopeMemoryUserId(userId);
   const now = Date.now();
   const existing = memoryStore.get(userId);
-  if (existing && now - existing.lastActivityMs <= HOPE_CONVERSATION_MEMORY_TTL_MS) {
+  if (existing && !isHopeConversationMemoryExpired(existing.lastActivityMs, now)) {
     return existing;
   }
   if (existing) memoryStore.delete(userId);
@@ -696,7 +696,7 @@ export function getConversationMemory(userId: string): ConversationMemory {
   const now = Date.now();
   const memory = memoryStore.get(userId);
 
-  if (!memory || now - memory.lastActivityMs > HOPE_CONVERSATION_MEMORY_TTL_MS) {
+  if (!memory || isHopeConversationMemoryExpired(memory.lastActivityMs, now)) {
     if (memory) memoryStore.delete(userId);
     return {
       userId,
@@ -779,7 +779,7 @@ export function hasConversationMemory(userId: string): boolean {
   const memory = memoryStore.get(key);
   if (!memory) return false;
 
-  if (Date.now() - memory.lastActivityMs > HOPE_CONVERSATION_MEMORY_TTL_MS) {
+  if (isHopeConversationMemoryExpired(memory.lastActivityMs)) {
     memoryStore.delete(key);
     return false;
   }
