@@ -351,6 +351,70 @@ const fetchWithBackoff = async (
     : new Error("LLM request failed after exhausting retries");
 };
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const validateInvokeResult = (value: unknown): InvokeResult => {
+  if (
+    !isRecord(value) ||
+    typeof value.id !== "string" ||
+    !value.id.trim() ||
+    typeof value.created !== "number" ||
+    !Number.isFinite(value.created) ||
+    typeof value.model !== "string" ||
+    !value.model.trim() ||
+    !Array.isArray(value.choices) ||
+    value.choices.length === 0
+  ) {
+    throw new Error("LLM provider returned an invalid response payload");
+  }
+
+  for (const choice of value.choices) {
+    if (
+      !isRecord(choice) ||
+      !Number.isInteger(choice.index) ||
+      (typeof choice.finish_reason !== "string" && choice.finish_reason !== null) ||
+      !isRecord(choice.message) ||
+      choice.message.role !== "assistant" ||
+      (typeof choice.message.content !== "string" && !Array.isArray(choice.message.content))
+    ) {
+      throw new Error("LLM provider returned an invalid response payload");
+    }
+
+    if (Array.isArray(choice.message.content) && !choice.message.content.every(part =>
+      isRecord(part) &&
+      (part.type === "text" || part.type === "image_url" || part.type === "file_url")
+    )) {
+      throw new Error("LLM provider returned an invalid response payload");
+    }
+
+    if (choice.message.tool_calls !== undefined && (
+      !Array.isArray(choice.message.tool_calls) ||
+      !choice.message.tool_calls.every(call =>
+        isRecord(call) &&
+        typeof call.id === "string" &&
+        call.type === "function" &&
+        isRecord(call.function) &&
+        typeof call.function.name === "string" &&
+        typeof call.function.arguments === "string"
+      )
+    )) {
+      throw new Error("LLM provider returned an invalid response payload");
+    }
+  }
+
+  if (value.usage !== undefined && (
+    !isRecord(value.usage) ||
+    !Number.isInteger(value.usage.prompt_tokens) || (value.usage.prompt_tokens as number) < 0 ||
+    !Number.isInteger(value.usage.completion_tokens) || (value.usage.completion_tokens as number) < 0 ||
+    !Number.isInteger(value.usage.total_tokens) || (value.usage.total_tokens as number) < 0
+  )) {
+    throw new Error("LLM provider returned an invalid response payload");
+  }
+
+  return value as unknown as InvokeResult;
+};
+
 const stringifyMessageContent = (content: InvokeResult["choices"][number]["message"]["content"]): string => {
   if (typeof content === "string") return content;
   if (!Array.isArray(content)) return "";
@@ -454,7 +518,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     );
   }
 
-  const result = (await response.json()) as InvokeResult;
+  const result = validateInvokeResult(await response.json());
   const first = result.choices?.[0]?.message;
   if (first && typeof first.content !== "string") {
     first.content = stringifyMessageContent(first.content);
