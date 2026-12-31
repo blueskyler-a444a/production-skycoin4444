@@ -352,6 +352,11 @@ describe("HOPE memory timestamp expiry validation", () => {
     expect(isHopeConversationMemoryExpired(100, 100 + HOPE_CONVERSATION_MEMORY_TTL_MS - 1)).toBe(false);
     expect(isHopeConversationMemoryExpired(100, 100 + HOPE_CONVERSATION_MEMORY_TTL_MS + 1)).toBe(true);
   });
+
+  it("expires future-dated timestamps instead of extending memory retention", () => {
+    expect(isHopeConversationMemoryExpired(101, 100)).toBe(true);
+    expect(isHopeConversationMemoryExpired(100, 100)).toBe(false);
+  });
 });
 
 describe("HOPE expired memory pruning", () => {
