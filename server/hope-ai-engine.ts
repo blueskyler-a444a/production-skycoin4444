@@ -578,6 +578,7 @@ export interface ConversationMemory {
 const memoryStore = new Map<string, ConversationMemory>();
 
 export function getConversationMemory(userId: string): ConversationMemory {
+  userId = validateHopeMemoryUserId(userId);
   const now = Date.now();
   const existing = memoryStore.get(userId);
   if (existing && now - existing.lastActivityMs <= HOPE_CONVERSATION_MEMORY_TTL_MS) {
@@ -672,7 +673,7 @@ export function updateConversationMemory(
 }
 
 export function clearConversationMemory(userId: string): void {
-  memoryStore.delete(userId);
+  memoryStore.delete(validateHopeMemoryUserId(userId));
 }
 
 // ─── Tone Auto-Switch Logic ───────────────────────────────────────────────────
