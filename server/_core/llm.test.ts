@@ -121,15 +121,17 @@ describe("LLM_MODEL forwarding", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
     const { invokeLLM } = await import("./llm");
-    await expect(invokeLLM({ messages: [{ role: "user", content: "hello" }] }))
-      .rejects.toThrow("LLM invoke failed with HTTP 400");
+    let thrown: unknown;
     try {
       await invokeLLM({ messages: [{ role: "user", content: "hello" }] });
     } catch (error) {
-      expect(String(error)).not.toContain("provider-secret");
-      expect(String(error)).not.toContain("private-user-text");
-      expect(String(error)).not.toContain("upstream diagnostic");
+      thrown = error;
     }
+    expect(String(thrown)).toContain("LLM invoke failed with HTTP 400");
+    expect(String(thrown)).not.toContain("provider-secret");
+    expect(String(thrown)).not.toContain("private-user-text");
+    expect(String(thrown)).not.toContain("upstream diagnostic");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("does not expose provider error bodies from model-list failures", async () => {
