@@ -33,6 +33,7 @@ export function DropshipCatalog() {
   const [memePayId, setMemePayId] = useState<string | null>(null);
   const [shipping, setShipping] = useState({ name: "", line1: "", city: "", region: "", postal: "", country: "US" });
   const catalog = trpc.dropship.catalog.useQuery({ query, category });
+  const catalogOverview = trpc.dropship.catalog.useQuery({ query: "", category: "all" });
   const quote = trpc.dropship.quoteCrypto.useQuery(
     { sku: sku ?? "", quantity: 1, token: cryptoToken },
     { enabled: Boolean(sku) && paymentMethod === "crypto" },
@@ -81,14 +82,22 @@ export function DropshipCatalog() {
       </div>
       <div className="flex gap-2 overflow-x-auto pb-1">
         <button onClick={() => setCategory("all")} className={`whitespace-nowrap rounded-full border px-3 py-1 font-mono text-xs ${category === "all" ? "border-cyan-400 bg-cyan-400/10 text-cyan-200" : "border-white/10 text-zinc-400"}`}>All</button>
-        {DROPSHIP_CATEGORIES.map((item) => (
-          <button key={item.id} onClick={() => setCategory(item.id)} className={`whitespace-nowrap rounded-full border px-3 py-1 font-mono text-xs ${category === item.id ? "border-cyan-400 bg-cyan-400/10 text-cyan-200" : "border-white/10 text-zinc-400"}`}>
-            {item.label}
-          </button>
-        ))}
+        {DROPSHIP_CATEGORIES.map((item) => {
+          const count = catalogOverview.data?.products.filter((product) => product.category === item.id).length;
+          return (
+            <button key={item.id} onClick={() => setCategory(item.id)} className={`whitespace-nowrap rounded-full border px-3 py-1 font-mono text-xs ${category === item.id ? "border-cyan-400 bg-cyan-400/10 text-cyan-200" : "border-white/10 text-zinc-400"}`}>
+              {item.label}{count === undefined ? "" : ` · ${count}`}
+            </button>
+          );
+        })}
       </div>
       {catalog.isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="h-44 animate-pulse rounded-2xl bg-white/5" />)}</div>
+      ) : catalog.isError ? (
+        <div role="alert" className="rounded-2xl border border-amber-400/30 p-6 text-sm text-amber-200">
+          Marketplace listings could not be loaded. No inventory status is available until the catalog request succeeds.
+          <Button variant="outline" className="ml-3 mt-3" onClick={() => catalog.refetch()}>Retry catalog</Button>
+        </div>
       ) : products.length === 0 ? (
         <p className="rounded-2xl border border-white/10 p-6 text-sm text-zinc-400">No verified DHgate imports in this category yet. We will not display placeholder products or estimated listings.</p>
       ) : (
