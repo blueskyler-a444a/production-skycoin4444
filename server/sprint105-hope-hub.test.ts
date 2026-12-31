@@ -75,6 +75,6 @@ describe("sprint 105 HOPE hub, onboarding, investors, plus, and developer API", 
     const journal = JSON.parse(readFileSync(resolve(import.meta.dirname, "../drizzle/meta/_journal.json"), "utf8"));
     const sprint105 = journal.entries.find((entry: { tag: string }) => entry.tag === "0056_sprint105_hope_onboarding");
     expect(sprint105?.when).toBe(1798225200000);
-    expect(journal.entries.at(-1)?.tag).toBe("0057_sprint106_token_features");
+    expect(journal.entries.at(-1)?.tag).toBe("0058_sky_school_quiz_submission_idempotency");
   });
 });
