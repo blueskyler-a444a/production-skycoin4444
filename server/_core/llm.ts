@@ -2,7 +2,7 @@ import {
   groqApiKey as resolveSharedApiKey,
   resolveLlmConfig,
 } from "./llm-config";
-import { recordLlmFailure, recordLlmSuccess } from "./llm-stats";
+import { recordLlmFailure, recordLlmRetry, recordLlmSuccess } from "./llm-stats";
 
 export { resolveOpenAiCompatibleUrl } from "./llm-config";
 
@@ -332,6 +332,7 @@ const fetchWithBackoff = async (
       } catch {
         // Body already settled; nothing to clean up.
       }
+      recordLlmRetry();
       console.warn(
         `LLM request retry ${attempt + 1}/${RETRY_MAX_RETRIES} after status ${response.status}`
       );
@@ -339,6 +340,7 @@ const fetchWithBackoff = async (
     } catch (error) {
       lastError = error;
       if (attempt === RETRY_MAX_RETRIES) throw error;
+      recordLlmRetry();
       console.warn(
         `LLM request retry ${attempt + 1}/${RETRY_MAX_RETRIES} after network error`
       );
