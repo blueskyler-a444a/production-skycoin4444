@@ -30,7 +30,9 @@
     "hope-ai:privacy:test": "node --test scripts/hope-ai-privacy.test.mjs",
     "hope-ai:onboarding:test": "node --test scripts/hope-ai-onboarding.test.mjs",
     "deps:audit": "node scripts/dependency-audit.mjs",
-    "bundle:budget": "node scripts/bundle-budget.mjs"
+    "bundle:budget": "node scripts/bundle-budget.mjs",
+    "sky-school:release-gate": "node scripts/sky-school-release-checks.mjs",
+    "sky-school:release-gate:test": "node --test scripts/sky-school-release-checks.test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.105.0",
