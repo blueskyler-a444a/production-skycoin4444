@@ -58,18 +58,34 @@ export function extractHopeTextContent(value: unknown): string | null {
   }
   if (!Array.isArray(value)) return null;
 
-  const text = value
-    .filter((part): part is { type: "text"; text: string } =>
-      Boolean(part) &&
-      typeof part === "object" &&
-      (part as { type?: unknown }).type === "text" &&
-      typeof (part as { text?: unknown }).text === "string",
-    )
-    .map(part => normalizeNewlines(part.text))
-    .filter(Boolean)
-    .join("\n")
-    .slice(0, 16_000);
+  const textParts: string[] = [];
+  let remainingCharacters = 16_000;
+  let inspectedParts = 0;
 
+  // Provider content is untrusted: bound both the number of parts inspected
+  // and the total text retained, not just the final joined string.
+  for (const part of value) {
+    if (inspectedParts >= 256 || remainingCharacters <= 0) break;
+    inspectedParts += 1;
+    if (!part || typeof part !== "object") continue;
+
+    const candidate = part as { type?: unknown; text?: unknown };
+    if (candidate.type !== "text" || typeof candidate.text !== "string") continue;
+
+    const normalized = normalizeNewlines(candidate.text);
+    if (!normalized) continue;
+    const separatorLength = textParts.length > 0 ? 1 : 0;
+    const available = Math.max(0, remainingCharacters - separatorLength);
+    if (available <= 0) break;
+
+    const bounded = normalized.slice(0, available);
+    if (bounded) {
+      textParts.push(bounded);
+      remainingCharacters -= bounded.length + separatorLength;
+    }
+  }
+
+  const text = textParts.join("\n");
   return text || null;
 }
 
