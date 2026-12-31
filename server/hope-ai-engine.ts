@@ -638,7 +638,7 @@ export function incrementHopeMemoryMessageCount(current: number): number {
 
 export function normalizeHopeMemoryWriteText(value: unknown): string {
   if (typeof value !== "string") return "";
-  // Keep normal formatting while removing unsafe C0 controls and DEL.
+  // Keep normal formatting while removing unsafe C0, C1, and DEL controls.
   return Array.from(value)
     .filter((character) => {
       const code = character.charCodeAt(0);
@@ -647,7 +647,7 @@ export function normalizeHopeMemoryWriteText(value: unknown): string {
         code === 0x0b ||
         code === 0x0c ||
         (code >= 0x0e && code <= 0x1f) ||
-        code === 0x7f
+        (code >= 0x7f && code <= 0x9f)
       );
     })
     .join("")
