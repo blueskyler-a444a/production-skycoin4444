@@ -146,6 +146,22 @@ export default function TradeRoom() {
 
   const quote = snapshot.data?.board.quotes.find((row) => row.symbol === symbol);
   const quoteReady = quote?.price != null && !quote.stale && !quote.modeled;
+  const orderBlockReason = !token
+    ? "Starting your paper-trading session…"
+    : snapshot.isError
+      ? "Market snapshot failed to load. Refresh the board before placing a paper order."
+      : quote?.modeled
+        ? "This symbol uses modeled data. Paper orders are paused until a provider quote is available."
+        : quote?.stale || quote?.price == null
+          ? "A fresh provider quote is not available. Paper orders are paused."
+          : null;
+  const previewQty = Number(qty);
+  const previewNotional = quote?.price != null && Number.isFinite(previewQty) && previewQty > 0
+    ? previewQty * quote.price
+    : null;
+  const boardCheckedAt = snapshot.data?.board.fetchedAt
+    ? new Date(snapshot.data.board.fetchedAt).toLocaleString()
+    : "Not available";
   const marketHealth = snapshot.isError
     ? { label: "Feed unavailable", detail: "Latest market snapshot could not be loaded.", tone: "border-rose-300/40 bg-rose-300/10 text-rose-100" }
     : quote?.modeled
@@ -270,8 +286,17 @@ export default function TradeRoom() {
         <input value={stopLoss} onChange={(e) => setStopLoss(e.target.value)} placeholder="Stop-loss" className="h-11 rounded-xl border border-white/10 bg-black/40 px-3" />
         <input value={takeProfit} onChange={(e) => setTakeProfit(e.target.value)} placeholder="Take-profit" className="h-11 rounded-xl border border-white/10 bg-black/40 px-3" />
       </div>
-      <button type="button" onClick={submitOrder} disabled={!token || !quoteReady || order.isPending} className="mt-3 h-12 w-full rounded-xl bg-amber-300 font-black text-black disabled:cursor-not-allowed disabled:opacity-40" data-testid="trade-room-submit">Place {SIMULATED_BADGE} {side} on {symbol}</button>
-      {!quoteReady ? <p className="mt-2 text-xs text-amber-200">Paper orders are paused until this symbol has a fresh, non-modeled market quote.</p> : null}
+      <div className="mt-3 rounded-2xl border border-white/10 bg-black/30 p-3 text-xs" data-testid="trade-room-order-preview">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-semibold">Order preview · {SIMULATED_BADGE}</span>
+          <span className="text-white/50">{side.toUpperCase()} · {orderType.toUpperCase()}</span>
+        </div>
+        <p className="mt-2">Reference quote: <strong>{formatUsd(quote?.price)}</strong> · {quote?.source ? `Source: ${quote.source}` : "Source: not reported"}</p>
+        <p className="mt-1 text-white/55">Board checked: {boardCheckedAt}</p>
+        <p className="mt-1">Estimated notional: <strong>{previewNotional == null ? "Unavailable" : formatUsd(previewNotional)}</strong></p>
+        {orderBlockReason ? <p className="mt-2 rounded-lg border border-amber-300/30 bg-amber-300/10 p-2 text-amber-100" role="status" data-testid="trade-room-order-block-reason">{orderBlockReason}</p> : <p className="mt-2 text-emerald-200" role="status">Fresh provider quote available. This preview is simulated and is not an execution price.</p>}
+      </div>
+      <button type="button" onClick={submitOrder} disabled={!token || !quoteReady || order.isPending || !Number.isFinite(previewQty) || previewQty <= 0} className="mt-3 h-12 w-full rounded-xl bg-amber-300 font-black text-black disabled:cursor-not-allowed disabled:opacity-40" data-testid="trade-room-submit">Place {SIMULATED_BADGE} {side} on {symbol}</button>
       {order.data && !order.data.success ? <p className="mt-2 text-sm text-amber-200">{order.data.message}</p> : null}
       <button type="button" onClick={() => token && reset.mutate({ token })} className="mt-2 h-11 w-full rounded-xl border border-white/10 text-sm">Daily reset paper book</button>
       <div className="mt-3 space-y-1">
