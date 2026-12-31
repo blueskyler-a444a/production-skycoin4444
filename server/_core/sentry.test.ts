@@ -206,6 +206,38 @@ describe("Sentry PII scrubbing", () => {
     expect(scrubbed.extra.jwt).toBe(SENTRY_REDACTED);
   });
 
+  it("normalizes Headers, tuple headers, and raw Node headers before scrubbing", () => {
+    const browserHeaders = new Headers([
+      ["authorization", "Bearer browser-secret"],
+      ["x-api-key", "browser-api-secret"],
+      ["x-trace-id", "trace-safe"],
+    ]);
+    const scrubbed = scrubSentryEvent({
+      request: {
+        headers: browserHeaders,
+        extraHeaders: [
+          ["Cookie", "session=tuple-secret"],
+          ["X-Request-Id", "request-safe"],
+        ],
+        rawHeaders: ["Authorization", "Bearer node-secret", "X-Trace-Id", "node-trace-safe"],
+      },
+    }) as {
+      request: {
+        headers: Record<string, string>;
+        extraHeaders: Record<string, string>;
+        rawHeaders: Record<string, string>;
+      };
+    };
+
+    expect(scrubbed.request.headers.authorization).toBe(SENTRY_REDACTED);
+    expect(scrubbed.request.headers["x-api-key"]).toBe(SENTRY_REDACTED);
+    expect(scrubbed.request.headers["x-trace-id"]).toBe("trace-safe");
+    expect(scrubbed.request.extraHeaders.Cookie).toBe(SENTRY_REDACTED);
+    expect(scrubbed.request.extraHeaders["X-Request-Id"]).toBe("request-safe");
+    expect(scrubbed.request.rawHeaders.Authorization).toBe(SENTRY_REDACTED);
+    expect(scrubbed.request.rawHeaders["X-Trace-Id"]).toBe("node-trace-safe");
+  });
+
   it("redacts email addresses that appear in free-form strings", () => {
     const scrubbed = scrubSentryEvent({ message: "contact person@example.com please" }) as { message: string };
     expect(scrubbed.message).toContain(SENTRY_REDACTED);
