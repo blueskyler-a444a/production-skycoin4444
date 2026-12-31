@@ -592,6 +592,20 @@ export function pruneExpiredConversationMemory(): number {
   return removed;
 }
 
+export function findLeastRecentlyActiveMemoryUser(
+  entries: Iterable<readonly [string, { lastActivityMs: number }]>,
+): string | undefined {
+  let selectedUserId: string | undefined;
+  let selectedActivity = Number.POSITIVE_INFINITY;
+  for (const [userId, memory] of entries) {
+    if (memory.lastActivityMs < selectedActivity) {
+      selectedActivity = memory.lastActivityMs;
+      selectedUserId = userId;
+    }
+  }
+  return selectedUserId;
+}
+
 function getMutableConversationMemory(userId: string): ConversationMemory {
   userId = validateHopeMemoryUserId(userId);
   const now = Date.now();
@@ -605,14 +619,7 @@ function getMutableConversationMemory(userId: string): ConversationMemory {
   if (memoryStore.size >= HOPE_CONVERSATION_MEMORY_MAX_USERS) {
     pruneExpiredConversationMemory();
     if (memoryStore.size >= HOPE_CONVERSATION_MEMORY_MAX_USERS) {
-      let leastRecentlyActiveUserId: string | undefined;
-      let leastRecentlyActiveAt = Number.POSITIVE_INFINITY;
-      for (const [storedUserId, memory] of memoryStore) {
-        if (memory.lastActivityMs < leastRecentlyActiveAt) {
-          leastRecentlyActiveAt = memory.lastActivityMs;
-          leastRecentlyActiveUserId = storedUserId;
-        }
-      }
+      const leastRecentlyActiveUserId = findLeastRecentlyActiveMemoryUser(memoryStore);
       if (leastRecentlyActiveUserId !== undefined) memoryStore.delete(leastRecentlyActiveUserId);
     }
   }

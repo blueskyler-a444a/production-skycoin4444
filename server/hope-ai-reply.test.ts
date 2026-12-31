@@ -10,7 +10,7 @@ import {
   polishHopeReply,
   sanitizeHopeFollowUpChip,
 } from "@shared/hope-ai-reply";
-import { clearConversationMemory, generateHopeResponse, getConversationMemory, hasConversationMemory, inferEmotionalState, normalizeHopePromptContext, normalizeHopeSignalNumbers, updateConversationMemory, HOPE_CONVERSATION_MEMORY_MAX_USERS, HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS, HOPE_CONVERSATION_MEMORY_TTL_MS, HOPE_CONVERSATION_MEMORY_USER_ID_MAX_CHARACTERS, validateHopeMemoryUserId, normalizeHopeMemoryWriteText, normalizeHopeMemoryTone, normalizeHopeMemoryEmotionalState, pruneExpiredConversationMemory, incrementHopeMemoryMessageCount } from "./hope-ai-engine";
+import { clearConversationMemory, generateHopeResponse, getConversationMemory, hasConversationMemory, inferEmotionalState, normalizeHopePromptContext, normalizeHopeSignalNumbers, updateConversationMemory, HOPE_CONVERSATION_MEMORY_MAX_USERS, HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS, HOPE_CONVERSATION_MEMORY_TTL_MS, HOPE_CONVERSATION_MEMORY_USER_ID_MAX_CHARACTERS, validateHopeMemoryUserId, normalizeHopeMemoryWriteText, normalizeHopeMemoryTone, normalizeHopeMemoryEmotionalState, pruneExpiredConversationMemory, incrementHopeMemoryMessageCount, findLeastRecentlyActiveMemoryUser } from "./hope-ai-engine";
 import { hopeModeSystemPrompt } from "@shared/hope-ai-modes";
 
 const invokeLLMMock = vi.fn();
@@ -302,6 +302,25 @@ describe("HOPE memory read retention semantics", () => {
       vi.useRealTimers();
       clearConversationMemory("hope-memory-write-ttl");
     }
+  });
+});
+
+describe("HOPE least-recently-active memory selection", () => {
+  it("selects the entry with the oldest activity timestamp", () => {
+    const entries = [
+      ["recent", { lastActivityMs: 300 }],
+      ["oldest", { lastActivityMs: 100 }],
+      ["middle", { lastActivityMs: 200 }],
+    ] as const;
+    expect(findLeastRecentlyActiveMemoryUser(entries)).toBe("oldest");
+  });
+
+  it("returns undefined for an empty store and keeps first entry on timestamp ties", () => {
+    expect(findLeastRecentlyActiveMemoryUser([])).toBeUndefined();
+    expect(findLeastRecentlyActiveMemoryUser([
+      ["first", { lastActivityMs: 100 }],
+      ["second", { lastActivityMs: 100 }],
+    ])).toBe("first");
   });
 });
 
