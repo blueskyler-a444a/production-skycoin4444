@@ -575,8 +575,14 @@ export function getConversationMemorySnapshot(userId: string): ConversationMemor
   };
 }
 
-export function clearConversationMemory(userId: string): void {
-  memoryStore.delete(userId);
+/** Report whether an in-process conversation currently has stored memory. */
+export function hasConversationMemory(userId: string): boolean {
+  return memoryStore.has(userId);
+}
+
+/** Delete only the requested user's in-process conversation memory. */
+export function clearConversationMemory(userId: string): boolean {
+  return memoryStore.delete(userId);
 }
 
 // ─── Tone Auto-Switch Logic ───────────────────────────────────────────────────
