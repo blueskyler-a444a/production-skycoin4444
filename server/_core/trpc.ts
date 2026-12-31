@@ -3,6 +3,7 @@ import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import { codeFromTrpc } from "@shared/api-error";
 import type { TrpcContext } from "./context";
+import { skySchoolPublicErrorMessage } from "@shared/sky-school-error";
 
 const t = initTRPC.context<TrpcContext>().create({
   transformer: superjson,
@@ -15,7 +16,9 @@ const t = initTRPC.context<TrpcContext>().create({
         apiCode: codeFromTrpc(error.code),
         httpStatus: shape.data.httpStatus,
       },
-      message: shape.message,
+      message: path.startsWith("skySchoolAcademy.")
+        ? skySchoolPublicErrorMessage(error.code, shape.message)
+        : shape.message,
     };
   },
 });
