@@ -42,13 +42,23 @@ export function recordLlmFailure(status?: number | null) {
   stats.lastFailureStatus = typeof status === "number" ? status : null;
 }
 
-export function recordLlmUsage(usage: { prompt_tokens: number; completion_tokens: number; total_tokens: number }) {
+export function recordLlmUsage(usage: { prompt_tokens: number; completion_tokens: number; total_tokens: number }): boolean {
   const values = [usage.prompt_tokens, usage.completion_tokens, usage.total_tokens];
-  if (!values.every(value => Number.isSafeInteger(value) && value >= 0)) return;
-  stats.promptTokenTotal += usage.prompt_tokens;
-  stats.completionTokenTotal += usage.completion_tokens;
-  stats.totalTokenTotal += usage.total_tokens;
-  stats.usageRecordCount += 1;
+  if (!values.every(value => Number.isSafeInteger(value) && value >= 0)) return false;
+
+  const nextPromptTotal = stats.promptTokenTotal + usage.prompt_tokens;
+  const nextCompletionTotal = stats.completionTokenTotal + usage.completion_tokens;
+  const nextTotal = stats.totalTokenTotal + usage.total_tokens;
+  const nextRecordCount = stats.usageRecordCount + 1;
+  if (![nextPromptTotal, nextCompletionTotal, nextTotal, nextRecordCount].every(Number.isSafeInteger)) {
+    return false;
+  }
+
+  stats.promptTokenTotal = nextPromptTotal;
+  stats.completionTokenTotal = nextCompletionTotal;
+  stats.totalTokenTotal = nextTotal;
+  stats.usageRecordCount = nextRecordCount;
+  return true;
 }
 
 export function recordLlmFallback() {
