@@ -191,7 +191,7 @@ describe("LLM_MODEL forwarding", () => {
     const first = withLlmConcurrencyLimit(() => new Promise<void>((resolve) => { release = resolve; }), 1);
     expect(getActiveLlmRequestCount()).toBe(1);
     expect(getLlmRuntimeStats(resolveLlmConfig()).activeRequestCount).toBe(1);
-    await expect(withLlmConcurrencyLimit(async () => "second", 1)).rejects.toMatchObject({ code: "LLM_CONCURRENCY_LIMIT", statusCode: 429 });
+    await expect(withLlmConcurrencyLimit(async () => "second", 1)).rejects.toMatchObject({ code: "TOO_MANY_REQUESTS", reasonCode: "LLM_CONCURRENCY_LIMIT" });
     release();
     await first;
     expect(getActiveLlmRequestCount()).toBe(0);
@@ -230,6 +230,16 @@ describe("LLM_MODEL forwarding", () => {
       availableSlots: 2,
       saturated: false,
     });
+  });
+
+
+  it("maps the typed LLM capacity error to HTTP 429 through tRPC", async () => {
+    const { getHTTPStatusCodeFromError } = await import("@trpc/server/http");
+    const { LlmConcurrencyLimitError } = await import("./llm");
+    const error = new LlmConcurrencyLimitError();
+    expect(error.code).toBe("TOO_MANY_REQUESTS");
+    expect(error.reasonCode).toBe("LLM_CONCURRENCY_LIMIT");
+    expect(getHTTPStatusCodeFromError(error)).toBe(429);
   });
 
   it("throws a clear error when no provider key is configured", async () => {
