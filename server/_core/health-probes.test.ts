@@ -10,6 +10,7 @@ import {
   resetShutdownStateForTests,
   withProbeTimeout,
   READY_PROBE_TIMEOUT_MS,
+  runReadinessProbe,
 } from "./health-probes";
 
 
@@ -56,6 +57,47 @@ describe("bounded readiness probe execution", () => {
   it("rejects invalid timeout values", async () => {
     await expect(withProbeTimeout(Promise.resolve("ok"), 0)).rejects.toThrow(/positive safe integer/);
     await expect(withProbeTimeout(Promise.resolve("ok"), Number.POSITIVE_INFINITY)).rejects.toThrow(/positive safe integer/);
+  });
+});
+
+
+describe("testable readiness dependency probe", () => {
+  it("acquires the dependency and pings it before reporting ready", async () => {
+    const dependency = { name: "database" };
+    const acquire = vi.fn().mockResolvedValue(dependency);
+    const ping = vi.fn().mockResolvedValue(undefined);
+    await expect(runReadinessProbe(acquire, ping, 500)).resolves.toBeUndefined();
+    expect(acquire).toHaveBeenCalledTimes(1);
+    expect(ping).toHaveBeenCalledWith(dependency);
+  });
+
+  it("rejects when dependency acquisition returns no database", async () => {
+    const ping = vi.fn();
+    await expect(runReadinessProbe(async () => null, ping, 500)).rejects.toThrow(/dependency unavailable/);
+    expect(ping).not.toHaveBeenCalled();
+  });
+
+  it("applies the same timeout to connection acquisition and the readiness ping", async () => {
+    vi.useFakeTimers();
+    try {
+      const stalledAcquire = runReadinessProbe(
+        () => new Promise<{ name: string }>(() => {}),
+        async () => undefined,
+        100,
+      );
+      const acquireAssertion = expect(stalledAcquire).rejects.toThrow("Health probe timed out");
+      await vi.advanceTimersByTimeAsync(100);
+      await acquireAssertion;
+
+      const stalledPing = runReadinessProbe(
+        async () => ({ name: "database" }),
+        () => new Promise<void>(() => {}),
+        200,
+      );
+      const pingAssertion = expect(stalledPing).rejects.toThrow("Health probe timed out");
+      await vi.advanceTimersByTimeAsync(200);
+      await pingAssertion;
+    } finally { vi.useRealTimers(); }
   });
 });
 
