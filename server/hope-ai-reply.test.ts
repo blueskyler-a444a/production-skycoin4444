@@ -239,3 +239,24 @@ describe("HOPE conversation retry safety", () => {
     clearConversationMemory(userId);
   });
 });
+
+
+describe("HOPE user-controlled in-process memory controls", () => {
+  it("reports memory presence and deletes only the requested user", async () => {
+    const { clearConversationMemory, getConversationMemory, hasConversationMemory, updateConversationMemory } = await import("./hope-ai-engine");
+    const owner = "hope-memory-owner";
+    const other = "hope-memory-other";
+    clearConversationMemory(owner);
+    clearConversationMemory(other);
+    updateConversationMemory(owner, "private owner message", "owner reply", "empathetic", "neutral", "owner-turn");
+    updateConversationMemory(other, "other message", "other reply", "empathetic", "neutral", "other-turn");
+    expect(hasConversationMemory(owner)).toBe(true);
+    expect(hasConversationMemory(other)).toBe(true);
+    expect(clearConversationMemory(owner)).toBe(true);
+    expect(hasConversationMemory(owner)).toBe(false);
+    expect(hasConversationMemory(other)).toBe(true);
+    expect(getConversationMemory(other).messages[0].content).toBe("other message");
+    expect(clearConversationMemory(owner)).toBe(false);
+    clearConversationMemory(other);
+  });
+});
