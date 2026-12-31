@@ -712,8 +712,20 @@ export function updateConversationMemory(
   }
 }
 
-export function clearConversationMemory(userId: string): void {
-  memoryStore.delete(userId);
+export function hasConversationMemory(userId: string): boolean {
+  const key = validateHopeMemoryUserId(userId);
+  const memory = memoryStore.get(key);
+  if (!memory) return false;
+
+  if (Date.now() - memory.lastActivityMs > HOPE_CONVERSATION_MEMORY_TTL_MS) {
+    memoryStore.delete(key);
+    return false;
+  }
+  return true;
+}
+
+export function clearConversationMemory(userId: string): boolean {
+  return memoryStore.delete(validateHopeMemoryUserId(userId));
 }
 
 // ─── Tone Auto-Switch Logic ───────────────────────────────────────────────────
