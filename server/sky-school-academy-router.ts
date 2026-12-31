@@ -5,13 +5,13 @@ import * as academy from "./sky-school-academy-store";
 export const skySchoolAcademyRouter = router({
   catalog: publicProcedure.query(async ({ ctx }) => academy.getAcademyCatalog(ctx.user?.id ?? null)),
   track: publicProcedure
-    .input(z.object({ trackId: z.string().min(1).max(64) }))
+    .input(z.object({ trackId: z.string().trim().min(1).max(64) }))
     .query(async ({ ctx, input }) => academy.getAcademyTrack(input.trackId, ctx.user?.id ?? null)),
   lesson: publicProcedure
-    .input(z.object({ lessonId: z.string().min(1).max(80) }))
+    .input(z.object({ lessonId: z.string().trim().min(1).max(80) }))
     .query(async ({ ctx, input }) => academy.getAcademyLesson(input.lessonId, ctx.user?.id ?? null)),
   quiz: publicProcedure
-    .input(z.object({ quizId: z.string().min(1).max(80) }))
+    .input(z.object({ quizId: z.string().trim().min(1).max(80) }))
     .query(async ({ input }) => academy.getAcademyQuiz(input.quizId)),
   progress: protectedProcedure.query(async ({ ctx }) => academy.getAcademyProgress(ctx.user.id)),
   completeLesson: protectedProcedure
@@ -26,7 +26,7 @@ export const skySchoolAcademyRouter = router({
   tutor: protectedProcedure
     .input(z.object({
       lessonId: z.string().min(1).max(80),
-      message: z.string().min(1).max(1000),
+      message: z.string().trim().min(1).max(1000),
     }))
     .mutation(async ({ input }) => academy.tutorAcademyLesson(input.lessonId, input.message)),
 });
