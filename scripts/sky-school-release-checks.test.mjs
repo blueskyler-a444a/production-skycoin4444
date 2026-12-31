@@ -4,7 +4,7 @@ import { evaluateSkySchoolReleaseReadiness } from "./sky-school-release-checks.m
 
 const good = {
   "server/sky-school-academy-router.ts": "progress: protectedProcedure submitQuiz: protectedProcedure",
-  "server/sky-school-academy-store.ts": "validateSkySchoolQuizAnswers scoreQuiz(quiz, answers)",
+  "server/sky-school-academy-store.ts": "answers.length !== quiz.questions.length answers[index] >= question.options.length scoreQuiz(quiz, answers)",
   "server/sky-school-academy.test.ts": [
     "rejects answer arrays with missing, extra, or out-of-range choices",
     "redacts common private-key and credential formats from tutor input",
