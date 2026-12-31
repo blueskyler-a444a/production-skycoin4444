@@ -353,17 +353,29 @@ export function normalizeHopePromptContext(input: {
   twinContext?: string;
   messageText: string;
 } {
-  const history = Array.isArray(input.conversationHistory)
-    ? input.conversationHistory.flatMap((entry) => {
-        if (!entry || typeof entry !== "object") return [];
-        const candidate = entry as { role?: unknown; content?: unknown };
-        if ((candidate.role !== "user" && candidate.role !== "assistant") || typeof candidate.content !== "string") {
-          return [];
-        }
-        const content = candidate.content.trim().slice(0, HOPE_PROMPT_LIMITS.historyMessageCharacters);
-        return content ? [{ role: candidate.role, content }] : [];
-      }).slice(-HOPE_PROMPT_LIMITS.historyMessages)
-    : [];
+  const history: Array<{ role: "user" | "assistant"; content: string }> = [];
+  if (Array.isArray(input.conversationHistory)) {
+    let inspectedEntries = 0;
+    for (
+      let index = input.conversationHistory.length - 1;
+      index >= 0 &&
+      history.length < HOPE_PROMPT_LIMITS.historyMessages &&
+      inspectedEntries < 64;
+      index -= 1
+    ) {
+      inspectedEntries += 1;
+      const entry: unknown = input.conversationHistory[index];
+      if (!entry || typeof entry !== "object") continue;
+
+      const candidate = entry as { role?: unknown; content?: unknown };
+      if ((candidate.role !== "user" && candidate.role !== "assistant") || typeof candidate.content !== "string") {
+        continue;
+      }
+      const content = candidate.content.trim().slice(0, HOPE_PROMPT_LIMITS.historyMessageCharacters);
+      if (content) history.push({ role: candidate.role, content });
+    }
+    history.reverse();
+  }
 
   const twinContext = typeof input.twinContext === "string"
     ? input.twinContext.trim().slice(0, HOPE_PROMPT_LIMITS.twinContextCharacters) || undefined
