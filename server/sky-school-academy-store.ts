@@ -14,6 +14,7 @@ import {
   quizForTrack,
   scoreQuiz,
   studyTutorFallback,
+  guardSkySchoolTutorReply,
 } from "@shared/sky-school-catalog";
 import { SKY444T_REWARDS, SKY444T_TOKEN } from "@shared/sky444t-treasury";
 import { awardSky444tOnce } from "./ecosystem-pillars-store";
@@ -422,7 +423,7 @@ export async function tutorAcademyLesson(lessonId: string, message: string) {
         { role: "user", content: prompt },
       ],
     });
-    const reply = String(resp.choices?.[0]?.message?.content || "").trim();
+    const reply = guardSkySchoolTutorReply(resp.choices?.[0]?.message?.content);
     if (!reply) {
       const { recordLlmFallback } = await import("./_core/llm-stats");
       recordLlmFallback();
