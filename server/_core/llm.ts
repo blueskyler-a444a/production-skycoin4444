@@ -2,7 +2,7 @@ import {
   groqApiKey as resolveSharedApiKey,
   resolveLlmConfig,
 } from "./llm-config";
-import { recordLlmFailure, recordLlmSuccess } from "./llm-stats";
+import { recordLlmFailure, recordLlmSuccess, recordLlmUsage } from "./llm-stats";
 
 export { resolveOpenAiCompatibleUrl } from "./llm-config";
 
@@ -524,14 +524,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     first.content = stringifyMessageContent(first.content);
   }
   recordLlmSuccess();
-  if (result.usage) {
-    console.info("[LLM] provider usage", {
-      model: result.model || resolvedModel || "unknown",
-      promptTokens: result.usage.prompt_tokens,
-      completionTokens: result.usage.completion_tokens,
-      totalTokens: result.usage.total_tokens,
-    });
-  }
+  if (result.usage) recordLlmUsage(result.usage);
   return result;
 }
 
