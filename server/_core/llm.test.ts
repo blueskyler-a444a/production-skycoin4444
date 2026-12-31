@@ -276,14 +276,16 @@ describe("LLM_MODEL forwarding", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const { invokeLLM, listLLMModels } = await import("./llm");
-    await expect(invokeLLM({ messages: [{ role: "user", content: "hello" }] }))
-      .rejects.toThrow("LLM invoke failed: HTTP 502");
-    await expect(listLLMModels())
-      .rejects.toThrow("List LLM models failed: HTTP 502");
+    const invokeError = await invokeLLM({ messages: [{ role: "user", content: "hello" }] })
+      .then(() => null, error => error as Error);
+    const modelsError = await listLLMModels()
+      .then(() => null, error => error as Error);
 
+    expect(invokeError?.message).toBe("LLM invoke failed: HTTP 502");
+    expect(modelsError?.message).toBe("List LLM models failed: HTTP 502");
+    expect(invokeError?.message).not.toContain(secretDiagnostic);
+    expect(modelsError?.message).not.toContain(secretDiagnostic);
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    const failures = fetchMock.mock.results;
-    expect(failures).toHaveLength(2);
   });
 
   it("throws a clear error when no provider key is configured", async () => {
