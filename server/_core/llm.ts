@@ -460,8 +460,18 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     throw new Error(`LLM invoke failed with HTTP ${response.status}`);
   }
 
-  const result = (await response.json()) as InvokeResult;
-  const first = result.choices?.[0]?.message;
+  let result: InvokeResult;
+  try {
+    result = (await response.json()) as InvokeResult;
+  } catch {
+    recordLlmFailure(response.status);
+    throw new Error("LLM provider returned invalid JSON");
+  }
+  const first = result?.choices?.[0]?.message;
+  if (!first || typeof first !== "object" || !("content" in first)) {
+    recordLlmFailure(response.status);
+    throw new Error("LLM provider returned an invalid response shape");
+  }
   if (first && typeof first.content !== "string") {
     first.content = stringifyMessageContent(first.content);
   }
@@ -512,5 +522,16 @@ export async function listLLMModels(): Promise<ModelsResponse> {
     throw new Error(`List LLM models failed with HTTP ${response.status}`);
   }
 
-  return (await response.json()) as ModelsResponse;
+  let result: unknown;
+  try {
+    result = await response.json();
+  } catch {
+    recordLlmFailure(response.status);
+    throw new Error("LLM model-list provider returned invalid JSON");
+  }
+  if (!result || typeof result !== "object" || !Array.isArray((result as { data?: unknown }).data)) {
+    recordLlmFailure(response.status);
+    throw new Error("LLM model-list provider returned an invalid response shape");
+  }
+  return result as ModelsResponse;
 }
