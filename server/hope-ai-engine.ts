@@ -584,6 +584,8 @@ export function isHopeConversationMemoryExpired(lastActivityMs: number, now = Da
   return !Number.isFinite(lastActivityMs) || lastActivityMs > now || now - lastActivityMs > HOPE_CONVERSATION_MEMORY_TTL_MS;
 }
 
+let conversationMemoryPruneIterator: MapIterator<[string, ConversationMemory]> | undefined;
+
 export function pruneExpiredConversationMemory(maxEntries = HOPE_CONVERSATION_MEMORY_MAX_USERS): number {
   if (!Number.isSafeInteger(maxEntries) || maxEntries <= 0) return 0;
 
@@ -591,9 +593,18 @@ export function pruneExpiredConversationMemory(maxEntries = HOPE_CONVERSATION_ME
   const scanLimit = Math.min(maxEntries, HOPE_CONVERSATION_MEMORY_MAX_USERS);
   let scanned = 0;
   let removed = 0;
-  for (const [userId, memory] of memoryStore) {
-    if (scanned >= scanLimit) break;
+
+  // Keep the iterator between calls so small cleanup batches make forward progress
+  // instead of repeatedly scanning the oldest active entries.
+  conversationMemoryPruneIterator ??= memoryStore.entries();
+  while (scanned < scanLimit) {
+    const next = conversationMemoryPruneIterator.next();
+    if (next.done) {
+      conversationMemoryPruneIterator = memoryStore.entries();
+      break;
+    }
     scanned += 1;
+    const [userId, memory] = next.value;
     if (isHopeConversationMemoryExpired(memory.lastActivityMs, now)) {
       memoryStore.delete(userId);
       removed += 1;
