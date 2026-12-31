@@ -253,6 +253,28 @@ describe("HOPE memory message counter bounds", () => {
   });
 });
 
+describe("HOPE non-allocating memory reads", () => {
+  it("returns an empty snapshot without admitting an unknown user", () => {
+    const snapshot = getConversationMemory("hope-memory-read-only-missing");
+    expect(snapshot.messages).toEqual([]);
+    expect(snapshot.totalMessages).toBe(0);
+    expect(hasConversationMemory("hope-memory-read-only-missing")).toBe(false);
+  });
+
+  it("removes expired entries and returns an empty detached snapshot", () => {
+    vi.useFakeTimers();
+    try {
+      updateConversationMemory("hope-memory-read-only-expired", "hello", "hi", "empathetic", "neutral");
+      vi.advanceTimersByTime(HOPE_CONVERSATION_MEMORY_TTL_MS + 1);
+      expect(getConversationMemory("hope-memory-read-only-expired").messages).toEqual([]);
+      expect(hasConversationMemory("hope-memory-read-only-expired")).toBe(false);
+    } finally {
+      vi.useRealTimers();
+      clearConversationMemory("hope-memory-read-only-expired");
+    }
+  });
+});
+
 describe("HOPE memory read retention semantics", () => {
   it("does not extend inactivity retention when memory is only read", () => {
     vi.useFakeTimers();
@@ -429,7 +451,7 @@ describe("HOPE in-process conversation memory bounds", () => {
   it("evicts the least recently active entry when the user cap is reached", () => {
     updateConversationMemory("hope-memory-oldest", "hello", "hi", "empathetic", "neutral");
     for (let index = 0; index < HOPE_CONVERSATION_MEMORY_MAX_USERS; index += 1) {
-      getConversationMemory(`hope-memory-cap-${index}`);
+      updateConversationMemory(`hope-memory-cap-${index}`, "hello", "hi", "empathetic", "neutral");
     }
     expect(getConversationMemory("hope-memory-oldest").totalMessages).toBe(0);
     clearConversationMemory("hope-memory-oldest");
