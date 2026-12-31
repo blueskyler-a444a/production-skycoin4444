@@ -3529,3 +3529,23 @@ export const memeCoinShopOrders = mysqlTable("meme_coin_shop_orders", {
   paymentUidx: uniqueIndex("meme_coin_shop_orders_payment_uidx").on(t.paymentPublicId),
   userIdx: index("meme_coin_shop_orders_user_idx").on(t.userId, t.createdAt),
 }));
+
+
+// HOPE AI request-level usage ledger. Prompt and completion content are never stored here.
+export const hopeAiUsageEvents = mysqlTable("hope_ai_usage_events", {
+  id: bigint("id", { mode: "number" }).autoincrement().primaryKey(),
+  requestId: varchar("request_id", { length: 36 }).notNull(),
+  userId: int("user_id"),
+  feature: varchar("feature", { length: 32 }).notNull(),
+  provider: varchar("provider", { length: 32 }).notNull(),
+  model: varchar("model", { length: 96 }).notNull(),
+  inputTokens: int("input_tokens").notNull(),
+  outputTokens: int("output_tokens").notNull(),
+  totalTokens: int("total_tokens").notNull(),
+  latencyMs: int("latency_ms").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => ({
+  requestUidx: uniqueIndex("hope_ai_usage_request_uidx").on(t.requestId),
+  userCreatedIdx: index("hope_ai_usage_user_created_idx").on(t.userId, t.createdAt),
+  featureCreatedIdx: index("hope_ai_usage_feature_created_idx").on(t.feature, t.createdAt),
+}));
