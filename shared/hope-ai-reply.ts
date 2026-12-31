@@ -241,7 +241,7 @@ function modeLengthLimits(mode: HopeAssistantMode): { sentences: number; words: 
     case "code-coach":
       return { sentences: 8, words: 140, questions: 2, chars: 4000 };
     default:
-      return { sentences: HOPE_COMPANION_MAX_SENTENCES, words: HOPE_COMPANION_MAX_WORDS, questions: 1 };
+      return { sentences: HOPE_COMPANION_MAX_SENTENCES, words: HOPE_COMPANION_MAX_WORDS, questions: 1, chars: 1600 };
   }
 }
 
