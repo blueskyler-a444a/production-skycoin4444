@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { classifyFile, countText, calculateLineRatios, buildReport, reconcileReport, validateReportSchema, buildCountingPolicy, fingerprintCountingPolicy } from "./loc-audit.mjs";
+import { classifyFile, countText, calculateLineRatios, buildReport, reconcileReport, validateReportSchema, buildCountingPolicy, fingerprintCountingPolicy, checkBaselineCompatibility } from "./loc-audit.mjs";
 
 test("counts LF, CRLF, blank, and final newline correctly", () => {
   assert.deepEqual(countText("alpha\n\n beta\n"), {
@@ -96,4 +96,31 @@ test("report carries a valid counting policy fingerprint", () => {
   const report = buildReport(["scripts/loc-audit.mjs"]);
   assert.equal(report.countingPolicyFingerprint, fingerprintCountingPolicy());
   assert.deepEqual(validateReportSchema(report), { valid: true, errors: [] });
+});
+
+test("allows baseline comparison only when schema and counting policy match", () => {
+  const current = buildReport(["scripts/loc-audit.mjs"]);
+  const baseline = { ...buildReport(["scripts/loc-audit.test.mjs"]), commit: "abc123" };
+  const compatible = checkBaselineCompatibility(current, baseline);
+  assert.equal(compatible.compatible, true);
+  assert.deepEqual(compatible.reasons, []);
+  assert.equal(compatible.baselineCommit, "abc123");
+});
+
+test("blocks baseline comparison when counting policy differs", () => {
+  const current = buildReport(["scripts/loc-audit.mjs"]);
+  const baseline = {
+    ...current,
+    countingPolicyFingerprint: "0".repeat(64),
+  };
+  const result = checkBaselineCompatibility(current, baseline);
+  assert.equal(result.compatible, false);
+  assert.ok(result.reasons.includes("counting policy fingerprints differ"));
+});
+
+test("blocks malformed baseline reports", () => {
+  const current = buildReport(["scripts/loc-audit.mjs"]);
+  const result = checkBaselineCompatibility(current, { schemaVersion: 2 });
+  assert.equal(result.compatible, false);
+  assert.ok(result.reasons.includes("baseline report schema is invalid"));
 });
