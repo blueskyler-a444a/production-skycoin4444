@@ -123,10 +123,13 @@ function scrubUrl(value: string): string {
     if (url.protocol !== "http:" && url.protocol !== "https:") return candidate;
 
     // URLs can carry credentials and secrets outside structured request headers.
-    if (url.username || url.password) {
-      // Keep the URL recognizable while replacing all embedded credentials.
-      url.username = SENTRY_REDACTED;
+    if (url.password) {
+      // Remove paired username/password credentials entirely.
+      url.username = "";
       url.password = "";
+    } else if (url.username) {
+      // DSN-style public keys can look like email addresses; mark them visibly.
+      url.username = SENTRY_REDACTED;
     }
     for (const key of Array.from(url.searchParams.keys())) {
       if (shouldRedactKey(key)) url.searchParams.set(key, SENTRY_REDACTED);
