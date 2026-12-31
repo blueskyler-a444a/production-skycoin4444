@@ -35,3 +35,12 @@ test('HOPE AI history endpoints validate session identifiers, bound reads, and r
   assert.match(phase6, /saveHopeAIMessage\(\{ userId: ctx\.user!\.id/);
   assert.match(phase6, /clearHopeAIChatHistory\(ctx\.user!\.id, input\.sessionId\)/);
 });
+
+
+test('HOPE AI history reads and writes require an explicit consent assertion', () => {
+  assert.match(phase6, /consent: z\.literal\(true\), limit: z\.number\(\)\.int\(\)\.min\(1\)\.max\(100\)/);
+  assert.match(phase6, /consent: z\.literal\(true\), role: z\.enum\(\["user", "assistant"\]\)/);
+  assert.match(hopeAiPage, /enabled: !!user && saveHistoryConsent/);
+  assert.match(hopeAiPage, /saveMessage\.mutate\(\{ consent: true, role: "user"/);
+  assert.match(hopeAiPage, /saveMessage\.mutate\(\{ consent: true, role: "assistant"/);
+});
