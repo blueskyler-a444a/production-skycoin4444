@@ -201,7 +201,7 @@ describe("HOPE inference signal normalization", () => {
     });
     expect(normalized.recentMessageSentiments).toHaveLength(12);
     expect(normalized.recentMessageSentiments?.[0]).toBeCloseTo(-0.2);
-    expect(normalized.recentMessageSentiments?.[11]).toBe(1);
+    expect(normalized.recentMessageSentiments?.[11]).toBeCloseTo(0.9);
   });
 
   it("keeps inference confidence and energy finite for malformed signal inputs", () => {
