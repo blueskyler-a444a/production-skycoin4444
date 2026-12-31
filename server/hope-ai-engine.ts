@@ -671,7 +671,23 @@ export function normalizeHopeMemoryEmotionalState(value: unknown): EmotionalStat
 
 export function getConversationMemory(userId: string): ConversationMemory {
   userId = validateHopeMemoryUserId(userId);
-  const memory = getMutableConversationMemory(userId);
+  const now = Date.now();
+  const memory = memoryStore.get(userId);
+
+  if (!memory || now - memory.lastActivityMs > HOPE_CONVERSATION_MEMORY_TTL_MS) {
+    if (memory) memoryStore.delete(userId);
+    return {
+      userId,
+      messages: [],
+      dominantStates: [],
+      toneHistory: [],
+      sessionStartMs: now,
+      lastActivityMs: now,
+      totalMessages: 0,
+      breakthroughMoments: [],
+    };
+  }
+
   return {
     ...memory,
     messages: memory.messages.map((message) => ({ ...message })),
