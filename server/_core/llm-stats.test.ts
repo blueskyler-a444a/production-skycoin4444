@@ -3,6 +3,7 @@ import {
   getLlmRuntimeStats,
   recordLlmFailure,
   recordLlmFallback,
+  recordLlmRetry,
   recordLlmSuccess,
   resetLlmStatsForTests,
 } from "./llm-stats";
@@ -21,6 +22,8 @@ describe("LLM runtime latency telemetry", () => {
   it("tracks the last and average latency across successes and failures", () => {
     recordLlmSuccess(100);
     recordLlmFailure(503, 300);
+    recordLlmRetry();
+    recordLlmRetry();
     const stats = getLlmRuntimeStats(config);
     expect(stats.successCount).toBe(1);
     expect(stats.failureCount).toBe(1);
@@ -28,6 +31,7 @@ describe("LLM runtime latency telemetry", () => {
     expect(stats.averageLatencyMs).toBe(200);
     expect(stats.latencySampleCount).toBe(2);
     expect(stats.lastFailureStatus).toBe(503);
+    expect(stats.retryCount).toBe(2);
   });
   it("ignores invalid latency samples instead of corrupting the averages", () => {
     recordLlmSuccess(-1);
@@ -36,6 +40,7 @@ describe("LLM runtime latency telemetry", () => {
     expect(stats.lastLatencyMs).toBeNull();
     expect(stats.averageLatencyMs).toBeNull();
     expect(stats.latencySampleCount).toBe(0);
+    expect(stats.retryCount).toBe(0);
   });
   it("preserves fallback counters independently of provider latency samples", () => {
     recordLlmSuccess(50);
