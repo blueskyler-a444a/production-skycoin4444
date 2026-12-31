@@ -106,6 +106,17 @@ describe("LLM_MODEL forwarding", () => {
     expect(String(init?.headers && (init.headers as Record<string, string>).authorization)).toContain("alias-key");
   });
 
+
+  it("validates max token values as positive safe integers", async () => {
+    const { normalizeMaxTokens } = await import("./llm");
+    expect(normalizeMaxTokens(undefined)).toBeUndefined();
+    expect(normalizeMaxTokens(1)).toBe(1);
+    expect(normalizeMaxTokens(1024)).toBe(1024);
+    for (const invalid of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, Number.MAX_SAFE_INTEGER + 1]) {
+      expect(() => normalizeMaxTokens(invalid)).toThrow(/positive safe integer/);
+    }
+  });
+
   it("throws a clear error when no provider key is configured", async () => {
     const { invokeLLM } = await import("./llm");
     await expect(invokeLLM({ messages: [{ role: "user", content: "hello" }] })).rejects.toThrow(/not configured/);
