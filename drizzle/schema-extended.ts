@@ -881,9 +881,11 @@ export const skySchoolQuizAttempts = mysqlTable("sky_school_quiz_attempts", {
   answers: json("answers").$type<number[]>().notNull(),
   percent: int("percent").notNull(),
   passed: boolean("passed").notNull(),
+  clientRequestId: varchar("client_request_id", { length: 64 }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (t) => ({
   userQuizIdx: index("sky_school_quiz_attempts_user_quiz_idx").on(t.userId, t.quizId),
+  userQuizRequestIdx: uniqueIndex("sky_school_quiz_attempts_request_uidx").on(t.userId, t.quizId, t.clientRequestId),
 }));
 
 export const skySchoolMasteryBadges = mysqlTable("sky_school_mastery_badges", {
