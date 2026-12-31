@@ -38,6 +38,7 @@ export class MysqlRateLimitStore implements Store {
   windowMs = 60_000;
   prefix: string;
   private lastCleanupAt = 0;
+  cleanupFailureCount = 0;
 
   constructor(prefix: string) {
     this.prefix = prefix;
@@ -59,6 +60,7 @@ export class MysqlRateLimitStore implements Store {
           AND window_start < DATE_SUB(NOW(), INTERVAL ${retentionSeconds} SECOND)
       `);
     } catch (error) {
+      this.cleanupFailureCount += 1;
       log("warn", "Rate-limit window cleanup failed; request counting will continue", {
         prefix: this.prefix,
         error: error instanceof Error ? error.message : "unknown error",

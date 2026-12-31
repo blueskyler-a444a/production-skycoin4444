@@ -73,6 +73,21 @@ describe("MysqlRateLimitStore failure behavior", () => {
     }
   });
 
+
+  it("continues request counting when expired-row cleanup fails and exposes the failure", async () => {
+    const execute = vi.fn()
+      .mockRejectedValueOnce(new Error("cleanup unavailable"))
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce([[{ hit_count: 4, window_start: new Date("2026-12-31T15:00:00.000Z") }], []]);
+    getDbMock.mockResolvedValue({ execute });
+    const store = new MysqlRateLimitStore("auth");
+    store.windowMs = 60_000;
+    const result = await store.increment("user-3");
+    expect(result.totalHits).toBe(4);
+    expect(store.cleanupFailureCount).toBe(1);
+    expect(execute).toHaveBeenCalledTimes(3);
+  });
+
   it("rejects increments when the database is unavailable instead of failing open", async () => {
     getDbMock.mockResolvedValue(null);
     const store = new MysqlRateLimitStore("auth");
