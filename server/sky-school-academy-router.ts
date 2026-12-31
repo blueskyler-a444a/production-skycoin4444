@@ -1,6 +1,8 @@
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import * as academy from "./sky-school-academy-store";
+import { consumeSkySchoolQuizSubmission } from "./sky-school-quiz-rate-limit";
 
 export const skySchoolAcademyRouter = router({
   catalog: publicProcedure.query(async ({ ctx }) => academy.getAcademyCatalog(ctx.user?.id ?? null)),
@@ -22,6 +24,16 @@ export const skySchoolAcademyRouter = router({
       quizId: z.string().min(1).max(80),
       answers: z.array(z.number().int().min(0).max(8)).min(1).max(12),
     }))
+    .use(async ({ ctx, next }) => {
+      const decision = consumeSkySchoolQuizSubmission(ctx.user.id);
+      if (!decision.allowed) {
+        throw new TRPCError({
+          code: "TOO_MANY_REQUESTS",
+          message: "Too many quiz submissions. Please wait before trying again.",
+        });
+      }
+      return next();
+    })
     .mutation(async ({ ctx, input }) => academy.submitAcademyQuiz(ctx.user.id, input.quizId, input.answers)),
   tutor: protectedProcedure
     .input(z.object({
