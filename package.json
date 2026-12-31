@@ -31,7 +31,8 @@
     "hope-ai:privacy:test": "node --test scripts/hope-ai-privacy.test.mjs",
     "hope-ai:onboarding:test": "node --test scripts/hope-ai-onboarding.test.mjs",
     "deps:audit": "node scripts/dependency-audit.mjs",
-    "bundle:budget": "node scripts/bundle-budget.mjs"
+    "bundle:budget": "node scripts/bundle-budget.mjs",
+    "loc:audit": "node scripts/loc-audit.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.105.0",
