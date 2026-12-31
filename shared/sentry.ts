@@ -112,10 +112,8 @@ function scrubString(value: string): string {
   if (PGP_BLOCK.test(value) || JWT_LIKE.test(value) || BEARER.test(value)) {
     return SENTRY_REDACTED;
   }
-  if (value.length <= 320) {
-    return value.replace(EMAIL, SENTRY_REDACTED);
-  }
-  return value;
+  // Scrub the entire string: truncation or long stack messages must not bypass PII filtering.
+  return value.replace(EMAIL, SENTRY_REDACTED);
 }
 
 export function scrubSentryValue(value: unknown, key = "", depth = 0): unknown {
