@@ -664,21 +664,21 @@ export function updateConversationMemory(
       role: "user",
       content: safeUserMessage,
       timestamp: now,
-      tone,
-      emotionalState: state,
+      tone: safeTone,
+      emotionalState: safeState,
     },
     {
       role: "assistant",
       content: safeAssistantMessage,
       timestamp: now,
-      tone,
-      emotionalState: state,
+      tone: safeTone,
+      emotionalState: safeState,
     },
   );
 
   memory.lastActivityMs = now;
-  memory.dominantStates.push(state);
-  memory.toneHistory.push(tone);
+  memory.dominantStates.push(safeState);
+  memory.toneHistory.push(safeTone);
   memory.totalMessages += 1;
   if (memory.dominantStates.length > 40) memory.dominantStates = memory.dominantStates.slice(-40);
   if (memory.toneHistory.length > 40) memory.toneHistory = memory.toneHistory.slice(-40);
