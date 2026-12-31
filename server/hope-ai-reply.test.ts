@@ -60,9 +60,9 @@ describe("HOPE follow-up chip parsing", () => {
 
 describe("HOPE provider text normalization", () => {
   it("removes unsafe control characters while preserving newlines and tabs", () => {
-    const output = guardHopeReplyLength("Hello\\u0000 Hope.\\nNext\\tstep.\\u007f", "sky-school-tutor");
-    expect(output).toBe("Hello Hope. Next step.");
-    expect(output).not.toMatch(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/);
+    const output = guardHopeReplyLength("Hello\u0000 Hope.\nNext\tstep.\u007f", "sky-school-tutor");
+    expect(output).toBe("Hello Hope. Next\tstep.");
+    expect(output).not.toMatch(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/);
   });
 });
 
