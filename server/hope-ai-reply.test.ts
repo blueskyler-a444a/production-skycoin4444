@@ -8,7 +8,7 @@ import {
   parseHopeModelOutput,
   polishHopeReply,
 } from "@shared/hope-ai-reply";
-import { buildHopeContext, generateHopeResponse, inferEmotionalState } from "./hope-ai-engine";
+import { buildHopeContext, buildHopeTutorProgress, generateHopeResponse, inferEmotionalState } from "./hope-ai-engine";
 import { hopeModeSystemPrompt } from "@shared/hope-ai-modes";
 
 const invokeLLMMock = vi.fn();
@@ -258,5 +258,53 @@ describe("HOPE user-controlled in-process memory controls", () => {
     expect(getConversationMemory(other).messages[0].content).toBe("other message");
     expect(clearConversationMemory(owner)).toBe(false);
     clearConversationMemory(other);
+  });
+});
+
+
+describe("HOPE tutor learning progress", () => {
+  it("normalizes and bounds completed topics and current learning context", () => {
+    const progress = buildHopeTutorProgress({
+      currentTopic: "  Fractions  ",
+      completedTopics: ["", "Addition", "Subtraction", "Multiplication", "Division", "Decimals", "Ratios", "Percentages", "Geometry", "Algebra", "Graphs", "Equations", "Probability", "Statistics"],
+      recentQuizScore: 87,
+      learningGoal: "Prepare for the next math assessment",
+    });
+    expect(progress.currentTopic).toBe("Fractions");
+    expect(progress.completedTopics).toHaveLength(12);
+    expect(progress.completedTopics[0]).toBe("Subtraction");
+    expect(progress.recentQuizScore).toBe(87);
+    expect(progress.learningGoal).toContain("math assessment");
+  });
+
+  it("rejects invalid scores and malformed progress fields", () => {
+    expect(buildHopeTutorProgress({
+      currentTopic: 42 as never,
+      completedTopics: "not-an-array" as never,
+      recentQuizScore: 140,
+      learningGoal: "  ",
+    })).toEqual({ completedTopics: [] });
+    expect(buildHopeTutorProgress({ recentQuizScore: Number.NaN })).toEqual({ completedTopics: [] });
+  });
+
+  it("includes bounded progress only for Sky School Tutor prompts", async () => {
+    invokeLLMMock.mockResolvedValue({
+      choices: [{ message: { content: "Let's build on fractions. Want a quick practice problem?\n\nFOLLOW_UPS:\n- Quiz me\n- Give an example" } }],
+      usage: { prompt_tokens: 20, completion_tokens: 18 },
+    });
+    const signals = {
+      userId: "hope-tutor-progress",
+      messageText: "Help me learn fractions",
+      tutorProgress: { currentTopic: "Fractions", completedTopics: ["Addition"], recentQuizScore: 90 },
+    };
+    const analysis = inferEmotionalState(signals);
+    await generateHopeResponse(signals, analysis, undefined, "sky-school-tutor");
+    const tutorMessages = invokeLLMMock.mock.calls[0][0].messages;
+    expect(tutorMessages.some((message: { content: string }) => message.content.includes("<tutor_progress>"))).toBe(true);
+
+    invokeLLMMock.mockClear();
+    await generateHopeResponse(signals, analysis, undefined, "companion");
+    const companionMessages = invokeLLMMock.mock.calls[0][0].messages;
+    expect(companionMessages.some((message: { content: string }) => message.content.includes("<tutor_progress>"))).toBe(false);
   });
 });
