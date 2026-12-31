@@ -593,6 +593,7 @@ export function pruneExpiredConversationMemory(): number {
 }
 
 function getMutableConversationMemory(userId: string): ConversationMemory {
+  userId = validateHopeMemoryUserId(userId);
   const now = Date.now();
   const existing = memoryStore.get(userId);
   if (existing && now - existing.lastActivityMs <= HOPE_CONVERSATION_MEMORY_TTL_MS) {
