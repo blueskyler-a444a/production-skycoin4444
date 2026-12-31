@@ -36,7 +36,7 @@ export function validatePostIncidentReview(review) {
   }
 
   for (const field of ["contributingFactors", "whatWentWell", "whatWentPoorly"]) {
-    if (!Array.isArray(review[field]) || !review[field].every(isText)) {
+    if (!Array.isArray(review[field]) || review[field].length === 0 || !review[field].every(isText)) {
       errors.push(`${field} must be an array of non-empty strings.`);
     }
   }
