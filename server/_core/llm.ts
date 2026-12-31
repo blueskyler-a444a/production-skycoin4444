@@ -359,19 +359,28 @@ const fetchWithBackoff = async (
       } catch {
         // Body already settled; nothing to clean up.
       }
+      const delayMs = computeBackoffDelay(attempt, retryAfterMs);
+      if (delayMs >= totalDeadline - Date.now()) {
+        lastError = new Error("LLM request exceeded total retry deadline");
+        break;
+      }
       recordLlmRetry();
       console.warn(
         `LLM request retry ${attempt + 1}/${RETRY_MAX_RETRIES} after status ${response.status}`
       );
-      await sleep(computeBackoffDelay(attempt, retryAfterMs));
+      await sleep(delayMs);
     } catch (error) {
       lastError = error;
       if (attempt === RETRY_MAX_RETRIES) throw error;
+      const delayMs = computeBackoffDelay(attempt);
+      if (delayMs >= totalDeadline - Date.now()) {
+        throw new Error("LLM request exceeded total retry deadline");
+      }
       recordLlmRetry();
       console.warn(
         `LLM request retry ${attempt + 1}/${RETRY_MAX_RETRIES} after network error`
       );
-      await sleep(computeBackoffDelay(attempt));
+      await sleep(delayMs);
     }
   }
 
