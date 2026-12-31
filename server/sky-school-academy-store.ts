@@ -171,7 +171,10 @@ async function grantMilestone(userId: number, milestoneId: string, reason: keyof
   const claimed = await recordClaim(userId, milestoneId, reason, SKY444T_REWARDS[reason]);
   if (!claimed) return { awarded: 0, alreadyClaimed: true };
   const award = await awardSky444tOnce(userId, reason, milestoneId);
-  return { awarded: award.success ? award.amount : 0, alreadyClaimed: false };
+  return {
+    awarded: award.success ? award.amount : 0,
+    alreadyClaimed: Boolean(award.alreadyAwarded),
+  };
 }
 
 export async function getAcademyCatalog(userId?: number | null) {
@@ -420,7 +423,7 @@ export async function submitAcademyQuiz(
 
   const rewards: Array<{ milestoneId: string; amount: number }> = [];
   let badgeAwarded = false;
-  if (scored.passed) {
+  if (scored.passed && !duplicateSubmission) {
     const track = getSkySchoolTrack(quiz.trackId);
     if (track) badgeAwarded = await awardBadge(userId, track.badgeId, track.id);
     const mastery = await grantMilestone(userId, "first-mastery", "studyQuizMastery");
