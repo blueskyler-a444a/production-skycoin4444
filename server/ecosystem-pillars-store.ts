@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { getDb } from "./db";
+import { commitSkySchoolRewardOnce, skySchoolRewardIdempotencyKey } from "./sky-school-reward-atomicity";
 import {
   SUPER_SHOP_CATALOG,
   charityPointsForProduct,
@@ -41,6 +42,7 @@ import {
   gamingImpactScores,
   languagePracticeMessages,
   sky444tLedger,
+  sky444tIdempotency,
   superShopCartItems,
   superShopProducts,
   superShopSandboxOrders,
@@ -391,16 +393,39 @@ export async function creditSandboxAmount(userId: number, amount: number, reason
 }
 
 export async function awardSky444tOnce(userId: number, reason: Sky444tRewardReason, ref: string) {
-  const dbExisting = await withDb(async (db) => {
-    const rows = await db.select().from(sky444tLedger).where(and(eq(sky444tLedger.userId, userId), eq(sky444tLedger.reason, reason), eq(sky444tLedger.ref, ref))).limit(1);
-    return rows.length > 0;
-  }, false);
-  const memoryExisting = memory.ledger.some((row) => row.userId === userId && row.reason === reason && row.ref === ref);
-  if (dbExisting || memoryExisting) {
+  const db = await getDb();
+  if (!db) {
+    return { success: false as const, message: "Durable reward storage is unavailable.", amount: 0, alreadyAwarded: false };
+  }
+
+  const amount = SKY444T_REWARDS[reason];
+  const communityGranted = await grantedFromPool("community");
+  if (remainingCommunityRewards(communityGranted) < amount) {
+    return { success: false as const, message: "Community rewards pool is exhausted.", amount: 0, alreadyAwarded: false };
+  }
+
+  const idempotencyKey = skySchoolRewardIdempotencyKey(reason, ref);
+  const outcome = await commitSkySchoolRewardOnce({
+    transaction: async (work) => db.transaction(async (tx) => work({
+      reserve: async () => {
+        await tx.insert(sky444tIdempotency).values({
+          userId,
+          idempotencyKey,
+          action: "academyReward",
+          resultJson: JSON.stringify({ reason, ref, amount }),
+        });
+      },
+      credit: async () => {
+        await tx.insert(sky444tLedger).values({ userId, amount, reason, ref });
+      },
+    })),
+  });
+
+  if (outcome.alreadyAwarded) {
     return { success: true as const, amount: 0, alreadyAwarded: true, balance: await getUserSky444tBalance(userId), token: SKY444T_TOKEN.symbol };
   }
-  const awarded = await awardSky444t(userId, reason, ref);
-  return { ...awarded, alreadyAwarded: false };
+  memory.ledger.push({ userId, amount, reason, ref, createdAt: new Date() });
+  return { success: true as const, amount, alreadyAwarded: false, balance: await getUserSky444tBalance(userId), token: SKY444T_TOKEN.symbol };
 }
 
 export async function grantSandboxStarter(userId: number) {
