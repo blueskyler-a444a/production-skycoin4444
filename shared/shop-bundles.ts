@@ -12,7 +12,7 @@ export type ShopBundle = {
   shippingNote: string;
 };
 
-export const SHOP_BUNDLES: ShopBundle[] = [
+const SHOP_BUNDLE_DEFINITIONS: ShopBundle[] = [
   {
     id: "home-office-upgrade",
     title: "Home Office Upgrade",
@@ -50,6 +50,17 @@ export const SHOP_BUNDLES: ShopBundle[] = [
     shippingNote: "Physical craft-adjacent basics. Printable activities are sold separately as a digital Original.",
   },
 ];
+
+// Only expose bundles whose every SKU exists in the reviewed catalog.
+// Missing references remain visible to diagnostics but cannot be quoted or sold.
+export const SHOP_BUNDLE_CATALOG_ISSUES = SHOP_BUNDLE_DEFINITIONS.flatMap((bundle) => {
+  const missingSkus = bundle.skus.filter((sku) => !getDropshipProduct(sku));
+  return missingSkus.length ? [{ bundleId: bundle.id, missingSkus }] : [];
+});
+
+export const SHOP_BUNDLES: ShopBundle[] = SHOP_BUNDLE_DEFINITIONS.filter((bundle) =>
+  bundle.skus.every((sku) => Boolean(getDropshipProduct(sku))),
+);
 
 export function getShopBundle(id: string) {
   return SHOP_BUNDLES.find((bundle) => bundle.id === id) ?? null;
