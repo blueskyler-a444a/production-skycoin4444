@@ -1,0 +1,5 @@
+event_id,idempotency_key,account_ref,activity_code,points_delta,status,created_at,reviewed_at,reviewer_ref,reason_code
+evt_test_001,idem_test_001,acct_demo_a,learning_lesson_complete,10,approved,2026-12-31T12:00:00Z,2026-12-31T12:05:00Z,reviewer_demo,valid_fixture
+evt_test_002,idem_test_002,acct_demo_a,community_helpful_post,5,pending,,,,awaiting_review
+evt_test_003,idem_test_003,acct_demo_b,language_exchange_session,15,rejected,2026-12-31T12:10:00Z,2026-12-31T12:12:00Z,reviewer_demo,duplicate_fixture
+evt_test_004,idem_test_004,acct_demo_a,learning_lesson_complete,-10,reversed,2026-12-31T12:20:00Z,2026-12-31T12:25:00Z,reviewer_demo,compensating_reversal
