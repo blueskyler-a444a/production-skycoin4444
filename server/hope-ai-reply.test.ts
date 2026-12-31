@@ -127,3 +127,30 @@ describe("generateHopeResponse parsing integration", () => {
     expect(polished.followUpPrompts).toEqual(response.followUpPrompts);
   });
 });
+
+describe("HOPE provider failure logging", () => {
+  it("does not expose provider exception details in logs", async () => {
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const secret = "provider response contained secret-token-should-not-log";
+    invokeLLMMock.mockRejectedValue(new Error(secret));
+    try {
+      const analysis = inferEmotionalState({ userId: "hope-log-test", messageText: "hello" });
+      const response = await generateHopeResponse(
+        { userId: "hope-log-test", messageText: "hello" },
+        analysis,
+        undefined,
+        "companion",
+      );
+      expect(response.message).toBeTruthy();
+      expect(warning).toHaveBeenCalledWith(
+        "[HopeAI] LLM request failed; returning a safe fallback response.",
+      );
+      expect(JSON.stringify(warning.mock.calls)).not.toContain(secret);
+      expect(JSON.stringify(error.mock.calls)).not.toContain(secret);
+    } finally {
+      warning.mockRestore();
+      error.mockRestore();
+    }
+  });
+});
