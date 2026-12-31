@@ -24,12 +24,12 @@ describe("HOPE AI metering invariants", () => {
       promptText: "12345678",
       completionText: "abcd",
       providerUsage: { prompt_tokens: -1, completion_tokens: 4 },
-    })).toEqual({ inputTokens: 2, outputTokens: 1, source: "estimate" });
+    })).toEqual({ inputTokens: 2, outputTokens: 4, source: "mixed" });
     expect(resolveTokenUsage({
       promptText: "1234",
       completionText: "123456",
       providerUsage: { prompt_tokens: 4 },
-    }).source).toBe("estimate");
+    })).toEqual({ inputTokens: 4, outputTokens: 2, source: "mixed" });
   });
 
 
@@ -52,6 +52,25 @@ describe("HOPE AI metering invariants", () => {
     expect(() => providerTokenCostUsd(usage, { model: "", inputUsdPerMillion: 0.1, outputUsdPerMillion: 0.1 })).toThrow(/model is required/);
     expect(() => providerTokenCostUsd(usage, { model: "m", inputUsdPerMillion: -1, outputUsdPerMillion: 0.1 })).toThrow(/finite and non-negative/);
     expect(() => providerTokenCostUsd(usage, { model: "m", inputUsdPerMillion: 0.1, outputUsdPerMillion: Number.NaN })).toThrow(/finite and non-negative/);
+  });
+
+
+  it("uses valid provider counts independently when only one field is available", () => {
+    expect(resolveTokenUsage({
+      promptText: "1234567890",
+      completionText: "123456",
+      providerUsage: { prompt_tokens: 8 },
+    })).toEqual({ inputTokens: 8, outputTokens: 2, source: "mixed" });
+    expect(resolveTokenUsage({
+      promptText: "12345678",
+      completionText: "1234",
+      providerUsage: { completion_tokens: 3 },
+    })).toEqual({ inputTokens: 2, outputTokens: 3, source: "mixed" });
+    expect(resolveTokenUsage({
+      promptText: "",
+      completionText: "",
+      providerUsage: { prompt_tokens: 0, completion_tokens: 0 },
+    })).toEqual({ inputTokens: 0, outputTokens: 0, source: "provider" });
   });
 
   it("rejects negative, fractional, or unsafe token counts in cost calculations", () => {
