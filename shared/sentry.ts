@@ -123,6 +123,17 @@ export function scrubSentryValue(value: unknown, key = "", depth = 0): unknown {
   if (Array.isArray(value)) {
     return value.map((item) => scrubSentryValue(item, "", depth + 1));
   }
+  if (value instanceof Error) {
+    const errorRecord: Record<string, unknown> = {
+      name: value.name,
+      message: value.message,
+    };
+    if (value.stack) errorRecord.stack = value.stack;
+    if ("cause" in value) errorRecord.cause = (value as Error & { cause?: unknown }).cause;
+    if ("errors" in value) errorRecord.errors = (value as AggregateError).errors;
+    Object.assign(errorRecord, value);
+    return scrubSentryValue(errorRecord, "", depth + 1);
+  }
   if (value && typeof value === "object") {
     const output: Record<string, unknown> = {};
     for (const [childKey, childValue] of Object.entries(value as Record<string, unknown>)) {
