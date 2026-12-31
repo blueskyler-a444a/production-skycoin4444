@@ -212,6 +212,14 @@ describe("Sentry PII scrubbing", () => {
     expect(scrubbed.message).not.toContain("person@example.com");
   });
 
+  it("redacts email addresses even when a free-form string exceeds 320 characters", () => {
+    const message = `${"context ".repeat(60)}contact long-message@example.com`;
+    expect(message.length).toBeGreaterThan(320);
+    const scrubbed = scrubSentryEvent({ message }) as { message: string };
+    expect(scrubbed.message).toContain(SENTRY_REDACTED);
+    expect(scrubbed.message).not.toContain("long-message@example.com");
+  });
+
   it("redacts every email address in a free-form message", () => {
     const message = "from first@example.com to second@example.org; copy third+tag@example.net";
     const scrubbed = scrubSentryEvent({ message }) as { message: string };
