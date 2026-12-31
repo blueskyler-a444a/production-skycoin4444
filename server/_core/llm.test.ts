@@ -267,6 +267,25 @@ describe("LLM_MODEL forwarding", () => {
     expect(serialized).toContain("keySource");
   });
 
+  it("does not expose provider response bodies in invoke or model-list errors", async () => {
+    process.env.BUILT_IN_FORGE_API_KEY = "test-key";
+    process.env.BUILT_IN_FORGE_API_URL = "https://api.groq.com/openai";
+    const secretDiagnostic = "provider-echoed-sensitive-prompt-and-token";
+
+    const fetchMock = vi.fn(async () => new Response(secretDiagnostic, { status: 502 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { invokeLLM, listLLMModels } = await import("./llm");
+    await expect(invokeLLM({ messages: [{ role: "user", content: "hello" }] }))
+      .rejects.toThrow("LLM invoke failed: HTTP 502");
+    await expect(listLLMModels())
+      .rejects.toThrow("List LLM models failed: HTTP 502");
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const failures = fetchMock.mock.results;
+    expect(failures).toHaveLength(2);
+  });
+
   it("throws a clear error when no provider key is configured", async () => {
     const { invokeLLM } = await import("./llm");
     await expect(invokeLLM({ messages: [{ role: "user", content: "hello" }] })).rejects.toThrow(/not configured/);
