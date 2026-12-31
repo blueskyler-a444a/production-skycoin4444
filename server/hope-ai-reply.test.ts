@@ -342,6 +342,22 @@ describe("HOPE least-recently-active memory selection", () => {
 });
 
 describe("HOPE memory timestamp expiry validation", () => {
+  it("expires a future-dated entry across read, presence, and write paths", () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(200);
+      updateConversationMemory("hope-future-paths", "first", "reply", "empathetic", "neutral");
+      vi.setSystemTime(100);
+      expect(hasConversationMemory("hope-future-paths")).toBe(false);
+      expect(getConversationMemory("hope-future-paths").messages).toEqual([]);
+      updateConversationMemory("hope-future-paths", "second", "reply", "empathetic", "neutral");
+      expect(getConversationMemory("hope-future-paths").messages.map((message) => message.content)).toEqual(["second", "reply"]);
+    } finally {
+      vi.useRealTimers();
+      clearConversationMemory("hope-future-paths");
+    }
+  });
+
   it("expires non-finite timestamps immediately", () => {
     expect(isHopeConversationMemoryExpired(Number.NaN, 100)).toBe(true);
     expect(isHopeConversationMemoryExpired(Number.POSITIVE_INFINITY, 100)).toBe(true);
