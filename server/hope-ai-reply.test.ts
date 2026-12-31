@@ -10,7 +10,7 @@ import {
   polishHopeReply,
   sanitizeHopeFollowUpChip,
 } from "@shared/hope-ai-reply";
-import { clearConversationMemory, generateHopeResponse, getConversationMemory, inferEmotionalState, normalizeHopePromptContext, normalizeHopeSignalNumbers, updateConversationMemory, HOPE_CONVERSATION_MEMORY_MAX_USERS, HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS, HOPE_CONVERSATION_MEMORY_TTL_MS, HOPE_CONVERSATION_MEMORY_USER_ID_MAX_CHARACTERS, validateHopeMemoryUserId, normalizeHopeMemoryWriteText, normalizeHopeMemoryTone, normalizeHopeMemoryEmotionalState } from "./hope-ai-engine";
+import { clearConversationMemory, generateHopeResponse, getConversationMemory, hasConversationMemory, inferEmotionalState, normalizeHopePromptContext, normalizeHopeSignalNumbers, updateConversationMemory, HOPE_CONVERSATION_MEMORY_MAX_USERS, HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS, HOPE_CONVERSATION_MEMORY_TTL_MS, HOPE_CONVERSATION_MEMORY_USER_ID_MAX_CHARACTERS, validateHopeMemoryUserId, normalizeHopeMemoryWriteText, normalizeHopeMemoryTone, normalizeHopeMemoryEmotionalState } from "./hope-ai-engine";
 import { hopeModeSystemPrompt } from "@shared/hope-ai-modes";
 
 const invokeLLMMock = vi.fn();
@@ -225,6 +225,29 @@ describe("HOPE provider text content extraction", () => {
   it("bounds aggregate text across many multimodal parts", () => {
     const content = Array.from({ length: 400 }, () => ({ type: "text", text: "x".repeat(100) }));
     expect(extractHopeTextContent(content)).toHaveLength(16_000);
+  });
+});
+
+describe("HOPE conversation memory controls", () => {
+  it("reports whether a live memory entry exists without creating one", () => {
+    expect(hasConversationMemory("hope-memory-presence")).toBe(false);
+    updateConversationMemory("hope-memory-presence", "hello", "hi", "empathetic", "neutral");
+    expect(hasConversationMemory("hope-memory-presence")).toBe(true);
+    expect(clearConversationMemory("hope-memory-presence")).toBe(true);
+    expect(hasConversationMemory("hope-memory-presence")).toBe(false);
+    expect(clearConversationMemory("hope-memory-presence")).toBe(false);
+  });
+
+  it("treats expired memory as absent without refreshing its retention window", () => {
+    vi.useFakeTimers();
+    try {
+      updateConversationMemory("hope-memory-expired-control", "hello", "hi", "empathetic", "neutral");
+      vi.advanceTimersByTime(HOPE_CONVERSATION_MEMORY_TTL_MS + 1);
+      expect(hasConversationMemory("hope-memory-expired-control")).toBe(false);
+      expect(clearConversationMemory("hope-memory-expired-control")).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
