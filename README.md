@@ -296,6 +296,7 @@ The following documents provide additional engineering and release information:
 | `RELEASE_EVIDENCE_REGISTER.md` | Verification evidence |
 | `SECURITY_FINDINGS_PGP.md` | PGP security findings |
 | `SPRINT_69.md` | Sprint 69 engineering notes |
+| `SPRINT_102.md` | SKYCOIN44 Base Sepolia prototype and Sprint 103 plan |
 | `docs/FOUNDER_PROFILE.md` | Founder background and official links |
 | `docs/DEV_NOTES.md` | Engineering notes and documentation safeguards |
 
