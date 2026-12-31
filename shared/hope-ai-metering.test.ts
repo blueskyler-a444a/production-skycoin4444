@@ -80,6 +80,29 @@ describe("HOPE AI metering invariants", () => {
     }])).toThrow(/Provider cost/);
   });
 
+
+  it("rejects token, billing, and provider-cost aggregate overflow", () => {
+    const max = Number.MAX_SAFE_INTEGER;
+    expect(() => unitEconomicsFromEvents([
+      { inputTokens: max, outputTokens: 0, providerCostUsd: 0, billedMicroUsd: 0 },
+      { inputTokens: 1, outputTokens: 0, providerCostUsd: 0, billedMicroUsd: 0 },
+    ])).toThrow(/Input token total exceeds safe integer precision/);
+
+    expect(() => unitEconomicsFromEvents([
+      { inputTokens: max, outputTokens: 1, providerCostUsd: 0, billedMicroUsd: 0 },
+    ])).toThrow(/Total token count exceeds safe integer precision/);
+
+    expect(() => unitEconomicsFromEvents([
+      { inputTokens: 0, outputTokens: 0, providerCostUsd: 0, billedMicroUsd: max },
+      { inputTokens: 0, outputTokens: 0, providerCostUsd: 0, billedMicroUsd: 1 },
+    ])).toThrow(/Billed micro-USD total exceeds safe integer precision/);
+
+    expect(() => unitEconomicsFromEvents([
+      { inputTokens: 0, outputTokens: 0, providerCostUsd: Number.MAX_VALUE, billedMicroUsd: 1 },
+      { inputTokens: 0, outputTokens: 0, providerCostUsd: Number.MAX_VALUE, billedMicroUsd: 1 },
+    ])).toThrow(/Provider cost total exceeds finite numeric range/);
+  });
+
   it("preserves the normal metering result for valid turns", () => {
     const result = meterHopeAiTurn({
       promptText: "Hello",
