@@ -22,7 +22,24 @@ export function readyFailureBody(
 }
 
 export function isIsoTimestamp(value: unknown): boolean {
-  return typeof value === "string" && !Number.isNaN(Date.parse(value));
+  if (typeof value !== "string") return false;
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$/.exec(value);
+  if (!match) return false;
+  const [, yearText, monthText, dayText, hourText, minuteText, secondText, zone] = match;
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  const hour = Number(hourText);
+  const minute = Number(minuteText);
+  const second = Number(secondText);
+  const maxDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  if (month < 1 || month > 12 || day < 1 || day > maxDay) return false;
+  if (hour > 23 || minute > 59 || second > 59) return false;
+  if (zone !== "Z") {
+    const offset = /[+-](\d{2}):(\d{2})$/.exec(zone);
+    if (!offset || Number(offset[1]) > 23 || Number(offset[2]) > 59) return false;
+  }
+  return !Number.isNaN(Date.parse(value));
 }
 
 export const PROBE_CACHE_CONTROL = "no-store";
