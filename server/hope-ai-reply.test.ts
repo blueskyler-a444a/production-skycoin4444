@@ -93,6 +93,19 @@ describe("HOPE follow-up chip parsing", () => {
 });
 
 describe("HOPE reply-length guard", () => {
+
+  it("caps unusually long unbroken model output by characters", () => {
+    const guarded = guardHopeReplyLength("x".repeat(5_000), "companion");
+    expect(guarded.length).toBeLessThanOrEqual(1_600);
+    expect(guarded.length).toBeGreaterThan(0);
+  });
+
+  it("allows a larger but still bounded tutor response", () => {
+    const guarded = guardHopeReplyLength("lesson ".repeat(1_000), "sky-school-tutor");
+    expect(guarded.length).toBeLessThanOrEqual(4_000);
+    expect(hopeWordCount(guarded)).toBeLessThanOrEqual(140);
+  });
+
   it("trims companion replies to a few short sentences and one question", () => {
     const guarded = guardHopeReplyLength(LIVE_BUG_REPLY, "companion");
     const sentences = guarded.split(/(?<=[.!?])\s+/).filter(Boolean);
