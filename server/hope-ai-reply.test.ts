@@ -10,7 +10,7 @@ import {
   polishHopeReply,
   sanitizeHopeFollowUpChip,
 } from "@shared/hope-ai-reply";
-import { clearConversationMemory, generateHopeResponse, getConversationMemory, inferEmotionalState, normalizeHopePromptContext, normalizeHopeSignalNumbers, updateConversationMemory, HOPE_CONVERSATION_MEMORY_MAX_USERS, HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS, HOPE_CONVERSATION_MEMORY_TTL_MS } from "./hope-ai-engine";
+import { clearConversationMemory, generateHopeResponse, getConversationMemory, inferEmotionalState, normalizeHopePromptContext, normalizeHopeSignalNumbers, updateConversationMemory, HOPE_CONVERSATION_MEMORY_MAX_USERS, HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS, HOPE_CONVERSATION_MEMORY_TTL_MS, HOPE_CONVERSATION_MEMORY_USER_ID_MAX_CHARACTERS, validateHopeMemoryUserId } from "./hope-ai-engine";
 import { hopeModeSystemPrompt } from "@shared/hope-ai-modes";
 
 const invokeLLMMock = vi.fn();
@@ -225,6 +225,24 @@ describe("HOPE provider text content extraction", () => {
   it("bounds aggregate text across many multimodal parts", () => {
     const content = Array.from({ length: 400 }, () => ({ type: "text", text: "x".repeat(100) }));
     expect(extractHopeTextContent(content)).toHaveLength(16_000);
+  });
+});
+
+describe("HOPE conversation memory user identifiers", () => {
+  it("accepts bounded non-empty identifiers without rewriting them", () => {
+    expect(validateHopeMemoryUserId("user-123")).toBe("user-123");
+    expect(validateHopeMemoryUserId("x".repeat(HOPE_CONVERSATION_MEMORY_USER_ID_MAX_CHARACTERS))).toHaveLength(128);
+  });
+
+  it.each(["", " ", " user", "user ", "user\u0000id", "x".repeat(HOPE_CONVERSATION_MEMORY_USER_ID_MAX_CHARACTERS + 1), null, 42])(
+    "rejects invalid memory user identifiers",
+    (value) => {
+      expect(() => validateHopeMemoryUserId(value)).toThrow("Invalid HOPE conversation user identifier");
+    },
+  );
+
+  it("does not create memory for an invalid identifier", () => {
+    expect(() => getConversationMemory("")).toThrow("Invalid HOPE conversation user identifier");
   });
 });
 

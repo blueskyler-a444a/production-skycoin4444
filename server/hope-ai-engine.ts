@@ -547,6 +547,23 @@ export function quickSentimentScore(text: string): number {
 // ─── Conversation Memory ──────────────────────────────────────────────────────
 
 export const HOPE_CONVERSATION_MEMORY_MAX_USERS = 10_000;
+export const HOPE_CONVERSATION_MEMORY_USER_ID_MAX_CHARACTERS = 128;
+
+export function validateHopeMemoryUserId(value: unknown): string {
+  if (
+    typeof value !== "string" ||
+    value.length === 0 ||
+    value.length > HOPE_CONVERSATION_MEMORY_USER_ID_MAX_CHARACTERS ||
+    value.trim() !== value ||
+    Array.from(value).some((character) => {
+      const code = character.charCodeAt(0);
+      return code <= 0x1f || code === 0x7f;
+    })
+  ) {
+    throw new TypeError("Invalid HOPE conversation user identifier");
+  }
+  return value;
+}
 export const HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS = 2_000;
 export const HOPE_CONVERSATION_MEMORY_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -564,6 +581,7 @@ export interface ConversationMemory {
 const memoryStore = new Map<string, ConversationMemory>();
 
 export function getConversationMemory(userId: string): ConversationMemory {
+  userId = validateHopeMemoryUserId(userId);
   const now = Date.now();
   const existing = memoryStore.get(userId);
   if (existing && now - existing.lastActivityMs <= HOPE_CONVERSATION_MEMORY_TTL_MS) {
@@ -658,7 +676,7 @@ export function updateConversationMemory(
 }
 
 export function clearConversationMemory(userId: string): void {
-  memoryStore.delete(userId);
+  memoryStore.delete(validateHopeMemoryUserId(userId));
 }
 
 // ─── Tone Auto-Switch Logic ───────────────────────────────────────────────────
