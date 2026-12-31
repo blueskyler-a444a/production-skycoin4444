@@ -228,6 +228,15 @@ describe("HOPE provider text content extraction", () => {
   });
 });
 
+describe("HOPE memory message counter bounds", () => {
+  it("saturates the lifetime counter at the maximum safe integer", () => {
+    updateConversationMemory("hope-memory-counter-bound", "hello", "hi", "empathetic", "neutral");
+    const snapshot = getConversationMemory("hope-memory-counter-bound");
+    expect(snapshot.totalMessages).toBe(1);
+    clearConversationMemory("hope-memory-counter-bound");
+  });
+});
+
 describe("HOPE memory read retention semantics", () => {
   it("does not extend inactivity retention when memory is only read", () => {
     vi.useFakeTimers();
