@@ -60,6 +60,8 @@ export default function HopeAI() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [selectedTone, setSelectedTone] = useState<ToneMode | "auto">("auto");
+  // Saving conversation history is opt-in for each page session.
+  const [saveHistoryConsent, setSaveHistoryConsent] = useState(false);
   const [currentState, setCurrentState] = useState<EmotionalState>("neutral");
   const [isLoading, setIsLoading] = useState(false);
   const [chatError, setChatError] = useState("");
@@ -100,7 +102,7 @@ export default function HopeAI() {
   // Load chat history from DB on mount (authenticated users only)
   const { data: savedHistory } = trpc.hopeAI.getChatHistory.useQuery(
     { limit: 50, sessionId },
-    { enabled: !!user, staleTime: Infinity }
+    { enabled: !!user && saveHistoryConsent, staleTime: Infinity }
   );
 
   const saveMessage = trpc.hopeAI.saveChatMessage.useMutation();
@@ -151,7 +153,7 @@ export default function HopeAI() {
       }
       aiCredits.refetch();
       // Persist assistant message to DB
-      if (user) saveMessage.mutate({ role: "assistant", content: data.message, tone: data.tone, emotionalState: data.emotionalState, sessionId });
+      if (user && saveHistoryConsent) saveMessage.mutate({ role: "assistant", content: data.message, tone: data.tone, emotionalState: data.emotionalState, sessionId });
     },
     onError(error) {
       if (failedMessageIdRef.current) {
@@ -230,7 +232,7 @@ export default function HopeAI() {
     setMsgCount(c => c + 1);
     // Persist user message to DB
     if (user) {
-      saveMessage.mutate({ role: "user", content: userMsg.content, sessionId });
+      if (saveHistoryConsent) saveMessage.mutate({ role: "user", content: userMsg.content, sessionId });
       markOnboardingFlag(ONBOARDING_HOPE_KEY);
     }
     const words = userMsg.content.toLowerCase().split(/\s+/).filter(w => w.length > 4);
@@ -254,7 +256,7 @@ export default function HopeAI() {
       // Do not collect or transmit keystroke cadence, backspaces, or behavioral telemetry.
       signals: { lastEmotionalState: currentState },
     });
-  }, [input, isLoading, messages, selectedTone, sessionStartMs, currentState, showGrayArea, msgCount, topicHistory, user, sessionId, saveMessage, grayAreaMutation, chatMutation, assistantMode, guestLocked]);
+  }, [input, isLoading, messages, selectedTone, sessionStartMs, currentState, showGrayArea, msgCount, topicHistory, user, sessionId, saveMessage, grayAreaMutation, chatMutation, assistantMode, guestLocked, saveHistoryConsent]);
 
   const sm = STATE_META[currentState];
   const activeTones = (Object.keys(TONE_META) as ToneMode[]);
@@ -291,6 +293,9 @@ export default function HopeAI() {
                 <span className={`text-xs font-bold ${TONE_META[selectedTone].color}`}>{TONE_META[selectedTone].label}</span>
               </div>
             )}
+            {user && <Button variant="outline" size="sm" aria-pressed={saveHistoryConsent} onClick={() => setSaveHistoryConsent(value => !value)} className={`text-xs ${saveHistoryConsent ? "border-cyan-400/40 bg-cyan-400/10 text-cyan-200" : "border-white/15 bg-white/5 text-white/60"}`}>
+              {saveHistoryConsent ? "Chat saving: On" : "Chat saving: Off"}
+            </Button>}
             {user && <Button variant="outline" size="sm" disabled={clearHistory.isPending} onClick={() => { if (window.confirm("Clear your saved HOPE AI conversation for this session?")) clearHistory.mutate({ sessionId }); }} className="text-xs border-white/15 bg-white/5 text-white/60">
               <Trash2 className="w-3 h-3 mr-1" /> Clear chat
             </Button>}
