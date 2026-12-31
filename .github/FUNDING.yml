@@ -1,16 +1,18 @@
 
-# SKYCOIN4444 Official Funding Configuration
+# SKYCOIN4444 Funding Configuration
 # Founder: Skyler Blue Spillers
-# Website: https://skycoin4444.com
 
-github: [blueskyler-a444a]
-ko_fi: skycoin4444
-buy_me_a_coffee: skycoin4444
-patreon: skycoin4444
-open_collective: skycoin4444
-polar: skycoin4444
+# Enable only after GitHub Sponsors enrollment:
+# github: [blueskyler-a444a]
+
+# Add these after registering and verifying each account:
+# ko_fi: skylerblue4444
+# buy_me_a_coffee: skylerblue4444
+# patreon: skylerblue4444
+# open_collective: skylerblue4444
+# polar: skylerblue4444
 
 custom:
   - https://skycoin4444.com
   - https://github.com/blueskyler-a444a/production-skycoin4444
-
+  
