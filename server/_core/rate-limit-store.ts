@@ -24,7 +24,8 @@ export class MysqlRateLimitStore implements Store {
     const db = await getDb();
     const now = Date.now();
     if (!db) {
-      return { totalHits: 1, resetTime: new Date(now + this.windowMs) };
+      // Never silently reset a persistent limiter to one hit: that would fail open.
+      throw new Error("MySQL rate-limit store unavailable; refusing to allow an uncounted request");
     }
     await db.execute(sql`
       INSERT INTO rate_limit_windows (bucket_key, window_start, hit_count)
