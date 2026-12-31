@@ -285,6 +285,10 @@ const MAX_REQUEST_TIMEOUT_MS = 120_000;
 const DEFAULT_TOTAL_TIMEOUT_MS = 60_000;
 const MIN_TOTAL_TIMEOUT_MS = 5_000;
 const MAX_TOTAL_TIMEOUT_MS = 300_000;
+const DEFAULT_MAX_CONCURRENT_LLM_REQUESTS = 10;
+const MIN_MAX_CONCURRENT_LLM_REQUESTS = 1;
+const MAX_MAX_CONCURRENT_LLM_REQUESTS = 100;
+let activeLlmRequests = 0;
 
 type FetchInit = NonNullable<Parameters<typeof fetch>[1]>;
 
@@ -327,6 +331,37 @@ export function resolveTotalTimeoutMs(raw = process.env.LLM_TOTAL_TIMEOUT_MS): n
     throw new Error(`LLM_TOTAL_TIMEOUT_MS must be an integer between ${MIN_TOTAL_TIMEOUT_MS} and ${MAX_TOTAL_TIMEOUT_MS}`);
   }
   return value;
+}
+
+export function resolveMaxConcurrentLlmRequests(raw = process.env.LLM_MAX_CONCURRENT_REQUESTS): number {
+  if (raw === undefined || raw.trim() === "") return DEFAULT_MAX_CONCURRENT_LLM_REQUESTS;
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value < MIN_MAX_CONCURRENT_LLM_REQUESTS || value > MAX_MAX_CONCURRENT_LLM_REQUESTS) {
+    throw new Error(`LLM_MAX_CONCURRENT_REQUESTS must be an integer between ${MIN_MAX_CONCURRENT_LLM_REQUESTS} and ${MAX_MAX_CONCURRENT_LLM_REQUESTS}`);
+  }
+  return value;
+}
+
+export function getActiveLlmRequestCount(): number {
+  return activeLlmRequests;
+}
+
+export async function withLlmConcurrencyLimit<T>(
+  operation: () => Promise<T>,
+  maxConcurrent = resolveMaxConcurrentLlmRequests(),
+): Promise<T> {
+  if (!Number.isSafeInteger(maxConcurrent) || maxConcurrent < 1 || maxConcurrent > MAX_MAX_CONCURRENT_LLM_REQUESTS) {
+    throw new Error("LLM concurrency limit must be an integer between 1 and 100");
+  }
+  if (activeLlmRequests >= maxConcurrent) {
+    throw new Error("LLM concurrency limit reached");
+  }
+  activeLlmRequests += 1;
+  try {
+    return await operation();
+  } finally {
+    activeLlmRequests -= 1;
+  }
 }
 
 const withTimeout = (init: FetchInit, timeoutMs = resolveRequestTimeoutMs()): FetchInit => {
@@ -482,14 +517,14 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   const startedAt = Date.now();
   let response: Response;
   try {
-    response = await fetchWithBackoff(config.chatUrl, {
+    response = await withLlmConcurrencyLimit(() => fetchWithBackoff(config.chatUrl, {
       method: "POST",
       headers: {
         "content-type": "application/json",
         authorization: `Bearer ${forgeApiKey()}`,
       },
       body: JSON.stringify(payload),
-    });
+    }));
   } catch (error) {
     recordLlmFailure(null, Date.now() - startedAt);
     throw error;
@@ -537,9 +572,9 @@ export async function listLLMModels(): Promise<ModelsResponse> {
 
   const url = resolveLlmConfig().modelsUrl;
 
-  const response = await fetchWithBackoff(url, {
+  const response = await withLlmConcurrencyLimit(() => fetchWithBackoff(url, {
     headers: { authorization: `Bearer ${forgeApiKey()}` },
-  });
+  }));
 
   if (!response.ok) {
     const errorText = await response.text();
