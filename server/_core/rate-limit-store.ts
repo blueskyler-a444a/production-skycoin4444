@@ -15,6 +15,25 @@ export function rateLimitBucketKey(prefix: string, key: string): string {
   return `${prefix}:${digest}`;
 }
 
+export function rateLimitWindowResult(
+  row: { hit_count: number | string; window_start: Date | string } | undefined,
+  now: number,
+  windowMs: number,
+): ClientRateLimitInfo {
+  if (!Number.isSafeInteger(windowMs) || windowMs <= 0) {
+    throw new Error("Rate-limit window must be a positive safe integer");
+  }
+  const totalHits = row ? Number(row.hit_count) : 1;
+  if (!Number.isSafeInteger(totalHits) || totalHits < 1) {
+    throw new Error("Persistent rate-limit hit count is invalid");
+  }
+  const windowStart = row == null ? now : new Date(row.window_start).getTime();
+  if (!Number.isFinite(windowStart)) {
+    throw new Error("Persistent rate-limit window timestamp is invalid");
+  }
+  return { totalHits, resetTime: new Date(windowStart + windowMs) };
+}
+
 export class MysqlRateLimitStore implements Store {
   windowMs = 60_000;
   prefix: string;
@@ -67,11 +86,7 @@ export class MysqlRateLimitStore implements Store {
       SELECT hit_count, window_start FROM rate_limit_windows WHERE bucket_key = ${bucket} LIMIT 1
     `) as unknown as [Array<{ hit_count: number; window_start: Date | string }>];
     const row = Array.isArray(rows) ? rows[0] : undefined;
-    const windowStart = row?.window_start ? new Date(row.window_start).getTime() : now;
-    return {
-      totalHits: Number(row?.hit_count ?? 1),
-      resetTime: new Date(windowStart + this.windowMs),
-    };
+    return rateLimitWindowResult(row, now, this.windowMs);
   }
 
   async decrement(key: string): Promise<void> {
