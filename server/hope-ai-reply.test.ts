@@ -23,8 +23,8 @@ const LIVE_BUG_REPLY =
 
 describe("HOPE follow-up chip parsing", () => {
   it("removes unsafe controls and collapses whitespace in chip labels", () => {
-    expect(sanitizeHopeFollowUpChip("  Tell\\u0000 me\\t more\\u007f  ")).toBe("Tell me more");
-    expect(sanitizeHopeFollowUpChip("  -\\n  Try again  ")).toBe("Try again");
+    expect(sanitizeHopeFollowUpChip("  Tell\u0000 me\\t more\u007f  ")).toBe("Tell me more");
+    expect(sanitizeHopeFollowUpChip("  -\n  Try again  ")).toBe("Try again");
   });
 
   it("never echoes a full assistant paragraph as a chip", () => {
@@ -207,11 +207,11 @@ describe("HOPE provider text content extraction", () => {
   });
 
   it("removes unsafe controls from string and multimodal provider text before rendering", () => {
-    expect(extractHopeTextContent("  hello\\u0000 Hope.\\u007f  ")).toBe("hello Hope.");
+    expect(extractHopeTextContent("  hello\u0000 Hope.\u007f  ")).toBe("hello Hope.");
     expect(extractHopeTextContent([
-      { type: "text", text: "First\\u0001 line." },
-      { type: "text", text: "Second\\u001f line." },
-    ])).toBe("First line.\\nSecond line.");
+      { type: "text", text: "First\u0001 line." },
+      { type: "text", text: "Second\u001f line." },
+    ])).toBe("First line.\nSecond line.");
   });
 });
 
