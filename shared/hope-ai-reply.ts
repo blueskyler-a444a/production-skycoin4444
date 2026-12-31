@@ -53,8 +53,8 @@ const MODE_DEFAULT_CHIPS: Record<HopeAssistantMode, string[]> = {
  */
 export function extractHopeTextContent(value: unknown): string | null {
   if (typeof value === "string") {
-    const text = value.trim();
-    return text ? text.slice(0, 16_000) : null;
+    const text = normalizeNewlines(value).slice(0, 16_000);
+    return text || null;
   }
   if (!Array.isArray(value)) return null;
 
@@ -65,7 +65,7 @@ export function extractHopeTextContent(value: unknown): string | null {
       (part as { type?: unknown }).type === "text" &&
       typeof (part as { text?: unknown }).text === "string",
     )
-    .map(part => part.text.trim())
+    .map(part => normalizeNewlines(part.text))
     .filter(Boolean)
     .join("\n")
     .slice(0, 16_000);
