@@ -813,12 +813,11 @@ export function scoreQuiz(quiz: SkySchoolQuiz, answers: number[]) {
 /** Redact common credential formats before learner text is sent to an LLM provider. */
 export function redactSkySchoolTutorInput(value: string): string {
   // Normalize escaped line breaks as well as real ones before matching labels.
-  // This prevents pasted/test-serialized secrets from bypassing line-scoped redaction.
-  const normalized = value.replace(/\\\\r?\\\\n/g, "\\n");
+  const normalized = value.replace(/\\r?\\n/g, "\n");
   return normalized
-    .replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----[\\s\\S]*?-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----/g, "[REDACTED PRIVATE KEY]")
-    .replace(/\\b(seed phrase|recovery phrase|mnemonic)\\s*[:=]\\s*[^\\n]+/gi, "$1: [REDACTED]")
-    .replace(/\\b(password|passphrase|api[_-]?key|access[_-]?token|secret)\\s*[:=]\\s*[^\\s,;]+/gi, "$1: [REDACTED]");
+    .replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----/g, "[REDACTED PRIVATE KEY]")
+    .replace(/\b(seed phrase|recovery phrase|mnemonic)\s*[:=]\s*[^\n]+/gi, "$1: [REDACTED]")
+    .replace(/\b(password|passphrase|api[_-]?key|access[_-]?token|secret)\s*[:=]\s*[^\s,;]+/gi, "$1: [REDACTED]");
 }
 
 export const SKY_SCHOOL_TUTOR_REPLY_MAX_CHARS = 1_200;
