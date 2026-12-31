@@ -40,6 +40,7 @@ export function ensureGuestTrialCookie(
   const value = nanoid(16);
   setCookie?.(HOPE_AI_GUEST_TRIAL_COOKIE, value, {
     httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     maxAge: WINDOW_MS,
     path: "/",
