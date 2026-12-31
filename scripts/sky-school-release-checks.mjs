@@ -25,7 +25,7 @@ export function evaluateSkySchoolReleaseReadiness(files) {
   if (!/submitQuiz:\s*protectedProcedure/.test(router)) {
     failures.push("Sky School quiz submissions must require authentication");
   }
-  if (!/validateSkySchoolQuizAnswers/.test(store) || !/scoreQuiz\(quiz, answers\)/.test(store)) {
+  if (!/answers\.length !== quiz\.questions\.length/.test(store) || !/answers\[index\] >= question\.options\.length/.test(store) || !/scoreQuiz\(quiz, answers\)/.test(store)) {
     failures.push("Sky School quiz submissions must validate answers before server-side scoring");
   }
   if (!/publicQuiz/.test(catalog) || !/correctIndex/.test(catalog)) {
