@@ -555,7 +555,10 @@ export function validateHopeMemoryUserId(value: unknown): string {
     value.length === 0 ||
     value.length > HOPE_CONVERSATION_MEMORY_USER_ID_MAX_CHARACTERS ||
     value.trim() !== value ||
-    /[\u0000-\u001F\u007F]/.test(value)
+    Array.from(value).some((character) => {
+      const code = character.charCodeAt(0);
+      return code <= 0x1f || code === 0x7f;
+    })
   ) {
     throw new TypeError("Invalid HOPE conversation user identifier");
   }
