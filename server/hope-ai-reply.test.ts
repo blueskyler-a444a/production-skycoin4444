@@ -230,7 +230,7 @@ describe("HOPE provider text content extraction", () => {
 
 describe("HOPE memory write input normalization", () => {
   it("accepts only strings, removes unsafe controls, and caps stored text", () => {
-    expect(normalizeHopeMemoryWriteText("hello\\u0000\\u007f\nworld\t")).toBe("hello\nworld\t");
+    expect(normalizeHopeMemoryWriteText("hello\u0000\u007f\nworld\t")).toBe("hello\nworld\t");
     expect(normalizeHopeMemoryWriteText({ text: "not a string" })).toBe("");
     expect(normalizeHopeMemoryWriteText("x".repeat(HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS + 50))).toHaveLength(HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS);
   });
