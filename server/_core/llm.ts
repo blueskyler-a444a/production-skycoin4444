@@ -337,6 +337,11 @@ const fetchWithBackoff = async (
       );
       await sleep(computeBackoffDelay(attempt, retryAfterMs));
     } catch (error) {
+      // Retrying an explicit cancellation or request timeout only multiplies
+      // latency; surface it immediately and let the caller decide whether to retry.
+      if (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError")) {
+        throw error;
+      }
       lastError = error;
       if (attempt === RETRY_MAX_RETRIES) throw error;
       console.warn(
@@ -489,9 +494,15 @@ export async function listLLMModels(): Promise<ModelsResponse> {
 
   const url = resolveLlmConfig().modelsUrl;
 
-  const response = await fetchWithBackoff(url, {
-    headers: { authorization: `Bearer ${forgeApiKey()}` },
-  });
+  let response: Response;
+  try {
+    response = await fetchWithBackoff(url, {
+      headers: { authorization: `Bearer ${forgeApiKey()}` },
+    });
+  } catch (error) {
+    recordLlmFailure(null);
+    throw error;
+  }
 
   if (!response.ok) {
     const errorText = await response.text();
