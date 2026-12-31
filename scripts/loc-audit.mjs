@@ -90,6 +90,15 @@ export function countText(text) {
   };
 }
 
+export function calculateLineRatios(counts) {
+  const physicalLines = counts.physicalLines ?? 0;
+  return {
+    ...counts,
+    blankLineRatio: physicalLines === 0 ? 0 : Number(((counts.blankLines / physicalLines)).toFixed(4)),
+    nonblankLineRatio: physicalLines === 0 ? 0 : Number(((counts.nonblankLines / physicalLines)).toFixed(4)),
+  };
+}
+
 export function buildReport(paths, readFile = (path) => readFileSync(path, "utf8")) {
   const categories = {};
   const languages = {};
@@ -138,13 +147,15 @@ export function buildReport(paths, readFile = (path) => readFileSync(path, "utf8
     nonblankLines: sum.nonblankLines + row.nonblankLines,
     blankLines: sum.blankLines + row.blankLines,
   }), { files: 0, physicalLines: 0, nonblankLines: 0, blankLines: 0 });
+  for (const [key, row] of Object.entries(categories)) categories[key] = calculateLineRatios(row);
+  for (const [key, row] of Object.entries(languages)) languages[key] = calculateLineRatios(row);
   return {
-    schemaVersion: 1,
-    countingMethod: "tracked-files; UTF-8 text; physical and nonblank lines",
+    schemaVersion: 2,
+    countingMethod: "tracked-files; UTF-8 text; physical, nonblank, blank lines and aggregate ratios",
     filesCounted,
     categories,
     languages,
-    total,
+    total: calculateLineRatios(total),
     skipped,
   };
 }

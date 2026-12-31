@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { classifyFile, countText } from "./loc-audit.mjs";
+import { classifyFile, countText, calculateLineRatios } from "./loc-audit.mjs";
 
 test("counts LF, CRLF, blank, and final newline correctly", () => {
   assert.deepEqual(countText("alpha\n\n beta\n"), {
@@ -32,4 +32,19 @@ test("maps repository extensions to explicit language labels", async () => {
   assert.equal(classifyLanguage("vite.config.ts"), "TypeScript");
   assert.equal(classifyLanguage("Dockerfile"), "Dockerfile");
   assert.equal(classifyLanguage("assets/unknown.xyz"), "Other");
+});
+
+test("calculates aggregate blank and nonblank line ratios safely", () => {
+  assert.deepEqual(calculateLineRatios({
+    files: 2, physicalLines: 10, nonblankLines: 7, blankLines: 3,
+  }), {
+    files: 2, physicalLines: 10, nonblankLines: 7, blankLines: 3,
+    blankLineRatio: 0.3, nonblankLineRatio: 0.7,
+  });
+  assert.deepEqual(calculateLineRatios({
+    files: 0, physicalLines: 0, nonblankLines: 0, blankLines: 0,
+  }), {
+    files: 0, physicalLines: 0, nonblankLines: 0, blankLines: 0,
+    blankLineRatio: 0, nonblankLineRatio: 0,
+  });
 });
