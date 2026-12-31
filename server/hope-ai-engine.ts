@@ -390,7 +390,7 @@ Never mention being an AI unless asked.`;
       moodShiftSuggestion: getMoodShiftSuggestion(analysis.inferredState),
       usage: response.usage ?? null,
     };
-  } catch (err) {
+  } catch {
     console.warn("[HopeAI] LLM request failed; returning a safe fallback response.");
     const { recordLlmFallback } = await import("./_core/llm-stats");
     recordLlmFallback();
