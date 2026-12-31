@@ -307,8 +307,12 @@ const isRetryableStatus = (status: number) =>
   status === 408 || status === 409 || status === 425 || status === 429 || status >= 500;
 
 const withTimeout = (init: FetchInit): FetchInit => {
-  if (init.signal) return init;
-  return { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) };
+  const timeoutSignal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  // A caller-provided cancellation signal must not disable the request deadline.
+  const signal = init.signal
+    ? AbortSignal.any([init.signal, timeoutSignal])
+    : timeoutSignal;
+  return { ...init, signal };
 };
 
 const fetchWithBackoff = async (
