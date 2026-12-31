@@ -148,6 +148,9 @@ export const languageExchangeRouter = router({
       if (!partner) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Language partner is not stored" });
       }
+      if (partner.userId === ctx.user.id) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "You cannot request a practice session with your own profile." });
+      }
       await createPracticeSession({
         studentId: ctx.user.id,
         teacherId: partner.userId,
@@ -224,10 +227,10 @@ export const languageExchangeRouter = router({
       z.object({
         partnerId: z.string(),
         language: z.string(),
-        durationMinutes: z.number(),
-        topicsDiscussed: z.array(z.string()),
-        rating: z.number().min(1).max(5),
-        notes: z.string().optional(),
+        durationMinutes: z.number().int().min(1).max(480),
+        topicsDiscussed: z.array(z.string().trim().min(1).max(80)).max(10),
+        rating: z.number().int().min(1).max(5),
+        notes: z.string().trim().max(2000).optional(),
         sessionId: z.string().optional(),
       })
     )
@@ -244,6 +247,16 @@ export const languageExchangeRouter = router({
       const session = rows[0];
       if (!session || (session.studentId !== ctx.user.id && session.teacherId !== ctx.user.id)) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Practice session is not stored for this account" });
+      }
+      const partnerUserId = session.studentId === ctx.user.id ? session.teacherId : session.studentId;
+      if (partnerUserId !== parseId(input.partnerId, "partner")) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "The selected partner does not belong to this practice session." });
+      }
+      if (input.language !== session.targetLanguage && input.language !== session.sourceLanguage) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "The selected language does not belong to this practice session." });
+      }
+      if (session.status === "completed" || session.status === "cancelled") {
+        throw new TRPCError({ code: "CONFLICT", message: "This practice session is already closed." });
       }
       await completePracticeSession(sessionId, {
         endedAt: new Date(),
