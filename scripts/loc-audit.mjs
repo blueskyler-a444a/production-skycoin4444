@@ -197,6 +197,24 @@ export function validateReportSchema(report) {
   return { valid: errors.length === 0, errors };
 }
 
+export function checkBaselineCompatibility(current, baseline) {
+  const reasons = [];
+  const currentValidation = validateReportSchema(current);
+  const baselineValidation = validateReportSchema(baseline);
+  if (!currentValidation.valid) reasons.push("current report schema is invalid");
+  if (!baselineValidation.valid) reasons.push("baseline report schema is invalid");
+  if (current?.schemaVersion !== baseline?.schemaVersion) reasons.push("schema versions differ");
+  if (current?.countingPolicyFingerprint !== baseline?.countingPolicyFingerprint) {
+    reasons.push("counting policy fingerprints differ");
+  }
+  return {
+    compatible: reasons.length === 0,
+    reasons,
+    currentCommit: typeof current?.commit === "string" ? current.commit : null,
+    baselineCommit: typeof baseline?.commit === "string" ? baseline.commit : null,
+  };
+}
+
 export function buildReport(paths, readFile = (path) => readFileSync(path, "utf8")) {
   const categories = {};
   const languages = {};
