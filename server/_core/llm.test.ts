@@ -206,6 +206,32 @@ describe("LLM_MODEL forwarding", () => {
     expect(getActiveLlmRequestCount()).toBe(0);
   });
 
+
+  it("reports active slots, configured capacity, and saturation state", async () => {
+    process.env.LLM_MAX_CONCURRENT_REQUESTS = "2";
+    const { getLlmConcurrencySnapshot, withLlmConcurrencyLimit } = await import("./llm");
+    expect(getLlmConcurrencySnapshot()).toEqual({
+      activeRequests: 0,
+      maxConcurrentRequests: 2,
+      availableSlots: 2,
+      saturated: false,
+    });
+    await withLlmConcurrencyLimit(async () => {
+      expect(getLlmConcurrencySnapshot()).toEqual({
+        activeRequests: 1,
+        maxConcurrentRequests: 2,
+        availableSlots: 1,
+        saturated: false,
+      });
+    });
+    expect(getLlmConcurrencySnapshot()).toEqual({
+      activeRequests: 0,
+      maxConcurrentRequests: 2,
+      availableSlots: 2,
+      saturated: false,
+    });
+  });
+
   it("throws a clear error when no provider key is configured", async () => {
     const { invokeLLM } = await import("./llm");
     await expect(invokeLLM({ messages: [{ role: "user", content: "hello" }] })).rejects.toThrow(/not configured/);

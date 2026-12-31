@@ -346,6 +346,18 @@ export function getActiveLlmRequestCount(): number {
   return activeLlmRequests;
 }
 
+export function getLlmConcurrencySnapshot() {
+  const maxConcurrentRequests = resolveMaxConcurrentLlmRequests();
+  const activeRequests = activeLlmRequests;
+  const availableSlots = Math.max(0, maxConcurrentRequests - activeRequests);
+  return {
+    activeRequests,
+    maxConcurrentRequests,
+    availableSlots,
+    saturated: availableSlots === 0,
+  };
+}
+
 export async function withLlmConcurrencyLimit<T>(
   operation: () => Promise<T>,
   maxConcurrent = resolveMaxConcurrentLlmRequests(),
