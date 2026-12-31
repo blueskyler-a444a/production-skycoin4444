@@ -14,3 +14,13 @@ test('HOPE AI provides privacy control guidance', () => {
   assert.match(phase6, /clearLocalContext: protectedProcedure/);
   assert.match(phase6, /Clear browser storage/);
 });
+
+test('HOPE AI conversation history requires session opt-in before reads or writes', () => {
+  const page = readFileSync(new URL('../client/src/pages/HopeAI.tsx', import.meta.url), 'utf8');
+  assert.match(page, /const \[saveHistoryConsent, setSaveHistoryConsent\] = useState\(false\)/);
+  assert.match(page, /enabled: !!user && saveHistoryConsent/);
+  assert.match(page, /if \(user && saveHistoryConsent\) saveMessage\.mutate\(\{ role: "assistant"/);
+  assert.match(page, /if \(saveHistoryConsent\) saveMessage\.mutate\(\{ role: "user"/);
+  assert.match(page, /Chat saving: Off/);
+  assert.match(page, /Chat saving: On/);
+});
