@@ -357,9 +357,29 @@ export function getActiveLlmRequestCount(): number {
 }
 
 export function getLlmOperationsSnapshot() {
+  const stats = getLlmRuntimeStats(resolveLlmConfig());
   return {
     capturedAt: new Date().toISOString(),
-    runtime: getLlmRuntimeStats(resolveLlmConfig()),
+    runtime: {
+      configured: stats.configured,
+      model: stats.model,
+      requestedModel: stats.requestedModel,
+      remappedFrom: stats.remappedFrom,
+      providerHost: stats.providerHost,
+      keySource: stats.keySource,
+      lastSuccessAt: stats.lastSuccessAt,
+      lastFailureAt: stats.lastFailureAt,
+      lastFailureStatus: stats.lastFailureStatus,
+      successCount: stats.successCount,
+      failureCount: stats.failureCount,
+      fallbackCount: stats.fallbackCount,
+      fallbackRate: stats.fallbackRate,
+      lastLatencyMs: stats.lastLatencyMs,
+      averageLatencyMs: stats.averageLatencyMs,
+      latencySampleCount: stats.latencySampleCount,
+      retryCount: stats.retryCount,
+      activeRequestCount: stats.activeRequestCount,
+    },
     concurrency: getLlmConcurrencySnapshot(),
   };
 }
