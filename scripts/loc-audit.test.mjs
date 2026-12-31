@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { classifyFile, countText, calculateLineRatios, buildReport, reconcileReport, validateReportSchema, buildCountingPolicy, fingerprintCountingPolicy, checkBaselineCompatibility, buildLocDelta } from "./loc-audit.mjs";
+import { classifyFile, countText, calculateLineRatios, buildReport, reconcileReport, validateReportSchema, buildCountingPolicy, fingerprintCountingPolicy, checkBaselineCompatibility, buildLocDelta, buildFileAttribution } from "./loc-audit.mjs";
 
 test("counts LF, CRLF, blank, and final newline correctly", () => {
   assert.deepEqual(countText("alpha\n\n beta\n"), {
@@ -146,4 +146,30 @@ test("does not calculate LOC deltas across incompatible policies", () => {
   assert.equal(result.comparable, false);
   assert.equal(result.delta, null);
   assert.ok(result.compatibility.reasons.includes("counting policy fingerprints differ"));
+});
+
+test("attributes files added, removed, and changed between compatible reports", () => {
+  const before = {
+    "src/old.ts": { category: "source", language: "TypeScript", files: 1, physicalLines: 3, nonblankLines: 2, blankLines: 1 },
+    "src/edit.ts": { category: "source", language: "TypeScript", files: 1, physicalLines: 2, nonblankLines: 2, blankLines: 0 },
+  };
+  const after = {
+    "src/new.ts": { category: "source", language: "TypeScript", files: 1, physicalLines: 4, nonblankLines: 4, blankLines: 0 },
+    "src/edit.ts": { category: "source", language: "TypeScript", files: 1, physicalLines: 5, nonblankLines: 4, blankLines: 1 },
+  };
+  const result = buildFileAttribution(after, before);
+  assert.deepEqual(result.added.map((row) => row.path), ["src/new.ts"]);
+  assert.deepEqual(result.removed.map((row) => row.path), ["src/old.ts"]);
+  assert.equal(result.changed.length, 1);
+  assert.equal(result.changed[0].path, "src/edit.ts");
+  assert.equal(result.changed[0].delta.physicalLines, 3);
+});
+
+test("report includes per-file counts and rejects unsafe file paths", () => {
+  const report = buildReport(["scripts/loc-audit.mjs"]);
+  assert.equal(report.schemaVersion, 3);
+  assert.equal(report.files["scripts/loc-audit.mjs"].files, 1);
+  assert.deepEqual(validateReportSchema(report), { valid: true, errors: [] });
+  const invalid = { ...report, files: { "../outside.ts": report.files["scripts/loc-audit.mjs"] } };
+  assert.equal(validateReportSchema(invalid).valid, false);
 });

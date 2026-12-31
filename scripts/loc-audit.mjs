@@ -33,7 +33,7 @@ const EXCLUDED_DIRS = new Set([
 
 export function buildCountingPolicy() {
   return {
-    policyVersion: 1,
+    policyVersion: 2,
     trackedFilesOnly: true,
     lineDefinition: "split on CRLF, LF, or CR; discard one terminal empty split; blank means trim().length === 0",
     textEncoding: "UTF-8",
@@ -170,7 +170,7 @@ export function validateReportSchema(report) {
   };
 
   if (!isRecord(report)) return { valid: false, errors: ["report must be an object"] };
-  if (report.schemaVersion !== 2) errors.push("schemaVersion must equal 2");
+  if (report.schemaVersion !== 3) errors.push("schemaVersion must equal 3");
   if (typeof report.countingPolicyFingerprint !== "string" || !/^[a-f0-9]{64}$/.test(report.countingPolicyFingerprint)) errors.push("countingPolicyFingerprint must be a lowercase SHA-256 hex digest");
   if (typeof report.countingMethod !== "string" || !report.countingMethod) errors.push("countingMethod must be a nonempty string");
   if (!isCount(report.filesCounted)) errors.push("filesCounted must be a nonnegative safe integer");
@@ -184,6 +184,12 @@ export function validateReportSchema(report) {
     }
   }
   checkCountRow(report.total, "total");
+  if (!isRecord(report.files)) errors.push("files must be an object keyed by repository path");
+  else for (const [path, row] of Object.entries(report.files)) {
+    if (!path || path.startsWith("/") || path.split("/").includes("..")) errors.push("files contains an unsafe repository path");
+    if (!isRecord(row) || typeof row.category !== "string" || typeof row.language !== "string") errors.push("files." + path + " must include category and language");
+    else checkCountRow(row, "files." + path);
+  }
   if (isCount(report.filesCounted) && isRecord(report.total) && isCount(report.total.files)
     && report.filesCounted !== report.total.files) errors.push("filesCounted must equal total.files");
   if (!isRecord(report.skipped)) errors.push("skipped must be an object");
@@ -215,6 +221,34 @@ export function checkBaselineCompatibility(current, baseline) {
   };
 }
 
+export function buildFileAttribution(currentFiles, baselineFiles) {
+  const current = currentFiles ?? {};
+  const baseline = baselineFiles ?? {};
+  const paths = [...new Set([...Object.keys(current), ...Object.keys(baseline)])].sort();
+  const added = [];
+  const removed = [];
+  const changed = [];
+  for (const path of paths) {
+    if (!Object.hasOwn(baseline, path)) added.push({ path, current: current[path] });
+    else if (!Object.hasOwn(current, path)) removed.push({ path, baseline: baseline[path] });
+    else {
+      const before = baseline[path];
+      const after = current[path];
+      if (before.category !== after.category || before.language !== after.language
+        || ["files", "physicalLines", "nonblankLines", "blankLines"].some((key) => before[key] !== after[key])) {
+        changed.push({
+          path,
+          categoryChanged: before.category !== after.category,
+          languageChanged: before.language !== after.language,
+          delta: Object.fromEntries(["files", "physicalLines", "nonblankLines", "blankLines"]
+            .map((key) => [key, after[key] - before[key]])),
+        });
+      }
+    }
+  }
+  return { added, removed, changed };
+}
+
 export function buildLocDelta(current, baseline) {
   const compatibility = checkBaselineCompatibility(current, baseline);
   if (!compatibility.compatible) {
@@ -240,6 +274,7 @@ export function buildLocDelta(current, baseline) {
       dimensions,
       total: subtract(current.total, baseline.total),
       categories,
+      files: buildFileAttribution(current.files, baseline.files),
       commits: {
         current: compatibility.currentCommit,
         baseline: compatibility.baselineCommit,
@@ -251,6 +286,7 @@ export function buildLocDelta(current, baseline) {
 export function buildReport(paths, readFile = (path) => readFileSync(path, "utf8")) {
   const categories = {};
   const languages = {};
+  const files = {};
   const skipped = { "excluded-generated": 0, "excluded-metadata": 0, "excluded-binary": 0, unreadable: 0 };
   let filesCounted = 0;
   for (const path of paths) {
@@ -272,6 +308,7 @@ export function buildReport(paths, readFile = (path) => readFileSync(path, "utf8
       }
       const counts = countText(content);
       const language = classifyLanguage(path);
+      files[path] = { category, language, ...calculateLineRatios({ files: 1, ...counts }) };
       languages[language] ??= { files: 0, physicalLines: 0, nonblankLines: 0, blankLines: 0, categories: {} };
       const languageRow = languages[language];
       languageRow.files += 1;
@@ -299,12 +336,13 @@ export function buildReport(paths, readFile = (path) => readFileSync(path, "utf8
   for (const [key, row] of Object.entries(categories)) categories[key] = calculateLineRatios(row);
   for (const [key, row] of Object.entries(languages)) languages[key] = calculateLineRatios(row);
   const report = {
-    schemaVersion: 2,
+    schemaVersion: 3,
     countingMethod: "tracked-files; UTF-8 text; physical, nonblank, blank lines and aggregate ratios",
     countingPolicyFingerprint: fingerprintCountingPolicy(),
     filesCounted,
     categories,
     languages,
+    files,
     total: calculateLineRatios(total),
     skipped,
   };
