@@ -42,6 +42,36 @@ export function isIsoTimestamp(value: unknown): boolean {
   return !Number.isNaN(Date.parse(value));
 }
 
+
+export const READY_PROBE_TIMEOUT_MS = 3_000;
+
+export function withProbeTimeout<T>(operation: Promise<T>, timeoutMs = READY_PROBE_TIMEOUT_MS): Promise<T> {
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0) {
+    return Promise.reject(new Error("Health probe timeout must be a positive safe integer"));
+  }
+  return new Promise<T>((resolve, reject) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      settled = true;
+      reject(new Error("Health probe timed out"));
+    }, timeoutMs);
+    operation.then(
+      (value) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
 export const PROBE_CACHE_CONTROL = "no-store";
 
 let shuttingDown = false;
