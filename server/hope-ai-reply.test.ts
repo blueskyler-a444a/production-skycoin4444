@@ -200,3 +200,42 @@ describe("generateHopeResponse parsing integration", () => {
     expect(polished.followUpPrompts).toEqual(response.followUpPrompts);
   });
 });
+
+
+describe("HOPE conversation retry safety", () => {
+  it("appends a turn only once when the same client turn is retried", async () => {
+    const { clearConversationMemory, getConversationMemorySnapshot, updateConversationMemory } = await import("./hope-ai-engine");
+    const userId = "hope-idempotent-turn";
+    clearConversationMemory(userId);
+    expect(updateConversationMemory(userId, "hello", "Hi there", "empathetic", "neutral", "turn-001")).toBe(true);
+    expect(updateConversationMemory(userId, "hello", "Hi there", "empathetic", "neutral", "turn-001")).toBe(false);
+    const snapshot = getConversationMemorySnapshot(userId);
+    expect(snapshot.messages).toHaveLength(2);
+    expect(snapshot.totalMessages).toBe(1);
+    expect(snapshot.processedTurnIds).toEqual(["turn-001"]);
+    clearConversationMemory(userId);
+  });
+
+  it("does not deduplicate legacy calls without a turn ID", async () => {
+    const { clearConversationMemory, getConversationMemorySnapshot, updateConversationMemory } = await import("./hope-ai-engine");
+    const userId = "hope-legacy-turn";
+    clearConversationMemory(userId);
+    updateConversationMemory(userId, "first", "reply one", "empathetic", "neutral");
+    updateConversationMemory(userId, "second", "reply two", "empathetic", "neutral");
+    expect(getConversationMemorySnapshot(userId).totalMessages).toBe(2);
+    clearConversationMemory(userId);
+  });
+
+  it("returns a detached snapshot that cannot mutate the live memory", async () => {
+    const { clearConversationMemory, getConversationMemory, getConversationMemorySnapshot, updateConversationMemory } = await import("./hope-ai-engine");
+    const userId = "hope-memory-snapshot";
+    clearConversationMemory(userId);
+    updateConversationMemory(userId, "hello", "hi", "empathetic", "neutral", "snapshot-001");
+    const snapshot = getConversationMemorySnapshot(userId);
+    snapshot.messages[0].content = "tampered";
+    snapshot.processedTurnIds.push("forged");
+    expect(getConversationMemory(userId).messages[0].content).toBe("hello");
+    expect(getConversationMemory(userId).processedTurnIds).toEqual(["snapshot-001"]);
+    clearConversationMemory(userId);
+  });
+});
