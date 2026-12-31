@@ -7,6 +7,8 @@ import {
   scoreQuiz,
   validateSkySchoolQuizAnswers,
   studyTutorFallback,
+  guardSkySchoolTutorReply,
+  SKY_SCHOOL_TUTOR_REPLY_MAX_CHARS,
   getSkySchoolLesson,
 } from "../shared/sky-school-catalog";
 import { GAMING_DAILY_CHALLENGES, utcDayStamp } from "../shared/gaming-fairness";
@@ -47,6 +49,17 @@ describe("Sky School academy catalog", () => {
     expect(validateSkySchoolQuizAnswers(quiz, quiz.questions.map(() => -1))).toBe(false);
     expect(validateSkySchoolQuizAnswers(quiz, "0,1,2")).toBe(false);
     expect(scoreQuiz(quiz, quiz.questions.map(() => 99)).correctCount).toBe(0);
+  });
+
+  it("bounds and normalizes model-generated tutor replies", () => {
+    expect(guardSkySchoolTutorReply("  A useful explanation.  ")).toBe("A useful explanation.");
+    expect(guardSkySchoolTutorReply("   ")).toBeNull();
+    expect(guardSkySchoolTutorReply(null)).toBeNull();
+    const longReply = "word ".repeat(400);
+    const bounded = guardSkySchoolTutorReply(longReply);
+    expect(bounded).not.toBeNull();
+    expect(bounded!.length).toBeLessThanOrEqual(SKY_SCHOOL_TUTOR_REPLY_MAX_CHARS);
+    expect(bounded!.endsWith("…")).toBe(true);
   });
 
   it("returns a grounded offline tutor fallback", () => {
