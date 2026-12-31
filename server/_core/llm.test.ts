@@ -113,6 +113,34 @@ describe("LLM_MODEL forwarding", () => {
 
 
 
+
+  it("rejects malformed successful chat responses without exposing the body", async () => {
+    process.env.BUILT_IN_FORGE_API_KEY = "test-key";
+    const fetchMock = vi.fn(async () => new Response("not-json private-diagnostic", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { invokeLLM } = await import("./llm");
+    await expect(invokeLLM({ messages: [{ role: "user", content: "hello" }] }))
+      .rejects.toThrow("LLM provider returned invalid JSON");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects successful chat payloads that omit a usable assistant message", async () => {
+    process.env.BUILT_IN_FORGE_API_KEY = "test-key";
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ choices: [] }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { invokeLLM } = await import("./llm");
+    await expect(invokeLLM({ messages: [{ role: "user", content: "hello" }] }))
+      .rejects.toThrow("LLM provider returned an invalid response shape");
+  });
+
+  it("rejects malformed successful model-list payloads", async () => {
+    process.env.BUILT_IN_FORGE_API_KEY = "test-key";
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ object: "list" }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { listLLMModels } = await import("./llm");
+    await expect(listLLMModels()).rejects.toThrow("LLM model-list provider returned an invalid response shape");
+  });
+
   it("does not retry an explicit provider request timeout", async () => {
     process.env.BUILT_IN_FORGE_API_KEY = "test-key";
     process.env.BUILT_IN_FORGE_API_URL = "https://api.groq.com/openai";
