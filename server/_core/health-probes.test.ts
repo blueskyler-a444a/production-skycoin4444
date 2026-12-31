@@ -36,6 +36,23 @@ describe("bounded readiness probe execution", () => {
       await assertion;
     } finally { vi.useRealTimers(); }
   });
+  it("bounds a stalled database connection acquisition before the query starts", async () => {
+    vi.useFakeTimers();
+    try {
+      const acquireConnection = vi.fn(() => new Promise<string>((resolve) => setTimeout(() => resolve("db"), 500)));
+      const operation = (async () => {
+        const db = await acquireConnection();
+        return db;
+      })();
+      const result = withProbeTimeout(operation, 250);
+      const assertion = expect(result).rejects.toThrow("Health probe timed out");
+      await vi.advanceTimersByTimeAsync(250);
+      await assertion;
+      expect(acquireConnection).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(250);
+    } finally { vi.useRealTimers(); }
+  });
+
   it("rejects invalid timeout values", async () => {
     await expect(withProbeTimeout(Promise.resolve("ok"), 0)).rejects.toThrow(/positive safe integer/);
     await expect(withProbeTimeout(Promise.resolve("ok"), Number.POSITIVE_INFINITY)).rejects.toThrow(/positive safe integer/);
