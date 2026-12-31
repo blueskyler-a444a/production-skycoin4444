@@ -321,6 +321,22 @@ describe("HOPE memory write input normalization", () => {
   });
 });
 
+describe("HOPE conversation memory write key validation", () => {
+  it("rejects invalid user IDs before creating or mutating memory", () => {
+    expect(() => updateConversationMemory("", "hello", "hi", "empathetic", "neutral")).toThrow("Invalid HOPE conversation user identifier");
+    expect(() => updateConversationMemory(" bad ", "hello", "hi", "empathetic", "neutral")).toThrow("Invalid HOPE conversation user identifier");
+  });
+
+  it("keeps valid user IDs isolated during writes", () => {
+    updateConversationMemory("hope-memory-user-a", "A", "reply A", "empathetic", "neutral");
+    updateConversationMemory("hope-memory-user-b", "B", "reply B", "empathetic", "neutral");
+    expect(getConversationMemory("hope-memory-user-a").messages.map((message) => message.content)).toEqual(["A", "reply A"]);
+    expect(getConversationMemory("hope-memory-user-b").messages.map((message) => message.content)).toEqual(["B", "reply B"]);
+    clearConversationMemory("hope-memory-user-a");
+    clearConversationMemory("hope-memory-user-b");
+  });
+});
+
 describe("HOPE conversation memory user identifiers", () => {
   it("accepts bounded non-empty identifiers without rewriting them", () => {
     expect(validateHopeMemoryUserId("user-123")).toBe("user-123");
