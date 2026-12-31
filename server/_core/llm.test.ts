@@ -99,6 +99,8 @@ describe("LLM_MODEL forwarding", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
+    const { getLlmRuntimeStats, resetLlmStatsForTests: resetRuntimeStats } = await import("./llm-stats");
+    resetRuntimeStats();
     const { invokeLLM } = await import("./llm");
     const result = await invokeLLM({ messages: [{ role: "user", content: "hello" }] });
     expect(result.choices[0]?.message.content).toBe("aliased");
@@ -146,14 +148,25 @@ describe("LLM_MODEL forwarding", () => {
       }), { status: 200, headers: { "content-type": "application/json" } }));
     vi.stubGlobal("fetch", fetchMock);
 
+    const { getLlmRuntimeStats, resetLlmStatsForTests: resetRuntimeStats } = await import("./llm-stats");
+    resetRuntimeStats();
     const { invokeLLM } = await import("./llm");
     const result = await invokeLLM({ messages: [{ role: "user", content: "hello" }] });
     expect(result.choices[0]?.message.content).toBe("after retry");
     expect(fetchMock).toHaveBeenCalledTimes(2);
+    const { resolveLlmConfig } = await import("./llm-config");
+    const afterRetry = getLlmRuntimeStats(resolveLlmConfig());
+    expect(afterRetry.successCount).toBe(1);
+    expect(afterRetry.retryCount).toBe(1);
+    expect(afterRetry.latencySampleCount).toBe(1);
 
     fetchMock.mockReset();
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ error: { code: "model_not_found" } }), { status: 404 }));
     await expect(invokeLLM({ messages: [{ role: "user", content: "hello" }] })).rejects.toThrow(/404/);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    const afterFailure = getLlmRuntimeStats(resolveLlmConfig());
+    expect(afterFailure.failureCount).toBe(1);
+    expect(afterFailure.retryCount).toBe(1);
+    expect(afterFailure.latencySampleCount).toBe(2);
   });
 });
