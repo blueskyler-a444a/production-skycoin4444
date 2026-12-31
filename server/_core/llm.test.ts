@@ -111,6 +111,41 @@ describe("LLM_MODEL forwarding", () => {
     await expect(invokeLLM({ messages: [{ role: "user", content: "hello" }] })).rejects.toThrow(/not configured/);
   });
 
+
+  it("does not expose provider error bodies from chat completion failures", async () => {
+    process.env.BUILT_IN_FORGE_API_KEY = "test-key";
+    process.env.BUILT_IN_FORGE_API_URL = "https://api.groq.com/openai";
+    process.env.LLM_MODEL = "openai/gpt-oss-20b";
+    const fetchMock = vi.fn(async () =>
+      new Response("upstream diagnostic api_key=provider-secret prompt=private-user-text", { status: 400 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const { invokeLLM } = await import("./llm");
+    let thrown: unknown;
+    try {
+      await invokeLLM({ messages: [{ role: "user", content: "hello" }] });
+    } catch (error) {
+      thrown = error;
+    }
+    expect(String(thrown)).toContain("LLM invoke failed with HTTP 400");
+    expect(String(thrown)).not.toContain("provider-secret");
+    expect(String(thrown)).not.toContain("private-user-text");
+    expect(String(thrown)).not.toContain("upstream diagnostic");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not expose provider error bodies from model-list failures", async () => {
+    process.env.BUILT_IN_FORGE_API_KEY = "test-key";
+    process.env.BUILT_IN_FORGE_API_URL = "https://api.groq.com/openai";
+    const fetchMock = vi.fn(async () =>
+      new Response("authorization=Bearer provider-secret", { status: 401 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const { listLLMModels } = await import("./llm");
+    await expect(listLLMModels()).rejects.toThrow("List LLM models failed with HTTP 401");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("retries HTTP 429 using Retry-After and does not retry model 404s", async () => {
     process.env.BUILT_IN_FORGE_API_KEY = "test-key";
     process.env.BUILT_IN_FORGE_API_URL = "https://api.groq.com/openai";

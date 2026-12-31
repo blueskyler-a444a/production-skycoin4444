@@ -449,9 +449,10 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   if (!response.ok) {
     const errorText = await response.text();
     recordLlmFailure(response.status);
-    throw new Error(
-      `LLM invoke failed: ${response.status} ${response.statusText} – ${errorText.slice(0, 300)}`
-    );
+    // Provider response bodies are untrusted and may echo prompts, credentials,
+    // or internal diagnostics. Keep the thrown error safe for logs and clients.
+    void errorText;
+    throw new Error(`LLM invoke failed with HTTP ${response.status}`);
   }
 
   const result = (await response.json()) as InvokeResult;
@@ -495,9 +496,9 @@ export async function listLLMModels(): Promise<ModelsResponse> {
   if (!response.ok) {
     const errorText = await response.text();
     recordLlmFailure(response.status);
-    throw new Error(
-      `List LLM models failed: ${response.status} ${response.statusText} – ${errorText.slice(0, 300)}`
-    );
+    // Do not propagate provider-controlled response bodies into application logs.
+    void errorText;
+    throw new Error(`List LLM models failed with HTTP ${response.status}`);
   }
 
   return (await response.json()) as ModelsResponse;
