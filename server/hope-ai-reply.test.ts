@@ -10,7 +10,7 @@ import {
   polishHopeReply,
   sanitizeHopeFollowUpChip,
 } from "@shared/hope-ai-reply";
-import { clearConversationMemory, generateHopeResponse, getConversationMemory, inferEmotionalState, normalizeHopePromptContext, normalizeHopeSignalNumbers, updateConversationMemory, HOPE_CONVERSATION_MEMORY_MAX_USERS, HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS, HOPE_CONVERSATION_MEMORY_TTL_MS, HOPE_CONVERSATION_MEMORY_USER_ID_MAX_CHARACTERS, validateHopeMemoryUserId } from "./hope-ai-engine";
+import { clearConversationMemory, generateHopeResponse, getConversationMemory, inferEmotionalState, normalizeHopePromptContext, normalizeHopeSignalNumbers, updateConversationMemory, HOPE_CONVERSATION_MEMORY_MAX_USERS, HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS, HOPE_CONVERSATION_MEMORY_TTL_MS, HOPE_CONVERSATION_MEMORY_USER_ID_MAX_CHARACTERS, validateHopeMemoryUserId, normalizeHopeMemoryWriteText, normalizeHopeMemoryTone, normalizeHopeMemoryEmotionalState } from "./hope-ai-engine";
 import { hopeModeSystemPrompt } from "@shared/hope-ai-modes";
 
 const invokeLLMMock = vi.fn();
@@ -225,6 +225,29 @@ describe("HOPE provider text content extraction", () => {
   it("bounds aggregate text across many multimodal parts", () => {
     const content = Array.from({ length: 400 }, () => ({ type: "text", text: "x".repeat(100) }));
     expect(extractHopeTextContent(content)).toHaveLength(16_000);
+  });
+});
+
+describe("HOPE memory write input normalization", () => {
+  it("accepts only strings, removes unsafe controls, and caps stored text", () => {
+    expect(normalizeHopeMemoryWriteText("hello\u0000\u007f\nworld\t")).toBe("hello\nworld\t");
+    expect(normalizeHopeMemoryWriteText({ text: "not a string" })).toBe("");
+    expect(normalizeHopeMemoryWriteText("x".repeat(HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS + 50))).toHaveLength(HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS);
+  });
+
+  it("normalizes invalid runtime tone and emotional state values", () => {
+    expect(normalizeHopeMemoryTone("not-a-tone")).toBe("empathetic");
+    expect(normalizeHopeMemoryTone("strategic")).toBe("strategic");
+    expect(normalizeHopeMemoryEmotionalState("not-a-state")).toBe("neutral");
+    expect(normalizeHopeMemoryEmotionalState("focused")).toBe("focused");
+  });
+
+  it("stores safe values when runtime callers bypass TypeScript types", () => {
+    updateConversationMemory("hope-memory-runtime-input", 42, { secret: "ignored" }, "invalid", "invalid");
+    const memory = getConversationMemory("hope-memory-runtime-input");
+    expect(memory.messages.map((message) => message.content)).toEqual(["", ""]);
+    expect(memory.messages.every((message) => message.tone === "empathetic" && message.emotionalState === "neutral")).toBe(true);
+    clearConversationMemory("hope-memory-runtime-input");
   });
 });
 

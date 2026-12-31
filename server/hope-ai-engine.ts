@@ -624,36 +624,75 @@ export function getConversationMemory(userId: string): ConversationMemory {
   return memory;
 }
 
+export function normalizeHopeMemoryWriteText(value: unknown): string {
+  if (typeof value !== "string") return "";
+  // Keep normal formatting while removing unsafe C0 controls and DEL.
+  return Array.from(value)
+    .filter((character) => {
+      const code = character.charCodeAt(0);
+      return !(
+        code <= 0x08 ||
+        code === 0x0b ||
+        code === 0x0c ||
+        (code >= 0x0e && code <= 0x1f) ||
+        code === 0x7f
+      );
+    })
+    .join("")
+    .slice(0, HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS);
+}
+
+const HOPE_MEMORY_EMOTIONAL_STATES: readonly EmotionalState[] = [
+  "calm", "focused", "anxious", "excited", "frustrated", "sad",
+  "confident", "lost", "inspired", "tired", "neutral",
+];
+
+export function normalizeHopeMemoryTone(value: unknown): ToneMode {
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(TONE_PERSONAS, value)
+    ? value as ToneMode
+    : "empathetic";
+}
+
+export function normalizeHopeMemoryEmotionalState(value: unknown): EmotionalState {
+  return typeof value === "string" && HOPE_MEMORY_EMOTIONAL_STATES.includes(value as EmotionalState)
+    ? value as EmotionalState
+    : "neutral";
+}
+
 export function updateConversationMemory(
   userId: string,
-  userMessage: string,
-  assistantMessage: string,
-  tone: ToneMode,
-  state: EmotionalState
+  userMessage: unknown,
+  assistantMessage: unknown,
+  tone: unknown,
+  state: unknown
 ): void {
   const memory = getConversationMemory(userId);
   const now = Date.now();
+  const safeUserMessage = normalizeHopeMemoryWriteText(userMessage);
+  const safeAssistantMessage = normalizeHopeMemoryWriteText(assistantMessage);
+  const safeTone = normalizeHopeMemoryTone(tone);
+  const safeState = normalizeHopeMemoryEmotionalState(state);
 
   memory.messages.push(
     {
       role: "user",
-      content: userMessage.slice(0, HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS),
+      content: safeUserMessage,
       timestamp: now,
-      tone,
-      emotionalState: state,
+      tone: safeTone,
+      emotionalState: safeState,
     },
     {
       role: "assistant",
-      content: assistantMessage.slice(0, HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS),
+      content: safeAssistantMessage,
       timestamp: now,
-      tone,
-      emotionalState: state,
+      tone: safeTone,
+      emotionalState: safeState,
     },
   );
 
   memory.lastActivityMs = now;
-  memory.dominantStates.push(state);
-  memory.toneHistory.push(tone);
+  memory.dominantStates.push(safeState);
+  memory.toneHistory.push(safeTone);
   memory.totalMessages += 1;
   if (memory.dominantStates.length > 40) memory.dominantStates = memory.dominantStates.slice(-40);
   if (memory.toneHistory.length > 40) memory.toneHistory = memory.toneHistory.slice(-40);
@@ -666,9 +705,9 @@ export function updateConversationMemory(
   // Detect breakthrough moments (state shift from negative to positive)
   const recentStates = memory.dominantStates.slice(-4);
   const wasNegative = ["anxious", "frustrated", "sad", "lost"].includes(recentStates[0]);
-  const isPositive = ["confident", "inspired", "excited", "focused"].includes(state);
+  const isPositive = ["confident", "inspired", "excited", "focused"].includes(safeState);
   if (wasNegative && isPositive) {
-    memory.breakthroughMoments.push(`Shifted from ${recentStates[0]} to ${state} at ${new Date(now).toISOString()}`);
+    memory.breakthroughMoments.push(`Shifted from ${recentStates[0]} to ${safeState} at ${new Date(now).toISOString()}`);
     if (memory.breakthroughMoments.length > 20) {
       memory.breakthroughMoments = memory.breakthroughMoments.slice(-20);
     }
