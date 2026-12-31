@@ -52,6 +52,16 @@ async function withDb<T>(fn: (db: NonNullable<Awaited<ReturnType<typeof getDb>>>
   }
 }
 
+/**
+ * Reads must not silently substitute process-local state after a database error.
+ * Memory remains a development fallback only when no database is configured.
+ */
+async function withDbRead<T>(fn: (db: NonNullable<Awaited<ReturnType<typeof getDb>>>) => Promise<T>, fallback: T): Promise<T> {
+  const db = await getDb();
+  if (!db) return fallback;
+  return fn(db);
+}
+
 export async function seedSkySchoolAcademy(): Promise<{ seeded: number; source: "database" | "memory" }> {
   memory.seeded = true;
   return withDb(async (db) => {
@@ -125,7 +135,7 @@ export async function seedSkySchoolAcademy(): Promise<{ seeded: number; source: 
 
 async function completedLessonIds(userId: number | null) {
   if (!userId) return [] as string[];
-  const dbRows = await withDb(async (db) => {
+  const dbRows = await withDbRead(async (db) => {
     const rows = await db.select().from(skySchoolLessonProgress).where(eq(skySchoolLessonProgress.userId, userId));
     return rows.map((row) => row.lessonId);
   }, null as string[] | null);
@@ -135,7 +145,7 @@ async function completedLessonIds(userId: number | null) {
 
 async function earnedBadges(userId: number | null) {
   if (!userId) return [] as BadgeRow[];
-  const dbRows = await withDb(async (db) => {
+  const dbRows = await withDbRead(async (db) => {
     const rows = await db.select().from(skySchoolMasteryBadges).where(eq(skySchoolMasteryBadges.userId, userId));
     return rows.map((row) => ({ userId: row.userId, badgeId: row.badgeId, trackId: row.trackId }));
   }, null as BadgeRow[] | null);
@@ -145,7 +155,7 @@ async function earnedBadges(userId: number | null) {
 
 async function claimedMilestones(userId: number | null) {
   if (!userId) return [] as ClaimRow[];
-  const dbRows = await withDb(async (db) => {
+  const dbRows = await withDbRead(async (db) => {
     const rows = await db.select().from(skySchoolRewardClaims).where(eq(skySchoolRewardClaims.userId, userId));
     return rows.map((row) => ({ userId: row.userId, milestoneId: row.milestoneId, reason: row.reason, amount: row.amount }));
   }, null as ClaimRow[] | null);
