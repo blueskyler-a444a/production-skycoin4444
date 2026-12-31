@@ -1,60 +1,180 @@
-# SKYCOIN4444
 
-**SKYCOIN4444 is a software and community project founded by Skyler Blue Spillers, exploring AI-assisted learning, language exchange, community tools, and interactive games.**
+# 🚀 SKYCOIN4444
+### An Independent AI, Web3, Learning & Community Ecosystem
 
-The project is an evolving application codebase focused on learning, creating, connecting, and playing. Its roadmap includes HOPE AI, educational experiences, language practice, community features, and games. Experimental wallet, token, marketplace, and governance modules are separate development work and are not represented as live, audited, or production-safe financial services.
+**Founded by Skyler Blue Spillers**
 
-> **Status: development / early-access preparation.** This repository is not a verified production service, audited financial product, official cryptocurrency, government project, or endorsed product of any public figure or company. Feature presence in the code does not mean the feature is integrated, tested, secure, or available to users.
+[![Development Status](https://img.shields.io/badge/status-Early--Access%20Preparation-orange)](./LAUNCH_READINESS.md)
+[![TypeScript](https://img.shields.io/badge/TypeScript-Engineering-blue)](https://www.typescriptlang.org/)
+[![React](https://img.shields.io/badge/React-19-61DAFB)](https://react.dev/)
+[![Security](https://img.shields.io/badge/Security-Security--First-green)](./SECURITY.md)
 
-## Project and founder documentation
+**Website:** https://skycoin4444.com  
+**GitHub:** https://github.com/blueskyler-a444a/production-skycoin4444
 
-- [Founder profile](./docs/FOUNDER_PROFILE.md) — founder attribution, professional overview, ecosystem areas, and official links.
-- [Development notes](./docs/DEV_NOTES.md) — engineering documentation changes, accuracy safeguards, and follow-up work.
+---
 
-## Product principles
+## 🌎 Project Overview
 
-1. **Useful without a wallet.** Learning, games, language practice, creator tools, and community features should be valuable without buying a token.
-2. **Human control.** HOPE AI can explain, tutor, brainstorm, and draft. Payments, publishing, account changes, and other consequential actions require clear previews and explicit user approval.
-3. **Safety before virality.** Use healthy engagement loops, meaningful progress, opt-in notifications, time-awareness, moderation, and anti-abuse protections. Do not use deceptive rewards, forced streaks, or manipulative scarcity.
-4. **Privacy by design.** Minimize data collection, protect credentials, document retention, and provide account export and deletion paths.
-5. **Evidence over hype.** Publish performance, user, security, and financial metrics only when measured and reproducible.
-6. **Open affiliations.** DOGE and the official TRUMP token are independent external assets. Any future integration must be accurately identified, use verified contract/asset identifiers, and must not imply endorsement or official affiliation.
+SKYCOIN4444 is an independent software engineering and digital community project founded by Skyler Blue Spillers.
 
-## Core experience roadmap
+Its vision is to bring together artificial intelligence, interactive learning, language exchange, social networking, digital creativity, and entertainment within an interconnected application ecosystem.
 
-| Experience | Product outcome | Release requirement |
+The project is designed around a simple idea:
+
+**Technology should help people learn, create, connect, and explore.**
+
+Rather than focusing exclusively on cryptocurrency, SKYCOIN4444 explores a broader digital experience where intelligent tools, educational resources, community participation, and interactive applications can work together.
+
+The codebase is actively evolving toward a more modular, maintainable, secure, and independently deployable architecture.
+
+<details>
+<summary><strong>Project status and important disclosures</strong></summary>
+
+**Current status: Development / Early-Access Preparation**
+
+SKYCOIN4444 is not currently represented as a verified production service, independently audited financial product, officially endorsed cryptocurrency, government project, or affiliated product of any public figure or company.
+
+The presence of a feature in the repository does not establish that it is integrated, tested, secure, deployed, or available to users.
+
+Wallet, token, marketplace, governance, and other financial modules are experimental development work. They are not represented as live, audited, or production-safe financial services.
+
+</details>
+
+## 🎯 Product Vision
+
+SKYCOIN4444 is organized around several interconnected product experiences.
+
+| Ecosystem | Purpose |
+|---|---|
+| HOPE AI | AI-assisted learning, explanations, brainstorming and project guidance |
+| SkySchool | Educational experiences, lessons and interactive learning |
+| Language Exchange | Language practice, conversation and translation assistance |
+| SkyCommunity | Social networking, groups and community participation |
+| SkyChat | Communication and messaging |
+| SkyLive | Creator broadcasts, events and interactive rooms |
+| SkyGaming | Interactive games and friendly competition |
+| Creator Tools | Digital creativity and publishing |
+| Digital Assets | Experimental wallet and market-data integrations |
+| Operator Console | Infrastructure visibility, moderation and operational controls |
+
+These are product development areas, not a declaration that every module is operational.
+
+## 🧠 HOPE AI
+
+HOPE AI is a central part of the long-term SKYCOIN4444 vision.
+
+Its intended capabilities include:
+
+- AI-assisted learning and tutoring.
+- Technical explanations and programming assistance.
+- Writing, brainstorming and creative collaboration.
+- Language-learning support.
+- Project planning and development guidance.
+- Personalized educational experiences.
+- Context-aware assistance across ecosystem modules.
+
+### AI safety principles
+
+- Users retain control over consequential actions.
+- Publishing and account changes require explicit authorization.
+- AI-generated information must not be presented as verified fact without evidence.
+- Provider usage, rate limits and costs must be controlled.
+- User information must be protected through appropriate privacy safeguards.
+
+## 🏗️ Engineering Architecture
+
+The application uses a modern full-stack development approach.
+
+**Frontend**
+- React 19
+- TypeScript
+- Vite
+- Tailwind CSS
+
+**Backend**
+- Node.js
+- Express
+- tRPC
+- API integrations
+
+**Data and Infrastructure**
+- Drizzle ORM
+- MySQL
+- Redis and BullMQ for optional background processing
+- Docker Compose
+- Environment-based configuration
+
+**Security and Identity**
+- Email authentication development path
+- OpenPGP-based proof-of-possession development path
+- Role-based administrative access
+- Credential protection
+- Authentication and authorization safeguards
+
+Some legacy integrations may depend on Manus-specific services. Independent deployment requires reviewing and resolving those dependencies.
+
+See:
+- `LAUNCH_READINESS.md`
+- `.env.example`
+- `SECURITY_FINDINGS_PGP.md`
+
+## 🔐 Product Principles
+
+1. **Useful without a wallet:** Core learning, games, language practice and community experiences should not require cryptocurrency purchases.
+2. **Human control:** Users approve consequential actions before execution.
+3. **Safety before virality:** Healthy engagement, moderation, reporting and anti-abuse controls take priority over manipulative engagement mechanisms.
+4. **Privacy by design:** Minimize data collection, protect credentials and document retention policies.
+5. **Evidence over hype:** Publish only reproducible performance, security, financial and user metrics.
+6. **Transparent affiliations:** External cryptocurrencies and digital assets remain independent unless a verified integration is established. No implied endorsement.
+
+## 📋 Core Development Roadmap
+
+| Area | Development objective | Required release evidence |
 |---|---|---|
-| HOPE AI | Helpful tutor, explainer, writing partner, and project guide | Provider configured, budgets enforced, safety tests passed, actions gated by confirmation |
-| Learning | Short lessons, practice, quizzes, spaced repetition, progress | Accurate source content, accessible lessons, answer validation |
-| Games | Quick, fair, skill-building mini-games and friendly competition | No wagering, transparent scoring, abuse-resistant leaderboards |
-| Social | Feed, groups, profiles, messaging, creator publishing | Reporting, blocking, moderation, privacy controls, spam protection |
-| Language exchange | Partner matching, guided conversation, translation aids | Consent, safety tools, clear translation limitations, report/block |
-| Live | Creator broadcasts, rooms, events, chat, replay | Moderation controls, stream reliability, age/safety policy, rights management |
-| Identity | Email login and PGP-based account proof | Email/password with optional verification, plus proof-of-possession PGP registration, browser signing, revocation, and independent review |
-| Digital assets | Optional market-data display and wallet connections | Verified market data, custody boundaries, legal review, contract audit, no fabricated prices |
-| Operator console | Health, costs, errors, moderation, backups, release controls | Authenticated role-based access, audit trail, alerts, restore drills |
+| HOPE AI | Reliable AI assistance | Provider integration, safety testing, cost controls |
+| Learning | Lessons, quizzes and progress | Validated content and accessible interfaces |
+| Gaming | Skill-building mini-games | Fair scoring and abuse-resistant leaderboards |
+| Social | Feed, groups and profiles | Moderation, privacy and reporting |
+| Language | Conversation and translation | Consent and user safety |
+| Live | Broadcasting and events | Reliability, moderation and rights management |
+| Identity | Email and PGP authentication | Independent security review |
+| Digital assets | Optional market data and wallet integrations | Verified data, legal review and security audits |
+| Administration | Operational management | Access controls, audit logs and recovery testing |
 
-## Technology
+## ⚙️ Getting Started
 
-- React 19, TypeScript, Vite, Tailwind CSS
-- Node.js, Express, tRPC
-- Drizzle ORM and MySQL (see `DATABASE_URL` in `.env.example`)
-- Redis/BullMQ for optional background work
-- OpenPGP library for the PGP authentication development path
-- Docker Compose for local/container deployment
+### Prerequisites
 
-The project contains legacy integrations and modules that may still depend on Manus-specific services. Review `LAUNCH_READINESS.md` and `.env.example` before deployment. Do not assume this is already an independent, turnkey production stack.
+- Node.js
+- pnpm
+- MySQL
+- Optional Redis
+- Docker and Docker Compose for containerized development
 
-## Local development
+### Installation
 
 ```bash
+git clone https://github.com/blueskyler-a444a/production-skycoin4444.git
+
+cd production-skycoin4444
+
 pnpm install --frozen-lockfile
+
 cp .env.example .env
-# Set a fresh database URL and required secrets in .env.
+```
+
+Configure a development database and generate fresh application secrets in `.env`.
+
+Never use production credentials in local development.
+
+### Start the development environment
+
+```bash
 pnpm dev
 ```
 
-Quality checks:
+### Run quality checks
 
 ```bash
 pnpm check
@@ -62,42 +182,176 @@ pnpm test
 pnpm build
 ```
 
-Run checks in a clean environment and preserve their logs. A command listed here is not evidence that it has passed.
+These commands describe the verification workflow. Their presence in this README does not independently establish a passing build or deployment.
 
-## Security and money movement
+## 🛡️ Security & Financial Safeguards
 
-- Never commit `.env`, private keys, API credentials, seed phrases, or production configuration.
-- Rotate credentials that appeared in any earlier archive or repository history.
-- Keep `ENABLE_FINANCIAL_FEATURES=false` and `PGP_REGISTRATION_ENABLED=false` in the environment. The server routes fail closed for payments, payouts, transfers, staking, swaps, token sales, token rewards, and public PGP enrollment until the relevant implementation, legal, operational, and independent security reviews are complete.
-- Email login stays fail-closed unless `ENABLE_EMAIL_LOGIN=true`. `/api/auth/status` reports that flag. Passwords are hashed with bcrypt at cost 12. Admin access remains PGP-only through `ADMIN_PGP_FINGERPRINTS`; matching an email address never promotes an account.
-- Optional email verification, password reset, and magic-link or one-time-code sign-in stay fail-closed unless an email provider is configured. Set `EMAIL_FROM` plus either `RESEND_API_KEY` or `SMTP_HOST`, `SMTP_USER`, and `SMTP_PASS`. Never commit a provider key.
-- PGP private keys must remain on the user's device. The current PGP backend is a development foundation; consult `SECURITY_FINDINGS_PGP.md` and `LAUNCH_READINESS.md` before enabling it.
-- Use test payment credentials and isolated demo data for demonstrations.
+Security is a release requirement, not an optional feature.
 
-## Demo standard
+Current documented safeguards include:
 
-A credible demo should show a few real end-to-end journeys, identify which parts are live versus prototype, use synthetic data, and show actual test/health/cost evidence. See `DEMO_READINESS.md`, `PRODUCT_QUALITY_ROADMAP.md`, `FUNDING_READINESS.md`, and `RELEASE_EVIDENCE_REGISTER.md`.
+- `ENABLE_FINANCIAL_FEATURES=false`
+- `PGP_REGISTRATION_ENABLED=false`
+- Email authentication disabled unless explicitly configured.
+- PGP private keys remain under user control.
+- Administrative access uses configured PGP fingerprint authorization.
+- Password hashing uses bcrypt with cost 12.
+- Email verification and recovery require configured email infrastructure.
+- Financial operations remain fail-closed pending implementation and review.
 
-## Production release candidate
+Payments, payouts, transfers, staking, swaps, token sales and token rewards must not be enabled until their implementation, operational controls, legal review and independent security requirements are satisfied.
 
-See [RELEASE_CANDIDATE_PLAN.md](./RELEASE_CANDIDATE_PLAN.md) for the ordered release gates and [RELEASE_EVIDENCE_REGISTER.md](./RELEASE_EVIDENCE_REGISTER.md) for evidence tracking. Run `pnpm release:gate` after configuring a staging `.env`. A passing configuration gate is not a security audit, certification, or production approval.
+### Credential protection
 
-## Sprint 69 verification evidence
+Never commit:
+- `.env` files.
+- Private keys.
+- API credentials.
+- Wallet seed phrases.
+- Production database credentials.
+- Signing secrets.
 
-Local gates on `cursor/sprint-47-production-hardening-1c90` after merging GitHub `main` `35ca880`, `80b58c3`, `291efcd`, and `2650fea`:
+Rotate any credentials that may have appeared in historical archives or repository history.
 
-- `pnpm check`, `pnpm lint`, and `pnpm build` passed.
-- `pnpm test` executed 4491/4491 Vitest tests.
-- `pnpm test:static` executed 428/428 tests against the live local server.
-- `pnpm release:gate:test` executed 295/295 tests.
-- Combined executed count is 5214.
-- Local `/api/health` reported `financialFeaturesEnabled=false` and `pgpRegistrationEnabled=false`.
-- Local `/api/oauth/login` and `/api/auth/login` returned HTTP 410.
-- Playwright desktop and 390px smoke passed 108/108 checks on `/`, `/social`, `/login`, `/signup`, `/boards`, and `/about`. Founder portraits and founder bio copy on `/about` were unchanged.
-- `/login` and `/signup` kept the interactive PGP walkthrough with PGPony as the default tab, and used a minimal top-bar instead of the full site navigation.
-- Home Live Resources now shows System Status (`/status`) and the flagship repository `https://github.com/blueskyler-a444a/production-skycoin4444`. The leftover archive cards and development-checkpoint footer line are gone.
-- GitHub CI now provisions MariaDB, a generated session secret, and Drizzle migrations so `pnpm test` can run without the local production database.
-- GitHub CI `verify` passed on `ad2a00b` after merging `main` `2650fea`.
+## 🧪 Verification & Engineering Evidence
 
-See [SPRINT_69.md](./SPRINT_69.md) for the merge notes, chrome changes, and remaining limitations. This repository is still an early-access evaluation candidate, not a production-ready service.
+### Sprint 69 — Reported local verification
 
+The following evidence was recorded for the `cursor/sprint-47-production-hardening-1c90` development branch.
+
+| Verification | Reported result |
+|---|---:|
+| TypeScript checks | Passed |
+| Lint | Passed |
+| Production build | Passed |
+| Vitest | 4,491 / 4,491 |
+| Static tests | 428 / 428 |
+| Release gate tests | 295 / 295 |
+| Combined executed tests | 5,214 |
+| Playwright desktop/mobile smoke checks | 108 / 108 |
+
+Additional reported checks:
+
+- Local `/api/health` reported financial features disabled.
+- PGP registration was disabled.
+- `/api/oauth/login` and `/api/auth/login` returned HTTP 410.
+- Playwright checks covered `/`, `/social`, `/login`, `/signup`, `/boards` and `/about`.
+- GitHub CI verification passed on commit `ad2a00b` after the documented merges.
+
+**Evidence qualification:** These are recorded local development verification results, not proof of an independently verified live production deployment, security certification, external penetration test, or complete end-to-end operational readiness.
+
+See `SPRINT_69.md` for implementation details and remaining limitations.
+
+## 🚀 Production Release Strategy
+
+SKYCOIN4444 follows a staged release process.
+
+**Stage 1 — Engineering Stability**
+- Dependency management.
+- Build and type verification.
+- Automated testing.
+- Database migration validation.
+
+**Stage 2 — Security Readiness**
+- Authentication review.
+- Authorization testing.
+- Secret management.
+- Vulnerability assessment.
+- Privacy and data-retention review.
+
+**Stage 3 — Infrastructure**
+- Independent deployment configuration.
+- Database backups.
+- Redis configuration.
+- Monitoring and alerting.
+- Logging and observability.
+
+**Stage 4 — Product Validation**
+- End-to-end user journeys.
+- Responsive interface testing.
+- Accessibility.
+- Moderation and abuse prevention.
+- Performance and reliability testing.
+
+**Stage 5 — Controlled Early Access**
+- Limited release.
+- Operational monitoring.
+- Incident response.
+- User feedback.
+- Evidence-based release approval.
+
+A passing automated release gate is not equivalent to production approval.
+
+## 📚 Documentation
+
+The following documents provide additional engineering and release information:
+
+| Document | Purpose |
+|---|---|
+| `LAUNCH_READINESS.md` | Launch requirements and outstanding dependencies |
+| `DEMO_READINESS.md` | Demonstration requirements |
+| `PRODUCT_QUALITY_ROADMAP.md` | Product quality improvements |
+| `FUNDING_READINESS.md` | Funding preparation |
+| `RELEASE_CANDIDATE_PLAN.md` | Release candidate gates |
+| `RELEASE_EVIDENCE_REGISTER.md` | Verification evidence |
+| `SECURITY_FINDINGS_PGP.md` | PGP security findings |
+| `SPRINT_69.md` | Sprint 69 engineering notes |
+| `docs/FOUNDER_PROFILE.md` | Founder background and official links |
+| `docs/DEV_NOTES.md` | Engineering notes and documentation safeguards |
+
+## 👨‍💻 Founder
+
+**Skyler Blue Spillers**
+
+Founder of SKYCOIN4444 and Innovative Information Technology Resolutions (IITR).
+
+His interests include:
+- Software engineering.
+- Artificial intelligence.
+- Blockchain and Web3.
+- Cybersecurity.
+- DevOps and cloud infrastructure.
+- Chess and strategic thinking.
+- Technology entrepreneurship.
+
+**Founder philosophy:**
+
+> Think like an engineer, not just a coder.
+
+## 🤝 Contributing
+
+SKYCOIN4444 welcomes constructive technical discussion, ideas, engineering feedback and collaboration.
+
+Potential contribution areas include:
+
+- Full-stack development.
+- AI integrations.
+- Blockchain engineering.
+- Cybersecurity.
+- UI/UX design.
+- Infrastructure and DevOps.
+- Documentation and testing.
+- Education and community tools.
+
+Contributions should prioritize maintainability, accessibility, security, transparency and verifiable functionality.
+
+## 🔗 Official Project Links
+
+- **Website:** https://skycoin4444.com
+- **GitHub Repository:** https://github.com/blueskyler-a444a/production-skycoin4444
+- **Founder Website:** https://skylerbluespillers.online
+- **Founder GitHub:** https://github.com/blueskyler-a444a
+
+---
+
+## The Mission
+
+SKYCOIN4444 is an evolving effort to bring intelligent technology, digital learning, community experiences and software innovation together.
+
+The objective is not simply to build another application.
+
+It is to create an ecosystem where people can learn, create, connect and explore new possibilities through technology.
+
+**Build with purpose. Engineer with integrity. Innovate with evidence.**
+
+© SKYCOIN4444 — Founded by Skyler Blue Spillers.
