@@ -37,8 +37,8 @@ describe("HOPE conversation memory pruning", () => {
     expect(pruneExpiredConversationMemory(2)).toBe(2);
     expect(hasConversationMemory(userIds[0])).toBe(false);
     expect(hasConversationMemory(userIds[1])).toBe(false);
-    expect(hasConversationMemory(userIds[2])).toBe(false);
     expect(pruneExpiredConversationMemory(2)).toBe(1);
+    expect(hasConversationMemory(userIds[2])).toBe(false);
   });
 
   it("rejects invalid scan limits without mutating stored memory", () => {
