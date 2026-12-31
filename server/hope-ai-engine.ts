@@ -361,7 +361,8 @@ export function normalizeHopePromptContext(input: {
           return [];
         }
         const content = candidate.content.trim().slice(0, HOPE_PROMPT_LIMITS.historyMessageCharacters);
-        return content ? [{ role: candidate.role, content }] : [];
+        const role = candidate.role as "user" | "assistant";
+        return content ? [{ role, content }] : [];
       }).slice(-HOPE_PROMPT_LIMITS.historyMessages)
     : [];
 
