@@ -624,7 +624,7 @@ export function normalizeHopeMemoryWriteText(value: unknown): string {
   if (typeof value !== "string") return "";
   // Keep normal formatting while removing unsafe C0 controls and DEL.
   return value
-    .replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/g, "")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
     .slice(0, HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS);
 }
 
