@@ -17,7 +17,7 @@ export type ProviderTokenPricing = {
 export type TokenUsage = {
   inputTokens: number;
   outputTokens: number;
-  source: "provider" | "estimate";
+  source: "provider" | "estimate" | "mixed";
 };
 
 export function estimateTokensFromText(text: string): number {
@@ -32,17 +32,12 @@ export function resolveTokenUsage(input: {
 }): TokenUsage {
   const prompt = input.providerUsage?.prompt_tokens;
   const completion = input.providerUsage?.completion_tokens;
-  if (Number.isFinite(prompt) && Number.isFinite(completion) && (prompt ?? 0) >= 0 && (completion ?? 0) >= 0) {
-    return {
-      inputTokens: Math.max(0, Math.floor(prompt ?? 0)),
-      outputTokens: Math.max(0, Math.floor(completion ?? 0)),
-      source: "provider",
-    };
-  }
+  const hasPrompt = Number.isFinite(prompt) && (prompt ?? -1) >= 0;
+  const hasCompletion = Number.isFinite(completion) && (completion ?? -1) >= 0;
   return {
-    inputTokens: estimateTokensFromText(input.promptText),
-    outputTokens: estimateTokensFromText(input.completionText),
-    source: "estimate",
+    inputTokens: hasPrompt ? Math.floor(prompt ?? 0) : estimateTokensFromText(input.promptText),
+    outputTokens: hasCompletion ? Math.floor(completion ?? 0) : estimateTokensFromText(input.completionText),
+    source: hasPrompt && hasCompletion ? "provider" : hasPrompt || hasCompletion ? "mixed" : "estimate",
   };
 }
 
