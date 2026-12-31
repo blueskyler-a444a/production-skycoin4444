@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const { getDbMock } = vi.hoisted(() => ({ getDbMock: vi.fn() }));
 vi.mock("../db", () => ({ getDb: getDbMock }));
-import { MysqlRateLimitStore, mysqlRateLimitStore, rateLimitBucketKey } from "./rate-limit-store";
+import { MysqlRateLimitStore, mysqlRateLimitStore, rateLimitBucketKey, rateLimitWindowResult } from "./rate-limit-store";
 
 describe("MysqlRateLimitStore failure behavior", () => {
   it("hashes raw identity keys into bounded, stable database bucket keys", () => {
@@ -19,6 +19,30 @@ describe("MysqlRateLimitStore failure behavior", () => {
     expect(() => rateLimitBucketKey("p".repeat(127), "identity")).toThrow(/prefix/);
   });
   beforeEach(() => getDbMock.mockReset());
+
+
+  it("normalizes valid persistent window rows and uses the configured reset time", () => {
+    const now = Date.parse("2026-12-31T15:00:00.000Z");
+    const windowStart = new Date("2026-12-31T14:59:30.000Z");
+    expect(rateLimitWindowResult({ hit_count: "7", window_start: windowStart }, now, 60_000)).toEqual({
+      totalHits: 7,
+      resetTime: new Date("2026-12-31T15:00:30.000Z"),
+    });
+    expect(rateLimitWindowResult(undefined, now, 60_000)).toEqual({
+      totalHits: 1,
+      resetTime: new Date(now + 60_000),
+    });
+  });
+
+  it("rejects corrupt database hit counts, timestamps, and window sizes", () => {
+    const now = Date.now();
+    const validTime = new Date(now);
+    expect(() => rateLimitWindowResult({ hit_count: "NaN", window_start: validTime }, now, 60_000)).toThrow(/hit count/);
+    expect(() => rateLimitWindowResult({ hit_count: -1, window_start: validTime }, now, 60_000)).toThrow(/hit count/);
+    expect(() => rateLimitWindowResult({ hit_count: 1.5, window_start: validTime }, now, 60_000)).toThrow(/hit count/);
+    expect(() => rateLimitWindowResult({ hit_count: 1, window_start: "not-a-date" }, now, 60_000)).toThrow(/timestamp/);
+    expect(() => rateLimitWindowResult(undefined, now, 0)).toThrow(/window/);
+  });
 
   it("prunes old rows once per hour while preserving request counting", async () => {
     vi.useFakeTimers();
