@@ -199,6 +199,14 @@ describe("HOPE provider text content extraction", () => {
     expect(extractHopeTextContent([{ type: "image_url", image_url: {} }])).toBeNull();
     expect(extractHopeTextContent([{ type: "text", text: "x".repeat(20_000) }])).toHaveLength(16_000);
   });
+
+  it("removes unsafe controls from string and multimodal provider text before rendering", () => {
+    expect(extractHopeTextContent("  hello\u0000 Hope.\u007f  ")).toBe("hello Hope.");
+    expect(extractHopeTextContent([
+      { type: "text", text: "First\u0001 line." },
+      { type: "text", text: "Second\u001f line." },
+    ])).toBe("First line.\nSecond line.");
+  });
 });
 
 describe("HOPE inference signal normalization", () => {
