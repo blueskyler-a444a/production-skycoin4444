@@ -21,6 +21,7 @@ import { invokeLLM } from "./_core/llm";
 import { hopeModeFallback, hopeModeSystemPrompt, resolveHopeAssistantMode } from "@shared/hope-ai-modes";
 import {
   defaultHopeFollowUps,
+  extractHopeTextContent,
   guardHopeReplyLength,
   isHopeSmallTalk,
   polishHopeReply,
@@ -363,7 +364,7 @@ Never mention being an AI unless asked.`;
       console.info("[HopeAI] Groq token usage", response.usage);
     }
     const rawContent = response.choices?.[0]?.message?.content;
-    const rawText = (typeof rawContent === "string" ? rawContent : null) || "I'm here. What's on your mind?";
+    const rawText = extractHopeTextContent(rawContent) || "I'm here. What's on your mind?";
     const polished = polishHopeReply(rawText, mode);
 
     // Generate inner thought (what Hope notices but doesn't say)
