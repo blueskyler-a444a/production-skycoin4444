@@ -146,6 +146,13 @@ async function startServer() {
     }
   });
 
+  app.get("/api/llm-stats", async (req: Request, res: Response) => {
+    res.set("Cache-Control", PROBE_CACHE_CONTROL);
+    if (!(await requireAdmin(req, res))) return;
+    const { getLlmOperationsSnapshot } = await import("./llm");
+    res.json(getLlmOperationsSnapshot());
+  });
+
   app.get("/api/runtime-config", (_req: Request, res: Response) => {
     res.set("Cache-Control", PROBE_CACHE_CONTROL);
     res.json(publicRuntimeConfig());
