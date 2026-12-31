@@ -623,8 +623,18 @@ function getMutableConversationMemory(userId: string): ConversationMemory {
 export function normalizeHopeMemoryWriteText(value: unknown): string {
   if (typeof value !== "string") return "";
   // Keep normal formatting while removing unsafe C0 controls and DEL.
-  return value
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+  return Array.from(value)
+    .filter((character) => {
+      const code = character.charCodeAt(0);
+      return !(
+        code <= 0x08 ||
+        code === 0x0b ||
+        code === 0x0c ||
+        (code >= 0x0e && code <= 0x1f) ||
+        code === 0x7f
+      );
+    })
+    .join("")
     .slice(0, HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS);
 }
 
