@@ -6,9 +6,13 @@ import {SKYCOIN44} from "../src/SKYCOIN44.sol";
 
 contract SKYCOIN44Test is Test {
     SKYCOIN44 private token;
+    address private recipient;
+    address private spender;
 
     function setUp() public {
         token = new SKYCOIN44();
+        recipient = makeAddr("recipient");
+        spender = makeAddr("spender");
     }
 
     function testMetadata() public view {
@@ -26,10 +30,45 @@ contract SKYCOIN44Test is Test {
     }
 
     function testTransfersWork() public {
-        address recipient = makeAddr("recipient");
         token.transfer(recipient, 125 ether);
         assertEq(token.balanceOf(recipient), 125 ether);
         assertEq(token.balanceOf(address(this)), 99_999_875 ether);
+        assertEq(token.totalSupply(), 100_000_000 ether);
+    }
+
+    function testZeroValueTransferIsAllowed() public {
+        assertTrue(token.transfer(recipient, 0));
+        assertEq(token.balanceOf(recipient), 0);
+        assertEq(token.totalSupply(), 100_000_000 ether);
+    }
+
+    function testInsufficientBalanceTransferReverts() public {
+        vm.expectRevert();
+        token.transfer(recipient, 100_000_001 ether);
+    }
+
+    function testTransferToZeroAddressReverts() public {
+        vm.expectRevert();
+        token.transfer(address(0), 1 ether);
+    }
+
+    function testApproveAndTransferFrom() public {
+        token.approve(spender, 50 ether);
+        assertEq(token.allowance(address(this), spender), 50 ether);
+
+        vm.prank(spender);
+        token.transferFrom(address(this), recipient, 20 ether);
+
+        assertEq(token.balanceOf(recipient), 20 ether);
+        assertEq(token.allowance(address(this), spender), 30 ether);
+        assertEq(token.totalSupply(), 100_000_000 ether);
+    }
+
+    function testTransferFromAboveAllowanceReverts() public {
+        token.approve(spender, 10 ether);
+        vm.prank(spender);
+        vm.expectRevert();
+        token.transferFrom(address(this), recipient, 11 ether);
     }
 
     function testNoPublicMintFunction() public {
