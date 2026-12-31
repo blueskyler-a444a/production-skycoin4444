@@ -391,7 +391,7 @@ Never mention being an AI unless asked.`;
       usage: response.usage ?? null,
     };
   } catch (err) {
-    console.error("[HopeAI] LLM error:", err instanceof Error ? err.message : "provider unavailable");
+    console.warn("[HopeAI] LLM request failed; returning a safe fallback response.");
     const { recordLlmFallback } = await import("./_core/llm-stats");
     recordLlmFallback();
     return {
