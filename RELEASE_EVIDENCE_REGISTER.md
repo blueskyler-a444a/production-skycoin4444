@@ -33,3 +33,15 @@ Current source of truth for this date: `docs/audit/release-status-2026-12-29.md`
 ## Sign-off policy
 
 A release manager should record the commit hash, environment, test report links, reviewer, date, and explicit pass/fail decision for every blocking gate. A blank cell or missing artifact means **not verified**, not passed.
+
+
+## 31 December 2026 — SKYCOIN4444-SERVER-8 bundle catalog remediation
+
+- **Code status:** remediation committed on branch `fix/SKYCOIN4444-SERVER-8-bundle-catalog`; pending review and merge.
+- **Finding:** the main-branch `shared/shop-bundles.ts` references ten legacy `DS-*` SKUs that are absent from `shared/dhgate-shop-imports.ts`, including `DS-BAG-LAPTOP`. The current imported catalog is the source used by `getDropshipProduct`.
+- **Change:** bundle definitions with any unknown SKU are excluded from the public `SHOP_BUNDLES` export. A diagnostic `SHOP_BUNDLE_CATALOG_ISSUES` export retains bundle IDs and missing SKUs for remediation. Quote paths remain fail-closed.
+- **Regression test:** `scripts/sprint422-bundle-sku-regression.test.mjs` checks exposed bundle SKU integrity, diagnostics, and the reported missing laptop-bag SKU.
+- **Verification:** not yet run locally or in CI. Required: `pnpm install --frozen-lockfile && pnpm check && pnpm test:static` (including the new test), followed by `pnpm build`.
+- **Deployment:** not verified. No Render service was returned by the connected Render workspace listing, so no deploy or live health check was possible.
+- **Sentry:** `SKYCOIN4444-SERVER-8` is not marked resolved. No Sentry connection is available in this session, and the issue must only be resolved after the exact production commit is deployed and its health check passes.
+- **Production flags:** no environment settings were changed. Keep `ENABLE_FINANCIAL_FEATURES=false`, `PGP_REGISTRATION_ENABLED=false`, and `ENABLE_PGP_REGISTRATION=false` in the production service configuration.
