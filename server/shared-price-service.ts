@@ -85,7 +85,7 @@ async function http(url: string, headers: Record<string, string> = {}) {
 }
 
 function quote(partial: Partial<TradeQuote> & { symbol: string; name: string }): TradeQuote {
-  return {
+  const result: TradeQuote = {
     price: null,
     change24h: null,
     volume: null,
@@ -98,6 +98,11 @@ function quote(partial: Partial<TradeQuote> & { symbol: string; name: string }):
     assetClass: catalogBySymbol(partial.symbol)?.assetClass ?? "crypto",
     stale: true,
     ...partial,
+  };
+  return {
+    ...result,
+    fetchedAt: partial.fetchedAt ?? Date.now(),
+    unavailableReason: partial.unavailableReason ?? (result.price == null ? "No valid quote was returned by the provider." : null),
   };
 }
 
