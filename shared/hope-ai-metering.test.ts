@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   billedCostUsd,
+  estimateTokensFromText,
   groqProviderCostUsd,
   meterHopeAiTurn,
   providerTokenCostUsd,
@@ -11,6 +12,16 @@ import {
 } from "./hope-ai-metering";
 
 describe("HOPE AI metering invariants", () => {
+
+  it("estimates zero tokens for empty text rather than charging a phantom token", () => {
+    expect(estimateTokensFromText("")).toBe(0);
+    expect(resolveTokenUsage({
+      promptText: "",
+      completionText: "",
+      providerUsage: null,
+    })).toEqual({ inputTokens: 0, outputTokens: 0, source: "estimate" });
+  });
+
   it("uses valid provider token counts and floors fractional counts", () => {
     expect(resolveTokenUsage({
       promptText: "prompt",

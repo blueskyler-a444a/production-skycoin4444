@@ -22,7 +22,7 @@ export type TokenUsage = {
 
 export function estimateTokensFromText(text: string): number {
   const chars = Math.max(0, text.length);
-  return Math.max(1, Math.ceil(chars / 4));
+  return chars === 0 ? 0 : Math.ceil(chars / 4);
 }
 
 export function resolveTokenUsage(input: {
