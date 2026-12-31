@@ -282,6 +282,9 @@ const RETRY_MAX_DELAY_MS = 8_000;
 const REQUEST_TIMEOUT_MS = 20_000;
 const MIN_REQUEST_TIMEOUT_MS = 1_000;
 const MAX_REQUEST_TIMEOUT_MS = 120_000;
+const DEFAULT_TOTAL_TIMEOUT_MS = 60_000;
+const MIN_TOTAL_TIMEOUT_MS = 5_000;
+const MAX_TOTAL_TIMEOUT_MS = 300_000;
 
 type FetchInit = NonNullable<Parameters<typeof fetch>[1]>;
 
@@ -317,9 +320,18 @@ export function resolveRequestTimeoutMs(raw = process.env.LLM_REQUEST_TIMEOUT_MS
   return value;
 }
 
-const withTimeout = (init: FetchInit): FetchInit => {
+export function resolveTotalTimeoutMs(raw = process.env.LLM_TOTAL_TIMEOUT_MS): number {
+  if (raw === undefined || raw.trim() === "") return DEFAULT_TOTAL_TIMEOUT_MS;
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value < MIN_TOTAL_TIMEOUT_MS || value > MAX_TOTAL_TIMEOUT_MS) {
+    throw new Error(`LLM_TOTAL_TIMEOUT_MS must be an integer between ${MIN_TOTAL_TIMEOUT_MS} and ${MAX_TOTAL_TIMEOUT_MS}`);
+  }
+  return value;
+}
+
+const withTimeout = (init: FetchInit, timeoutMs = resolveRequestTimeoutMs()): FetchInit => {
   if (init.signal) return init;
-  return { ...init, signal: AbortSignal.timeout(resolveRequestTimeoutMs()) };
+  return { ...init, signal: AbortSignal.timeout(timeoutMs) };
 };
 
 const fetchWithBackoff = async (
@@ -327,10 +339,14 @@ const fetchWithBackoff = async (
   init: FetchInit
 ): Promise<Response> => {
   let lastError: unknown;
+  const totalDeadline = Date.now() + resolveTotalTimeoutMs();
+  const perAttemptTimeout = resolveRequestTimeoutMs();
 
   for (let attempt = 0; attempt <= RETRY_MAX_RETRIES; attempt++) {
+    const remainingMs = totalDeadline - Date.now();
+    if (remainingMs <= 0) throw new Error("LLM request exceeded total retry deadline");
     try {
-      const response = await fetch(url, withTimeout(init));
+      const response = await fetch(url, withTimeout(init, Math.min(perAttemptTimeout, remainingMs)));
       if (response.ok || !isRetryableStatus(response.status) || attempt === RETRY_MAX_RETRIES) {
         return response;
       }
