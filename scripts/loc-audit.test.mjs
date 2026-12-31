@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { classifyFile, countText, calculateLineRatios } from "./loc-audit.mjs";
+import { classifyFile, countText, calculateLineRatios, buildReport, reconcileReport } from "./loc-audit.mjs";
 
 test("counts LF, CRLF, blank, and final newline correctly", () => {
   assert.deepEqual(countText("alpha\n\n beta\n"), {
@@ -47,4 +47,24 @@ test("calculates aggregate blank and nonblank line ratios safely", () => {
     files: 0, physicalLines: 0, nonblankLines: 0, blankLines: 0,
     blankLineRatio: 0, nonblankLineRatio: 0,
   });
+});
+
+test("reconciles category, language, and overall LOC totals", () => {
+  const report = buildReport(["scripts/loc-audit.test.mjs", "scripts/loc-audit.mjs"]);
+  assert.deepEqual(report.reconciliation, {
+    consistent: true,
+    dimensions: ["files", "physicalLines", "nonblankLines", "blankLines"],
+    mismatches: [],
+  });
+});
+
+test("detects a category total mismatch", () => {
+  const report = {
+    categories: { source: { files: 1, physicalLines: 2, nonblankLines: 2, blankLines: 0 } },
+    languages: { JavaScript: { files: 1, physicalLines: 2, nonblankLines: 2, blankLines: 0 } },
+    total: { files: 1, physicalLines: 3, nonblankLines: 2, blankLines: 1 },
+  };
+  const result = reconcileReport(report);
+  assert.equal(result.consistent, false);
+  assert.ok(result.mismatches.includes("category totals do not match overall totals"));
 });
