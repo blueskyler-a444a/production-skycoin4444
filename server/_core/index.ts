@@ -131,13 +131,12 @@ async function startServer() {
       return;
     }
     try {
-      const { getDb } = await import("../db");
-      const db = await getDb();
-      if (!db) {
-        res.status(503).json(readyFailureBody("unavailable"));
-        return;
-      }
-      await withProbeTimeout(db.execute(sql`SELECT 1`), READY_PROBE_TIMEOUT_MS);
+      await withProbeTimeout((async () => {
+        const { getDb } = await import("../db");
+        const db = await getDb();
+        if (!db) throw new Error("database unavailable");
+        await db.execute(sql`SELECT 1`);
+      })(), READY_PROBE_TIMEOUT_MS);
       res.json(readySuccessBody());
     } catch {
       log("error", "ready.database_unavailable");
