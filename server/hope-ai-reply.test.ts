@@ -8,7 +8,7 @@ import {
   parseHopeModelOutput,
   polishHopeReply,
 } from "@shared/hope-ai-reply";
-import { buildHopeContext, buildHopeTutorProgress, generateHopeResponse, inferEmotionalState } from "./hope-ai-engine";
+import { buildHopeContext, buildHopeTutorProgress, buildHopeTutorProgressPrompt, generateHopeResponse, inferEmotionalState } from "./hope-ai-engine";
 import { hopeModeSystemPrompt } from "@shared/hope-ai-modes";
 
 const invokeLLMMock = vi.fn();
@@ -287,24 +287,11 @@ describe("HOPE tutor learning progress", () => {
     expect(buildHopeTutorProgress({ recentQuizScore: Number.NaN })).toEqual({ completedTopics: [] });
   });
 
-  it("includes bounded progress only for Sky School Tutor prompts", async () => {
-    invokeLLMMock.mockResolvedValue({
-      choices: [{ message: { content: "Let's build on fractions. Want a quick practice problem?\n\nFOLLOW_UPS:\n- Quiz me\n- Give an example" } }],
-      usage: { prompt_tokens: 20, completion_tokens: 18 },
-    });
-    const signals = {
-      userId: "hope-tutor-progress",
-      messageText: "Help me learn fractions",
-      tutorProgress: { currentTopic: "Fractions", completedTopics: ["Addition"], recentQuizScore: 90 },
-    };
-    const analysis = inferEmotionalState(signals);
-    await generateHopeResponse(signals, analysis, undefined, "sky-school-tutor");
-    const tutorMessages = invokeLLMMock.mock.calls[0][0].messages;
-    expect(tutorMessages.some((message: { content: string }) => message.content.includes("<tutor_progress>"))).toBe(true);
-
-    invokeLLMMock.mockClear();
-    await generateHopeResponse(signals, analysis, undefined, "companion");
-    const companionMessages = invokeLLMMock.mock.calls[0][0].messages;
-    expect(companionMessages.some((message: { content: string }) => message.content.includes("<tutor_progress>"))).toBe(false);
+  it("builds bounded progress context only for Sky School Tutor mode", () => {
+    const progress = { currentTopic: "Fractions", completedTopics: ["Addition"], recentQuizScore: 90 };
+    const tutorPrompt = buildHopeTutorProgressPrompt("sky-school-tutor", progress);
+    expect(tutorPrompt).toContain("<tutor_progress>");
+    expect(tutorPrompt).toContain('"currentTopic":"Fractions"');
+    expect(buildHopeTutorProgressPrompt("companion", progress)).toBeUndefined();
   });
 });
