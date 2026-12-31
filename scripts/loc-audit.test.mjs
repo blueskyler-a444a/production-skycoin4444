@@ -23,3 +23,13 @@ test("classifies authored source, tests, docs, and exclusions", () => {
   assert.equal(classifyFile("public/logo.png"), "excluded-binary");
   assert.equal(classifyFile("tsconfig.json"), "configuration");
 });
+
+test("maps repository extensions to explicit language labels", async () => {
+  const { classifyLanguage } = await import("./loc-audit.mjs");
+  assert.equal(classifyLanguage("src/App.tsx"), "TypeScript JSX");
+  assert.equal(classifyLanguage("server/db/schema.sql"), "SQL");
+  assert.equal(classifyLanguage("README.md"), "Markdown");
+  assert.equal(classifyLanguage("vite.config.ts"), "TypeScript");
+  assert.equal(classifyLanguage("Dockerfile"), "Dockerfile");
+  assert.equal(classifyLanguage("assets/unknown.xyz"), "Other");
+});

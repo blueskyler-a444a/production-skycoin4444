@@ -46,6 +46,38 @@ export function classifyFile(path) {
   return "other";
 }
 
+export function classifyLanguage(path) {
+  const name = basename(path);
+  const ext = extname(name).toLowerCase();
+  const exact = {
+    Dockerfile: "Dockerfile",
+    Makefile: "Makefile",
+    ".gitignore": "Git ignore",
+    ".editorconfig": "EditorConfig",
+  };
+  if (exact[name]) return exact[name];
+  const languages = {
+    ".js": "JavaScript", ".jsx": "JavaScript JSX", ".mjs": "JavaScript",
+    ".cjs": "JavaScript", ".ts": "TypeScript", ".tsx": "TypeScript JSX",
+    ".mts": "TypeScript", ".cts": "TypeScript", ".py": "Python",
+    ".go": "Go", ".rs": "Rust", ".java": "Java", ".kt": "Kotlin",
+    ".kts": "Kotlin", ".rb": "Ruby", ".php": "PHP", ".cs": "C#",
+    ".cpp": "C++", ".c": "C", ".h": "C/C++ header", ".hpp": "C++ header",
+    ".swift": "Swift", ".scala": "Scala", ".vue": "Vue", ".svelte": "Svelte",
+    ".sql": "SQL", ".sh": "Shell", ".bash": "Shell", ".ps1": "PowerShell",
+    ".css": "CSS", ".scss": "SCSS", ".less": "Less", ".html": "HTML",
+    ".graphql": "GraphQL", ".gql": "GraphQL", ".prisma": "Prisma",
+    ".md": "Markdown", ".mdx": "MDX", ".rst": "reStructuredText",
+    ".txt": "Plain text", ".adoc": "AsciiDoc", ".json": "JSON",
+    ".jsonc": "JSONC", ".yaml": "YAML", ".yml": "YAML", ".toml": "TOML",
+    ".ini": "INI", ".conf": "Configuration", ".xml": "XML",
+  };
+  if (languages[ext]) return languages[ext];
+  if (name.startsWith(".env.")) return "Environment example";
+  if (name === ".env") return "Environment file";
+  return "Other";
+}
+
 export function countText(text) {
   if (text.length === 0) return { physicalLines: 0, nonblankLines: 0, blankLines: 0 };
   const lines = text.split(/\r\n|\n|\r/);
@@ -60,6 +92,7 @@ export function countText(text) {
 
 export function buildReport(paths, readFile = (path) => readFileSync(path, "utf8")) {
   const categories = {};
+  const languages = {};
   const skipped = { "excluded-generated": 0, "excluded-metadata": 0, "excluded-binary": 0, unreadable: 0 };
   let filesCounted = 0;
   for (const path of paths) {
@@ -80,6 +113,14 @@ export function buildReport(paths, readFile = (path) => readFileSync(path, "utf8
         continue;
       }
       const counts = countText(content);
+      const language = classifyLanguage(path);
+      languages[language] ??= { files: 0, physicalLines: 0, nonblankLines: 0, blankLines: 0, categories: {} };
+      const languageRow = languages[language];
+      languageRow.files += 1;
+      languageRow.physicalLines += counts.physicalLines;
+      languageRow.nonblankLines += counts.nonblankLines;
+      languageRow.blankLines += counts.blankLines;
+      languageRow.categories[category] = (languageRow.categories[category] ?? 0) + 1;
       categories[category] ??= { files: 0, physicalLines: 0, nonblankLines: 0, blankLines: 0 };
       const row = categories[category];
       row.files += 1;
@@ -102,6 +143,7 @@ export function buildReport(paths, readFile = (path) => readFileSync(path, "utf8
     countingMethod: "tracked-files; UTF-8 text; physical and nonblank lines",
     filesCounted,
     categories,
+    languages,
     total,
     skipped,
   };
