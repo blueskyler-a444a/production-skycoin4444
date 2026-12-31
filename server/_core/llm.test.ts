@@ -171,6 +171,36 @@ describe("LLM_MODEL forwarding", () => {
     expect(stats.failureCount).toBe(1);
   });
 
+
+  it("resolves a bounded LLM concurrency configuration", async () => {
+    const { resolveMaxConcurrentLlmRequests } = await import("./llm");
+    expect(resolveMaxConcurrentLlmRequests(undefined)).toBe(10);
+    expect(resolveMaxConcurrentLlmRequests("1")).toBe(1);
+    expect(resolveMaxConcurrentLlmRequests("100")).toBe(100);
+    for (const invalid of ["0", "101", "1.5", "NaN"]) {
+      expect(() => resolveMaxConcurrentLlmRequests(invalid)).toThrow(/LLM_MAX_CONCURRENT_REQUESTS/);
+    }
+  });
+
+  it("rejects excess concurrent requests and releases the slot after completion", async () => {
+    let release!: () => void;
+    const { getActiveLlmRequestCount, withLlmConcurrencyLimit } = await import("./llm");
+    const first = withLlmConcurrencyLimit(() => new Promise<void>((resolve) => { release = resolve; }), 1);
+    expect(getActiveLlmRequestCount()).toBe(1);
+    await expect(withLlmConcurrencyLimit(async () => "second", 1)).rejects.toThrow(/concurrency limit reached/);
+    release();
+    await first;
+    expect(getActiveLlmRequestCount()).toBe(0);
+    await expect(withLlmConcurrencyLimit(async () => "after release", 1)).resolves.toBe("after release");
+  });
+
+  it("releases the concurrency slot when a provider operation throws", async () => {
+    const { getActiveLlmRequestCount, withLlmConcurrencyLimit } = await import("./llm");
+    await expect(withLlmConcurrencyLimit(async () => { throw new Error("provider failure"); }, 1))
+      .rejects.toThrow("provider failure");
+    expect(getActiveLlmRequestCount()).toBe(0);
+  });
+
   it("throws a clear error when no provider key is configured", async () => {
     const { invokeLLM } = await import("./llm");
     await expect(invokeLLM({ messages: [{ role: "user", content: "hello" }] })).rejects.toThrow(/not configured/);
