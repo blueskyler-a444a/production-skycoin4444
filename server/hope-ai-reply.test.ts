@@ -222,6 +222,15 @@ describe("HOPE provider text content extraction", () => {
     expect(extractHopeTextContent(content)).toBeNull();
   });
 
+  it("includes text at the final allowed part and ignores later parts", () => {
+    const content = [
+      ...Array.from({ length: 255 }, () => ({ type: "image_url", image_url: {} })),
+      { type: "text", text: "last allowed part" },
+      { type: "text", text: "outside the inspection budget" },
+    ];
+    expect(extractHopeTextContent(content)).toBe("last allowed part");
+  });
+
   it("bounds aggregate text across many multimodal parts", () => {
     const content = Array.from({ length: 400 }, () => ({ type: "text", text: "x".repeat(100) }));
     expect(extractHopeTextContent(content)).toHaveLength(16_000);
