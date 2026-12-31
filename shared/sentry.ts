@@ -14,7 +14,7 @@ const SENSITIVE_KEY_FRAGMENT =
 const JWT_LIKE = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9._-]+\.[A-Za-z0-9._-]+\b/;
 const PGP_BLOCK = /-----BEGIN [A-Z0-9 ]*(?:PGP|PRIVATE KEY)[A-Z0-9 ]*-----/i;
 const BEARER = /\bBearer\s+[A-Za-z0-9._\-+=/]+\b/i;
-const EMAIL = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
+const EMAIL = /\b[A-Z0-9._%+-]{1,320}@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
 
 export interface ParsedSentryDsn {
   dsn: string;
@@ -108,12 +108,61 @@ function shouldRedactKey(key: string): boolean {
   return SENSITIVE_KEY.test(key) || SENSITIVE_KEY_FRAGMENT.test(key);
 }
 
+function scrubUrl(value: string): string {
+  return value.replace(/\bhttps?:\/\/[^\s<>"']+/gi, (candidate) => {
+    // Keep sentence punctuation outside the URL so the surrounding message is preserved.
+    const trailing = candidate.match(/[),.;!?]+$/)?.[0] ?? "";
+    const rawUrl = trailing ? candidate.slice(0, -trailing.length) : candidate;
+    let url: URL;
+    try {
+      url = new URL(rawUrl);
+    } catch {
+      return candidate;
+    }
+
+    if (url.protocol !== "http:" && url.protocol !== "https:") return candidate;
+
+    // URLs can carry credentials and secrets outside structured request headers.
+    if (url.password) {
+      // Remove paired username/password credentials entirely.
+      url.username = "";
+      url.password = "";
+    } else if (url.username) {
+      // DSN-style public keys can look like email addresses; mark them visibly.
+      url.username = SENTRY_REDACTED;
+    }
+    for (const key of Array.from(url.searchParams.keys())) {
+      if (shouldRedactKey(key)) url.searchParams.set(key, SENTRY_REDACTED);
+    }
+
+    // OAuth and reset flows sometimes place credentials in the URL fragment.
+    if (url.hash.length > 1) {
+      const fragment = url.hash.slice(1);
+      const params = new URLSearchParams(fragment.startsWith("?") ? fragment.slice(1) : fragment);
+      let changed = false;
+      for (const key of Array.from(params.keys())) {
+        if (shouldRedactKey(key)) {
+          params.set(key, SENTRY_REDACTED);
+          changed = true;
+        }
+      }
+      if (changed) url.hash = params.toString();
+    }
+
+    // URL serialisation percent-encodes square brackets; restore the visible
+    // marker so event reviewers can recognize that redaction occurred.
+    return url.toString().replace(/%5BFiltered%5D/gi, SENTRY_REDACTED) + trailing;
+  });
+}
+
 function scrubString(value: string): string {
   if (PGP_BLOCK.test(value) || JWT_LIKE.test(value) || BEARER.test(value)) {
     return SENTRY_REDACTED;
   }
+  // Scrub URL query/fragment credentials before free-form PII filtering.
+  const withUrlSecretsRemoved = scrubUrl(value);
   // Scrub the entire string: truncation or long stack messages must not bypass PII filtering.
-  return value.replace(EMAIL, SENTRY_REDACTED);
+  return withUrlSecretsRemoved.replace(EMAIL, SENTRY_REDACTED);
 }
 
 export function scrubSentryValue(value: unknown, key = "", depth = 0): unknown {

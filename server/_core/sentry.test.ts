@@ -249,6 +249,34 @@ describe("Sentry PII scrubbing", () => {
     expect(scrubbed.error.errors[0].message).not.toContain("aggregate@example.com");
   });
 
+  it("redacts sensitive URL query and fragment parameters without hiding safe parameters", () => {
+    const scrubbed = scrubSentryEvent({
+      request: {
+        url: "https://example.test/reset?token=reset-secret&campaign=spring&api_key=private-key",
+      },
+      message: "callback https://example.test/auth#access_token=fragment-secret&state=welcome",
+    }) as { request: { url: string }; message: string };
+
+    const requestUrl = new URL(scrubbed.request.url);
+    expect(requestUrl.searchParams.get("token")).toBe(SENTRY_REDACTED);
+    expect(requestUrl.searchParams.get("api_key")).toBe(SENTRY_REDACTED);
+    expect(requestUrl.searchParams.get("campaign")).toBe("spring");
+    expect(scrubbed.request.url).not.toContain("reset-secret");
+    expect(scrubbed.request.url).not.toContain("private-key");
+    expect(scrubbed.message).not.toContain("fragment-secret");
+    expect(scrubbed.message).toContain(SENTRY_REDACTED);
+    expect(scrubbed.message).toContain("state=welcome");
+  });
+
+  it("removes embedded URL credentials before Sentry capture", () => {
+    const scrubbed = scrubSentryEvent({
+      message: "request https://user:password@example.test/private",
+    }) as { message: string };
+    expect(scrubbed.message).not.toContain("user");
+    expect(scrubbed.message).not.toContain("password");
+    expect(scrubbed.message).toContain("https://example.test/private");
+  });
+
   it("redacts every email address in a free-form message", () => {
     const message = "from first@example.com to second@example.org; copy third+tag@example.net";
     const scrubbed = scrubSentryEvent({ message }) as { message: string };
