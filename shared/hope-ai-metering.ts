@@ -8,6 +8,12 @@ export const DEFAULT_AI_MARGIN_MULTIPLIER = 1.25;
 export const STARTER_AI_CREDIT_MICRO_USD = 100_000; // $0.10 free starter balance
 export const MICRO_USD_PER_USD = 1_000_000;
 
+export type ProviderTokenPricing = {
+  model: string;
+  inputUsdPerMillion: number;
+  outputUsdPerMillion: number;
+};
+
 export type TokenUsage = {
   inputTokens: number;
   outputTokens: number;
@@ -40,11 +46,31 @@ export function resolveTokenUsage(input: {
   };
 }
 
-export function groqProviderCostUsd(usage: Pick<TokenUsage, "inputTokens" | "outputTokens">): number {
+export function providerTokenCostUsd(
+  usage: Pick<TokenUsage, "inputTokens" | "outputTokens">,
+  pricing: ProviderTokenPricing,
+): number {
   assertValidTokenCounts(usage);
-  const input = (usage.inputTokens / 1_000_000) * GROQ_LLAMA_31_8B_INSTANT.inputUsdPerMillion;
-  const output = (usage.outputTokens / 1_000_000) * GROQ_LLAMA_31_8B_INSTANT.outputUsdPerMillion;
-  return input + output;
+  if (!pricing || typeof pricing.model !== "string" || !pricing.model.trim()) {
+    throw new Error("Provider pricing model is required");
+  }
+  for (const [field, value] of [
+    ["inputUsdPerMillion", pricing.inputUsdPerMillion],
+    ["outputUsdPerMillion", pricing.outputUsdPerMillion],
+  ] as const) {
+    if (!Number.isFinite(value) || value < 0) {
+      throw new Error(`Provider pricing ${field} must be finite and non-negative`);
+    }
+  }
+  const input = (usage.inputTokens / 1_000_000) * pricing.inputUsdPerMillion;
+  const output = (usage.outputTokens / 1_000_000) * pricing.outputUsdPerMillion;
+  const total = input + output;
+  if (!Number.isFinite(total)) throw new Error("Provider token cost exceeds finite numeric range");
+  return total;
+}
+
+export function groqProviderCostUsd(usage: Pick<TokenUsage, "inputTokens" | "outputTokens">): number {
+  return providerTokenCostUsd(usage, GROQ_LLAMA_31_8B_INSTANT);
 }
 
 export function billedCostUsd(providerCostUsd: number, marginMultiplier = DEFAULT_AI_MARGIN_MULTIPLIER): number {
@@ -93,9 +119,11 @@ export function meterHopeAiTurn(input: {
   completionText: string;
   providerUsage?: { prompt_tokens?: number; completion_tokens?: number } | null;
   marginMultiplier?: number;
+  pricing?: ProviderTokenPricing;
 }) {
   const usage = resolveTokenUsage(input);
-  const providerCostUsd = groqProviderCostUsd(usage);
+  const pricing = input.pricing ?? GROQ_LLAMA_31_8B_INSTANT;
+  const providerCostUsd = providerTokenCostUsd(usage, pricing);
   const billedUsd = billedCostUsd(providerCostUsd, input.marginMultiplier ?? DEFAULT_AI_MARGIN_MULTIPLIER);
   const billedMicroUsd = usdToMicroUsd(billedUsd);
   return {
@@ -104,6 +132,7 @@ export function meterHopeAiTurn(input: {
     billedUsd,
     billedMicroUsd,
     marginMultiplier: input.marginMultiplier ?? DEFAULT_AI_MARGIN_MULTIPLIER,
+    pricingModel: pricing.model,
     displayCost: formatUsdTiny(billedUsd),
   };
 }
