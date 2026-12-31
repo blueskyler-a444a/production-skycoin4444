@@ -647,6 +647,7 @@ export function normalizeHopeMemoryEmotionalState(value: unknown): EmotionalStat
 
 
 export function getConversationMemory(userId: string): ConversationMemory {
+  userId = validateHopeMemoryUserId(userId);
   const memory = getMutableConversationMemory(userId);
   return {
     ...memory,
