@@ -146,6 +146,13 @@ export const economicExpansionRouter = router({
     }),
 });
 
+// Session IDs are opaque client-generated identifiers, never user identities.
+// The protected procedures below always scope database access by the authenticated user ID.
+const hopeAiSessionIdSchema = z.string().trim().min(18).max(100).regex(
+  /^session_[A-Za-z0-9_-]{8,90}$/,
+  "Invalid HOPE AI session identifier",
+);
+
 // ─── Phase 6E: HOPE AI ────────────────────────────────────────────────────────
 export const hopeAIRouter = router({
   getCreatorInsights: protectedProcedure
@@ -316,21 +323,21 @@ export const hopeAIRouter = router({
     }),
   // ─── Chat History Persistence ─────────────────────────────────────────────
   getChatHistory: protectedProcedure
-    .input(z.object({ limit: z.number().optional(), sessionId: z.string().optional() }))
+    .input(z.object({ limit: z.number().int().min(1).max(100).default(50), sessionId: hopeAiSessionIdSchema.optional() }).strict())
     .query(async ({ ctx, input }) => {
       const { getHopeAIChatHistory } = await import("./db");
-      const history = await getHopeAIChatHistory(ctx.user!.id, input.limit ?? 50, input.sessionId);
+      const history = await getHopeAIChatHistory(ctx.user!.id, input.limit, input.sessionId);
       // Return in chronological order (oldest first)
       return history.reverse().map(m => ({ role: m.role, content: m.content, tone: m.tone, emotionalState: m.emotionalState, createdAt: m.createdAt }));
     }),
   saveChatMessage: protectedProcedure
-    .input(z.object({ role: z.enum(["user", "assistant"]), content: z.string(), tone: z.string().optional(), emotionalState: z.string().optional(), sessionId: z.string().optional() }))
+    .input(z.object({ role: z.enum(["user", "assistant"]), content: z.string().trim().min(1).max(8000), tone: z.string().max(40).optional(), emotionalState: z.string().max(40).optional(), sessionId: hopeAiSessionIdSchema.optional() }).strict())
     .mutation(async ({ ctx, input }) => {
       const { saveHopeAIMessage } = await import("./db");
       return saveHopeAIMessage({ userId: ctx.user!.id, role: input.role, content: input.content, tone: input.tone, emotionalState: input.emotionalState, sessionId: input.sessionId });
     }),
   clearChatHistory: protectedProcedure
-    .input(z.object({ sessionId: z.string().optional() }))
+    .input(z.object({ sessionId: hopeAiSessionIdSchema.optional() }).strict())
     .mutation(async ({ ctx, input }) => {
       const { clearHopeAIChatHistory } = await import("./db");
       await clearHopeAIChatHistory(ctx.user!.id, input.sessionId);
