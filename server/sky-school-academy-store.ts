@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { getDb } from "./db";
 import {
   SKY_SCHOOL_BADGES,
@@ -336,7 +336,12 @@ async function maybeCompleteTrack(userId: number, trackId: string) {
   return { rewards, trackComplete: lessonsDone && mastered };
 }
 
-export async function submitAcademyQuiz(userId: number, quizId: string, answers: number[]) {
+export async function submitAcademyQuiz(
+  userId: number,
+  quizId: string,
+  answers: number[],
+  clientRequestId?: string,
+) {
   const quiz = getSkySchoolQuiz(quizId);
   if (!quiz) return { success: false as const, message: "Unknown quiz." };
   if (answers.length !== quiz.questions.length) {
@@ -347,17 +352,68 @@ export async function submitAcademyQuiz(userId: number, quizId: string, answers:
   )) {
     return { success: false as const, message: "One or more answers are outside the available options." };
   }
-  const scored = scoreQuiz(quiz, answers);
-  memory.attempts.push({
-    userId,
-    quizId,
-    trackId: quiz.trackId,
-    answers,
-    percent: scored.percent,
-    passed: scored.passed,
-  });
-  await withDb(async (db) => {
-    await db.insert(skySchoolQuizAttempts).values({
+
+  let scored = scoreQuiz(quiz, answers);
+  let duplicateSubmission = false;
+
+  if (clientRequestId) {
+    // A supplied request ID is guaranteed by the database unique key, not by
+    // process-local memory. Fail closed if durable storage is unavailable.
+    const db = await getDb();
+    if (!db) {
+      return { success: false as const, message: "Quiz submission is temporarily unavailable. Please retry." };
+    }
+
+    const existing = await db.select().from(skySchoolQuizAttempts).where(and(
+      eq(skySchoolQuizAttempts.userId, userId),
+      eq(skySchoolQuizAttempts.quizId, quizId),
+      eq(skySchoolQuizAttempts.clientRequestId, clientRequestId),
+    )).limit(1);
+
+    if (existing[0]) {
+      answers = existing[0].answers;
+      scored = {
+        ...scoreQuiz(quiz, answers),
+        percent: existing[0].percent,
+        passed: existing[0].passed,
+      };
+      duplicateSubmission = true;
+    } else {
+      try {
+        await db.insert(skySchoolQuizAttempts).values({
+          userId,
+          quizId,
+          trackId: quiz.trackId,
+          answers,
+          percent: scored.percent,
+          passed: scored.passed,
+          clientRequestId,
+        });
+      } catch (error) {
+        // Concurrent retries can both miss the initial read. The unique
+        // constraint elects one winner; the loser reads and reuses that row.
+        const duplicateCode = (error as { code?: string; cause?: { code?: string } })?.code
+          ?? (error as { cause?: { code?: string } })?.cause?.code;
+        if (duplicateCode !== "ER_DUP_ENTRY" && duplicateCode !== "SQLITE_CONSTRAINT_UNIQUE") throw error;
+        const raced = await db.select().from(skySchoolQuizAttempts).where(and(
+          eq(skySchoolQuizAttempts.userId, userId),
+          eq(skySchoolQuizAttempts.quizId, quizId),
+          eq(skySchoolQuizAttempts.clientRequestId, clientRequestId),
+        )).limit(1);
+        if (!raced[0]) throw error;
+        answers = raced[0].answers;
+        scored = {
+          ...scoreQuiz(quiz, answers),
+          percent: raced[0].percent,
+          passed: raced[0].passed,
+        };
+        duplicateSubmission = true;
+      }
+    }
+  } else {
+    // Backward-compatible path for older clients. These requests do not have
+    // cross-process retry protection until the client sends clientRequestId.
+    memory.attempts.push({
       userId,
       quizId,
       trackId: quiz.trackId,
@@ -365,8 +421,18 @@ export async function submitAcademyQuiz(userId: number, quizId: string, answers:
       percent: scored.percent,
       passed: scored.passed,
     });
-    return true;
-  }, false);
+    await withDb(async (db) => {
+      await db.insert(skySchoolQuizAttempts).values({
+        userId,
+        quizId,
+        trackId: quiz.trackId,
+        answers,
+        percent: scored.percent,
+        passed: scored.passed,
+      });
+      return true;
+    }, false);
+  }
 
   const rewards: Array<{ milestoneId: string; amount: number }> = [];
   let badgeAwarded = false;
@@ -379,22 +445,25 @@ export async function submitAcademyQuiz(userId: number, quizId: string, answers:
     rewards.push(...trackState.rewards);
   }
 
-  try {
-    const engagement = await import("./engagement-store");
-    await engagement.safeRecordEngagement(userId, "schoolQuiz", { quizPassed: scored.passed });
-  } catch {
-    // Keep quiz grading available if engagement tables are not migrated yet.
+  if (!duplicateSubmission) {
+    try {
+      const engagement = await import("./engagement-store");
+      await engagement.safeRecordEngagement(userId, "schoolQuiz", { quizPassed: scored.passed });
+    } catch {
+      // Keep quiz grading available if engagement tables are not migrated yet.
+    }
   }
 
   return {
     success: true as const,
     ...scored,
+    alreadySubmitted: duplicateSubmission,
     badgeAwarded,
     badge: scored.passed ? SKY_SCHOOL_BADGES.find((badge) => badge.trackId === quiz.trackId) ?? null : null,
     rewards,
     token: SKY444T_TOKEN.symbol,
     disclaimer: SKY444T_TOKEN.disclaimer,
-    xpAwarded: 30,
+    xpAwarded: duplicateSubmission ? 0 : 30,
   };
 }
 
