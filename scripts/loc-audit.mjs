@@ -283,6 +283,59 @@ export function buildLocDelta(current, baseline) {
   };
 }
 
+
+/**
+ * Build a read-only historical trend from explicitly supplied audit reports.
+ * Every report must carry an ISO timestamp and commit; no baseline is created,
+ * persisted, or overwritten by this helper.
+ */
+export function buildLocTrend(reports) {
+  if (!Array.isArray(reports) || reports.length === 0) {
+    return { valid: false, errors: ["reports must be a nonempty array"], snapshots: [] };
+  }
+  const errors = [];
+  const normalized = reports.map((report, index) => {
+    const validation = validateReportSchema(report);
+    if (!validation.valid) errors.push(`reports[${index}] schema is invalid`);
+    if (typeof report?.generatedAt !== "string" || !Number.isFinite(Date.parse(report.generatedAt))) {
+      errors.push(`reports[${index}].generatedAt must be a valid timestamp`);
+    }
+    if (typeof report?.commit !== "string" || !report.commit.trim()) {
+      errors.push(`reports[${index}].commit must be a nonempty commit identifier`);
+    }
+    return { report, index };
+  });
+  if (errors.length) return { valid: false, errors, snapshots: [] };
+
+  const reference = normalized[0].report;
+  for (const { report, index } of normalized.slice(1)) {
+    const compatibility = checkBaselineCompatibility(report, reference);
+    if (!compatibility.compatible) {
+      errors.push(`reports[${index}] is incompatible: ${compatibility.reasons.join(", ")}`);
+    }
+  }
+  if (errors.length) return { valid: false, errors, snapshots: [] };
+
+  const snapshots = normalized.map(({ report }) => ({
+    generatedAt: new Date(report.generatedAt).toISOString(),
+    commit: report.commit,
+    countingPolicyFingerprint: report.countingPolicyFingerprint,
+    total: Object.fromEntries(["files", "physicalLines", "nonblankLines", "blankLines"]
+      .map((key) => [key, report.total[key]])),
+    categories: Object.fromEntries(Object.entries(report.categories).sort(([a], [b]) => a.localeCompare(b))
+      .map(([name, row]) => [name, Object.fromEntries(["files", "physicalLines", "nonblankLines", "blankLines"]
+        .map((key) => [key, row[key]]))])),
+  })).sort((a, b) => a.generatedAt.localeCompare(b.generatedAt) || a.commit.localeCompare(b.commit));
+
+  return {
+    valid: true,
+    errors: [],
+    schemaVersion: 1,
+    countingPolicyFingerprint: reference.countingPolicyFingerprint,
+    snapshots,
+  };
+}
+
 export function buildReport(paths, readFile = (path) => readFileSync(path, "utf8")) {
   const categories = {};
   const languages = {};

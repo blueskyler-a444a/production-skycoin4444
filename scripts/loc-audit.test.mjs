@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { classifyFile, countText, calculateLineRatios, buildReport, reconcileReport, validateReportSchema, buildCountingPolicy, fingerprintCountingPolicy, checkBaselineCompatibility, buildLocDelta, buildFileAttribution } from "./loc-audit.mjs";
+import { classifyFile, countText, calculateLineRatios, buildReport, reconcileReport, validateReportSchema, buildCountingPolicy, fingerprintCountingPolicy, checkBaselineCompatibility, buildLocDelta, buildFileAttribution, buildLocTrend } from "./loc-audit.mjs";
 
 test("counts LF, CRLF, blank, and final newline correctly", () => {
   assert.deepEqual(countText("alpha\n\n beta\n"), {
@@ -172,4 +172,24 @@ test("report includes per-file counts and rejects unsafe file paths", () => {
   assert.deepEqual(validateReportSchema(report), { valid: true, errors: [] });
   const invalid = { ...report, files: { "../outside.ts": report.files["scripts/loc-audit.mjs"] } };
   assert.equal(validateReportSchema(invalid).valid, false);
+});
+
+
+test("builds chronological LOC trend snapshots from compatible reports", () => {
+  const first = { ...buildReport(["scripts/loc-audit.mjs"]), commit: "commit-b", generatedAt: "2026-12-30T12:00:00Z" };
+  const second = { ...buildReport(["scripts/loc-audit.mjs", "scripts/loc-audit.test.mjs"]), commit: "commit-a", generatedAt: "2026-12-31T12:00:00Z" };
+  const result = buildLocTrend([second, first]);
+  assert.equal(result.valid, true);
+  assert.equal(result.schemaVersion, 1);
+  assert.deepEqual(result.snapshots.map((row) => row.commit), ["commit-b", "commit-a"]);
+  assert.equal(result.snapshots[0].total.files, 1);
+  assert.equal(result.snapshots[1].total.files, 2);
+});
+
+test("rejects empty, malformed, and incompatible LOC trend inputs", () => {
+  assert.equal(buildLocTrend([]).valid, false);
+  const valid = { ...buildReport(["scripts/loc-audit.mjs"]), commit: "abc", generatedAt: "2026-12-31T12:00:00Z" };
+  assert.equal(buildLocTrend([{ ...valid, generatedAt: "not-a-date" }]).valid, false);
+  assert.equal(buildLocTrend([{ ...valid, countingPolicyFingerprint: "0".repeat(64) }, valid]).valid, false);
+  assert.equal(buildLocTrend([{ ...valid, commit: "" }]).valid, false);
 });
