@@ -47,6 +47,32 @@ const MODE_DEFAULT_CHIPS: Record<HopeAssistantMode, string[]> = {
   "code-coach": ["Here's the error", "Smallest fix?", "Check this snippet"],
 };
 
+/**
+ * Extract only provider text parts from string or multimodal content. Images,
+ * files, and unknown parts are deliberately ignored by the text chat renderer.
+ */
+export function extractHopeTextContent(value: unknown): string | null {
+  if (typeof value === "string") {
+    const text = value.trim();
+    return text ? text.slice(0, 16_000) : null;
+  }
+  if (!Array.isArray(value)) return null;
+
+  const text = value
+    .filter((part): part is { type: "text"; text: string } =>
+      Boolean(part) &&
+      typeof part === "object" &&
+      (part as { type?: unknown }).type === "text" &&
+      typeof (part as { text?: unknown }).text === "string",
+    )
+    .map(part => part.text.trim())
+    .filter(Boolean)
+    .join("\n")
+    .slice(0, 16_000);
+
+  return text || null;
+}
+
 export function hopeWordCount(text: string): number {
   return text.trim().split(/\s+/).filter(Boolean).length;
 }
