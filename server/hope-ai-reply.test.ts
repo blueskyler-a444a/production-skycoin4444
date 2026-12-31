@@ -228,6 +228,31 @@ describe("HOPE provider text content extraction", () => {
   });
 });
 
+describe("HOPE conversation memory snapshot isolation", () => {
+  it("returns detached arrays and message objects that cannot mutate stored memory", () => {
+    updateConversationMemory("hope-memory-snapshot", "original user", "original assistant", "empathetic", "neutral");
+    const snapshot = getConversationMemory("hope-memory-snapshot");
+    snapshot.messages[0]!.content = "tampered";
+    snapshot.messages.push({
+      role: "user",
+      content: "injected",
+      timestamp: Date.now(),
+      tone: "hype",
+      emotionalState: "excited",
+    });
+    snapshot.dominantStates.push("sad");
+    snapshot.toneHistory.push("unhinged");
+    snapshot.breakthroughMoments.push("injected note");
+
+    const fresh = getConversationMemory("hope-memory-snapshot");
+    expect(fresh.messages.map((message) => message.content)).toEqual(["original user", "original assistant"]);
+    expect(fresh.dominantStates).toEqual(["neutral"]);
+    expect(fresh.toneHistory).toEqual(["empathetic"]);
+    expect(fresh.breakthroughMoments).toEqual([]);
+    clearConversationMemory("hope-memory-snapshot");
+  });
+});
+
 describe("HOPE memory write input normalization", () => {
   it("accepts only strings, removes unsafe controls, and caps stored text", () => {
     expect(normalizeHopeMemoryWriteText("hello\u0000\u007f\nworld\t")).toBe("hello\nworld\t");
