@@ -218,7 +218,7 @@ describe("Sentry PII scrubbing", () => {
     expect(scrubbed.message).toBe(
       `from ${SENTRY_REDACTED} to ${SENTRY_REDACTED}; copy ${SENTRY_REDACTED}`,
     );
-    expect(scrubbed.message).not.toMatch(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i);
+    expect(scrubbed.message).not.toMatch(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
   });
 });
 
