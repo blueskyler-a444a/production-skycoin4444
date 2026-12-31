@@ -647,6 +647,7 @@ export function normalizeHopeMemoryEmotionalState(value: unknown): EmotionalStat
 
 
 export function getConversationMemory(userId: string): ConversationMemory {
+  userId = validateHopeMemoryUserId(userId);
   const memory = getMutableConversationMemory(userId);
   return {
     ...memory,
@@ -713,7 +714,7 @@ export function updateConversationMemory(
 }
 
 export function clearConversationMemory(userId: string): void {
-  memoryStore.delete(userId);
+  memoryStore.delete(validateHopeMemoryUserId(userId));
 }
 
 // ─── Tone Auto-Switch Logic ───────────────────────────────────────────────────
