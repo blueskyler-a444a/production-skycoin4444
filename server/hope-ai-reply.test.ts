@@ -82,7 +82,7 @@ describe("HOPE reply character ceilings", () => {
 });
 
 describe("HOPE provider text normalization", () => {
-  it("removes unsafe control characters while preserving newlines and tabs", () => {
+  it("removes unsafe C0, DEL, and C1 controls while preserving newlines and tabs", () => {
     const output = guardHopeReplyLength("Hello\u0000 Hope.\nNext\tstep.\u007f", "sky-school-tutor");
     expect(output).toBe("Hello Hope. Next\tstep.");
     // eslint-disable-next-line no-control-regex -- intentional assertion that unsafe controls were removed.
