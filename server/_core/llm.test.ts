@@ -140,6 +140,37 @@ describe("LLM_MODEL forwarding", () => {
     }
   });
 
+
+  it("validates the total retry deadline configuration", async () => {
+    const { resolveTotalTimeoutMs } = await import("./llm");
+    expect(resolveTotalTimeoutMs(undefined)).toBe(60_000);
+    expect(resolveTotalTimeoutMs("5000")).toBe(5_000);
+    expect(resolveTotalTimeoutMs("300000")).toBe(300_000);
+    for (const invalid of ["4999", "300001", "1.5", "NaN"]) {
+      expect(() => resolveTotalTimeoutMs(invalid)).toThrow(/LLM_TOTAL_TIMEOUT_MS/);
+    }
+  });
+
+  it("does not begin a retry when Retry-After exceeds the remaining total deadline", async () => {
+    process.env.BUILT_IN_FORGE_API_KEY = "test-key";
+    process.env.BUILT_IN_FORGE_API_URL = "https://api.groq.com/openai";
+    process.env.LLM_TOTAL_TIMEOUT_MS = "5000";
+    const fetchMock = vi.fn(async () => new Response("busy", {
+      status: 429,
+      headers: { "retry-after": "8" },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { invokeLLM } = await import("./llm");
+    await expect(invokeLLM({ messages: [{ role: "user", content: "hello" }] }))
+      .rejects.toThrow(/total retry deadline/);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const { resolveLlmConfig } = await import("./llm-config");
+    const { getLlmRuntimeStats } = await import("./llm-stats");
+    const stats = getLlmRuntimeStats(resolveLlmConfig());
+    expect(stats.retryCount).toBe(0);
+    expect(stats.failureCount).toBe(1);
+  });
+
   it("throws a clear error when no provider key is configured", async () => {
     const { invokeLLM } = await import("./llm");
     await expect(invokeLLM({ messages: [{ role: "user", content: "hello" }] })).rejects.toThrow(/not configured/);
