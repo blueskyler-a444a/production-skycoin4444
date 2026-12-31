@@ -12,6 +12,9 @@ export type LlmRuntimeStats = {
   failureCount: number;
   fallbackCount: number;
   fallbackRate: number;
+  lastLatencyMs: number | null;
+  averageLatencyMs: number | null;
+  latencySampleCount: number;
 };
 
 const stats = {
@@ -21,17 +24,32 @@ const stats = {
   successCount: 0,
   failureCount: 0,
   fallbackCount: 0,
+  lastLatencyMs: null as number | null,
+  averageLatencyMs: null as number | null,
+  latencySampleCount: 0,
 };
 
-export function recordLlmSuccess() {
-  stats.successCount += 1;
-  stats.lastSuccessAt = Date.now();
+function recordLatency(durationMs?: number) {
+  if (typeof durationMs !== "number" || !Number.isFinite(durationMs) || durationMs < 0) return;
+  const sample = Math.round(durationMs);
+  stats.lastLatencyMs = sample;
+  stats.latencySampleCount += 1;
+  stats.averageLatencyMs = stats.averageLatencyMs === null
+    ? sample
+    : stats.averageLatencyMs + (sample - stats.averageLatencyMs) / stats.latencySampleCount;
 }
 
-export function recordLlmFailure(status?: number | null) {
+export function recordLlmSuccess(durationMs?: number) {
+  stats.successCount += 1;
+  stats.lastSuccessAt = Date.now();
+  recordLatency(durationMs);
+}
+
+export function recordLlmFailure(status?: number | null, durationMs?: number) {
   stats.failureCount += 1;
   stats.lastFailureAt = Date.now();
   stats.lastFailureStatus = typeof status === "number" ? status : null;
+  recordLatency(durationMs);
 }
 
 export function recordLlmFallback() {
@@ -45,6 +63,9 @@ export function resetLlmStatsForTests() {
   stats.successCount = 0;
   stats.failureCount = 0;
   stats.fallbackCount = 0;
+  stats.lastLatencyMs = null;
+  stats.averageLatencyMs = null;
+  stats.latencySampleCount = 0;
 }
 
 export function getLlmRuntimeStats(config: {
@@ -70,5 +91,8 @@ export function getLlmRuntimeStats(config: {
     failureCount: stats.failureCount,
     fallbackCount: stats.fallbackCount,
     fallbackRate: denom === 0 ? 0 : Number((stats.fallbackCount / denom).toFixed(4)),
+    lastLatencyMs: stats.lastLatencyMs,
+    averageLatencyMs: stats.averageLatencyMs === null ? null : Number(stats.averageLatencyMs.toFixed(2)),
+    latencySampleCount: stats.latencySampleCount,
   };
 }
