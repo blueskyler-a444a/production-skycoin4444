@@ -234,7 +234,7 @@ describe("HOPE conversation memory user identifiers", () => {
     expect(validateHopeMemoryUserId("x".repeat(HOPE_CONVERSATION_MEMORY_USER_ID_MAX_CHARACTERS))).toHaveLength(128);
   });
 
-  it.each(["", " ", " user", "user ", "user\\u0000id", "x".repeat(HOPE_CONVERSATION_MEMORY_USER_ID_MAX_CHARACTERS + 1), null, 42])(
+  it.each(["", " ", " user", "user ", "user\u0000id", "x".repeat(HOPE_CONVERSATION_MEMORY_USER_ID_MAX_CHARACTERS + 1), null, 42])(
     "rejects invalid memory user identifiers",
     (value) => {
       expect(() => validateHopeMemoryUserId(value)).toThrow("Invalid HOPE conversation user identifier");
