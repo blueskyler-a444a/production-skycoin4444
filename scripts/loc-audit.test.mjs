@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { classifyFile, countText, calculateLineRatios, buildReport, reconcileReport, validateReportSchema } from "./loc-audit.mjs";
+import { classifyFile, countText, calculateLineRatios, buildReport, reconcileReport, validateReportSchema, buildCountingPolicy, fingerprintCountingPolicy } from "./loc-audit.mjs";
 
 test("counts LF, CRLF, blank, and final newline correctly", () => {
   assert.deepEqual(countText("alpha\n\n beta\n"), {
@@ -82,4 +82,18 @@ test("validates the LOC report schema and rejects malformed totals", () => {
   assert.equal(result.valid, false);
   assert.ok(result.errors.includes("filesCounted must be a nonnegative safe integer"));
   assert.ok(result.errors.includes("total.blankLineRatio must be a finite number from 0 to 1"));
+});
+
+test("counting policy fingerprint is deterministic and changes with policy", () => {
+  const policy = buildCountingPolicy();
+  const first = fingerprintCountingPolicy(policy);
+  assert.match(first, /^[a-f0-9]{64}$/);
+  assert.equal(fingerprintCountingPolicy(buildCountingPolicy()), first);
+  assert.notEqual(fingerprintCountingPolicy({ ...policy, policyVersion: 2 }), first);
+});
+
+test("report carries a valid counting policy fingerprint", () => {
+  const report = buildReport(["scripts/loc-audit.mjs"]);
+  assert.equal(report.countingPolicyFingerprint, fingerprintCountingPolicy());
+  assert.deepEqual(validateReportSchema(report), { valid: true, errors: [] });
 });
