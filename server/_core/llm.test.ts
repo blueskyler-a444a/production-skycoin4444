@@ -148,6 +148,8 @@ describe("LLM_MODEL forwarding", () => {
       }), { status: 200, headers: { "content-type": "application/json" } }));
     vi.stubGlobal("fetch", fetchMock);
 
+    const { getLlmRuntimeStats, resetLlmStatsForTests: resetRuntimeStats } = await import("./llm-stats");
+    resetRuntimeStats();
     const { invokeLLM } = await import("./llm");
     const result = await invokeLLM({ messages: [{ role: "user", content: "hello" }] });
     expect(result.choices[0]?.message.content).toBe("after retry");
