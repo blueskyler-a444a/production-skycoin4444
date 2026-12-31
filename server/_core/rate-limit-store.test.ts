@@ -19,17 +19,47 @@ describe("MysqlRateLimitStore failure behavior", () => {
     expect(() => rateLimitBucketKey("p".repeat(127), "identity")).toThrow(/prefix/);
   });
   beforeEach(() => getDbMock.mockReset());
+
+  it("prunes old rows once per hour while preserving request counting", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-31T15:00:00.000Z"));
+    try {
+      let calls = 0;
+      const execute = vi.fn().mockImplementation(async () => {
+        calls += 1;
+        if ([3, 5, 8].includes(calls)) {
+          return [[{ hit_count: calls, window_start: new Date("2026-12-31T15:00:00.000Z") }], []];
+        }
+        return undefined;
+      });
+      getDbMock.mockResolvedValue({ execute });
+      const store = new MysqlRateLimitStore("auth");
+      store.windowMs = 60_000;
+      const first = await store.increment("user-1");
+      expect(first.totalHits).toBe(3);
+      expect(execute).toHaveBeenCalledTimes(3);
+      const second = await store.increment("user-1");
+      expect(second.totalHits).toBe(5);
+      expect(execute).toHaveBeenCalledTimes(5);
+      vi.advanceTimersByTime(60 * 60 * 1000);
+      await store.increment("user-1");
+      expect(execute).toHaveBeenCalledTimes(8);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("rejects increments when the database is unavailable instead of failing open", async () => {
     getDbMock.mockResolvedValue(null);
     const store = new MysqlRateLimitStore("auth");
     await expect(store.increment("user-1")).rejects.toThrow(/refusing to allow an uncounted request/);
   });
   it("propagates database write failures so middleware can fail closed", async () => {
-    const execute = vi.fn().mockRejectedValue(new Error("connection lost"));
+    const execute = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("connection lost"));
     getDbMock.mockResolvedValue({ execute });
     const store = new MysqlRateLimitStore("api");
     await expect(store.increment("user-2")).rejects.toThrow("connection lost");
-    expect(execute).toHaveBeenCalledTimes(1);
+    expect(execute).toHaveBeenCalledTimes(2);
   });
   it("does not create a persistent limiter unless production DB configuration exists", () => {
     const originalUrl = process.env.DATABASE_URL;

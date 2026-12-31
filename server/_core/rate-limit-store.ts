@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { ClientRateLimitInfo, Options, Store } from "express-rate-limit";
 import { sql } from "drizzle-orm";
 import { getDb } from "../db";
+import { log } from "./structured-log";
 
 /**
  * Shared MySQL window store so rate limits survive process restarts and
@@ -17,6 +18,7 @@ export function rateLimitBucketKey(prefix: string, key: string): string {
 export class MysqlRateLimitStore implements Store {
   windowMs = 60_000;
   prefix: string;
+  private lastCleanupAt = 0;
 
   constructor(prefix: string) {
     this.prefix = prefix;
@@ -24,6 +26,25 @@ export class MysqlRateLimitStore implements Store {
 
   init(options: Options) {
     this.windowMs = options.windowMs;
+  }
+
+  private async cleanupExpiredRows(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, now: number): Promise<void> {
+    const cleanupIntervalMs = 60 * 60 * 1000;
+    const retentionSeconds = Math.ceil(Math.max(this.windowMs, 24 * 60 * 60 * 1000) / 1000);
+    if (now - this.lastCleanupAt < cleanupIntervalMs) return;
+    this.lastCleanupAt = now;
+    try {
+      await db.execute(sql`
+        DELETE FROM rate_limit_windows
+        WHERE LEFT(bucket_key, LENGTH(${this.prefix}) + 1) = CONCAT(${this.prefix}, ':')
+          AND window_start < DATE_SUB(NOW(), INTERVAL ${retentionSeconds} SECOND)
+      `);
+    } catch (error) {
+      log("warn", "Rate-limit window cleanup failed; request counting will continue", {
+        prefix: this.prefix,
+        error: error instanceof Error ? error.message : "unknown error",
+      });
+    }
   }
 
   async increment(key: string): Promise<ClientRateLimitInfo> {
@@ -34,6 +55,7 @@ export class MysqlRateLimitStore implements Store {
       // Never silently reset a persistent limiter to one hit: that would fail open.
       throw new Error("MySQL rate-limit store unavailable; refusing to allow an uncounted request");
     }
+    await this.cleanupExpiredRows(db, now);
     await db.execute(sql`
       INSERT INTO rate_limit_windows (bucket_key, window_start, hit_count)
       VALUES (${bucket}, NOW(), 1)
