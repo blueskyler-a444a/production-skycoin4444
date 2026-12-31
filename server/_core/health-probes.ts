@@ -72,6 +72,19 @@ export function withProbeTimeout<T>(operation: Promise<T>, timeoutMs = READY_PRO
   });
 }
 
+
+export async function runReadinessProbe<T>(
+  acquire: () => Promise<T | null | undefined>,
+  ping: (dependency: T) => Promise<unknown>,
+  timeoutMs = READY_PROBE_TIMEOUT_MS,
+): Promise<void> {
+  await withProbeTimeout((async () => {
+    const dependency = await acquire();
+    if (dependency == null) throw new Error("Readiness dependency unavailable");
+    await ping(dependency);
+  })(), timeoutMs);
+}
+
 export const PROBE_CACHE_CONTROL = "no-store";
 
 let shuttingDown = false;

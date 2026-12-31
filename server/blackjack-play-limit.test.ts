@@ -24,9 +24,15 @@ function guestContext(): TrpcContext {
   };
 }
 
-async function playHands(token: string, hands: number, wager = 10) {
-  let lastChips = 0;
+async function playHands(token: string, hands: number, wager = 10, startingChips = 200) {
+  let lastChips = startingChips;
   for (let i = 0; i < hands; i += 1) {
+    if (lastChips < wager) {
+      const filled = await refillGuestPlayChips(token);
+      expect(filled.success, `refill before hand ${i + 1}`).toBe(true);
+      if (!filled.success) return lastChips;
+      lastChips = filled.chips;
+    }
     const dealt = await dealGuestBlackjack({ token, wager, clientSeed: `limit-${i}` });
     expect(dealt.success, `deal ${i + 1}: ${"message" in dealt ? dealt.message : ""}`).toBe(true);
     if (!dealt.success) return lastChips;
@@ -58,7 +64,7 @@ describe("blackjack play-limit glitch", () => {
     resetGuestPlayMemoryForTests();
     const started = await startGuestPlay(undefined, "fifty-hands");
     rateLimiter.reset(`guest:${started.nonce}`, "api:guest.play");
-    const chips = await playHands(started.token, 50, 10);
+    const chips = await playHands(started.token, 50, 10, started.chips);
     expect(chips).toBeGreaterThanOrEqual(0);
     const again = await dealGuestBlackjack({ token: started.token, wager: 10, clientSeed: "fifty-hands-again" });
     if (!again.success && again.chips < 10) {
@@ -77,7 +83,7 @@ describe("blackjack play-limit glitch", () => {
     const caller = appRouter.createCaller(guestContext());
     const started = await caller.guestPlay.start({ clientSeed: "daily-nudge" });
     rateLimiter.reset(`guest:${started.nonce}`, "api:guest.play");
-    await playHands(started.token, 30, 10);
+    await playHands(started.token, 30, 10, started.chips);
     const next = await caller.guestPlay.dealBlackjack({ token: started.token, wager: 10, clientSeed: "after-cap" });
     expect(next.success).toBe(true);
   });
@@ -102,7 +108,10 @@ describe("blackjack play-limit glitch", () => {
     }
     const reset = await resetGuestBlackjack(started.token);
     expect(reset.success).toBe(true);
-    if (reset.success) expect(reset.table.phase).toBe("idle");
+    if (reset.success) {
+      expect(reset.table.phase).toBe("idle");
+      chips = reset.chips;
+    }
 
     if (chips < 50) {
       const filled = await refillGuestPlayChips(started.token);
