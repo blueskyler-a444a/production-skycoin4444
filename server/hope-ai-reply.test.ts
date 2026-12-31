@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import {
+  extractHopeTextContent,
   finalizeHopeFollowUps,
   guardHopeReplyLength,
   hopeWordCount,
@@ -152,5 +153,24 @@ describe("HOPE provider failure logging", () => {
       warning.mockRestore();
       error.mockRestore();
     }
+  });
+});
+
+describe("HOPE provider text content extraction", () => {
+  it("keeps string responses and joins only text parts from multimodal content", () => {
+    expect(extractHopeTextContent("  hello Hope  ")).toBe("hello Hope");
+    expect(extractHopeTextContent([
+      { type: "text", text: "First sentence." },
+      { type: "image_url", image_url: { url: "https://example.invalid/image" } },
+      { type: "text", text: "Second sentence." },
+      { type: "file_url", file_url: { url: "https://example.invalid/file" } },
+      { type: "unknown", text: "ignored" },
+    ])).toBe("First sentence.\nSecond sentence.");
+  });
+
+  it("returns null for content without usable text and caps extracted characters", () => {
+    expect(extractHopeTextContent(null)).toBeNull();
+    expect(extractHopeTextContent([{ type: "image_url", image_url: {} }])).toBeNull();
+    expect(extractHopeTextContent([{ type: "text", text: "x".repeat(20_000) }])).toHaveLength(16_000);
   });
 });
