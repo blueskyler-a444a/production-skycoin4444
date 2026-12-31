@@ -584,7 +584,10 @@ export function pruneExpiredConversationMemory(): number {
   const now = Date.now();
   let removed = 0;
   for (const [userId, memory] of memoryStore) {
-    if (now - memory.lastActivityMs > HOPE_CONVERSATION_MEMORY_TTL_MS) {
+    if (
+      !Number.isFinite(memory.lastActivityMs) ||
+      now - memory.lastActivityMs > HOPE_CONVERSATION_MEMORY_TTL_MS
+    ) {
       memoryStore.delete(userId);
       removed += 1;
     }
