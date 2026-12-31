@@ -547,6 +547,7 @@ export function quickSentimentScore(text: string): number {
 // ─── Conversation Memory ──────────────────────────────────────────────────────
 
 export const HOPE_CONVERSATION_MEMORY_MAX_USERS = 10_000;
+export const HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS = 2_000;
 export const HOPE_CONVERSATION_MEMORY_TTL_MS = 24 * 60 * 60 * 1000;
 
 export interface ConversationMemory {
@@ -616,8 +617,20 @@ export function updateConversationMemory(
   const now = Date.now();
 
   memory.messages.push(
-    { role: "user", content: userMessage, timestamp: now, tone, emotionalState: state },
-    { role: "assistant", content: assistantMessage, timestamp: now, tone, emotionalState: state }
+    {
+      role: "user",
+      content: userMessage.slice(0, HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS),
+      timestamp: now,
+      tone,
+      emotionalState: state,
+    },
+    {
+      role: "assistant",
+      content: assistantMessage.slice(0, HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS),
+      timestamp: now,
+      tone,
+      emotionalState: state,
+    },
   );
 
   memory.lastActivityMs = now;
