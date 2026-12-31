@@ -577,7 +577,7 @@ export interface ConversationMemory {
 
 const memoryStore = new Map<string, ConversationMemory>();
 
-export function getConversationMemory(userId: string): ConversationMemory {
+function getMutableConversationMemory(userId: string): ConversationMemory {
   const now = Date.now();
   const existing = memoryStore.get(userId);
   if (existing && now - existing.lastActivityMs <= HOPE_CONVERSATION_MEMORY_TTL_MS) {
@@ -645,6 +645,18 @@ export function normalizeHopeMemoryEmotionalState(value: unknown): EmotionalStat
     : "neutral";
 }
 
+
+export function getConversationMemory(userId: string): ConversationMemory {
+  const memory = getMutableConversationMemory(userId);
+  return {
+    ...memory,
+    messages: memory.messages.map((message) => ({ ...message })),
+    dominantStates: [...memory.dominantStates],
+    toneHistory: [...memory.toneHistory],
+    breakthroughMoments: [...memory.breakthroughMoments],
+  };
+}
+
 export function updateConversationMemory(
   userId: string,
   userMessage: unknown,
@@ -652,7 +664,7 @@ export function updateConversationMemory(
   tone: unknown,
   state: unknown
 ): void {
-  const memory = getConversationMemory(userId);
+  const memory = getMutableConversationMemory(userId);
   const now = Date.now();
   const safeUserMessage = normalizeHopeMemoryWriteText(userMessage);
   const safeAssistantMessage = normalizeHopeMemoryWriteText(assistantMessage);
