@@ -372,7 +372,7 @@ export function normalizeHopePromptContext(input: {
         continue;
       }
       const content = candidate.content.trim().slice(0, HOPE_PROMPT_LIMITS.historyMessageCharacters);
-      if (content) history.push({ role: candidate.role, content });
+      if (content) history.push({ role: candidate.role as "user" | "assistant", content });
     }
     history.reverse();
   }
