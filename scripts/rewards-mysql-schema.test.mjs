@@ -12,26 +12,29 @@ test("rewards DDL defines only off-chain simulation tables", () => {
     "rewards_simulation_daily_usage",
     "rewards_simulation_reviews",
   ]) {
-    assert.match(ddl, new RegExp("CREATE TABLE IF NOT EXISTS `" + table + "`"));
+    assert.ok(
+      ddl.includes("CREATE TABLE IF NOT EXISTS `" + table + "`"),
+      `missing simulation table: ${table}`,
+    );
   }
   assert.doesNotMatch(ddl, /wallet|token_transfer|payout|payment_intent|private_key/i);
 });
 
 test("event schema enforces idempotency and one reversal per original", () => {
-  assert.match(ddl, /UNIQUE (`idempotency_key`)/);
-  assert.match(ddl, /UNIQUE (`reverses_event_id`)/);
-  assert.match(ddl, /FOREIGN KEY (`reverses_event_id`) REFERENCES `rewards_simulation_events`/);
-  assert.match(ddl, /CHECK (`status` IN ('pending', 'approved', 'rejected', 'reversed'))/);
+  assert.ok(ddl.includes("UNIQUE (`idempotency_key`)"));
+  assert.ok(ddl.includes("UNIQUE (`reverses_event_id`)"));
+  assert.ok(ddl.includes("FOREIGN KEY (`reverses_event_id`) REFERENCES `rewards_simulation_events`"));
+  assert.ok(ddl.includes("CHECK (`status` IN ('pending', 'approved', 'rejected', 'reversed'))"));
 });
 
 test("daily usage primary key serializes each account, activity, and UTC day", () => {
-  assert.match(ddl, /PRIMARY KEY (`account_ref`, `activity_code`, `utc_day`)/);
-  assert.match(ddl, /CHECK (`event_count` >= 0)/);
+  assert.ok(ddl.includes("PRIMARY KEY (`account_ref`, `activity_code`, `utc_day`)"));
+  assert.ok(ddl.includes("CHECK (`event_count` >= 0)"));
 });
 
 test("review decisions are auditable and constrained", () => {
-  assert.match(ddl, /FOREIGN KEY (`event_id`) REFERENCES `rewards_simulation_events`/);
-  assert.match(ddl, /CHECK (`decision` IN ('approve', 'reject', 'reverse'))/);
+  assert.ok(ddl.includes("FOREIGN KEY (`event_id`) REFERENCES `rewards_simulation_events`"));
+  assert.ok(ddl.includes("CHECK (`decision` IN ('approve', 'reject', 'reverse'))"));
   assert.match(contract, /append-only reviewer decisions/i);
   assert.match(contract, /authenticated admin authorization/i);
 });
