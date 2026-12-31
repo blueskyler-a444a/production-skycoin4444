@@ -19,6 +19,7 @@ export default function GameStack({ seed, muted, onHud, onFinish }: CasualGameHa
   const wrap = useRef<HTMLDivElement>(null);
 
   const publish = (next: StackState) => {
+    if (done.current || next === state.current) return;
     state.current = next;
     moves.current += 1;
     onHud({ score: next.score, combo: next.combo, moves: moves.current });
@@ -101,6 +102,7 @@ export default function GameStack({ seed, muted, onHud, onFinish }: CasualGameHa
   return (
     <div ref={wrap} className="relative mx-auto w-full max-w-[390px]" data-testid="game-stack" {...swipe}>
       <div ref={hostRef} className="mx-auto overflow-hidden rounded-2xl border border-white/10" />
+      <p className="mt-2 text-center text-xs text-white/45">← → move · ↑ rotate · ↓ soft drop · Enter hard drop</p>
       <div className="mt-3 grid grid-cols-4 gap-2">
         <button type="button" className="rounded-lg bg-white/10 py-2 text-sm" onClick={() => publish(moveStack(state.current, -1, 0))}>Left</button>
         <button type="button" className="rounded-lg bg-white/10 py-2 text-sm" onClick={() => publish(rotateStack(state.current))}>Rotate</button>
