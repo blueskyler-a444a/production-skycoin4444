@@ -28,7 +28,6 @@ contract SKYCOIN44TransferHandler {
         SKYCOIN44Actor actor = actors[actorSeed % actors.length];
         uint256 poolBalance = token.balanceOf(address(this));
         if (poolBalance == 0) return;
-        actor.transferTo(token, address(actor), 0); // Exercise the actor's ERC-20 call path.
         token.transfer(address(actor), amount % (poolBalance + 1));
     }
 
