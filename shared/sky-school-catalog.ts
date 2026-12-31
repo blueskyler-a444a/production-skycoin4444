@@ -810,6 +810,19 @@ export function scoreQuiz(quiz: SkySchoolQuiz, answers: number[]) {
   };
 }
 
+export const SKY_SCHOOL_TUTOR_REPLY_MAX_CHARS = 1_200;
+
+/** Normalize untrusted model output and cap it before returning it to the learner. */
+export function guardSkySchoolTutorReply(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const normalized = value.replace(/\\u0000/g, "").trim();
+  if (!normalized) return null;
+  if (normalized.length <= SKY_SCHOOL_TUTOR_REPLY_MAX_CHARS) return normalized;
+  const clipped = normalized.slice(0, SKY_SCHOOL_TUTOR_REPLY_MAX_CHARS - 1);
+  const boundary = clipped.lastIndexOf(" ");
+  return `${(boundary > 800 ? clipped.slice(0, boundary) : clipped).trim()}…`;
+}
+
 export function studyTutorFallback(lesson: SkySchoolLesson, message: string) {
   return [
     "HOPE AI Study Tutor is offline because no LLM key is configured.",
