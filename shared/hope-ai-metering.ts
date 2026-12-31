@@ -108,6 +108,25 @@ export function meterHopeAiTurn(input: {
   };
 }
 
+function sumSafeIntegers(values: number[], label: string): number {
+  let total = 0;
+  for (const value of values) {
+    total += value;
+    if (!Number.isSafeInteger(total)) {
+      throw new Error(`${label} exceeds safe integer precision`);
+    }
+  }
+  return total;
+}
+
+function sumFiniteNonNegative(values: number[], label: string): number {
+  const total = values.reduce((sum, value) => sum + value, 0);
+  if (!Number.isFinite(total) || total < 0) {
+    throw new Error(`${label} exceeds finite numeric range`);
+  }
+  return total;
+}
+
 export function unitEconomicsFromEvents(events: Array<{
   inputTokens: number;
   outputTokens: number;
@@ -123,14 +142,15 @@ export function unitEconomicsFromEvents(events: Array<{
       throw new Error("Billed micro-USD must be a non-negative safe integer");
     }
   }
-  const totalInputTokens = events.reduce((sum, event) => sum + event.inputTokens, 0);
-  const totalOutputTokens = events.reduce((sum, event) => sum + event.outputTokens, 0);
-  const estimatedGroqCostUsd = events.reduce((sum, event) => sum + event.providerCostUsd, 0);
-  const billedMicroUsd = events.reduce((sum, event) => sum + event.billedMicroUsd, 0);
+  const totalInputTokens = sumSafeIntegers(events.map((event) => event.inputTokens), "Input token total");
+  const totalOutputTokens = sumSafeIntegers(events.map((event) => event.outputTokens), "Output token total");
+  const totalTokens = sumSafeIntegers([totalInputTokens, totalOutputTokens], "Total token count");
+  const estimatedGroqCostUsd = sumFiniteNonNegative(events.map((event) => event.providerCostUsd), "Provider cost total");
+  const billedMicroUsd = sumSafeIntegers(events.map((event) => event.billedMicroUsd), "Billed micro-USD total");
   const billedUsd = microUsdToUsd(billedMicroUsd);
   return {
     requestCount: events.length,
-    totalTokens: totalInputTokens + totalOutputTokens,
+    totalTokens,
     totalInputTokens,
     totalOutputTokens,
     estimatedGroqCostUsd,
