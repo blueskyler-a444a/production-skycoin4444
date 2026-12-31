@@ -230,16 +230,16 @@ export function parseHopeModelOutput(
   };
 }
 
-function modeLengthLimits(mode: HopeAssistantMode): { sentences: number; words: number; questions: number } {
+function modeLengthLimits(mode: HopeAssistantMode): { sentences: number; words: number; questions: number; chars: number } {
   switch (mode) {
     case "companion":
-      return { sentences: HOPE_COMPANION_MAX_SENTENCES, words: HOPE_COMPANION_MAX_WORDS, questions: 1 };
+      return { sentences: HOPE_COMPANION_MAX_SENTENCES, words: HOPE_COMPANION_MAX_WORDS, questions: 1, chars: 1600 };
     case "dating-wingman":
     case "shop-stylist":
-      return { sentences: 5, words: 90, questions: 2 };
+      return { sentences: 5, words: 90, questions: 2, chars: 2600 };
     case "sky-school-tutor":
     case "code-coach":
-      return { sentences: 8, words: 140, questions: 2 };
+      return { sentences: 8, words: 140, questions: 2, chars: 4000 };
     default:
       return { sentences: HOPE_COMPANION_MAX_SENTENCES, words: HOPE_COMPANION_MAX_WORDS, questions: 1 };
   }
@@ -269,6 +269,14 @@ export function guardHopeReplyLength(text: string, mode?: string | null): string
   if (words.length > limits.words) {
     value = words.slice(0, limits.words).join(" ").replace(/[,:;]+$/g, "");
     if (!/[.!?]$/.test(value)) value += ".";
+  }
+  if (value.length > limits.chars) {
+    const clipped = value.slice(0, limits.chars - 1);
+    const boundary = clipped.lastIndexOf(" ");
+    const body = boundary >= Math.floor(limits.chars * 0.7)
+      ? clipped.slice(0, boundary).trimEnd()
+      : clipped.trimEnd();
+    value = body + "…";
   }
   return value.trim();
 }
