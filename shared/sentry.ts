@@ -109,39 +109,44 @@ function shouldRedactKey(key: string): boolean {
 }
 
 function scrubUrl(value: string): string {
-  let url: URL;
-  try {
-    url = new URL(value);
-  } catch {
-    return value;
-  }
-
-  if (url.protocol !== "http:" && url.protocol !== "https:") return value;
-
-  // URLs can carry credentials and secrets outside structured request headers.
-  if (url.username || url.password) {
-    url.username = "";
-    url.password = "";
-  }
-  for (const key of Array.from(url.searchParams.keys())) {
-    if (shouldRedactKey(key)) url.searchParams.set(key, SENTRY_REDACTED);
-  }
-
-  // OAuth and reset flows sometimes place credentials in the URL fragment.
-  if (url.hash.length > 1) {
-    const fragment = url.hash.slice(1);
-    const params = new URLSearchParams(fragment.startsWith("?") ? fragment.slice(1) : fragment);
-    let changed = false;
-    for (const key of Array.from(params.keys())) {
-      if (shouldRedactKey(key)) {
-        params.set(key, SENTRY_REDACTED);
-        changed = true;
-      }
+  return value.replace(/\\bhttps?:\\/\\/[^\\s<>"']+/gi, (candidate) => {
+    // Keep sentence punctuation outside the URL so the surrounding message is preserved.
+    const trailing = candidate.match(/[),.;!?]+$/)?.[0] ?? "";
+    const rawUrl = trailing ? candidate.slice(0, -trailing.length) : candidate;
+    let url: URL;
+    try {
+      url = new URL(rawUrl);
+    } catch {
+      return candidate;
     }
-    if (changed) url.hash = params.toString();
-  }
 
-  return url.toString();
+    if (url.protocol !== "http:" && url.protocol !== "https:") return candidate;
+
+    // URLs can carry credentials and secrets outside structured request headers.
+    if (url.username || url.password) {
+      url.username = "";
+      url.password = "";
+    }
+    for (const key of Array.from(url.searchParams.keys())) {
+      if (shouldRedactKey(key)) url.searchParams.set(key, SENTRY_REDACTED);
+    }
+
+    // OAuth and reset flows sometimes place credentials in the URL fragment.
+    if (url.hash.length > 1) {
+      const fragment = url.hash.slice(1);
+      const params = new URLSearchParams(fragment.startsWith("?") ? fragment.slice(1) : fragment);
+      let changed = false;
+      for (const key of Array.from(params.keys())) {
+        if (shouldRedactKey(key)) {
+          params.set(key, SENTRY_REDACTED);
+          changed = true;
+        }
+      }
+      if (changed) url.hash = params.toString();
+    }
+
+    return url.toString() + trailing;
+  });
 }
 
 function scrubString(value: string): string {
