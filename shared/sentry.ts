@@ -206,10 +206,10 @@ export function scrubSentryValue(value: unknown, key = "", depth = 0): unknown {
     const output: Record<string, unknown> = {};
     for (const [childKey, childValue] of Object.entries(value as Record<string, unknown>)) {
       const normalizedValue =
-        childKey.toLowerCase() === "headers"
-          ? normalizeHeaderCollection(childValue)
-          : childKey.toLowerCase() === "rawheaders"
-            ? normalizeHeaderCollection(childValue, true)
+        childKey.toLowerCase() === "rawheaders"
+          ? normalizeHeaderCollection(childValue, true)
+          : childKey.toLowerCase().endsWith("headers")
+            ? normalizeHeaderCollection(childValue)
             : childValue;
       output[childKey] = scrubSentryValue(normalizedValue, childKey, depth + 1);
     }
