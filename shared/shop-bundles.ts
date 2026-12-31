@@ -55,8 +55,14 @@ export function getShopBundle(id: string) {
   return SHOP_BUNDLES.find((bundle) => bundle.id === id) ?? null;
 }
 
-// A bundle is quoteable only when every SKU exists and has verified positive stock.
+// A bundle is quoteable only when its SKU mapping is non-empty, unique,
+// and every referenced product has verified positive stock.
+export function hasUniqueBundleSkus(skus: string[]) {
+  return skus.length > 0 && new Set(skus).size === skus.length;
+}
+
 export function isBundleCatalogComplete(bundle: ShopBundle) {
+  if (!hasUniqueBundleSkus(bundle.skus)) return false;
   return bundle.skus.every((sku) => {
     const product = getDropshipProduct(sku);
     return Boolean(product && Number.isSafeInteger(product.stock) && product.stock > 0);
