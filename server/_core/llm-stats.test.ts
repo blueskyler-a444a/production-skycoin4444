@@ -4,6 +4,8 @@ import {
   recordLlmFailure,
   recordLlmFallback,
   recordLlmRetry,
+  recordLlmRequestStart,
+  recordLlmRequestEnd,
   recordLlmSuccess,
   resetLlmStatsForTests,
 } from "./llm-stats";
@@ -50,6 +52,17 @@ describe("LLM runtime latency telemetry", () => {
     expect(stats.fallbackRate).toBe(0.5);
     expect(stats.latencySampleCount).toBe(1);
   });
+
+  it("tracks active requests and never decrements below zero", () => {
+    recordLlmRequestStart();
+    recordLlmRequestStart();
+    expect(getLlmRuntimeStats(config).activeRequestCount).toBe(2);
+    recordLlmRequestEnd();
+    recordLlmRequestEnd();
+    recordLlmRequestEnd();
+    expect(getLlmRuntimeStats(config).activeRequestCount).toBe(0);
+  });
+
   it("resets latency and request counters for isolated tests", () => {
     recordLlmSuccess(25);
     resetLlmStatsForTests();
