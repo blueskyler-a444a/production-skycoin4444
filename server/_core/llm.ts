@@ -280,6 +280,8 @@ const RETRY_MAX_RETRIES = 3;
 const RETRY_BASE_DELAY_MS = 400;
 const RETRY_MAX_DELAY_MS = 8_000;
 const REQUEST_TIMEOUT_MS = 20_000;
+const MIN_REQUEST_TIMEOUT_MS = 1_000;
+const MAX_REQUEST_TIMEOUT_MS = 120_000;
 
 type FetchInit = NonNullable<Parameters<typeof fetch>[1]>;
 
@@ -306,9 +308,18 @@ const computeBackoffDelay = (
 const isRetryableStatus = (status: number) =>
   status === 408 || status === 409 || status === 425 || status === 429 || status >= 500;
 
+export function resolveRequestTimeoutMs(raw = process.env.LLM_REQUEST_TIMEOUT_MS): number {
+  if (raw === undefined || raw.trim() === "") return REQUEST_TIMEOUT_MS;
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value < MIN_REQUEST_TIMEOUT_MS || value > MAX_REQUEST_TIMEOUT_MS) {
+    throw new Error(`LLM_REQUEST_TIMEOUT_MS must be an integer between ${MIN_REQUEST_TIMEOUT_MS} and ${MAX_REQUEST_TIMEOUT_MS}`);
+  }
+  return value;
+}
+
 const withTimeout = (init: FetchInit): FetchInit => {
   if (init.signal) return init;
-  return { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) };
+  return { ...init, signal: AbortSignal.timeout(resolveRequestTimeoutMs()) };
 };
 
 const fetchWithBackoff = async (
