@@ -69,7 +69,7 @@ describe("HOPE reply character ceilings", () => {
   });
 
   it("prefers a nearby word boundary when clipping long output", () => {
-    const guarded = guardHopeReplyLength(("useful words ".repeat(500)), "shop-stylist");
+    const guarded = guardHopeReplyLength(Array.from({ length: 90 }, () => "word" + "x".repeat(40)).join(" "), "shop-stylist");
     expect(guarded.length).toBeLessThanOrEqual(2_600);
     expect(guarded.endsWith("…")).toBe(true);
   });
