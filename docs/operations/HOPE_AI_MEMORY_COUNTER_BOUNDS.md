@@ -1,11 +1,12 @@
-# Sprint 771: bounded HOPE conversation message counter
+# Sprint 772: testable HOPE message counter saturation
 
 ## Change
-Saturate the per-user lifetime message counter at `Number.MAX_SAFE_INTEGER`. This prevents integer precision loss after extreme long-lived process-local usage while preserving the counter's monotonic behavior.
+Extract the lifetime message-count increment into a small deterministic helper. Valid counters increment monotonically and saturate at `Number.MAX_SAFE_INTEGER`; corrupted, negative, fractional, or non-finite state resets safely to one on the next recorded turn.
 
 ## Regression coverage
-- Confirm ordinary conversation writes increment the exposed counter.
-- The increment operation is explicitly capped at the JavaScript safe-integer maximum.
+- Normal increments and the exact safe-integer ceiling.
+- Already-saturated counters remain saturated.
+- Invalid counter values recover to a safe initial count.
 
 ## Verification
 Run `npx vitest run server/hope-ai-reply.test.ts`, `npm run check`, and full CI before merge.

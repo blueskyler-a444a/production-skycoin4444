@@ -631,6 +631,11 @@ function getMutableConversationMemory(userId: string): ConversationMemory {
   return memory;
 }
 
+export function incrementHopeMemoryMessageCount(current: number): number {
+  if (!Number.isSafeInteger(current) || current < 0) return 1;
+  return Math.min(Number.MAX_SAFE_INTEGER, current + 1);
+}
+
 export function normalizeHopeMemoryWriteText(value: unknown): string {
   if (typeof value !== "string") return "";
   // Keep normal formatting while removing unsafe C0 controls and DEL.
@@ -713,7 +718,7 @@ export function updateConversationMemory(
   memory.lastActivityMs = now;
   memory.dominantStates.push(safeState);
   memory.toneHistory.push(safeTone);
-  memory.totalMessages = Math.min(Number.MAX_SAFE_INTEGER, memory.totalMessages + 1);
+  memory.totalMessages = incrementHopeMemoryMessageCount(memory.totalMessages);
   if (memory.dominantStates.length > 40) memory.dominantStates = memory.dominantStates.slice(-40);
   if (memory.toneHistory.length > 40) memory.toneHistory = memory.toneHistory.slice(-40);
 

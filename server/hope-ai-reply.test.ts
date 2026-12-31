@@ -10,7 +10,7 @@ import {
   polishHopeReply,
   sanitizeHopeFollowUpChip,
 } from "@shared/hope-ai-reply";
-import { clearConversationMemory, generateHopeResponse, getConversationMemory, hasConversationMemory, inferEmotionalState, normalizeHopePromptContext, normalizeHopeSignalNumbers, updateConversationMemory, HOPE_CONVERSATION_MEMORY_MAX_USERS, HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS, HOPE_CONVERSATION_MEMORY_TTL_MS, HOPE_CONVERSATION_MEMORY_USER_ID_MAX_CHARACTERS, validateHopeMemoryUserId, normalizeHopeMemoryWriteText, normalizeHopeMemoryTone, normalizeHopeMemoryEmotionalState, pruneExpiredConversationMemory } from "./hope-ai-engine";
+import { clearConversationMemory, generateHopeResponse, getConversationMemory, hasConversationMemory, inferEmotionalState, normalizeHopePromptContext, normalizeHopeSignalNumbers, updateConversationMemory, HOPE_CONVERSATION_MEMORY_MAX_USERS, HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS, HOPE_CONVERSATION_MEMORY_TTL_MS, HOPE_CONVERSATION_MEMORY_USER_ID_MAX_CHARACTERS, validateHopeMemoryUserId, normalizeHopeMemoryWriteText, normalizeHopeMemoryTone, normalizeHopeMemoryEmotionalState, pruneExpiredConversationMemory, incrementHopeMemoryMessageCount } from "./hope-ai-engine";
 import { hopeModeSystemPrompt } from "@shared/hope-ai-modes";
 
 const invokeLLMMock = vi.fn();
@@ -225,6 +225,22 @@ describe("HOPE provider text content extraction", () => {
   it("bounds aggregate text across many multimodal parts", () => {
     const content = Array.from({ length: 400 }, () => ({ type: "text", text: "x".repeat(100) }));
     expect(extractHopeTextContent(content)).toHaveLength(16_000);
+  });
+});
+
+describe("HOPE safe message counter increment", () => {
+  it("increments valid counters and saturates at the safe integer ceiling", () => {
+    expect(incrementHopeMemoryMessageCount(0)).toBe(1);
+    expect(incrementHopeMemoryMessageCount(41)).toBe(42);
+    expect(incrementHopeMemoryMessageCount(Number.MAX_SAFE_INTEGER - 1)).toBe(Number.MAX_SAFE_INTEGER);
+    expect(incrementHopeMemoryMessageCount(Number.MAX_SAFE_INTEGER)).toBe(Number.MAX_SAFE_INTEGER);
+  });
+
+  it("recovers invalid counter state to a safe initial value", () => {
+    expect(incrementHopeMemoryMessageCount(-1)).toBe(1);
+    expect(incrementHopeMemoryMessageCount(Number.NaN)).toBe(1);
+    expect(incrementHopeMemoryMessageCount(Number.POSITIVE_INFINITY)).toBe(1);
+    expect(incrementHopeMemoryMessageCount(1.5)).toBe(1);
   });
 });
 
