@@ -8,6 +8,7 @@ import {
   isValidHopeFollowUpChip,
   parseHopeModelOutput,
   polishHopeReply,
+  sanitizeHopeFollowUpChip,
 } from "@shared/hope-ai-reply";
 import { generateHopeResponse, inferEmotionalState, normalizeHopeSignalNumbers } from "./hope-ai-engine";
 import { hopeModeSystemPrompt } from "@shared/hope-ai-modes";
@@ -21,6 +22,11 @@ const LIVE_BUG_REPLY =
   "I'm feeling the quiet hum of the night, like a gentle pause before the day's next breath. How about you—what does tonight feel like to you? Are there any thoughts or feelings that linger, or is it mostly calm? If there's something on your mind, what might be the first small question you could ask yourself to start understanding it?\n\nWhat's one thing you'd like to explore or change about tonight, if any?";
 
 describe("HOPE follow-up chip parsing", () => {
+  it("removes unsafe controls and collapses whitespace in chip labels", () => {
+    expect(sanitizeHopeFollowUpChip("  Tell\\u0000 me\\t more\\u007f  ")).toBe("Tell me more");
+    expect(sanitizeHopeFollowUpChip("  -\\n  Try again  ")).toBe("Try again");
+  });
+
   it("never echoes a full assistant paragraph as a chip", () => {
     const parsed = parseHopeModelOutput(LIVE_BUG_REPLY, "companion");
     expect(parsed.followUpPrompts.length).toBeGreaterThanOrEqual(2);
