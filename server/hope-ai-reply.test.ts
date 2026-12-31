@@ -10,7 +10,7 @@ import {
   polishHopeReply,
   sanitizeHopeFollowUpChip,
 } from "@shared/hope-ai-reply";
-import { clearConversationMemory, generateHopeResponse, getConversationMemory, hasConversationMemory, inferEmotionalState, normalizeHopePromptContext, normalizeHopeSignalNumbers, updateConversationMemory, HOPE_CONVERSATION_MEMORY_MAX_USERS, HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS, HOPE_CONVERSATION_MEMORY_TTL_MS, HOPE_CONVERSATION_MEMORY_USER_ID_MAX_CHARACTERS, validateHopeMemoryUserId, normalizeHopeMemoryWriteText, normalizeHopeMemoryTone, normalizeHopeMemoryEmotionalState, pruneExpiredConversationMemory, incrementHopeMemoryMessageCount, findLeastRecentlyActiveMemoryUser } from "./hope-ai-engine";
+import { clearConversationMemory, generateHopeResponse, getConversationMemory, hasConversationMemory, inferEmotionalState, normalizeHopePromptContext, normalizeHopeSignalNumbers, updateConversationMemory, HOPE_CONVERSATION_MEMORY_MAX_USERS, HOPE_CONVERSATION_MEMORY_MESSAGE_CHARACTERS, HOPE_CONVERSATION_MEMORY_TTL_MS, HOPE_CONVERSATION_MEMORY_USER_ID_MAX_CHARACTERS, validateHopeMemoryUserId, normalizeHopeMemoryWriteText, normalizeHopeMemoryTone, normalizeHopeMemoryEmotionalState, pruneExpiredConversationMemory, isHopeConversationMemoryExpired, incrementHopeMemoryMessageCount, findLeastRecentlyActiveMemoryUser } from "./hope-ai-engine";
 import { hopeModeSystemPrompt } from "@shared/hope-ai-modes";
 
 const invokeLLMMock = vi.fn();
@@ -338,6 +338,19 @@ describe("HOPE least-recently-active memory selection", () => {
       ["first", { lastActivityMs: 100 }],
       ["second", { lastActivityMs: 100 }],
     ])).toBe("first");
+  });
+});
+
+describe("HOPE memory timestamp expiry validation", () => {
+  it("expires non-finite timestamps immediately", () => {
+    expect(isHopeConversationMemoryExpired(Number.NaN, 100)).toBe(true);
+    expect(isHopeConversationMemoryExpired(Number.POSITIVE_INFINITY, 100)).toBe(true);
+    expect(isHopeConversationMemoryExpired(Number.NEGATIVE_INFINITY, 100)).toBe(true);
+  });
+
+  it("keeps valid timestamps until the retention window elapses", () => {
+    expect(isHopeConversationMemoryExpired(100, 100 + HOPE_CONVERSATION_MEMORY_TTL_MS - 1)).toBe(false);
+    expect(isHopeConversationMemoryExpired(100, 100 + HOPE_CONVERSATION_MEMORY_TTL_MS + 1)).toBe(true);
   });
 });
 
