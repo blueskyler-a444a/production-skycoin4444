@@ -370,6 +370,10 @@ export function normalizeMaxTokens(value: number | undefined): number | undefine
   return value;
 }
 
+export function resolveMaxTokens(input: Pick<InvokeParams, "maxTokens" | "max_tokens">): number | undefined {
+  return normalizeMaxTokens(input.max_tokens ?? input.maxTokens);
+}
+
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   assertApiKey();
 
@@ -417,10 +421,8 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     payload.tool_choice = normalizedToolChoice;
   }
 
-  const resolvedMaxTokens = max_tokens ?? maxTokens;
-  if (resolvedMaxTokens !== undefined) {
-    payload.max_tokens = normalizeMaxTokens(resolvedMaxTokens);
-  }
+  const resolvedMaxTokens = resolveMaxTokens({ maxTokens, max_tokens });
+  if (resolvedMaxTokens !== undefined) payload.max_tokens = resolvedMaxTokens;
 
   if (thinking) {
     payload.thinking = thinking;
