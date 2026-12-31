@@ -1,9 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const { getDbMock } = vi.hoisted(() => ({ getDbMock: vi.fn() }));
 vi.mock("../db", () => ({ getDb: getDbMock }));
-import { MysqlRateLimitStore, mysqlRateLimitStore } from "./rate-limit-store";
+import { MysqlRateLimitStore, mysqlRateLimitStore, rateLimitBucketKey } from "./rate-limit-store";
 
 describe("MysqlRateLimitStore failure behavior", () => {
+  it("hashes raw identity keys into bounded, stable database bucket keys", () => {
+    const raw = "203.0.113.9:user@example.invalid";
+    const bucket = rateLimitBucketKey("auth", raw);
+    expect(bucket).toMatch(/^auth:[a-f0-9]{64}$/);
+    expect(bucket).not.toContain("203.0.113.9");
+    expect(bucket).not.toContain("user@example.invalid");
+    expect(bucket).toBe(rateLimitBucketKey("auth", raw));
+    expect(bucket).not.toBe(rateLimitBucketKey("auth", raw + "-other"));
+    expect(bucket.length).toBeLessThanOrEqual(191);
+  });
+  it("rejects an empty or oversized rate-limit prefix", () => {
+    expect(() => rateLimitBucketKey("", "identity")).toThrow(/prefix/);
+    expect(() => rateLimitBucketKey("p".repeat(127), "identity")).toThrow(/prefix/);
+  });
   beforeEach(() => getDbMock.mockReset());
   it("rejects increments when the database is unavailable instead of failing open", async () => {
     getDbMock.mockResolvedValue(null);
