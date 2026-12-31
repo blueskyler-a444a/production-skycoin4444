@@ -713,7 +713,7 @@ export function updateConversationMemory(
   memory.lastActivityMs = now;
   memory.dominantStates.push(safeState);
   memory.toneHistory.push(safeTone);
-  memory.totalMessages += 1;
+  memory.totalMessages = Math.min(Number.MAX_SAFE_INTEGER, memory.totalMessages + 1);
   if (memory.dominantStates.length > 40) memory.dominantStates = memory.dominantStates.slice(-40);
   if (memory.toneHistory.length > 40) memory.toneHistory = memory.toneHistory.slice(-40);
 
