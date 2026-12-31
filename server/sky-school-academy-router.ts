@@ -19,10 +19,11 @@ export const skySchoolAcademyRouter = router({
     .mutation(async ({ ctx, input }) => academy.completeAcademyLesson(ctx.user.id, input.lessonId)),
   submitQuiz: protectedProcedure
     .input(z.object({
-      quizId: z.string().min(1).max(80),
+      quizId: z.string().trim().min(1).max(80),
+      clientRequestId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/).optional(),
       answers: z.array(z.number().int().min(0).max(8)).min(1).max(12),
     }))
-    .mutation(async ({ ctx, input }) => academy.submitAcademyQuiz(ctx.user.id, input.quizId, input.answers)),
+    .mutation(async ({ ctx, input }) => academy.submitAcademyQuiz(ctx.user.id, input.quizId, input.answers, input.clientRequestId)),
   tutor: protectedProcedure
     .input(z.object({
       lessonId: z.string().min(1).max(80),
