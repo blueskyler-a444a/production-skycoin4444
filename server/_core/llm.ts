@@ -362,6 +362,14 @@ const stringifyMessageContent = (content: InvokeResult["choices"][number]["messa
     .trim();
 };
 
+export function normalizeMaxTokens(value: number | undefined): number | undefined {
+  if (value === undefined) return undefined;
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    throw new Error("maxTokens must be a positive safe integer");
+  }
+  return value;
+}
+
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   assertApiKey();
 
@@ -410,8 +418,8 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   }
 
   const resolvedMaxTokens = max_tokens ?? maxTokens;
-  if (typeof resolvedMaxTokens === "number") {
-    payload.max_tokens = resolvedMaxTokens;
+  if (resolvedMaxTokens !== undefined) {
+    payload.max_tokens = normalizeMaxTokens(resolvedMaxTokens);
   }
 
   if (thinking) {
