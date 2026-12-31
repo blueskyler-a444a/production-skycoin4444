@@ -580,14 +580,15 @@ export interface ConversationMemory {
 
 const memoryStore = new Map<string, ConversationMemory>();
 
+export function isHopeConversationMemoryExpired(lastActivityMs: number, now = Date.now()): boolean {
+  return !Number.isFinite(lastActivityMs) || now - lastActivityMs > HOPE_CONVERSATION_MEMORY_TTL_MS;
+}
+
 export function pruneExpiredConversationMemory(): number {
   const now = Date.now();
   let removed = 0;
   for (const [userId, memory] of memoryStore) {
-    if (
-      !Number.isFinite(memory.lastActivityMs) ||
-      now - memory.lastActivityMs > HOPE_CONVERSATION_MEMORY_TTL_MS
-    ) {
+    if (isHopeConversationMemoryExpired(memory.lastActivityMs, now)) {
       memoryStore.delete(userId);
       removed += 1;
     }
