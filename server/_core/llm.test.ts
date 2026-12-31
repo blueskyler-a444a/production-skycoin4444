@@ -256,6 +256,17 @@ describe("LLM_MODEL forwarding", () => {
     expect(Number.isNaN(Date.parse(snapshot.capturedAt))).toBe(false);
   });
 
+
+  it("allowlists admin LLM stats and never serializes provider credentials", async () => {
+    const secret = "never-expose-this-provider-secret";
+    process.env.BUILT_IN_FORGE_API_KEY = secret;
+    const { getLlmOperationsSnapshot } = await import("./llm");
+    const serialized = JSON.stringify(getLlmOperationsSnapshot());
+    expect(serialized).not.toContain(secret);
+    expect(serialized).not.toContain("apiKey");
+    expect(serialized).toContain("keySource");
+  });
+
   it("throws a clear error when no provider key is configured", async () => {
     const { invokeLLM } = await import("./llm");
     await expect(invokeLLM({ messages: [{ role: "user", content: "hello" }] })).rejects.toThrow(/not configured/);
