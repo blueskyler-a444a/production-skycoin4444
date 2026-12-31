@@ -813,7 +813,7 @@ export function scoreQuiz(quiz: SkySchoolQuiz, answers: number[]) {
 /** Redact common credential formats before learner text is sent to an LLM provider. */
 export function redactSkySchoolTutorInput(value: string): string {
   // Normalize escaped line breaks as well as real ones before matching labels.
-  const normalized = value.replace(/\\r?\\n/g, "\n");
+  const normalized = value.replace(/\\n/g, "\n").replace(/\\r/g, "\r");
   return normalized
     .replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----/g, "[REDACTED PRIVATE KEY]")
     .replace(/\b(seed phrase|recovery phrase|mnemonic)\s*[:=]\s*[^\n]+/gi, "$1: [REDACTED]")
