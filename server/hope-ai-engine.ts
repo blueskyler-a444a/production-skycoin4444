@@ -555,7 +555,10 @@ export function validateHopeMemoryUserId(value: unknown): string {
     value.length === 0 ||
     value.length > HOPE_CONVERSATION_MEMORY_USER_ID_MAX_CHARACTERS ||
     value.trim() !== value ||
-    /[\u0000-\u001F\u007F]/.test(value)
+    Array.from(value).some((character) => {
+      const code = character.charCodeAt(0);
+      return code <= 0x1f || code === 0x7f;
+    })
   ) {
     throw new TypeError("Invalid HOPE conversation user identifier");
   }
@@ -577,6 +580,18 @@ export interface ConversationMemory {
 
 const memoryStore = new Map<string, ConversationMemory>();
 
+export function pruneExpiredConversationMemory(): number {
+  const now = Date.now();
+  let removed = 0;
+  for (const [userId, memory] of memoryStore) {
+    if (now - memory.lastActivityMs > HOPE_CONVERSATION_MEMORY_TTL_MS) {
+      memoryStore.delete(userId);
+      removed += 1;
+    }
+  }
+  return removed;
+}
+
 function getMutableConversationMemory(userId: string): ConversationMemory {
   const now = Date.now();
   const existing = memoryStore.get(userId);
@@ -588,11 +603,7 @@ function getMutableConversationMemory(userId: string): ConversationMemory {
 
   // Only scan the bounded store when admitting a new user, not on every read.
   if (memoryStore.size >= HOPE_CONVERSATION_MEMORY_MAX_USERS) {
-    for (const [storedUserId, memory] of memoryStore) {
-      if (now - memory.lastActivityMs > HOPE_CONVERSATION_MEMORY_TTL_MS) {
-        memoryStore.delete(storedUserId);
-      }
-    }
+    pruneExpiredConversationMemory();
     if (memoryStore.size >= HOPE_CONVERSATION_MEMORY_MAX_USERS) {
       let leastRecentlyActiveUserId: string | undefined;
       let leastRecentlyActiveAt = Number.POSITIVE_INFINITY;
