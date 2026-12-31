@@ -15,6 +15,7 @@ import {
   scoreQuiz,
   studyTutorFallback,
   guardSkySchoolTutorReply,
+  redactSkySchoolTutorInput,
 } from "@shared/sky-school-catalog";
 import { SKY444T_REWARDS, SKY444T_TOKEN } from "@shared/sky444t-treasury";
 import { awardSky444tOnce } from "./ecosystem-pillars-store";
@@ -400,7 +401,7 @@ export async function submitAcademyQuiz(userId: number, quizId: string, answers:
 export async function tutorAcademyLesson(lessonId: string, message: string) {
   const lesson = getSkySchoolLesson(lessonId);
   if (!lesson) return { reply: "Unknown lesson.", fallback: true };
-  const prompt = message.trim().slice(0, 1000);
+  const prompt = redactSkySchoolTutorInput(message.trim().slice(0, 1000));
   if (!prompt) return { reply: "Ask a question about this lesson.", fallback: true };
   try {
     const { invokeLLM } = await import("./_core/llm");
