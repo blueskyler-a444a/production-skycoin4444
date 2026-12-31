@@ -1,0 +1,50 @@
+name: SKYCOIN44 Foundry checks
+
+on:
+  pull_request:
+    paths:
+      - "blockchain/skycoin44/**"
+      - ".github/workflows/skycoin44-foundry.yml"
+  push:
+    branches:
+      - main
+      - "sprint/**"
+    paths:
+      - "blockchain/skycoin44/**"
+      - ".github/workflows/skycoin44-foundry.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: skycoin44-foundry-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  foundry:
+    name: Build and test (Base Sepolia prototype)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: blockchain/skycoin44
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
+
+      - name: Install pinned forge-std
+        run: forge install foundry-rs/forge-std@v1.9.7 --no-commit
+
+      - name: Install pinned OpenZeppelin Contracts
+        run: forge install OpenZeppelin/openzeppelin-contracts@v5.2.0 --no-commit
+
+      - name: Build contracts
+        run: forge build
+
+      - name: Run tests
+        run: forge test -vvv
