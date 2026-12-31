@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getLlmRuntimeStats, resetLlmStatsForTests } from "./llm-stats";
+import { resetLlmStatsForTests } from "./llm-stats";
 
 describe("LLM_MODEL forwarding", () => {
   afterEach(() => {
@@ -99,6 +99,8 @@ describe("LLM_MODEL forwarding", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
+    const { getLlmRuntimeStats, resetLlmStatsForTests: resetRuntimeStats } = await import("./llm-stats");
+    resetRuntimeStats();
     const { invokeLLM } = await import("./llm");
     const result = await invokeLLM({ messages: [{ role: "user", content: "hello" }] });
     expect(result.choices[0]?.message.content).toBe("aliased");
