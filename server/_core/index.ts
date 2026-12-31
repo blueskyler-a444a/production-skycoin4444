@@ -18,7 +18,7 @@ import { log } from "./structured-log";
 import { permissionsPolicyHeader, securityHeaders } from "./security-headers";
 import { csrfOriginGuard } from "./csrf-origin";
 import { canonicalHostRedirect, corsAllowlist } from "./canonical-origin";
-import { beginShutdown, isShuttingDown, liveProbeBody, readyFailureBody, readySuccessBody, PROBE_CACHE_CONTROL } from "./health-probes";
+import { beginShutdown, isShuttingDown, liveProbeBody, readyFailureBody, readySuccessBody, PROBE_CACHE_CONTROL, withProbeTimeout, READY_PROBE_TIMEOUT_MS } from "./health-probes";
 import { mysqlRateLimitStore } from "./rate-limit-store";
 import { publicRuntimeConfig } from "./runtime-config";
 import { captureServerException, initServerSentry } from "./sentry";
@@ -137,7 +137,7 @@ async function startServer() {
         res.status(503).json(readyFailureBody("unavailable"));
         return;
       }
-      await db.execute(sql`SELECT 1`);
+      await withProbeTimeout(db.execute(sql`SELECT 1`), READY_PROBE_TIMEOUT_MS);
       res.json(readySuccessBody());
     } catch {
       log("error", "ready.database_unavailable");
