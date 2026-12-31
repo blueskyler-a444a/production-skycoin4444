@@ -23,7 +23,7 @@ const LIVE_BUG_REPLY =
 
 describe("HOPE follow-up chip parsing", () => {
   it("removes unsafe controls and collapses whitespace in chip labels", () => {
-    expect(sanitizeHopeFollowUpChip("  Tell\u0000 me\\t more\u007f  ")).toBe("Tell me more");
+    expect(sanitizeHopeFollowUpChip("  Tell\u0000 me\t more\u007f  ")).toBe("Tell me more");
     expect(sanitizeHopeFollowUpChip("  -\n  Try again  ")).toBe("Try again");
   });
 
