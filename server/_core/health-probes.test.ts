@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   isIsoTimestamp,
   liveProbeBody,
@@ -8,7 +8,39 @@ import {
   beginShutdown,
   isShuttingDown,
   resetShutdownStateForTests,
+  withProbeTimeout,
+  READY_PROBE_TIMEOUT_MS,
 } from "./health-probes";
+
+
+describe("bounded readiness probe execution", () => {
+  it("uses a short default timeout", () => {
+    expect(READY_PROBE_TIMEOUT_MS).toBe(3_000);
+  });
+  it("returns the database result when it completes before the deadline", async () => {
+    vi.useFakeTimers();
+    try {
+      const operation = new Promise<string>((resolve) => setTimeout(() => resolve("healthy"), 100));
+      const result = withProbeTimeout(operation, 1_000);
+      await vi.advanceTimersByTimeAsync(100);
+      await expect(result).resolves.toBe("healthy");
+    } finally { vi.useRealTimers(); }
+  });
+  it("rejects a stalled readiness check at the configured deadline", async () => {
+    vi.useFakeTimers();
+    try {
+      const operation = new Promise<string>(() => {});
+      const result = withProbeTimeout(operation, 250);
+      const assertion = expect(result).rejects.toThrow("Health probe timed out");
+      await vi.advanceTimersByTimeAsync(250);
+      await assertion;
+    } finally { vi.useRealTimers(); }
+  });
+  it("rejects invalid timeout values", async () => {
+    await expect(withProbeTimeout(Promise.resolve("ok"), 0)).rejects.toThrow(/positive safe integer/);
+    await expect(withProbeTimeout(Promise.resolve("ok"), Number.POSITIVE_INFINITY)).rejects.toThrow(/positive safe integer/);
+  });
+});
 
 describe("health probe contracts", () => {
   it("builds a liveness payload with only status and timestamp", () => {
