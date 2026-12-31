@@ -128,6 +128,11 @@ export function meterHopeAiTurn(input: {
     billedMicroUsd,
     marginMultiplier: input.marginMultiplier ?? DEFAULT_AI_MARGIN_MULTIPLIER,
     pricingModel: pricing.model,
+    pricingSnapshot: {
+      model: pricing.model,
+      inputUsdPerMillion: pricing.inputUsdPerMillion,
+      outputUsdPerMillion: pricing.outputUsdPerMillion,
+    },
     displayCost: formatUsdTiny(billedUsd),
   };
 }

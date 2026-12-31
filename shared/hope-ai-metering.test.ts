@@ -44,6 +44,7 @@ describe("HOPE AI metering invariants", () => {
     });
     expect(result.providerCostUsd).toBeCloseTo(0.3);
     expect(result.pricingModel).toBe("example-model");
+    expect(result.pricingSnapshot).toEqual(pricing);
     expect(result.billedUsd).toBeCloseTo(0.375);
   });
 
