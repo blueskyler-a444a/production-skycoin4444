@@ -36,7 +36,7 @@ export function isIsoTimestamp(value: unknown): boolean {
   if (month < 1 || month > 12 || day < 1 || day > maxDay) return false;
   if (hour > 23 || minute > 59 || second > 59) return false;
   if (zone !== "Z") {
-    const offset = /[+-](\\d{2}):(\\d{2})$/.exec(zone);
+    const offset = /[+-](\d{2}):(\d{2})$/.exec(zone);
     if (!offset || Number(offset[1]) > 23 || Number(offset[2]) > 59) return false;
   }
   return !Number.isNaN(Date.parse(value));
