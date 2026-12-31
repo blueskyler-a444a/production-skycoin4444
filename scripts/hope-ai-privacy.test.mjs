@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const phase6 = readFileSync(new URL('../server/phase6-routers.ts', import.meta.url), 'utf8');
+const hopeAiPage = readFileSync(new URL('../client/src/pages/HopeAI.tsx', import.meta.url), 'utf8');
 
 test('HOPE AI exposes transparency disclosure', () => {
   assert.match(phase6, /disclosure: publicProcedure/);
