@@ -58,6 +58,23 @@ describe("HOPE follow-up chip parsing", () => {
   });
 });
 
+describe("HOPE reply character ceilings", () => {
+  it("caps unbroken model output even when the word limit cannot catch it", () => {
+    const tutor = guardHopeReplyLength("x".repeat(20_000), "sky-school-tutor");
+    const companion = guardHopeReplyLength("y".repeat(20_000), "companion");
+    expect(tutor.length).toBeLessThanOrEqual(4_000);
+    expect(companion.length).toBeLessThanOrEqual(1_600);
+    expect(tutor.endsWith("…")).toBe(true);
+    expect(companion.endsWith("…")).toBe(true);
+  });
+
+  it("prefers a nearby word boundary when clipping long output", () => {
+    const guarded = guardHopeReplyLength(("useful words ".repeat(500)), "shop-stylist");
+    expect(guarded.length).toBeLessThanOrEqual(2_600);
+    expect(guarded.endsWith("…")).toBe(true);
+  });
+});
+
 describe("HOPE provider text normalization", () => {
   it("removes unsafe control characters while preserving newlines and tabs", () => {
     const output = guardHopeReplyLength("Hello\u0000 Hope.\nNext\tstep.\u007f", "sky-school-tutor");
