@@ -40,6 +40,22 @@ describe("LLM aggregate token usage", () => {
     expect(stats.usageRecordCount).toBe(0);
   });
 
+  it("rejects a usage record that would overflow cumulative safe-integer totals", () => {
+    expect(recordLlmUsage({
+      prompt_tokens: Number.MAX_SAFE_INTEGER,
+      completion_tokens: 0,
+      total_tokens: Number.MAX_SAFE_INTEGER,
+    })).toBe(true);
+
+    expect(recordLlmUsage({ prompt_tokens: 1, completion_tokens: 0, total_tokens: 1 })).toBe(false);
+
+    const stats = getLlmRuntimeStats(config);
+    expect(stats.promptTokenTotal).toBe(Number.MAX_SAFE_INTEGER);
+    expect(stats.completionTokenTotal).toBe(0);
+    expect(stats.totalTokenTotal).toBe(Number.MAX_SAFE_INTEGER);
+    expect(stats.usageRecordCount).toBe(1);
+  });
+
   it("resets aggregate usage counters", () => {
     recordLlmUsage({ prompt_tokens: 2, completion_tokens: 1, total_tokens: 3 });
     resetLlmStatsForTests();
