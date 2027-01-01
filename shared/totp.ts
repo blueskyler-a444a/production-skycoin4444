@@ -6,6 +6,9 @@ const DIGITS = 6;
 const WINDOW = 1;
 
 export function generateTotpSecret(bytes = 20): string {
+  if (!Number.isInteger(bytes) || bytes < 16) {
+    throw new Error("TOTP secret must be at least 16 bytes");
+  }
   return base32Encode(randomBytes(bytes));
 }
 
@@ -15,6 +18,9 @@ export function totpAt(secret: string, atMs = Date.now()): string {
 }
 
 export function verifyTotp(secret: string, code: string, atMs = Date.now()): boolean {
+  // Fail closed: an empty/corrupt stored secret must never verify, since the
+  // code for an empty HMAC key is publicly predictable.
+  if (base32Decode(String(secret ?? "")).length < 10) return false;
   const trimmed = String(code ?? "").replace(/\s+/g, "");
   if (!/^\d{6}$/.test(trimmed)) return false;
   const expected = Buffer.from(trimmed);
@@ -40,6 +46,7 @@ export function totpOtpauthUrl(secret: string, account: string, issuer = "SKYCOI
 
 function hotp(secret: string, counter: number): string {
   const key = base32Decode(secret);
+  if (key.length < 10) throw new Error("TOTP secret is missing or too short");
   const buf = Buffer.alloc(8);
   buf.writeUInt32BE(Math.floor(counter / 0x1_0000_0000), 0);
   buf.writeUInt32BE(counter >>> 0, 4);
