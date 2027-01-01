@@ -353,16 +353,15 @@ export function parseVoiceCommand(raw: string): ParsedVoiceCommand {
     if (betAmount && betAmount > 0) {
       return {
         ...base,
-        kind: "gaming-bet",
-        amount: betAmount,
-        route: "/gaming",
-        label: `Bet ${betAmount} SKY444T`,
+        kind: "navigate",
+        route: "/play",
+        label: "Wagering is disabled — skill games",
       };
     }
   }
 
   if (includesFuzzy(normalized, "cash out") || includesFuzzy(normalized, "cashout")) {
-    return { ...base, kind: "gaming-action", gamingAction: "cash-out", route: "/gaming", label: "Cash out" };
+    return { ...base, kind: "navigate", route: "/play", label: "Wagering is disabled — skill games" };
   }
   if (includesFuzzy(normalized, "switch game")) {
     return { ...base, kind: "gaming-action", gamingAction: "switch-game", route: "/gaming", label: "Switch game" };
@@ -371,24 +370,24 @@ export function parseVoiceCommand(raw: string): ParsedVoiceCommand {
     return { ...base, kind: "gaming-action", gamingAction: "check-balance", route: "/gaming", label: "Check balance" };
   }
   if (includesFuzzy(normalized, "claim bonus")) {
-    return { ...base, kind: "gaming-action", gamingAction: "claim-bonus", route: "/gaming", label: "Claim bonus" };
+    return { ...base, kind: "navigate", route: "/play", label: "Skill games" };
   }
 
   const tokens = normalized.split(" ");
   if (normalized === "roll" || tokens.includes("roll")) {
-    return { ...base, kind: "gaming-play", playKind: "roll", route: "/gaming", label: "Roll" };
+    return { ...base, kind: "gaming-play", playKind: "play", route: "/play", label: "Skill games" };
   }
   if (normalized === "spin" || tokens.includes("spin")) {
-    return { ...base, kind: "gaming-play", playKind: "spin", route: "/gaming", label: "Spin" };
+    return { ...base, kind: "gaming-play", playKind: "play", route: "/play", label: "Skill games" };
   }
   if (includesFuzzy(normalized, "drop ball") || normalized === "drop") {
-    return { ...base, kind: "gaming-play", playKind: "drop", route: "/gaming", label: "Drop ball" };
+    return { ...base, kind: "gaming-play", playKind: "play", route: "/play", label: "Skill games" };
   }
   if (normalized === "flip" || tokens.includes("flip") || includesFuzzy(normalized, "flip coin")) {
-    return { ...base, kind: "gaming-play", playKind: "flip", route: "/gaming", label: "Flip" };
+    return { ...base, kind: "gaming-play", playKind: "play", route: "/play", label: "Skill games" };
   }
   if (normalized === "play" || tokens.includes("play")) {
-    return { ...base, kind: "gaming-play", playKind: "play", route: "/gaming", label: "Play" };
+    return { ...base, kind: "gaming-play", playKind: "play", route: "/play", label: "Play skill games" };
   }
 
   if (normalized === "scroll down" || normalized === "down" || normalized.includes("scroll down")) {
@@ -431,7 +430,7 @@ export function parseVoiceCommand(raw: string): ParsedVoiceCommand {
 export const VOICE_HELP_LINES = [
   "Go to dating, spoil, buy date, or date raffle",
   "Send girl 500, tip 500, spoil 500 — then say confirm or send it",
-  "Go to gaming, bet 5, roll, spin, flip, play, drop ball, cash out, check balance",
+  "Go to play, play skill games, check balance",
   "Go to hangouts, reels, creator studio, leaderboards, quests, mistake jar, referrals, activity, litty, super shop, token store, sky school, or hope ai",
   "Open explore to see every ecosystem area",
   "Hawking mode, switch mode, accessibility mode",
