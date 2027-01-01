@@ -16,8 +16,8 @@ test("Sprint 88 wires live home pulse, search catalog, OG tags, and fail-closed 
 
   assert.match(home, /HomeLiveHero/);
   assert.match(hero, /platform\.homePulse/);
-  assert.match(hero, /pill-blackjack/);
-  assert.match(hero, /Blackjack/);
+  assert.match(hero, /pill-living/);
+  assert.doesNotMatch(hero, /Blackjack/);
   assert.match(hero, /Daily Wheel/);
   assert.match(hero, /Litty Lounge \(21\+\)/);
   assert.match(hero, /Sandbox/);
