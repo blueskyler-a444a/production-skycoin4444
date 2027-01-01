@@ -5,7 +5,6 @@ import { GUEST_PLAY_GAMES } from "@shared/guest-play";
 import { ROULETTE_BET_TYPES } from "@shared/guest-roulette";
 import * as guestPlay from "./guest-play-store";
 import * as guestCasino from "./guest-casino-store";
-import * as guestOriginals from "./guest-originals-store";
 
 const tokenSchema = z.string().min(20).max(512);
 const clientSeedSchema = z.string().max(64).regex(/^[A-Za-z0-9._:-]+$/, "Client seed contains unsupported characters.");
