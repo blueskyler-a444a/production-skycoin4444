@@ -26,8 +26,8 @@ test('email login is flagged, hashed, and reported without replacing PGP', () =>
   assert.match(read('server/_core/canonical-origin.ts'), /skycoin4444\.net/);
   assert.match(read('server/_core/email-auth.ts'), /Admin accounts sign in with PGP only/);
   assert.match(read('server/_core/email-auth.ts'), /PGP account without a password/);
-  assert.match(read('client/src/components/LoginHub.tsx'), /href="\/arcade"/);
-  assert.match(read('client/src/components/LoginHub.tsx'), /href="\/game\/blackjack"/);
+  assert.match(read('client/src/components/LoginHub.tsx'), /href="\/play"/);
+  assert.doesNotMatch(read('client/src/components/LoginHub.tsx'), /href="\/game\/blackjack"/);
   assert.match(read('.env.example'), /ENABLE_EMAIL_LOGIN=false/);
   assert.match(read('.env.example'), /RESEND_API_KEY=/);
   assert.doesNotMatch(read('.env.example'), /RESEND_API_KEY=.+/);

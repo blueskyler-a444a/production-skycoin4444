@@ -42,21 +42,21 @@ describe("voiceCommandParser", () => {
     expect(parseVoiceCommand("tip five hundred").amount).toBe(500);
   });
 
-  it("parses gaming bets, roll, spin, and hawking mode", () => {
-    expect(parseVoiceCommand("bet 5")).toMatchObject({ kind: "gaming-bet", amount: 5, route: "/gaming" });
-    expect(parseVoiceCommand("bet five")).toMatchObject({ kind: "gaming-bet", amount: 5 });
-    expect(parseVoiceCommand("wager 10")).toMatchObject({ kind: "gaming-bet", amount: 10 });
-    expect(parseVoiceCommand("roll").kind).toBe("gaming-play");
-    expect(parseVoiceCommand("spin").playKind).toBe("spin");
-    expect(parseVoiceCommand("flip").playKind).toBe("flip");
-    expect(parseVoiceCommand("flip coin").playKind).toBe("flip");
-    expect(parseVoiceCommand("drop ball").playKind).toBe("drop");
-    expect(parseVoiceCommand("cash out").gamingAction).toBe("cash-out");
-    expect(parseVoiceCommand("play").playKind).toBe("play");
+  it("routes wagering voice aliases to skill games, parses hawking mode", () => {
+    expect(parseVoiceCommand("bet 5")).toMatchObject({ kind: "navigate", route: "/play" });
+    expect(parseVoiceCommand("bet five")).toMatchObject({ kind: "navigate", route: "/play" });
+    expect(parseVoiceCommand("wager 10")).toMatchObject({ kind: "navigate", route: "/play" });
+    expect(parseVoiceCommand("roll").route).toBe("/play");
+    expect(parseVoiceCommand("spin").route).toBe("/play");
+    expect(parseVoiceCommand("flip").route).toBe("/play");
+    expect(parseVoiceCommand("flip coin").route).toBe("/play");
+    expect(parseVoiceCommand("drop ball").route).toBe("/play");
+    expect(parseVoiceCommand("cash out")).toMatchObject({ kind: "navigate", route: "/play" });
+    expect(parseVoiceCommand("play")).toMatchObject({ playKind: "play", route: "/play" });
     expect(parseVoiceCommand("hawking mode").kind).toBe("hawking");
     expect(parseVoiceCommand("switch mode").kind).toBe("hawking");
     expect(parseVoiceCommand("accessibility mode").kind).toBe("hawking");
-    expect(parseVoiceCommand("gamble for charity").route).toBe("/gaming");
+    expect(parseVoiceCommand("gamble for charity").route).toBe("/charity");
   });
 
   it("parses general navigation, scroll, back, and help", () => {

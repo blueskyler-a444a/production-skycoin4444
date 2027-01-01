@@ -85,8 +85,8 @@ const ROUTE_MAP: Record<string, string> = {
   // Gaming
   "gaming": "/gaming",
   "games": "/gaming",
-  "arcade": "/arcade",
-  "play": "/arcade",
+  "arcade": "/play",
+  "play": "/play",
   // AI
   "ai engineer": "/ai-engineer",
   "ai brain": "/ai-brain",
@@ -337,14 +337,11 @@ export function buildCommands(
       action: (m) => {
         const game = m?.[1]?.toLowerCase().trim() || "";
         const gameRoutes: Record<string, string> = {
-          "snake": "/arcade",
-          "blackjack": "/arcade",
-          "dice": "/arcade",
-          "roulette": "/arcade",
-          "tic tac toe": "/arcade",
-          "tictactoe": "/arcade",
+          "snake": "/play",
+          "tic tac toe": "/play",
+          "tictactoe": "/play",
         };
-        const route = gameRoutes[game] || "/arcade";
+        const route = gameRoutes[game] || "/play";
         navigate(route);
         toast.success(`🎙️ Opening ${game || "arcade"}`);
       },
@@ -355,7 +352,7 @@ export function buildCommands(
     {
       patterns: ["open arcade", "arcade", "play games"],
       action: () => {
-        navigate("/arcade");
+        navigate("/play");
         toast.success("🎙️ Opening arcade");
       },
       description: "Open arcade",
@@ -607,3 +604,4 @@ export function useVoiceCommands(callbacks?: Parameters<typeof buildCommands>[1]
 }
 
 // VoiceState already exported above as interface
+

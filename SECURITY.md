@@ -20,7 +20,7 @@ guarantee of safety.
 - Payments, payouts, custody, minting, and mainnet operations are
   disabled/fail-closed and gated on legal review, security audits,
   custody/accounting decisions, and explicit owner approval.
-- No gambling mechanics, token pumping, fake engagement, or dark patterns.
+- No gambling mechanics (legacy wagering routes disabled, see docs/LEGACY_GAMBLING_AUDIT.md), token pumping, fake engagement, or dark patterns.
 
 ## Supported versions
 

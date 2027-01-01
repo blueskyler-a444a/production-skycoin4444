@@ -8,10 +8,10 @@ const SHELL = `<!doctype html><html><head>
   </head><body></body></html>`;
 
 describe("route-meta", () => {
-  it("returns per-route titles for hangouts, shop, and blackjack", () => {
+  it("returns per-route titles for hangouts, shop, and quick play", () => {
     expect(routeMetaForPath("/hangouts").title).toMatch(/Hangout/);
     expect(routeMetaForPath("/shop").title).toMatch(/Super Shop/);
-    expect(routeMetaForPath("/game/blackjack").title).toMatch(/Blackjack/);
+    expect(routeMetaForPath("/game/blackjack").title).not.toMatch(/Blackjack/);
     expect(routeMetaForPath("/play").title).toMatch(/Quick Play/);
     expect(routeMetaForPath("/play/snake").title).toMatch(/Snake/);
   });

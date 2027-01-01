@@ -86,15 +86,10 @@ describe("Sprint 89 guest play and blackjack", () => {
     if (migrated.success) expect(migrated.creditedSky444t).toBe(0);
   });
 
-  it("exposes public guest play procedures without a signed-in user", async () => {
-    resetGuestPlayMemoryForTests();
+  it("guestPlay wagering mutations fail closed", async () => {
     const caller = appRouter.createCaller(guestContext());
-    const started = await caller.guestPlay.start();
-    expect(started.token.length).toBeGreaterThan(20);
-    const played = await caller.guestPlay.play({ token: started.token, game: "slots", wager: 5 });
-    expect(played.success).toBe(true);
+    await expect(caller.guestPlay.start()).rejects.toThrow(/disabled/);
     await expect(caller.ecosystemPillars.wager({ game: "dice", wager: 5, causeId: "clean-water" })).rejects.toThrow();
-    await expect(caller.charityArcade.startCrash({ wager: 5 })).rejects.toThrow();
   });
 
   it("verifies a revealed server seed hash", async () => {

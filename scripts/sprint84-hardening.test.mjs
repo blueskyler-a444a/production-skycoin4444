@@ -18,7 +18,7 @@ test("Sprint 84 wires opt-in celebration FX, charity pledge cards, and page poli
   assert.match(read("client/src/lib/celebrationFx.ts"), /prefers-reduced-motion/);
   assert.match(read("client/src/hooks/useCelebrationFx.ts"), /useCelebrationFx/);
   assert.match(read("client/src/components/TipButton.tsx"), /celebrate\("tip"/);
-  assert.match(read("client/src/components/DailyWheelModal.tsx"), /celebrate\("wheel"/);
+  assert.match(read("client/src/components/DailyWheelModal.tsx"), /Daily wheel disabled/);
   assert.match(read("client/src/components/CharityArcade.tsx"), /celebrate\("arcade-win"/);
   assert.match(read("client/src/components/CharityBossGoalCard.tsx"), /celebrate\("boss-unlock"/);
   assert.match(read("client/src/pages/DatingHome.tsx"), /celebrate\("dating-match"/);

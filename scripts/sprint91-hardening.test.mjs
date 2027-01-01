@@ -11,10 +11,10 @@ test("Sprint 91 wires casino lobby, table games, tournaments, and demo-chip guar
   const roulette = read("client/src/pages/GameRoulette.tsx");
   const slots = read("client/src/pages/GameSlots.tsx");
   const about = read("client/src/pages/About.tsx");
-  assert.match(app, /path="\/casino" component=\{CasinoLobby\}/);
-  assert.match(app, /path="\/game\/video-poker" component=\{GameVideoPoker\}/);
-  assert.match(app, /path="\/game\/roulette" component=\{GameRoulette\}/);
-  assert.match(app, /path="\/game\/slots" component=\{GameSlots\}/);
+  assert.match(app, /path="\/casino">{\(\) => <Redirect to="\/play" \/>}/);
+  assert.match(app, /path="\/game\/video-poker">{\(\) => <Redirect to="\/play" \/>}/);
+  assert.match(app, /path="\/game\/roulette">{\(\) => <Redirect to="\/play" \/>}/);
+  assert.match(app, /path="\/game\/slots">{\(\) => <Redirect to="\/play" \/>}/);
   assert.match(lobby, /featured-blackjack/);
   assert.match(lobby, /Blackjack first/);
   assert.match(lobby, /Live recent wins/);
@@ -31,8 +31,8 @@ test("Sprint 91 wires casino lobby, table games, tournaments, and demo-chip guar
   assert.match(read("client/src/components/guest/SlotsMachine.tsx"), /5-reel/);
   assert.match(read("server/_core/trpc.ts"), /guestPlay.spinRoulette/);
   assert.match(read("server/_core/trpc.ts"), /guestPlay.dealVideoPoker/);
-  assert.match(app, /path="\/game\/mines" component=\{GameMines\}/);
-  assert.match(app, /path="\/game\/limbo" component=\{GameLimbo\}/);
+  assert.match(app, /path="\/game\/mines">{\(\) => <Redirect to="\/play" \/>}/);
+  assert.match(app, /path="\/game\/limbo">{\(\) => <Redirect to="\/play" \/>}/);
   assert.match(lobby, /featured-roulette/);
   assert.match(lobby, /crypto-originals-row/);
   assert.match(read("client/src/components/guest/RouletteTable.tsx"), /Hot numbers/);

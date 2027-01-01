@@ -37,10 +37,6 @@ const ROUTE_META: Record<string, RouteMeta> = {
     title: "Live & Streams · SKYCOIN4444",
     description: "Live rooms, stored streams, and watch-along sessions.",
   },
-  "/live/charity-bot": {
-    title: "Lucky the Charity Bot · SKYCOIN4444",
-    description: "Watch a labeled community bot play demo-chip blackjack for community impact points. Not a user wager.",
-  },
   "/hangouts": {
     title: "Hangout Rooms · SKYCOIN4444",
     description: "Drop-in voice and video rooms for friends, study groups, and community hangouts.",
@@ -67,11 +63,7 @@ const ROUTE_META: Record<string, RouteMeta> = {
   },
   "/gaming": {
     title: "Charity Gaming · SKYCOIN4444",
-    description: "Playable arcade, daily charity wheel, and guest sandbox spins that route attention to charity.",
-  },
-  "/arcade": {
-    title: "Arcade · SKYCOIN4444",
-    description: "Arcade previews, tournaments, and casual games. Token payouts stay disabled.",
+    description: "Skill games, daily quests, and charity impact play. No wagering.",
   },
   "/crypto": {
     title: "Sky Trading Center · SKYCOIN4444",
@@ -105,41 +97,9 @@ const ROUTE_META: Record<string, RouteMeta> = {
     title: "Quick Play · SKYCOIN4444",
     description: "Guest-friendly casual skill games with daily seeds, streaks, and leaderboards. Not wagering.",
   },
-  "/game/blackjack": {
-    title: "Blackjack · SKYCOIN4444",
-    description: "Play guest blackjack with demo chips. Real-money wagering and token payouts stay disabled.",
-  },
-  "/game/dice": {
-    title: "Dice · SKYCOIN4444",
-    description: "Guest dice table with demo chips and a public fairness verifier.",
-  },
-  "/game/crash": {
-    title: "Crash · SKYCOIN4444",
-    description: "Guest crash round with demo chips. Cash-out and token rewards stay disabled.",
-  },
-  "/game/slots": {
-    title: "Slots · SKYCOIN4444",
-    description: "Guest slots with demo chips. No cash value and no real-money wagering.",
-  },
-  "/game/roulette": {
-    title: "Roulette · SKYCOIN4444",
-    description: "Guest roulette with demo chips. Token payouts stay fail-closed.",
-  },
-  "/game/plinko": {
-    title: "Plinko · SKYCOIN4444",
-    description: "Guest plinko board with demo chips and published fairness seeds.",
-  },
-  "/game/coinflip": {
-    title: "Coin Flip · SKYCOIN4444",
-    description: "Guest coin flip with demo chips. Results stay on the sandbox ledger.",
-  },
-  "/fair": {
-    title: "Fairness Verifier · SKYCOIN4444",
-    description: "Verify a guest arcade round from the revealed server seed, client seed, and nonce.",
-  },
   "/gaming-for-charity": {
     title: "Gaming for Charity · SKYCOIN4444",
-    description: "Charity arcade previews and guest sandbox play that keep attention on giving.",
+    description: "Skill games that route attention to giving. No wagering.",
   },
   "/charity": {
     title: "Charity & Mistake Jar · SKYCOIN4444",
@@ -294,13 +254,6 @@ export function routeMetaForPath(pathname: string): RouteMeta {
     return {
       title: `${game.replace(/\b\w/g, (c) => c.toUpperCase())} · SKYCOIN4444`,
       description: "Quick Play skill game. Demo chips have no cash value.",
-    };
-  }
-  if (path.startsWith("/game/")) {
-    const game = path.slice("/game/".length).replace(/-/g, " ");
-    return {
-      title: `${game.replace(/\b\w/g, (c) => c.toUpperCase())} · SKYCOIN4444`,
-      description: "Arcade game preview. Token payouts and wagering stay disabled.",
     };
   }
   if (path.startsWith("/games/")) {

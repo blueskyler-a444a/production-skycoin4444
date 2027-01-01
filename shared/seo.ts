@@ -23,15 +23,6 @@ export const PUBLIC_SITEMAP_PATHS = [
   "/boards",
   "/languages",
   "/gaming",
-  "/arcade",
-  "/game/blackjack",
-  "/game/dice",
-  "/game/crash",
-  "/game/slots",
-  "/game/roulette",
-  "/game/plinko",
-  "/game/coinflip",
-  "/fair",
   "/charity",
   "/impact",
   "/leaderboards",
@@ -51,15 +42,7 @@ export const PUBLIC_SITEMAP_PATHS = [
 ] as const;
 
 const GAME_PATHS = new Set([
-  "/arcade",
   "/gaming",
-  "/game/blackjack",
-  "/game/dice",
-  "/game/crash",
-  "/game/slots",
-  "/game/roulette",
-  "/game/plinko",
-  "/game/coinflip",
 ]);
 
 export function robotsTxt(origin = CANONICAL_SITE_ORIGIN): string {
@@ -82,7 +65,7 @@ export function sitemapXml(origin = CANONICAL_SITE_ORIGIN, lastmod = new Date().
   const safeOrigin = origin.replace(/\/$/, "") || CANONICAL_SITE_ORIGIN;
   const urls = PUBLIC_SITEMAP_PATHS.filter((path) => !isUnpublishedPath(path)).map((path) => {
     const loc = `${safeOrigin}${path === "/" ? "/" : path}`;
-    const priority = path === "/" ? "1.0" : path.startsWith("/game/") || path === "/arcade" || path === "/shop" ? "0.8" : "0.6";
+    const priority = path === "/" ? "1.0" : path === "/shop" ? "0.8" : "0.6";
     return `  <url>\n    <loc>${escapeXml(loc)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>${priority}</priority>\n  </url>`;
   });
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
@@ -133,7 +116,7 @@ export function jsonLdForPath(
     },
   ];
 
-  if (GAME_PATHS.has(path) || path.startsWith("/game/")) {
+    if (GAME_PATHS.has(path)) {
     graph.push({
       "@type": "VideoGame",
       name: title.replace(` · ${SITE_NAME}`, ""),
@@ -173,3 +156,4 @@ function escapeXml(value: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 }
+
