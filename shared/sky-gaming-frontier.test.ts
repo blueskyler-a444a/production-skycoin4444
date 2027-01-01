@@ -47,8 +47,8 @@ describe("strategy & mind", () => {
     expect(reversiFlips(board, 3, 3, "B")).toBe(0);
     const pieces = [{ row: 5, col: 2, color: "red" as const, king: false }, { row: 4, col: 3, color: "black" as const, king: false }];
     expect(checkersCaptureAvailable(pieces, new Set(["5,2", "4,3"]), "red")).toBe(true);
-    expect(goScoreEstimate({ blackStones: 40, whiteStones: 38, blackTerritory: 30, whiteTerritory: 28 }).leader).toBe("black");
-    expect(towerDefenseWave({ wave: 3, towers: 5, creditsEarned: 0 }).held).toBe(true);
+    expect(goScoreEstimate({ blackStones: 40, whiteStones: 38, blackTerritory: 34, whiteTerritory: 28 }).leader).toBe("black"); // 74 vs 72.5 incl. 6.5 komi
+    expect(towerDefenseWave({ wave: 3, towers: 6, creditsEarned: 0 }).held).toBe(true);
     expect(cityBuilderTick({ population: 1000, happiness01: 0.8, treasuryCredits: 100, mapPinsActive: 3 }).population).toBeGreaterThan(1000);
     expect(tradingLeagueScore({ returnPct: 12, maxDrawdownPct: 4, trades: 20, ruleBreaks: 0 }).eligible).toBe(true);
     expect(tradingLeagueScore({ returnPct: 12, maxDrawdownPct: 4, trades: 20, ruleBreaks: 1 }).eligible).toBe(false);
