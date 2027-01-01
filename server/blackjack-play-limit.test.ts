@@ -27,7 +27,14 @@ function guestContext(): TrpcContext {
 async function playHands(token: string, hands: number, wager = 10) {
   let lastChips = 0;
   for (let i = 0; i < hands; i += 1) {
-    const dealt = await dealGuestBlackjack({ token, wager, clientSeed: `limit-${i}` });
+    let dealt = await dealGuestBlackjack({ token, wager, clientSeed: `limit-${i}` });
+    if (!dealt.success && dealt.chips < wager) {
+      // Random losses can drain demo chips mid-run; refill is the designed
+      // path and must not count as a daily cap or rate-limit lock.
+      const filled = await refillGuestPlayChips(token);
+      expect(filled.success, `refill before deal ${i + 1}`).toBe(true);
+      dealt = await dealGuestBlackjack({ token, wager, clientSeed: `limit-${i}-refilled` });
+    }
     expect(dealt.success, `deal ${i + 1}: ${"message" in dealt ? dealt.message : ""}`).toBe(true);
     if (!dealt.success) return lastChips;
     lastChips = dealt.chips;
