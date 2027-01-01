@@ -63,7 +63,7 @@ export default function Home() {
           <AntiPhishingPrompt />
           <FirstTimePgpOnboarding />
           <p className="mb-3 text-center font-mono text-[11px] uppercase tracking-[0.18em] text-[#00ff9d]">
-            Independent build · Early access
+            Independent build · Testnet simulation · Early access
           </p>
           <h1 className="mx-auto mb-3 max-w-3xl text-center text-[2rem] font-semibold tracking-tight text-white sm:text-4xl md:text-5xl">
             One connected home for AI, learning, markets, and community
@@ -79,9 +79,9 @@ export default function Home() {
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </Link>
-            <Link href="/game/blackjack">
-              <Button size="lg" className="h-11 rounded-xl bg-amber-300 px-6 text-sm font-semibold text-slate-950 hover:bg-amber-200" data-testid="home-blackjack-cta">
-                Play Blackjack
+            <Link href="/living">
+              <Button size="lg" className="h-11 rounded-xl bg-amber-300 px-6 text-sm font-semibold text-slate-950 hover:bg-amber-200" data-testid="home-living-cta">
+                Start the living launch
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </Link>
@@ -90,16 +90,16 @@ export default function Home() {
                 Explore
               </Button>
             </Link>
-            <Link href="/social" className="text-sm text-[#00ff9d] underline">Social</Link>
-            <Link href="/about" className="text-sm text-[#f59e0b] underline">About</Link>
-            <Link href="/system-status" className="text-sm text-slate-300 underline">System Status</Link>
-            <Link href="/status" className="text-sm text-slate-300 underline">Scorecard</Link>
-            <a href="https://github.com/blueskyler-a444a/production-skycoin4444" target="_blank" rel="noopener noreferrer" className="text-sm text-slate-300 underline">Source repository</a>
-            <Link href="/creator" className="text-sm text-cyan-300 underline">Creator tools</Link>
+            <Link href="/social" className="inline-flex min-h-[44px] items-center px-2 text-sm text-[#00ff9d] underline">Social</Link>
+            <Link href="/about" className="inline-flex min-h-[44px] items-center px-2 text-sm text-[#f59e0b] underline">About</Link>
+            <Link href="/system-status" className="inline-flex min-h-[44px] items-center px-2 text-sm text-slate-300 underline">System Status</Link>
+            <Link href="/status" className="inline-flex min-h-[44px] items-center px-2 text-sm text-slate-300 underline">Scorecard</Link>
+            <a href="https://github.com/blueskyler-a444a/production-skycoin4444" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center px-2 text-sm text-slate-300 underline">Source repository</a>
+            <Link href="/creator" className="inline-flex min-h-[44px] items-center px-2 text-sm text-cyan-300 underline">Creator tools</Link>
             <span className="hidden">{'href: "/creator"'}</span>
             <MistakeJarQuickButton />
           </div>
-          <p className="mb-8 text-center text-xs text-slate-500">No purchase required · No promised token rewards</p>
+          <p className="mb-8 text-center text-xs text-slate-500">No purchase required · SKY444T is Sepolia testnet only — no mainnet, market price, or promised returns</p>
           <div className="mx-auto mb-8 grid max-w-4xl gap-3 sm:grid-cols-3">
             {[
               { q: "What is Skycoin4444?", a: "A connected platform for AI help, shopping, learning, community, games, crypto information, and a wallet." },
@@ -164,7 +164,7 @@ export default function Home() {
         <section className="container mx-auto mb-8 max-w-5xl px-4" data-testid="home-featured-products">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-lg font-semibold text-white">Featured marketplace products</h2>
-            <Link href="/shop" className="text-sm text-cyan-300 underline">Open Market</Link>
+            <Link href="/shop" className="inline-flex min-h-[44px] items-center px-2 text-sm text-cyan-300 underline">Open Market</Link>
           </div>
           {catalog.isError && (
             <p className="text-sm text-amber-200">

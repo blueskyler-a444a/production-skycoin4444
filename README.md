@@ -9,10 +9,36 @@
 [![React](https://img.shields.io/badge/React-19-61DAFB)](https://react.dev/)
 [![Security](https://img.shields.io/badge/Security-Security--First-green)](./SECURITY.md)
 
-**Website:** https://skycoin4444.com  
+**Website:** Not deployed from this repository yet — Railway staging is prepared but not live (see Current status).  
 **GitHub:** https://github.com/blueskyler-a444a/production-skycoin4444
 
 ---
+
+## 📌 Current status (2027-01-01)
+
+- `main` contains merged PRs **#267–#280** plus follow-up sprint work
+  (paper-trading AI, agent layer, super-app areas, SkyGaming/SkyLive depth,
+  staging plan, blockchain/mainnet-readiness gates, Wave 1 depth,
+  persistence scaffolding, living launch, HOPE brief/away report, wiring,
+  per-user persistence, staging readiness, CSP tightening, founding-user
+  readiness, and first-impression polish). Merged + CI-green is **not**
+  deployed or operational.
+- **Testnet/simulation only:** SKY444T is Ethereum Sepolia testnet. No
+  mainnet, exchange listing, real-money trading, market price, or promised
+  returns. Simulated credits and disclosed AI agents throughout.
+- **Not deployed:** Railway staging is prepared (`.env.railway.staging.example`,
+  `docs/TESTNET_STAGING_RUNBOOK.md`, `docs/STAGING_DRY_RUN_OPERATOR_CHECKLIST.md`)
+  but no staging environment exists yet. Hosting, domain, budget cap, and
+  public-deployment approval are owner decisions. Wave 1 persistence stays
+  in-memory until the manual migration (`drizzle/manual/0058_wave1_persistence.sql`)
+  is hand-applied and verified in staging.
+- **Guardrails:** lawful build only; no gambling mechanics or gambling CTAs,
+  no token pumping, no fake engagement, no dark patterns; paper trading is
+  simulated with risk limits; agents are disclosed with tiered autonomy
+  (routine actions capped, critical actions human-approved, agents cannot
+  final-ban); payments/custody/minting/mainnet fail closed pending legal
+  review, audits, and explicit owner approval.
+- Security reporting and supported versions: see `SECURITY.md`.
 
 ## 🌎 Project Overview
 
@@ -159,6 +185,7 @@ git clone https://github.com/blueskyler-a444a/production-skycoin4444.git
 
 cd production-skycoin4444
 
+corepack enable  # pnpm is pinned via packageManager (pnpm@10.4.1)
 pnpm install --frozen-lockfile
 
 cp .env.example .env
@@ -173,6 +200,15 @@ Never use production credentials in local development.
 ```bash
 pnpm dev
 ```
+
+Then open the local URL the server prints and try `/living` for the
+living launch, HOPE brief, Wave 1 rooms, and founding-user preview.
+Without a database, health/readiness endpoints report degraded and
+Wave 1 state is in-memory demo state that resets on restart — that is
+expected locally and is labeled in the UI. Use dummy testnet values
+from `.env.staging.example` / `.env.railway.staging.example` for shape;
+never put real secrets, payments, custody, or mainnet settings in a
+local or staging environment.
 
 ### Run quality checks
 
@@ -337,7 +373,7 @@ Contributions should prioritize maintainability, accessibility, security, transp
 
 ## 🔗 Official Project Links
 
-- **Website:** https://skycoin4444.com
+- **Website:** Not deployed from this repository yet (Railway staging planned, not live)
 - **GitHub Repository:** https://github.com/blueskyler-a444a/production-skycoin4444
 - **Founder Website:** https://skylerbluespillers.online
 - **Founder GitHub:** https://github.com/blueskyler-a444a
