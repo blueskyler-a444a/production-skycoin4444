@@ -8,7 +8,7 @@ import {
   GraduationCap,
   HandHeart,
   ShoppingBag,
-  Spade,
+  Sparkles,
   Users,
   Vote,
   Zap,
@@ -16,7 +16,7 @@ import {
 import { trpc } from "@/lib/trpc";
 
 const PILLS = [
-  { href: "/game/blackjack", label: "Play Blackjack", icon: Spade, testId: "pill-blackjack" },
+  { href: "/living", label: "Living launch", icon: Sparkles, testId: "pill-living" },
   { href: "/arcade", label: "Arcade", icon: Gamepad2, testId: "pill-arcade" },
   { href: "/play", label: "Quick Play", icon: Gamepad2, testId: "pill-quick-play" },
   { href: "/gaming", label: "Daily Wheel", icon: Zap, testId: "pill-daily-wheel" },
@@ -107,17 +107,17 @@ export function HomeLiveHero() {
           <p className="font-mono text-2xl font-bold text-white sm:text-3xl">
             {loading ? "…" : failed ? "—" : (data?.recentWins.length ?? 0).toLocaleString()}
           </p>
-          <p className="mt-1 text-[11px] uppercase tracking-wider text-slate-400">Recent wins</p>
+          <p className="mt-1 text-[11px] uppercase tracking-wider text-slate-400">Recent highlights</p>
         </article>
       </div>
 
       <div className="mt-3 rounded-2xl border border-white/10 bg-black/30 p-3" data-testid="home-recent-wins">
         {loading ? (
-          <p className="text-xs text-slate-500">Loading recorded wins…</p>
+          <p className="text-xs text-slate-500">Loading recorded highlights…</p>
         ) : failed ? (
-          <p className="text-xs text-slate-500">Recent wins unavailable.</p>
+          <p className="text-xs text-slate-500">Recent highlights unavailable.</p>
         ) : (data?.recentWins.length ?? 0) === 0 ? (
-          <p className="text-xs text-slate-400">No recent wins recorded yet. Play, tip, or join a squad to write the first one.</p>
+          <p className="text-xs text-slate-400">No recent highlights recorded yet. Learn, create, or join the community to write the first one.</p>
         ) : (
           <ul className="space-y-1.5">
             {data?.recentWins.map((win) => (
@@ -143,8 +143,8 @@ export function HomeLiveHero() {
             data-testid={pill.testId}
             className={
               index === 0
-                ? "inline-flex items-center gap-1.5 rounded-full border border-amber-300/70 bg-amber-300 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-amber-200"
-                : "inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-white hover:border-cyan-400/50 hover:bg-cyan-400/10"
+                ? "inline-flex items-center gap-1.5 rounded-full border border-amber-300/70 bg-amber-300 min-h-[44px] px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-amber-200"
+                : "inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 min-h-[44px] px-3 py-2 text-xs font-semibold text-white hover:border-cyan-400/50 hover:bg-cyan-400/10"
             }
           >
             <pill.icon className={index === 0 ? "h-3.5 w-3.5 text-slate-950" : "h-3.5 w-3.5 text-cyan-300"} />
