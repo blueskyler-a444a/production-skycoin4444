@@ -7,7 +7,7 @@ import { useState } from "react";
 import { SkyCard } from "./SkyPrimitives";
 import { TrustLabel } from "./Wave1Screens";
 import { ASIA_LANGUAGES, aiTutorPlan, NAME_CANDIDATES } from "@shared/asia-language";
-import { dailyLegacyEgg } from "@shared/asia-language-legacy";
+import { dailyLegacyEgg } from "@shared/legacy-easter-eggs";
 
 export function AsiaLegacyPanel() {
   const [revealed, setRevealed] = useState(false);
