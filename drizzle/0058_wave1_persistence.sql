@@ -1,7 +1,6 @@
--- Wave 1 persistence (additive only). REVIEWED DRAFT: regenerate/verify with
--- drizzle-kit from drizzle/schema-wave1.ts and journal it before staging.
--- Do NOT run against production. Simulated credits only.
-CREATE TABLE `wave1_ledger` (
+-- Wave 1 persistence (additive only, journaled as 0058).
+-- Simulated credits only; staging first, never production without approval/backup.
+CREATE TABLE IF NOT EXISTS `wave1_ledger` (
   `id` varchar(64) NOT NULL,
   `user_id` varchar(64) NOT NULL,
   `area` enum('shop','identity','hope','community','skychat','skyschool','agents','charity') NOT NULL,
@@ -17,7 +16,7 @@ CREATE TABLE `wave1_ledger` (
   KEY `wave1_ledger_order_idx` (`order_id`)
 );
 --> statement-breakpoint
-CREATE TABLE `wave1_entitlements` (
+CREATE TABLE IF NOT EXISTS `wave1_entitlements` (
   `id` varchar(64) NOT NULL,
   `user_id` varchar(64) NOT NULL,
   `area` enum('shop','identity','hope','community','skychat','skyschool','agents','charity') NOT NULL,
@@ -29,7 +28,7 @@ CREATE TABLE `wave1_entitlements` (
   KEY `wave1_entitlements_user_idx` (`user_id`)
 );
 --> statement-breakpoint
-CREATE TABLE `wave1_agent_grants` (
+CREATE TABLE IF NOT EXISTS `wave1_agent_grants` (
   `id` varchar(64) NOT NULL,
   `user_id` varchar(64) NOT NULL,
   `agent_id` varchar(64) NOT NULL,
@@ -43,7 +42,7 @@ CREATE TABLE `wave1_agent_grants` (
   KEY `wave1_agent_grants_user_idx` (`user_id`)
 );
 --> statement-breakpoint
-CREATE TABLE `wave1_receipts` (
+CREATE TABLE IF NOT EXISTS `wave1_receipts` (
   `id` varchar(64) NOT NULL,
   `area` enum('shop','identity','hope','community','skychat','skyschool','agents','charity') NOT NULL,
   `hash` varchar(64) NOT NULL,
@@ -54,7 +53,7 @@ CREATE TABLE `wave1_receipts` (
   UNIQUE KEY `wave1_receipts_hash_uq` (`hash`)
 );
 --> statement-breakpoint
-CREATE TABLE `wave1_notifications` (
+CREATE TABLE IF NOT EXISTS `wave1_notifications` (
   `id` varchar(64) NOT NULL,
   `user_id` varchar(64) NOT NULL,
   `area` enum('shop','identity','hope','community','skychat','skyschool','agents','charity') NOT NULL,
@@ -66,7 +65,7 @@ CREATE TABLE `wave1_notifications` (
   KEY `wave1_notifications_user_idx` (`user_id`,`created_at`)
 );
 --> statement-breakpoint
-CREATE TABLE `wave1_state_snapshots` (
+CREATE TABLE IF NOT EXISTS `wave1_state_snapshots` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `user_id` varchar(64) NOT NULL,
   `namespace` varchar(64) NOT NULL,
