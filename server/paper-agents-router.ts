@@ -16,6 +16,7 @@ import {
 } from "@shared/paper-trading";
 import { createEcosystemAgents } from "@shared/agent-runtime";
 import { AGENT_PERSONAS, simulateEconomyDay } from "@shared/living-ecosystem";
+import { dailyQuests, hopeDailyBrief } from "@shared/engagement-plus";
 
 /**
  * Paper-trading automation + ecosystem agent layer.
@@ -85,6 +86,21 @@ export const paperAgentsRouter = router({
           advisor: mockAdvisor,
         });
       }),
+  }),
+  engagement: router({
+    dailyQuests: publicProcedure
+      .input(z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).optional())
+      .query(({ input }) => dailyQuests(input?.date ?? new Date().toISOString().slice(0, 10))),
+    dailyBrief: publicProcedure
+      .input(z.object({ name: z.string().max(40).default("friend"), streak: z.number().int().min(0).default(0) }).optional())
+      .query(({ input }) => ({
+        brief: hopeDailyBrief({
+          name: input?.name ?? "friend",
+          quests: dailyQuests(new Date().toISOString().slice(0, 10)),
+          streak: input?.streak ?? 0,
+          coopPct: 0,
+        }),
+      })),
   }),
   economy: router({
     dashboard: publicProcedure.query(() => simulateEconomyDay().dashboard()),
