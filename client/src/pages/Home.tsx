@@ -63,7 +63,7 @@ export default function Home() {
           <AntiPhishingPrompt />
           <FirstTimePgpOnboarding />
           <p className="mb-3 text-center font-mono text-[11px] uppercase tracking-[0.18em] text-[#00ff9d]">
-            Independent build · Testnet simulation · Early access
+            Independent build · Early access · Testnet simulation
           </p>
           <h1 className="mx-auto mb-3 max-w-3xl text-center text-[2rem] font-semibold tracking-tight text-white sm:text-4xl md:text-5xl">
             One connected home for AI, learning, markets, and community
