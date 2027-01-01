@@ -1,4 +1,6 @@
--- Wave 1 persistence (additive only, journaled as 0058).
+-- Wave 1 persistence (additive only, MANUAL migration 0058 - not journaled).
+-- Do NOT auto-apply: journaling this broke CI migrate in PR #273.
+-- Apply by hand in staging and verify per docs/STAGING_WAVE1_PERSISTENCE.md.
 -- Simulated credits only; staging first, never production without approval/backup.
 CREATE TABLE IF NOT EXISTS `wave1_ledger` (
   `id` varchar(64) NOT NULL,
@@ -47,7 +49,7 @@ CREATE TABLE IF NOT EXISTS `wave1_receipts` (
   `area` enum('shop','identity','hope','community','skychat','skyschool','agents','charity') NOT NULL,
   `hash` varchar(64) NOT NULL,
   `prev_hash` varchar(64) NOT NULL,
-  `payload` json NOT NULL,
+  `payload` text NOT NULL,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `wave1_receipts_hash_uq` (`hash`)
