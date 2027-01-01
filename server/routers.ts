@@ -165,6 +165,7 @@ import { paperAgentsRouter } from "./paper-agents-router";
 import { livingLaunchRouter } from "./living-launch-router";
 import { hopeBriefRouter } from "./hope-brief-router";
 import { wave1Router } from "./wave1-router";
+import { foundingUsersRouter } from "./founding-users-router";
 import { sprint86Router } from "./sprint86-router";
 import { memeCoinsRouter } from "./meme-coin-router";
 import { communityVoteRouter, walletsRouter } from "./community-vote-router";
@@ -236,6 +237,7 @@ export const appRouter = router({
   livingLaunch: livingLaunchRouter,
   hopeBrief: hopeBriefRouter,
   wave1: wave1Router,
+  foundingUsers: foundingUsersRouter,
   memeCoins: memeCoinsRouter,
   quests: starterQuestsRouter,
   squads: squadsRouter,
