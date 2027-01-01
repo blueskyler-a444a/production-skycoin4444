@@ -20,6 +20,31 @@ import { dailyQuests, hopeDailyBrief } from "@shared/engagement-plus";
 import { searchCatalog, UnifiedShop } from "@shared/unified-shop";
 import { EcosystemHubs } from "@shared/hubs";
 import { EcosystemEconomy } from "@shared/living-ecosystem";
+import {
+  SUPER_APP_AREAS,
+  economyHealth,
+  hopeNextActions,
+  overviewHome,
+  personalizedShelves,
+  progression,
+  strategyLeague,
+  utilityDropChoices,
+} from "@shared/super-app";
+import {
+  INVESTOR_DISCLAIMER,
+  creatorStudio,
+  developerApp,
+  eventBooking,
+  familyControls,
+  gigMatch,
+  hopeChatAssist,
+  milestoneTracker,
+  projectValueMonitor,
+  rarityMonitor,
+  roomDirectory,
+  supportRouting,
+  tournament,
+} from "@shared/expansion-areas";
 
 /**
  * Paper-trading automation + ecosystem agent layer.
@@ -134,6 +159,149 @@ export const paperAgentsRouter = router({
   economy: router({
     dashboard: publicProcedure.query(() => simulateEconomyDay().dashboard()),
     personas: publicProcedure.query(() => AGENT_PERSONAS),
+  }),
+  /** The 17 super-app areas (shared/super-app.ts). Simulated only. */
+  superApp: router({
+    areas: publicProcedure.query(() => SUPER_APP_AREAS),
+    overview: publicProcedure
+      .input(z.object({
+        name: z.string().max(40).default("friend"),
+        streak: z.number().int().min(0).default(0),
+        questsDone: z.number().int().min(0).default(0),
+        questsTotal: z.number().int().min(0).max(20).default(3),
+        karma: z.number().int().min(0).default(0),
+        balanceCredits: z.number().min(0).default(0),
+        coopPct: z.number().min(0).max(100).default(0),
+      }).optional())
+      .query(({ input }) => overviewHome({
+        name: input?.name ?? "friend",
+        streak: input?.streak ?? 0,
+        graceDays: 1,
+        questsDone: input?.questsDone ?? 0,
+        questsTotal: input?.questsTotal ?? 3,
+        karma: input?.karma ?? 0,
+        balanceCredits: input?.balanceCredits ?? 0,
+        coopPct: input?.coopPct ?? 0,
+        agentEvents: AGENT_PERSONAS.slice(0, 3).map((p, i) => ({
+          agent: p.displayName,
+          text: "standing by to help (simulated activity)",
+          at: Date.now() - i * 60000,
+        })),
+      })),
+    shelves: publicProcedure
+      .input(z.object({
+        interests: z.array(z.string().max(40)).max(20).default([]),
+        questKindsDone: z.array(z.string().max(40)).max(10).default([]),
+      }).optional())
+      .query(({ input }) => personalizedShelves({
+        interests: input?.interests ?? [],
+        questKindsDone: input?.questKindsDone ?? [],
+      })),
+    hopeActions: publicProcedure
+      .input(z.object({
+        questsLeft: z.number().int().min(0).default(0),
+        approvalsWaiting: z.number().int().min(0).default(0),
+        lessonReady: z.boolean().default(false),
+        coopPct: z.number().min(0).max(100).default(0),
+        streakAtRisk: z.boolean().default(false),
+      }).optional())
+      .query(({ input }) => hopeNextActions({
+        questsLeft: input?.questsLeft ?? 0,
+        approvalsWaiting: input?.approvalsWaiting ?? 0,
+        lessonReady: input?.lessonReady ?? false,
+        coopPct: input?.coopPct ?? 0,
+        streakAtRisk: input?.streakAtRisk ?? false,
+      })),
+    economyHealth: publicProcedure.query(() => {
+      const d = simulateEconomyDay().dashboard() as unknown as Record<string, number>;
+      return economyHealth({
+        issued: d.issued ?? 0,
+        circulating: d.balancesTotal ?? 0,
+        treasury: d.treasury ?? 0,
+        charity: d.charityPool ?? 0,
+        burned: d.burned ?? 0,
+        activeUsers: d.activeUsers ?? 0,
+        coopPct: 0,
+      });
+    }),
+    league: publicProcedure
+      .input(z.array(z.object({
+        userId: z.string().max(64),
+        strategy: z.string().max(64),
+        returnPct: z.number(),
+        maxDrawdownPct: z.number(),
+        trades: z.number().int().min(0),
+      })).max(200))
+      .query(({ input }) => strategyLeague(input)),
+    progression: publicProcedure
+      .input(z.object({ karma: z.number().int().min(0).default(0), dropKind: z.string().max(40).default("general") }).optional())
+      .query(({ input }) => ({
+        progression: progression(input?.karma ?? 0),
+        utilityDrops: utilityDropChoices(input?.dropKind ?? "general"),
+      })),
+  }),
+  /** Expansion areas: messaging, social+, investors monitor, missing areas. */
+  expansion: router({
+    investorDisclaimer: publicProcedure.query(() => ({ disclaimer: INVESTOR_DISCLAIMER })),
+    rooms: publicProcedure.query(() => roomDirectory(SUPER_APP_AREAS.map((a) => a.id))),
+    hopeAssist: publicProcedure
+      .input(z.object({ kind: z.enum(["summarize", "translate", "draft"]), text: z.string().min(1).max(4000), targetLanguage: z.string().max(10).optional() }))
+      .query(({ input }) => hopeChatAssist(input.kind, input.text, input.targetLanguage)),
+    // Metrics are caller-supplied operational facts; the monitor adds no
+    // valuation, price, or return fields — by construction.
+    valueMonitor: publicProcedure
+      .input(z.object({
+        activeUsers: z.number().int().min(0), utilityCirculationCredits: z.number().min(0),
+        testnetVolume: z.number().min(0), coursesCompleted: z.number().int().min(0),
+        charityCreditsModeled: z.number().min(0), agentTasksCompleted: z.number().int().min(0),
+        treasuryCredits: z.number().min(0), supplyMinted: z.number().min(0),
+        supplyCirculating: z.number().min(0), supplyBurned: z.number().min(0),
+        asOf: z.string().max(40),
+      }))
+      .query(({ input }) => projectValueMonitor(input)),
+    rarity: publicProcedure
+      .input(z.array(z.object({
+        id: z.string().max(64), name: z.string().max(120),
+        totalSupply: z.number().int().min(0), claimed: z.number().int().min(0),
+        traits: z.record(z.string(), z.string()), owners: z.record(z.string(), z.number().int().min(0)),
+      })).max(200))
+      .query(({ input }) => rarityMonitor(input)),
+    milestones: publicProcedure
+      .input(z.array(z.object({
+        id: z.string().max(64), title: z.string().max(200),
+        status: z.enum(["shipped", "in-progress", "planned"]), evidence: z.string().max(500).optional(),
+      })).max(200))
+      .query(({ input }) => milestoneTracker(input)),
+    creatorStudio: publicProcedure
+      .input(z.object({ posts: z.number().int().min(0), streams: z.number().int().min(0), salesCredits: z.number().min(0), students: z.number().int().min(0), scheduled: z.number().int().min(0) }))
+      .query(({ input }) => creatorStudio(input)),
+    eventBooking: publicProcedure
+      .input(z.object({
+        event: z.object({ id: z.string().max(64), title: z.string().max(200), city: z.string().max(80), kind: z.enum(["meetup", "chess", "networking", "charity"]), capacity: z.number().int().min(1), ticketCredits: z.number().min(0), karmaReward: z.number().min(0) }),
+        booked: z.number().int().min(0), personhoodVerified: z.boolean(), balanceCredits: z.number().min(0),
+      }))
+      .query(({ input }) => eventBooking(input.event, input)),
+    gigMatch: publicProcedure
+      .input(z.object({
+        gig: z.object({ id: z.string().max(64), title: z.string().max(200), budgetCredits: z.number().min(0), requiredSkills: z.array(z.string().max(60)).max(20), humanOrAgent: z.enum(["human", "agent", "either"]) }),
+        skills: z.array(z.string().max(60)).max(50), reputation01: z.number().min(0).max(1), isAgent: z.boolean(),
+      }))
+      .query(({ input }) => gigMatch(input.gig, input)),
+    familyControls: protectedProcedure
+      .input(z.object({ kidIds: z.array(z.string().max(64)).max(10), allowanceCapCredits: z.number().min(0).max(200).default(50) }))
+      .query(({ ctx, input }) => familyControls(String(ctx.user?.id ?? "parent"), input.kidIds, input.allowanceCapCredits)),
+    tournament: publicProcedure
+      .input(z.object({ game: z.enum(["chess", "strategy", "prediction"]), entrants: z.number().int().min(2).max(10000), rounds: z.number().int().min(1).max(20) }))
+      .query(({ input }) => tournament(input)),
+    developerApp: publicProcedure
+      .input(z.object({ appId: z.string().max(64), scopes: z.array(z.string().max(60)).max(20), revenueSharePct: z.number().min(0).max(90).optional() }))
+      .query(({ input }) => developerApp(input)),
+    supportRouting: publicProcedure
+      .input(z.object({
+        ticket: z.object({ id: z.string().max(64), topic: z.string().max(200), openedAt: z.number(), status: z.enum(["hope", "human", "resolved"]), severity: z.enum(["low", "high"]) }),
+        hopeConfidence01: z.number().min(0).max(1), userAskedForHuman: z.boolean(),
+      }))
+      .query(({ input }) => supportRouting(input.ticket, input)),
   }),
   agents: router({
     list: publicProcedure.query(() => ({
