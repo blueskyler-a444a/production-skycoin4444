@@ -19,13 +19,10 @@ export function LoginHub({ initialMode }: { initialMode: "login" | "register" })
             Email is the simpler default for new users. PGP Decrypt-a-Code stays available as an equal option. If this email already belongs to a PGP account, use the PGP tab or add a password in Settings after signing in with PGP. Admin access stays PGP-only. Guests can still browse and play demo games without signing in.
           </p>
           <p className="text-sm">
-            <Link href="/arcade" className="text-[#00ff9d] underline" data-testid="login-guest-play">
+            <Link href="/play" className="text-[#00ff9d] underline" data-testid="login-guest-play">
               Play games without signing in
             </Link>
             {" · "}
-            <Link href="/game/blackjack" className="text-[#00ff9d] underline" data-testid="login-guest-blackjack">
-              Blackjack
-            </Link>
           </p>
         </div>
         <div className="grid grid-cols-2 gap-2" data-testid="login-method-tabs">

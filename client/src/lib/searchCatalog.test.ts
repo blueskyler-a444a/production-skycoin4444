@@ -9,16 +9,16 @@ describe("searchCatalog", () => {
       expect(catalog.some((entry) => entry.href === item.path), item.path).toBe(true);
     }
     expect(filterSearchCatalog("quest", catalog).some((entry) => entry.href === "/quests")).toBe(true);
-    expect(catalog.some((entry) => entry.href === "/game/blackjack")).toBe(true);
+    expect(catalog.some((entry) => entry.href === "/game/blackjack")).toBe(false);
     expect(catalog.some((entry) => entry.kind === "course")).toBe(true);
     expect(catalog.some((entry) => entry.kind === "shop")).toBe(true);
     expect(catalog.some((entry) => entry.kind === "cause")).toBe(true);
     expect(catalog.some((entry) => entry.kind === "bounty")).toBe(true);
   });
 
-  it("finds blackjack first among featured empty-query results", () => {
+  it("finds quick play first among featured empty-query results", () => {
     const results = filterSearchCatalog("", staticSearchCatalog());
-    expect(results[0]?.href).toBe("/game/blackjack");
+    expect(results[0]?.href).toBe("/play");
   });
 
   it("matches live squads and bounties without inventing rows", () => {

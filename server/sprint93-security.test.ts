@@ -107,12 +107,12 @@ describe("Sprint 93 security and SEO", () => {
 
   it("emits robots, sitemap, canonical tags, and JSON-LD for public routes", () => {
     expect(robotsTxt()).toMatch(/Sitemap: https:\/\/skycoin4444.com\/sitemap.xml/);
-    expect(sitemapXml()).toContain("https://skycoin4444.com/game/blackjack");
+    expect(sitemapXml()).not.toContain("https://skycoin4444.com/game/blackjack");
     expect(sitemapXml()).toContain("https://skycoin4444.com/shop");
-    const html = injectRouteMeta("<html><head></head><body></body></html>", "/arcade", "https://skycoin4444.com");
-    expect(html).toContain('rel="canonical" href="https://skycoin4444.com/arcade"');
+    const html = injectRouteMeta("<html><head></head><body></body></html>", "/play", "https://skycoin4444.com");
+    expect(html).toContain('rel="canonical" href="https://skycoin4444.com/play"');
     expect(html).toContain("application/ld+json");
-    expect(JSON.stringify(jsonLdForPath("/game/blackjack", "https://skycoin4444.com", { title: "Blackjack · SKYCOIN4444", description: "Guest blackjack" }))).toContain("VideoGame");
+    expect(JSON.stringify(jsonLdForPath("/gaming", "https://skycoin4444.com", { title: "Charity Gaming · SKYCOIN4444", description: "Skill games" }))).toContain("VideoGame");
     expect(requestPublicOrigin({ protocol: "http", get: () => "skycoin4444.net" }, {})).toBe("https://skycoin4444.com");
   });
 

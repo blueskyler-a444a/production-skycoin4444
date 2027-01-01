@@ -32,7 +32,7 @@
   public-deployment approval are owner decisions. Wave 1 persistence stays
   in-memory until the manual migration (`drizzle/manual/0058_wave1_persistence.sql`)
   is hand-applied and verified in staging.
-- **Guardrails:** lawful build only; no gambling mechanics or gambling CTAs,
+- **Guardrails:** lawful build only; no gambling mechanics (legacy wagering routes disabled, see docs/LEGACY_GAMBLING_AUDIT.md) or gambling CTAs,
   no token pumping, no fake engagement, no dark patterns; paper trading is
   simulated with risk limits; agents are disclosed with tiered autonomy
   (routine actions capped, critical actions human-approved, agents cannot

@@ -31,16 +31,7 @@ export type SearchEntry = {
 };
 
 const EXTRA_ROUTES: SearchEntry[] = [
-  {
-    id: "route-blackjack",
-    kind: "game",
-    label: "Blackjack",
-    description: "Blackjack table. Wagering stays fail-closed while financial features are off.",
-    href: "/game/blackjack",
-    keywords: ["blackjack", "cards", "21", "table"],
-    iconName: "Gamepad2",
-  },
-  {
+    {
     id: "route-trade-room",
     kind: "game",
     label: "Day Trade Room",
@@ -49,16 +40,7 @@ const EXTRA_ROUTES: SearchEntry[] = [
     keywords: ["trade room", "paper trading", "day trade", "sky trader"],
     iconName: "BarChart3",
   },
-  {
-    id: "route-arcade",
-    kind: "game",
-    label: "Arcade",
-    description: "Arcade previews, tournaments, and casual games.",
-    href: "/arcade",
-    keywords: ["arcade", "games", "play"],
-    iconName: "Gamepad2",
-  },
-  {
+    {
     id: "route-quick-play",
     kind: "game",
     label: "Quick Play",
@@ -103,52 +85,7 @@ const EXTRA_ROUTES: SearchEntry[] = [
     keywords: ["trump", "meme coin", "solana"],
     iconName: "BarChart3",
   },
-  {
-    id: "game-crash",
-    kind: "game",
-    label: "Crash",
-    description: "Crash game preview. Token payouts stay disabled.",
-    href: "/game/crash",
-    keywords: ["crash"],
-    iconName: "Gamepad2",
-  },
-  {
-    id: "game-slots",
-    kind: "game",
-    label: "Slots",
-    description: "Slots preview. Token payouts stay disabled.",
-    href: "/game/slots",
-    keywords: ["slots"],
-    iconName: "Gamepad2",
-  },
-  {
-    id: "game-dice",
-    kind: "game",
-    label: "Dice",
-    description: "Dice preview. Token payouts stay disabled.",
-    href: "/game/dice",
-    keywords: ["dice"],
-    iconName: "Gamepad2",
-  },
-  {
-    id: "game-roulette",
-    kind: "game",
-    label: "Roulette",
-    description: "Roulette preview. Token payouts stay disabled.",
-    href: "/game/roulette",
-    keywords: ["roulette"],
-    iconName: "Gamepad2",
-  },
-  {
-    id: "game-plinko",
-    kind: "game",
-    label: "Plinko",
-    description: "Plinko preview. Token payouts stay disabled.",
-    href: "/game/plinko",
-    keywords: ["plinko"],
-    iconName: "Gamepad2",
-  },
-];
+          ];
 
 function navToEntry(item: NavItem): SearchEntry {
   return {
@@ -276,8 +213,7 @@ export function filterSearchCatalog(
   const needle = query.trim().toLowerCase();
   if (!needle) {
     const featured = [
-      "route-blackjack",
-      "route-arcade",
+      "route-quick-play",
       "route-daily-wheel",
       "nav-hangouts",
       "nav-reels",

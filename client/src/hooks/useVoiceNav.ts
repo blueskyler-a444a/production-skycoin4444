@@ -21,7 +21,7 @@ export function useVoiceNav() {
     { pattern: /dashboard|home|main|start/i, action: () => navigate('/dashboard'), description: 'Dashboard', category: 'Navigation' },
     { pattern: /hope|code|engineer|ai|artificial/i, action: () => navigate('/engineer'), description: 'HopeAI', category: 'Navigation' },
     { pattern: /school|learn|course|education|study/i, action: () => navigate('/school'), description: 'Sky School', category: 'Navigation' },
-    { pattern: /arcade|game|play|gaming|fun/i, action: () => navigate('/arcade'), description: 'Arcade', category: 'Navigation' },
+    { pattern: /arcade|game|play|gaming|fun/i, action: () => navigate('/play'), description: 'Arcade', category: 'Navigation' },
     { pattern: /trade|trading|market|signals|day trade/i, action: () => navigate('/trading'), description: 'Trading', category: 'Navigation' },
     { pattern: /video|stream|live|upload|watch/i, action: () => navigate('/video'), description: 'Videos', category: 'Navigation' },
     { pattern: /social|post|feed|community|chat/i, action: () => navigate('/social'), description: 'Social', category: 'Navigation' },
@@ -63,14 +63,11 @@ export function useVoiceNav() {
     { pattern: /trend|trending|viral|popular/i, action: () => navigate('/social'), description: 'Trending', category: 'Social' },
 
     // GAMING (50+ commands)
-    { pattern: /game|play|gaming|arcade|fun/i, action: () => navigate('/arcade'), description: 'Gaming', category: 'Gaming' },
-    { pattern: /blackjack|card.*game|casino/i, action: () => navigate('/arcade'), description: 'Blackjack', category: 'Gaming' },
-    { pattern: /roulette|wheel|spin/i, action: () => navigate('/arcade'), description: 'Roulette', category: 'Gaming' },
-    { pattern: /dice|roll.*dice|craps/i, action: () => navigate('/arcade'), description: 'Dice', category: 'Gaming' },
-    { pattern: /tictactoe|tic.*tac.*toe|noughts.*crosses/i, action: () => navigate('/arcade'), description: 'Tic Tac Toe', category: 'Gaming' },
-    { pattern: /snake|slither|worm/i, action: () => navigate('/arcade'), description: 'Snake', category: 'Gaming' },
+    { pattern: /game|play|gaming|arcade|fun/i, action: () => navigate('/play'), description: 'Gaming', category: 'Gaming' },
+    { pattern: /tictactoe|tic.*tac.*toe|noughts.*crosses/i, action: () => navigate('/play'), description: 'Tic Tac Toe', category: 'Gaming' },
+    { pattern: /snake|slither|worm/i, action: () => navigate('/play'), description: 'Snake', category: 'Gaming' },
     { pattern: /leaderboard|high.*score|top.*score|rank/i, action: () => navigate('/leaderboards'), description: 'Leaderboard', category: 'Gaming' },
-    { pattern: /my.*score|score|points|earnings/i, action: () => navigate('/arcade'), description: 'My Score', category: 'Gaming' },
+    { pattern: /my.*score|score|points|earnings/i, action: () => navigate('/play'), description: 'My Score', category: 'Gaming' },
 
     // LEARNING (40+ commands)
     { pattern: /learn|course|lesson|education|study/i, action: () => navigate('/school'), description: 'Learning', category: 'Learning' },
@@ -189,3 +186,4 @@ export function useVoiceNav() {
     commands,
   };
 }
+
