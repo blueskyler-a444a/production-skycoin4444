@@ -174,16 +174,10 @@ describe("Sprint 91 casino math and guest tables", () => {
     if (migrated.success) expect(migrated.creditedSky444t).toBe(0);
   });
 
-  it("exposes public casino procedures and keeps real wagers gated", async () => {
-    resetGuestPlayMemoryForTests();
+  it("casino wagering mutations fail closed, lobby read-only", async () => {
     const caller = appRouter.createCaller(guestContext());
-    const started = await caller.guestPlay.start();
+    await expect(caller.guestPlay.start()).rejects.toThrow(/disabled/);
     const lobby = await caller.guestPlay.lobby();
     expect(lobby.cashValue).toBe(0);
-    const slots = await caller.guestPlay.spinSlots({ token: started.token, wager: 5, reels: 3, skin: "sky-neon" });
-    expect(slots.success).toBe(true);
-    await expect(caller.ecosystemPillars.wager({ game: "dice", wager: 5, causeId: "clean-water" })).rejects.toThrow();
-    const legacy = await playGuestGame({ token: started.token, game: "slots", wager: 5 });
-    expect(legacy.success).toBe(true);
   });
 });

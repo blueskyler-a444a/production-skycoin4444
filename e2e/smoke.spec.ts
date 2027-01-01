@@ -10,13 +10,11 @@ test.describe("critical journeys smoke", () => {
     await expect(page.getByTestId("email-auth-card")).toBeVisible();
   });
 
-  test("guest blackjack, roulette, and crash tables load", async ({ page }) => {
+  test("legacy wagering routes redirect to skill games", async ({ page }) => {
     await page.goto("/game/blackjack");
-    await expect(page.getByRole("heading", { name: "Blackjack" })).toBeVisible();
-    await page.goto("/game/roulette");
-    await expect(page.locator("body")).toContainText(/roulette/i);
-    await page.goto("/game/crash");
-    await expect(page.locator("body")).toContainText(/crash/i);
+    await expect(page).toHaveURL(/\/play/);
+    await page.goto("/casino");
+    await expect(page).toHaveURL(/\/play/);
   });
 
   test("shop catalog and cart are reachable", async ({ page }) => {

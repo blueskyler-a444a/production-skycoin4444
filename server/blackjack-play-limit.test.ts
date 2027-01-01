@@ -79,14 +79,9 @@ describe("blackjack play-limit glitch", () => {
     }
   });
 
-  it("does not block play after the optional daily reminder threshold", async () => {
-    resetGuestPlayMemoryForTests();
+  it("router blackjack mutations fail closed", async () => {
     const caller = appRouter.createCaller(guestContext());
-    const started = await caller.guestPlay.start({ clientSeed: "daily-nudge" });
-    rateLimiter.reset(`guest:${started.nonce}`, "api:guest.play");
-    await playHands(started.token, 30, 10);
-    const next = await caller.guestPlay.dealBlackjack({ token: started.token, wager: 10, clientSeed: "after-cap" });
-    expect(next.success).toBe(true);
+    await expect(caller.guestPlay.start({ clientSeed: "daily-nudge" })).rejects.toThrow(/disabled/);
   });
 
   it("refills 1,000 chips when a guest is broke and resets a live hand", async () => {
