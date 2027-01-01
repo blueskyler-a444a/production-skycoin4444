@@ -8,10 +8,11 @@
  *
  * Implementations:
  *  - InMemoryPersistenceRepository: tests, demo, local dev fallback.
- *  - MySQL/Drizzle schema in drizzle/schema-wave1.ts + reviewed migration
- *    SQL; a Drizzle-backed repository implements this same interface in
- *    staging once Skyler approves hosting. Nothing here touches a
- *    production database.
+ *  - DrizzlePersistenceRepository (server/wave1-drizzle-repository.ts)
+ *    implements this same interface over drizzle/schema-wave1.ts, but is
+ *    only selected when staging has verified the manual migration and
+ *    explicitly opts in (see selectPersistenceMode). Nothing here
+ *    touches a production database.
  */
 import type { Wave1Area } from "./wave1-depth";
 import { WAVE1_AREAS, validateWave1Action } from "./wave1-depth";
@@ -115,16 +116,89 @@ export interface PersistenceRepository {
   loadSnapshot(userId: string, namespace: string): Promise<StateSnapshot | null>;
 }
 
-const CREDIT_KINDS: LedgerKind[] = ["earn", "refund", "charity-match"];
+export const LEDGER_CREDIT_KINDS: LedgerKind[] = ["earn", "refund", "charity-match"];
 export const CHECKOUT_FEE_PCT = 5;
 export const CHECKOUT_CHARITY_PCT = 2;
 const FORBIDDEN = /mainnet|custody|mint|payout|gambl|pump|real[- ]?money/i;
 
-function assertSafeText(value: string, field: string): void {
+export function assertPersistenceSafeText(value: string, field: string): void {
   if (FORBIDDEN.test(value)) throw new Error(`${field} references a gated capability`);
 }
-function assertCredits(n: number, field = "amountCredits"): void {
+export function assertSimulatedCredits(n: number, field = "amountCredits"): void {
   if (!Number.isInteger(n) || n <= 0) throw new Error(`${field} must be a positive integer of simulated credits`);
+}
+const assertSafeText = assertPersistenceSafeText;
+const assertCredits = assertSimulatedCredits;
+
+/** Shared boundary validation so every repository implementation agrees. */
+export function validateLedgerEntry(entry: PersistedLedgerEntry): void {
+  assertSimulatedCredits(entry.amountCredits);
+  if (!entry.userId.trim()) throw new Error("ledger entry needs a userId");
+  if (!entry.reason.trim()) throw new Error("every ledger entry needs a public reason");
+  assertPersistenceSafeText(entry.reason, "reason");
+  if (!WAVE1_AREAS.includes(entry.area)) throw new Error(`unknown area: ${entry.area}`);
+  const guard = validateWave1Action({
+    area: entry.area, simulatedCredits: true, realMoney: false, gambling: false,
+    pumping: false, fakeEngagement: false, mainnet: false, agentDisclosed: true,
+  });
+  if (guard.length) throw new Error(guard.join("; "));
+}
+
+export function validateCheckoutItems(items: CheckoutItem[]): void {
+  if (!items.length) throw new Error("cart is empty");
+  for (const item of items) {
+    assertSimulatedCredits(item.priceCredits, "priceCredits");
+    if (!WAVE1_AREAS.includes(item.area)) throw new Error(`unknown area: ${item.area}`);
+    assertPersistenceSafeText(item.itemId, "itemId");
+  }
+}
+
+/** Fee/charity split math, identical across repository implementations. */
+export function checkoutTotals(items: CheckoutItem[]): {
+  subtotalCredits: number; feeCredits: number; charityCredits: number; totalCredits: number;
+} {
+  const subtotalCredits = items.reduce((sum, i) => sum + i.priceCredits, 0);
+  const feeCredits = Math.floor((subtotalCredits * CHECKOUT_FEE_PCT) / 100);
+  const charityCredits = Math.floor((subtotalCredits * CHECKOUT_CHARITY_PCT) / 100);
+  return { subtotalCredits, feeCredits, charityCredits, totalCredits: subtotalCredits + feeCredits + charityCredits };
+}
+
+/**
+ * Per-user scoping: authenticated users get their own ledger namespace.
+ * Unauthenticated public reads fall back to the shared demo namespace,
+ * which is read-only in the router (mutations require auth).
+ */
+export const DEMO_WAVE1_USER_ID = "demo-skyler";
+export function wave1UserId(authenticatedUserId: number | string | null | undefined): string {
+  if (authenticatedUserId === null || authenticatedUserId === undefined || authenticatedUserId === "")
+    return DEMO_WAVE1_USER_ID;
+  return `user:${authenticatedUserId}`;
+}
+export function isDemoWave1User(userId: string): boolean {
+  return userId === DEMO_WAVE1_USER_ID;
+}
+
+/**
+ * Fail-closed persistence selection. The manual Wave 1 migration
+ * (drizzle/manual/0058_wave1_persistence.sql) broke CI when auto-applied,
+ * so the Drizzle repository is used only when staging has applied and
+ * verified it by hand AND explicitly opted in. Anything else stays on
+ * the in-memory repository and reports why, instead of crashing or
+ * silently pretending to be durable.
+ */
+export interface PersistenceMode {
+  mode: "memory" | "drizzle";
+  durable: boolean;
+  reason: string;
+}
+export function selectPersistenceMode(env: Record<string, string | undefined>): PersistenceMode {
+  if (env.WAVE1_PERSISTENCE !== "drizzle")
+    return { mode: "memory", durable: false, reason: "WAVE1_PERSISTENCE is not set to drizzle; using in-memory simulation state" };
+  if (!env.DATABASE_URL)
+    return { mode: "memory", durable: false, reason: "WAVE1_PERSISTENCE=drizzle but DATABASE_URL is missing; refusing durable mode" };
+  if (env.WAVE1_MIGRATION_VERIFIED !== "true")
+    return { mode: "memory", durable: false, reason: "manual Wave 1 migration not verified in staging (WAVE1_MIGRATION_VERIFIED!=true); refusing durable mode" };
+  return { mode: "drizzle", durable: true, reason: "staging-verified manual migration; Drizzle repository selected" };
 }
 
 /** Deterministic FNV-1a hash for receipt chaining (integrity, not secrecy). */
@@ -151,17 +225,13 @@ export class InMemoryPersistenceRepository implements PersistenceRepository {
   private orders = new Map<string, CheckoutResult>();
 
   async appendLedger(entry: PersistedLedgerEntry): Promise<PersistedLedgerEntry> {
-    assertCredits(entry.amountCredits);
-    if (!entry.reason.trim()) throw new Error("every ledger entry needs a public reason");
-    assertSafeText(entry.reason, "reason");
-    if (!WAVE1_AREAS.includes(entry.area)) throw new Error(`unknown area: ${entry.area}`);
-    const existing = this.ledger.find((e) => e.idempotencyKey === entry.idempotencyKey);
+    validateLedgerEntry(entry);
+    // Idempotency is scoped per user: another user's key never replays
+    // or leaks this user's entry.
+    const existing = this.ledger.find(
+      (e) => e.userId === entry.userId && e.idempotencyKey === entry.idempotencyKey,
+    );
     if (existing) return { ...existing };
-    const guard = validateWave1Action({
-      area: entry.area, simulatedCredits: true, realMoney: false, gambling: false,
-      pumping: false, fakeEngagement: false, mainnet: false, agentDisclosed: true,
-    });
-    if (guard.length) throw new Error(guard.join("; "));
     this.ledger.push({ ...entry });
     return { ...entry };
   }
@@ -173,22 +243,15 @@ export class InMemoryPersistenceRepository implements PersistenceRepository {
   async balanceCredits(userId: string): Promise<number> {
     return this.ledger
       .filter((e) => e.userId === userId)
-      .reduce((sum, e) => sum + (CREDIT_KINDS.includes(e.kind) ? e.amountCredits : -e.amountCredits), 0);
+      .reduce((sum, e) => sum + (LEDGER_CREDIT_KINDS.includes(e.kind) ? e.amountCredits : -e.amountCredits), 0);
   }
 
   async checkout(userId: string, items: CheckoutItem[], idempotencyKey: string): Promise<CheckoutResult> {
-    const prior = this.orders.get(idempotencyKey);
+    const orderKey = `${userId}:${idempotencyKey}`;
+    const prior = this.orders.get(orderKey);
     if (prior) return structuredClone(prior);
-    if (!items.length) throw new Error("cart is empty");
-    for (const item of items) {
-      assertCredits(item.priceCredits, "priceCredits");
-      if (!WAVE1_AREAS.includes(item.area)) throw new Error(`unknown area: ${item.area}`);
-      assertSafeText(item.itemId, "itemId");
-    }
-    const subtotal = items.reduce((s, i) => s + i.priceCredits, 0);
-    const feeCredits = Math.floor((subtotal * CHECKOUT_FEE_PCT) / 100);
-    const charityCredits = Math.floor((subtotal * CHECKOUT_CHARITY_PCT) / 100);
-    const totalCredits = subtotal + feeCredits + charityCredits;
+    validateCheckoutItems(items);
+    const { feeCredits, charityCredits, totalCredits } = checkoutTotals(items);
     const balance = await this.balanceCredits(userId);
     if (balance < totalCredits) throw new Error(`insufficient simulated credits: have ${balance}, need ${totalCredits}`);
 
@@ -219,7 +282,7 @@ export class InMemoryPersistenceRepository implements PersistenceRepository {
       orderId, totalCredits, feeCredits, charityCredits, entitlements,
       balanceAfter: await this.balanceCredits(userId),
     };
-    this.orders.set(idempotencyKey, structuredClone(result));
+    this.orders.set(orderKey, structuredClone(result));
     return structuredClone(result);
   }
 

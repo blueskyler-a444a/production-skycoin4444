@@ -1,12 +1,15 @@
 /**
  * Wave 1 persistence schema (MySQL / Drizzle), following schema.ts patterns.
  * Simulated credits only. Additive tables; no existing table is altered.
- * Generate + review the migration with drizzle-kit before staging; never
- * run against production without Skyler's explicit approval and a
- * verified backup/restore drill.
+ * The migration SQL lives in drizzle/manual/0058_wave1_persistence.sql
+ * and is deliberately NOT journaled or registered in drizzle.config.ts:
+ * auto-applying it broke CI migrate in PR #273. Apply and verify it by
+ * hand in staging first (docs/STAGING_WAVE1_PERSISTENCE.md); never run
+ * against production without Skyler's explicit approval and a verified
+ * backup/restore drill.
  */
 import {
-  bigint, boolean, index, int, json, mysqlEnum, mysqlTable,
+  bigint, boolean, index, int, json, mysqlEnum, mysqlTable, text,
   timestamp, uniqueIndex, varchar,
 } from "drizzle-orm/mysql-core";
 
@@ -58,7 +61,9 @@ export const wave1Receipts = mysqlTable("wave1_receipts", {
   area: mysqlEnum("area", areas).notNull(),
   hash: varchar("hash", { length: 64 }).notNull(),
   prevHash: varchar("prev_hash", { length: 64 }).notNull(),
-  payload: json("payload").notNull(),
+  // Exact text, not JSON: receipt hashes are computed over this string,
+  // so storage must round-trip it byte-for-byte.
+  payload: text("payload").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (t) => [uniqueIndex("wave1_receipts_hash_uq").on(t.hash)]);
 

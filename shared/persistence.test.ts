@@ -84,3 +84,65 @@ describe("persistence invariants", () => {
     expect(await repo.notificationsFor("u1")).toHaveLength(1);
   });
 });
+
+import {
+  checkoutTotals, isDemoWave1User, selectPersistenceMode, wave1UserId,
+} from "./persistence";
+
+describe("per-user scoping", () => {
+  it("maps authenticated users to their own namespace, guests to demo", () => {
+    expect(wave1UserId(42)).toBe("user:42");
+    expect(wave1UserId("abc")).toBe("user:abc");
+    expect(wave1UserId(null)).toBe("demo-skyler");
+    expect(wave1UserId(undefined)).toBe("demo-skyler");
+    expect(isDemoWave1User(wave1UserId(null))).toBe(true);
+    expect(isDemoWave1User(wave1UserId(42))).toBe(false);
+  });
+
+  it("same idempotency key for two users neither replays nor leaks", async () => {
+    const repo = new InMemoryPersistenceRepository();
+    for (const userId of ["user:1", "user:2"]) {
+      await repo.appendLedger({
+        id: `seed-${userId}`, userId, area: "shop", kind: "earn", amountCredits: 1000,
+        reason: "welcome credits (simulated)", idempotencyKey: "seed-welcome", at: Date.now(),
+      });
+    }
+    expect(await repo.balanceCredits("user:1")).toBe(1000);
+    expect(await repo.balanceCredits("user:2")).toBe(1000);
+    const first = await repo.checkout("user:1", [{ itemId: "badge-1", area: "shop", priceCredits: 100 }], "same-key");
+    const second = await repo.checkout("user:2", [{ itemId: "badge-1", area: "shop", priceCredits: 100 }], "same-key");
+    expect(second.orderId).not.toBe(first.orderId);
+    expect(await repo.balanceCredits("user:1")).toBe(893);
+    expect(await repo.balanceCredits("user:2")).toBe(893);
+    expect(await repo.ledgerFor("user:1")).toHaveLength(4);
+    expect(await persistenceAudit(repo, "user:1")).toEqual([]);
+    expect(await persistenceAudit(repo, "user:2")).toEqual([]);
+  });
+
+  it("checkoutTotals matches the transactional split", () => {
+    expect(checkoutTotals([
+      { itemId: "a", area: "shop", priceCredits: 200 },
+      { itemId: "b", area: "shop", priceCredits: 100 },
+    ])).toEqual({ subtotalCredits: 300, feeCredits: 15, charityCredits: 6, totalCredits: 321 });
+  });
+});
+
+describe("persistence mode selection (fail-closed)", () => {
+  it("defaults to in-memory, non-durable", () => {
+    expect(selectPersistenceMode({})).toMatchObject({ mode: "memory", durable: false });
+  });
+  it("refuses drizzle without DATABASE_URL", () => {
+    expect(selectPersistenceMode({ WAVE1_PERSISTENCE: "drizzle", WAVE1_MIGRATION_VERIFIED: "true" }))
+      .toMatchObject({ mode: "memory", durable: false });
+  });
+  it("refuses drizzle until the manual migration is verified in staging", () => {
+    expect(selectPersistenceMode({ WAVE1_PERSISTENCE: "drizzle", DATABASE_URL: "mysql://staging" }))
+      .toMatchObject({ mode: "memory", durable: false });
+  });
+  it("selects drizzle only with explicit opt-in, database, and verified migration", () => {
+    expect(selectPersistenceMode({
+      WAVE1_PERSISTENCE: "drizzle", DATABASE_URL: "mysql://staging",
+      WAVE1_MIGRATION_VERIFIED: "true",
+    })).toMatchObject({ mode: "drizzle", durable: true });
+  });
+});
