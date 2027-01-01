@@ -42,6 +42,12 @@ not measured results.
 unavailable), 7 engineering waves, first-10 priorities. Payments/
 commissions/payouts disabled until verified; Web3 experimental.
 
+### Outside-box depth (docs/OUTSIDE_BOX.md, shared/outside-box.ts)
+SkyGaming universe, digital twin + HOPE-to-HOPE negotiation, living
+city map, time capsule/legacy, dream studio, reputation passport,
+ambient mode, agent companions — depth within existing areas, zero
+gambling, privacy/consent defaults.
+
 ### Company elements (docs/company/)
 BRAND · BUSINESS_MODEL · LEGAL_COMPLIANCE_ROADMAP · LAUNCH_PLAN ·
 PRODUCTION_PATH · METRICS_EXPERIMENTS · OPERATIONS.
