@@ -17,6 +17,9 @@ import {
 import { createEcosystemAgents } from "@shared/agent-runtime";
 import { AGENT_PERSONAS, simulateEconomyDay } from "@shared/living-ecosystem";
 import { dailyQuests, hopeDailyBrief } from "@shared/engagement-plus";
+import { searchCatalog, UnifiedShop } from "@shared/unified-shop";
+import { EcosystemHubs } from "@shared/hubs";
+import { EcosystemEconomy } from "@shared/living-ecosystem";
 
 /**
  * Paper-trading automation + ecosystem agent layer.
@@ -27,6 +30,9 @@ import { dailyQuests, hopeDailyBrief } from "@shared/engagement-plus";
 
 let portfolio: PaperPortfolio = createPaperPortfolio();
 const agents = createEcosystemAgents();
+const shopEconomy = new EcosystemEconomy();
+const shop = new UnifiedShop(shopEconomy);
+const hubs = new EcosystemHubs();
 const demoPrices: Record<string, number> = { BTC: 97_000, ETH: 3_400, SOL: 210, SKY444T: 0.44 };
 
 const symbolSchema = z.string().min(2).max(12).regex(/^[A-Za-z0-9]+$/);
@@ -85,6 +91,29 @@ export const paperAgentsRouter = router({
           strategy: input?.strategy ?? "sma-crossover",
           advisor: mockAdvisor,
         });
+      }),
+  }),
+  hubs: router({
+    architecture: publicProcedure.query(() => hubs.architecture()),
+    agentsConsole: publicProcedure.query(() => hubs.agents.console()),
+  }),
+  shop: router({
+    catalog: publicProcedure
+      .input(z.object({
+        query: z.string().max(100).default(""),
+        category: z.enum(["marketplace", "course", "agent-service", "hope-plan", "charity-bundle", "collectible"]).optional(),
+      }).optional())
+      .query(({ input }) => searchCatalog(input?.query ?? "", input?.category)),
+    checkout: protectedProcedure
+      .input(z.object({ cart: z.array(z.object({ sku: z.string().max(40), qty: z.number().int().min(1).max(100) })).min(1).max(50) }))
+      .mutation(({ ctx, input }) => {
+        const buyer = String(ctx.user?.id ?? "member");
+        if (shopEconomy.balance(buyer) === 0) shopEconomy.reward(buyer, 1000, "starter credits (simulated)");
+        try {
+          return shop.checkout(buyer, input.cart);
+        } catch (error) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: error instanceof Error ? error.message : "Checkout failed" });
+        }
       }),
   }),
   engagement: router({
