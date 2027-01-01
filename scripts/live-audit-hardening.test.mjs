@@ -11,7 +11,7 @@ test("live audit fixes cover roulette CSP, redirects, cache, and sign-in wording
   assert.match(read("client/src/pages/GameRoulette.tsx"), /<RouletteTable[\s\S]*<GuestPlayChrome/);
   assert.match(read("client/src/pages/AICore.tsx"), /formatOptionalNumber\(aiUsage\?\.tokensRemaining\)/);
   assert.match(read("client/src/App.tsx"), /path="\/study-groups">\{\(\) => <Redirect to="\/sky-school" \/>\}/);
-  assert.match(read("client/src/components/game-engine/OriginalsGame.tsx"), /kenoPicks\.length < 1/);
+  assert.match(read("client/src/components/game-engine/OriginalsGame.tsx"), /Wagering games are disabled/);
   assert.match(read("client/src/pages/Home.tsx"), /href: "\/creator"/);
   assert.match(read("client/src/pages/PowerUserTools.tsx"), /path: "\/security"/);
   assert.match(read("shared/route-meta.ts"), /Sign In · SKYCOIN4444/);
