@@ -22,6 +22,7 @@ import { beginShutdown, isShuttingDown, liveProbeBody, readyFailureBody, readySu
 import { mysqlRateLimitStore } from "./rate-limit-store";
 import { publicRuntimeConfig } from "./runtime-config";
 import { captureServerException, initServerSentry } from "./sentry";
+import { auditRateLimits, EXPECTED_RATE_LIMITS, readinessReport, stagingEvent, validateStagingEnv } from "../../shared/staging-readiness";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -148,6 +149,24 @@ async function startServer() {
   app.get("/api/runtime-config", (_req: Request, res: Response) => {
     res.set("Cache-Control", PROBE_CACHE_CONTROL);
     res.json(publicRuntimeConfig());
+  });
+
+  // Staging readiness: config checks by name/presence only, never secret
+  // values. Passing never authorizes a deploy — Skyler approves hosting,
+  // domain, budget and each staging deploy. See docs/TESTNET_STAGING_RUNBOOK.md
+  app.get("/api/staging-readiness", (_req: Request, res: Response) => {
+    res.set("Cache-Control", PROBE_CACHE_CONTROL);
+    const checks = validateStagingEnv(process.env);
+    const rateProblems = auditRateLimits(EXPECTED_RATE_LIMITS);
+    checks.push({
+      id: "rate-limits-configured",
+      ok: rateProblems.length === 0,
+      severity: "blocker",
+      detail: rateProblems.length === 0 ? "global/auth/upload/api limiters within expected ceilings; health probes exempt" : rateProblems.join("; "),
+    });
+    const report = readinessReport(checks);
+    log(report.blockers.length ? "warn" : "info", "staging.readiness_checked", stagingEvent("staging.readiness_checked", { status: report.status, blockers: report.blockers.length }));
+    res.status(report.blockers.length ? 503 : 200).json(report);
   });
 
   app.get("/healthz", async (_req: Request, res: Response) => {
