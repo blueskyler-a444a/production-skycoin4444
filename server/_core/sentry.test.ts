@@ -8,7 +8,7 @@ import {
   sentryIngestOrigin,
   SENTRY_REDACTED,
 } from "../../shared/sentry";
-import { productionCspConnectSrc, publicRuntimeConfig, runtimeSentryCspOrigins, runtimeSentryDsnForHtml } from "./runtime-config";
+import { configuredCspConnectOrigins, productionCspConnectSrc, publicRuntimeConfig, runtimeSentryCspOrigins, runtimeSentryDsnForHtml } from "./runtime-config";
 import {
   captureServerException,
   initServerSentry,
@@ -92,7 +92,7 @@ describe("Sentry CSP and runtime config", () => {
       sentryEnabled: false,
       sentryIngestOrigin: null,
     });
-    expect(productionCspConnectSrc({})).toEqual(["'self'", "https:", "wss:", "ws:"]);
+    expect(productionCspConnectSrc({})).toEqual(["'self'"]);
   });
 
   it("exposes only the ingest origin for a configured DSN", () => {
@@ -105,20 +105,24 @@ describe("Sentry CSP and runtime config", () => {
     expect(JSON.stringify(publicRuntimeConfig(env))).not.toContain("abcd1234");
     expect(productionCspConnectSrc(env)).toEqual([
       "'self'",
-      "https:",
-      "wss:",
-      "ws:",
       "https://o123.ingest.sentry.io",
     ]);
   });
 
   it("does not add a CSP origin for an invalid configured DSN", () => {
-    expect(productionCspConnectSrc({ SENTRY_DSN: "https://not-a-dsn" })).toEqual([
-      "'self'",
-      "https:",
-      "wss:",
-      "ws:",
-    ]);
+    expect(productionCspConnectSrc({ SENTRY_DSN: "https://not-a-dsn" })).toEqual(["'self'"]);
+  });
+
+  it("allowlist only exact named https/wss origins from CSP_CONNECT_ORIGINS", () => {
+    const env = { CSP_CONNECT_ORIGINS: "https://forge.example.com, wss://realtime.example.com, https://forge.example.com" };
+    expect(configuredCspConnectOrigins(env)).toEqual(["https://forge.example.com", "wss://realtime.example.com"]);
+    expect(productionCspConnectSrc(env)).toEqual(["'self'", "https://forge.example.com", "wss://realtime.example.com"]);
+  });
+
+  it("drops wildcards, bare schemes, paths, credentials and non-https origins", () => {
+    const env = { CSP_CONNECT_ORIGINS: "https:,wss:,*.example.com,https://*.example.com,https://a.example.com/path,https://user:pass@a.example.com,http://a.example.com,ws://a.example.com,not a url" };
+    expect(configuredCspConnectOrigins(env)).toEqual([]);
+    expect(productionCspConnectSrc(env)).toEqual(["'self'"]);
   });
 
   it("injects an empty runtime meta tag when Sentry is disabled", () => {

@@ -231,7 +231,7 @@ describe("CSP, runtime config, and Sentry DSN parsing", () => {
   it("keeps runtime Sentry disabled without a DSN and never returns the DSN", () => {
     expect(publicRuntimeConfig({})).toEqual({ sentryEnabled: false, sentryIngestOrigin: null });
     expect(runtimeSentryCspOrigins({})).toEqual([]);
-    expect(productionCspConnectSrc({})).toEqual(["'self'", "https:", "wss:", "ws:"]);
+    expect(productionCspConnectSrc({})).toEqual(["'self'"]);
   });
 
   it.each([
