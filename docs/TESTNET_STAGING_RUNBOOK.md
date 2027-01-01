@@ -55,11 +55,12 @@ allowlist, canonical host redirect. Rate limiters (MySQL store): global
 1000/15m, auth 30/15m, upload 20/1m, API 300/1m; health probes exempt.
 `TRUST_PROXY=1` only behind a known reverse proxy.
 
-Review finding (warning for testnet, fix before production): CSP
-`connect-src` allows any `https:`/`wss:` origin
-(`server/_core/runtime-config.ts`). Tighten to named origins (API, Sepolia RPC,
-Sentry ingest) before any production or real-money surface.
-`auditSecurityHeaders()` / `auditRateLimits()` encode these checks in tests.
+CSP `connect-src` is tightened (`server/_core/runtime-config.ts`): `'self'`
+(tRPC + same-host WebSocket), Sentry ingest origin when configured, plus
+exact named origins from `CSP_CONNECT_ORIGINS`. Wildcards and bare
+`https:`/`wss:`/`ws:` are dropped. `auditSecurityHeaders()` /
+`auditRateLimits()` encode these checks in tests. Dry-run + operator
+checklist: `docs/STAGING_DRY_RUN_OPERATOR_CHECKLIST.md`.
 
 ## Backup / restore drill (simulation-safe)
 

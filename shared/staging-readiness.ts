@@ -118,9 +118,9 @@ export function auditSecurityHeaders(headers: Record<string, string | undefined>
   if (csp.includes("'unsafe-eval'") && !csp.includes("'wasm-unsafe-eval'")) problems.push("CSP allows unsafe-eval");
   if (csp && !csp.includes("frame-ancestors")) problems.push("CSP missing frame-ancestors");
   if (csp && !csp.includes("object-src")) problems.push("CSP missing object-src");
-  // Known review finding: connect-src https:/wss: is broad; tighten to named origins before production.
+  // connect-src was tightened to 'self' + Sentry + named CSP_CONNECT_ORIGINS; broad schemes still fail this audit.
   if (/connect-src[^;]*\bhttps:(?![\w./-])/.test(csp) || /connect-src[^;]*\bwss:(?![\w./-])/.test(csp)) {
-    problems.push("CSP connect-src allows any https:/wss: origin — tighten to named origins before production (warning-level for testnet staging)");
+    problems.push("CSP connect-src allows any https:/wss: origin — tighten to named origins via CSP_CONNECT_ORIGINS");
   }
   if (!(headers["strict-transport-security"] ?? "").includes("max-age=")) problems.push("missing Strict-Transport-Security (HTTPS staging)");
   if ((headers["x-content-type-options"] ?? "").toLowerCase() !== "nosniff") problems.push("missing X-Content-Type-Options: nosniff");
