@@ -162,6 +162,8 @@ import { casualPlayRouter } from "./casual-play-router";
 import { guestPlayRouter } from "./sprint89-router";
 import { tradeRoomRouter } from "./trade-room-router";
 import { paperAgentsRouter } from "./paper-agents-router";
+import { livingLaunchRouter } from "./living-launch-router";
+import { hopeBriefRouter } from "./hope-brief-router";
 import { wave1Router } from "./wave1-router";
 import { sprint86Router } from "./sprint86-router";
 import { memeCoinsRouter } from "./meme-coin-router";
@@ -231,6 +233,8 @@ export const appRouter = router({
   sprint100: sprint100Router,
   tradeRoom: tradeRoomRouter,
   paperAgents: paperAgentsRouter,
+  livingLaunch: livingLaunchRouter,
+  hopeBrief: hopeBriefRouter,
   wave1: wave1Router,
   memeCoins: memeCoinsRouter,
   quests: starterQuestsRouter,
