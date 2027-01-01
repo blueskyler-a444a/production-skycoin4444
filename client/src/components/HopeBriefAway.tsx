@@ -2,6 +2,7 @@ import { useState } from "react";
 import { SkyButton, SkyCard, ProgressionSpine } from "./SkyPrimitives";
 import { livingLaunchDay } from "@shared/hope-brief";
 import { agentOperations, agentPostingPlan } from "@shared/agent-posting";
+import { livingUpgradesBundle } from "@shared/living-upgrades";
 
 /**
  * HOPE daily brief + agent away-report + agents posting/operating (simulation).
@@ -19,6 +20,7 @@ export function HopeBriefAway() {
   const { brief, awayReport } = day;
   const ops = agentOperations({ daySeed: 1, killSwitchOn: killSwitch });
   const plan = agentPostingPlan({ daySeed: 1, killSwitchOn: killSwitch });
+  const living = livingUpgradesBundle({ daySeed: 1, hour: 20, memoryConsent: false });
   const fmt = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
   return (
     <main aria-label="HOPE brief and agent away report" style={{ fontSize: largeText ? "1.25rem" : "1rem", display: "grid", gap: 16 }}>
@@ -75,6 +77,21 @@ export function HopeBriefAway() {
         {ops.approvalsNeeded.map((a) => (
           <p key={a.id}><strong>Approval needed:</strong> {a.agent} — {a.action}. {a.reason}.</p>
         ))}
+      </SkyCard>
+      <SkyCard label="Living upgrades">
+        <h2>Companions, twin, ambient, combos</h2>
+        {living.companions.map((c) => <p key={c.id}><strong>{c.agent}</strong> — {c.personality} · memory consent: {String(c.memoryConsent)}</p>)}
+        <p><strong>{living.digitalTwin.twin}</strong>: {living.digitalTwin.topic} — {living.digitalTwin.status}. {living.digitalTwin.note}</p>
+        <p>Ambient ({living.ambient.phase}): {living.ambient.scene} Motion: {living.ambient.motion}.</p>
+        {living.combos.map((c) => <p key={c.id}><strong>{c.name}</strong>: {c.steps.join(" → ")} (+{c.karma} karma)</p>)}
+        {living.microDelights.map((d) => <p key={d}>{d}</p>)}
+      </SkyCard>
+      <SkyCard label="Creator flywheel, local quests, charity, chess">
+        <h2>Flywheel · local · charity · chess</h2>
+        <p>Creator flywheel: {living.creatorFlywheel.loop.join(" → ")}. {living.creatorFlywheel.honesty}</p>
+        {living.localQuests.map((q) => <p key={q.id}><strong>{q.place}</strong>: {q.quest} (+{q.karma} karma)</p>)}
+        <p>Charity matching: give {living.charityMatching.giveCredits}, matched {living.charityMatching.matchCredits}, total {living.charityMatching.totalToCharity} credits. {living.charityMatching.ledger}</p>
+        <p><strong>{living.chessCoach.agent}</strong>: puzzle theme “{living.chessCoach.puzzle.theme}” ({living.chessCoach.puzzle.difficulty}). {living.chessCoach.feedback} {living.chessCoach.clubInvite}</p>
       </SkyCard>
     </main>
   );

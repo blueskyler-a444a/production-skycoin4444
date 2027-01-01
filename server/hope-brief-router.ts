@@ -2,6 +2,7 @@ import { z } from "zod";
 import { publicProcedure, router } from "./_core/trpc";
 import { agentAwayReport, hopeBriefAudit, hopeDailyBrief, livingLaunchDay, validateAgentAction } from "@shared/hope-brief";
 import { agentOperations, agentPostingAudit, agentPostingPlan, validateAgentPost } from "@shared/agent-posting";
+import { charityMatching, chessCoach, companions, creatorFlywheel, crossAreaCombos, digitalTwinNegotiation, livingUpgradesAudit, livingUpgradesBundle, localQuests } from "@shared/living-upgrades";
 
 const profile = z.object({
   name: z.string().max(80).default("Skyler"),
@@ -45,5 +46,21 @@ export const hopeBriefRouter = router({
   validatePost: publicProcedure
     .input(z.object({ text: z.string().max(1000), postsToday: z.number().int().min(0).max(1000), dailyPostCap: z.number().int().min(0).max(100), critical: z.boolean().default(false), humanApproved: z.boolean().default(false), killSwitchOn: z.boolean().default(false) }))
     .query(({ input }) => ({ errors: validateAgentPost(input), trustLabel: "simulation" as const })),
-  audit: publicProcedure.query(() => ({ errors: [...hopeBriefAudit(), ...agentPostingAudit()], trustLabel: "simulation" as const })),
+  livingUpgrades: publicProcedure
+    .input(z.object({ daySeed: z.number().int().min(0).max(366).default(1), hour: z.number().int().min(0).max(23).default(20), memoryConsent: z.boolean().default(false), rating: z.number().int().min(100).max(3000).default(1200) }))
+    .query(({ input }) => livingUpgradesBundle(input)),
+  companions: publicProcedure.input(z.object({ memoryConsent: z.boolean().default(false) })).query(({ input }) => companions(input)),
+  digitalTwin: publicProcedure
+    .input(z.object({ topic: z.string().max(120).default("creator collab terms"), humanApproved: z.boolean().default(false), held: z.boolean().default(false) }))
+    .query(({ input }) => digitalTwinNegotiation(input)),
+  combos: publicProcedure.input(z.object({ daySeed: z.number().int().min(0).max(366).default(1) })).query(({ input }) => crossAreaCombos(input.daySeed)),
+  localQuests: publicProcedure.input(z.object({ daySeed: z.number().int().min(0).max(366).default(1) })).query(({ input }) => localQuests(input.daySeed)),
+  charityMatching: publicProcedure
+    .input(z.object({ giveCredits: z.number().int().min(0).max(100000).default(50), matchCapCredits: z.number().int().min(0).max(100000).default(100), poolRemaining: z.number().int().min(0).max(1000000).default(1000) }))
+    .query(({ input }) => charityMatching(input)),
+  creatorFlywheel: publicProcedure.query(() => creatorFlywheel({})),
+  chessCoach: publicProcedure
+    .input(z.object({ rating: z.number().int().min(100).max(3000).default(1200), daySeed: z.number().int().min(0).max(366).default(1) }))
+    .query(({ input }) => chessCoach(input)),
+  audit: publicProcedure.query(() => ({ errors: [...hopeBriefAudit(), ...agentPostingAudit(), ...livingUpgradesAudit()], trustLabel: "simulation" as const })),
 });

@@ -46,3 +46,15 @@ consented data and the persistence layer (PR #273) are wired in staging.
   approvals queue (public campaigns, cap raises), per-agent + global kill
   switches. No fake engagement, no impersonating real people.
 - Router: `hopeBrief.postingPlan`, `hopeBrief.operations`, `hopeBrief.validatePost`.
+
+## Living/agent upgrades (`shared/living-upgrades.ts`)
+Companions with consent-scoped teachable memory (secrets never stored, forget
+anytime), digital-twin HOPE-to-HOPE negotiation draft-only until human
+approval, ambient mode (time-of-day scene, reduced-motion respected),
+cross-area combos, rotating micro-delights, creator flywheel (70/20/10
+utility split, honest discovery), Fayetteville local quests, capped
+transparent charity matching with public-ledger receipts, and a disclosed
+chess coach (Knightly) with kind feedback and club invite. Router:
+`hopeBrief.livingUpgrades/companions/digitalTwin/combos/localQuests/
+charityMatching/creatorFlywheel/chessCoach`. Ethical stickiness only —
+no dark patterns, fake engagement, gambling, pumping, or promised returns.
