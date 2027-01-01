@@ -41,6 +41,9 @@ export function resolveTokenUsage(input: {
 }
 
 export function groqProviderCostUsd(usage: Pick<TokenUsage, "inputTokens" | "outputTokens">): number {
+  if (!Number.isFinite(usage.inputTokens) || !Number.isFinite(usage.outputTokens) || usage.inputTokens < 0 || usage.outputTokens < 0) {
+    throw new Error("Token usage must be non-negative");
+  }
   const input = (usage.inputTokens / 1_000_000) * GROQ_LLAMA_31_8B_INSTANT.inputUsdPerMillion;
   const output = (usage.outputTokens / 1_000_000) * GROQ_LLAMA_31_8B_INSTANT.outputUsdPerMillion;
   return input + output;
@@ -57,6 +60,9 @@ export function billedCostUsd(providerCostUsd: number, marginMultiplier = DEFAUL
 }
 
 export function usdToMicroUsd(usd: number): number {
+  if (!Number.isFinite(usd) || usd < 0) {
+    throw new Error("USD amount must be a non-negative number");
+  }
   return Math.max(1, Math.ceil(usd * MICRO_USD_PER_USD));
 }
 

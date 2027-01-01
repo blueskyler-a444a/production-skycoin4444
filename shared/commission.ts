@@ -28,7 +28,9 @@ export function splitSaleCents(saleCents: number): CommissionSplit {
 }
 
 export function formatUsdFromCents(cents: number): string {
-  return `$${(cents / 100).toFixed(2)}`;
+  const safe = Number.isFinite(cents) ? Math.round(cents) : 0;
+  const sign = safe < 0 ? "-" : "";
+  return `${sign}$${(Math.abs(safe) / 100).toFixed(2)}`;
 }
 
 export const EXAMPLE_HUNDRED_DOLLAR_SALE = splitSaleCents(10_000);
