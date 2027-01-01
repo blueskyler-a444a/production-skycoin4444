@@ -19,7 +19,7 @@ test("Sprint 76 registers ticker, wheel, boss goals, and weekly leaderboards", (
   assert.match(read("shared/habit-loops.ts"), /Biggest Spoils & Tippers/);
   assert.match(read("shared/habit-loops.ts"), /Top Charity Gamers/);
   assert.match(read("shared/habit-loops.ts"), /Top Lounge & Board Hosts/);
-  assert.match(read("client/src/pages/GamingHub.tsx"), /DailyWheelCard/);
+  assert.doesNotMatch(read("client/src/pages/GamingHub.tsx"), /DailyWheelCard/);
   assert.match(read("client/src/pages/Dashboard.tsx"), /StreakChestTrack/);
   assert.match(read("client/src/pages/Charity.tsx"), /CharityBossGoalCard/);
   assert.match(read("client/src/pages/Home.tsx"), /CharityBossGoalCard/);

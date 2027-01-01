@@ -26,7 +26,7 @@ test("Sprint 74 wires voice accessibility, expanded nav, and Track Eyes default 
   assert.match(dating, /Tip 500/);
   assert.match(dating, /Charity Date Raffle/);
   assert.match(dating, /18\+/);
-  assert.match(gaming, /CharityWagerVoicePanel/);
+  assert.doesNotMatch(gaming, /CharityWagerVoicePanel/);
   assert.match(parser, /track eyes/);
   assert.match(parser, /stop tracking eyes/);
   assert.match(parser, /navRegistry/);

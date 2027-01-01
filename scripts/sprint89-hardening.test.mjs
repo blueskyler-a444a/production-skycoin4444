@@ -11,7 +11,7 @@ test("Sprint 89 wires guest blackjack first, demo chips, and fairness verify", (
   const hero = read("client/src/components/HomeLiveHero.tsx");
   const blackjack = read("client/src/pages/GameBlackjack.tsx");
   const about = read("client/src/pages/About.tsx");
-  assert.match(app, /path="\/game\/blackjack" component=\{GameBlackjack\}/);
+  assert.match(app, /path="\/game\/blackjack">\{\(\) => <Redirect to="\/play" \/>\}/);
   assert.match(app, /path="\/fair" component=\{FairVerify\}/);
   assert.match(app, /path="\/game\/coinflip" component=\{GameCoinflip\}/);
   assert.match(arcade, /featured-blackjack/);
