@@ -11,7 +11,7 @@ test("Sprint 76 registers ticker, wheel, boss goals, and weekly leaderboards", (
   assert.match(app, /path="\/leaderboards" component=\{Leaderboards\}/);
   assert.match(read("client/src/components/GlobalActivityTicker.tsx"), /activity.getLiveTicker/);
   assert.match(read("client/src/components/GlobalActivityTicker.tsx"), /Congratulate \/ Tip \+1/);
-  assert.match(read("client/src/components/DailyWheelModal.tsx"), /rewards.spinDailyWheel/);
+  assert.match(read("client/src/components/DailyWheelModal.tsx"), /daily wheel is disabled/);
   assert.match(read("client/src/components/StreakChestTrack.tsx"), /rewards.buyStreakFreeze/);
   assert.match(read("client/src/components/CharityBossGoalCard.tsx"), /charity.getBossGoal/);
   assert.match(read("client/src/pages/Leaderboards.tsx"), /Top Charity Donors/);
