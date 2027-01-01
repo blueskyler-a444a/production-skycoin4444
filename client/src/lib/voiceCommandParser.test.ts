@@ -56,7 +56,7 @@ describe("voiceCommandParser", () => {
     expect(parseVoiceCommand("hawking mode").kind).toBe("hawking");
     expect(parseVoiceCommand("switch mode").kind).toBe("hawking");
     expect(parseVoiceCommand("accessibility mode").kind).toBe("hawking");
-    expect(parseVoiceCommand("gamble for charity").route).toBe("/gaming");
+    expect(parseVoiceCommand("gamble for charity").route).toBe("/charity");
   });
 
   it("parses general navigation, scroll, back, and help", () => {
