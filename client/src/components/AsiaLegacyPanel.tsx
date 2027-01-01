@@ -1,0 +1,61 @@
+/**
+ * Asia language exchange preview + family legacy Easter egg.
+ * Preview only: stores nothing, no live tutors, no payments, no rename.
+ * Child-safe: no personal data about children, no loot/gambling mechanics.
+ */
+import { useState } from "react";
+import { SkyCard } from "./SkyPrimitives";
+import { TrustLabel } from "./Wave1Screens";
+import { ASIA_LANGUAGES, aiTutorPlan, NAME_CANDIDATES } from "@shared/asia-language";
+import { dailyLegacyEgg } from "@shared/asia-language-legacy";
+
+export function AsiaLegacyPanel() {
+  const [revealed, setRevealed] = useState(false);
+  const egg = dailyLegacyEgg(Math.floor(Date.now() / 86400000));
+  const plan = aiTutorPlan("zh-Hans", "beginner", 15);
+  return (
+    <SkyCard label="Asia language exchange and family legacy">
+      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+        <h2 style={{ margin: 0 }}>Language exchange · Asia bridge</h2>
+        <TrustLabel />
+      </header>
+      <p>
+        Preview: 50/50 peer exchange plus a disclosed HOPE AI tutor. Mandarin
+        (Simplified and Traditional), English, Japanese, Korean, Vietnamese,
+        and Thai. Nothing is stored, no live tutors or payments yet, and any
+        future name change needs owner approval and trademark checks first —
+        candidates like {NAME_CANDIDATES[0].name} are research only.
+      </p>
+      <ul aria-label="Languages" style={{ display: "flex", flexWrap: "wrap", gap: 8, listStyle: "none", padding: 0 }}>
+        {ASIA_LANGUAGES.map((l) => (
+          <li key={l.code} style={{ border: "1px solid rgba(255,255,255,.18)", borderRadius: 999, padding: "6px 12px" }}>
+            {l.name}
+          </li>
+        ))}
+      </ul>
+      <p>
+        Example tutor plan: {plan.dailyMinutes} minutes a day, focus on{" "}
+        {plan.focus.join(", ")}. AI is disclosed, with no guaranteed scores
+        or fluency timelines.
+      </p>
+      <div style={{ marginTop: 16, borderTop: "1px solid rgba(255,255,255,.12)", paddingTop: 16 }}>
+        <h3 style={{ margin: "0 0 6px" }}>A hidden thread of blue 💙</h3>
+        <p style={{ margin: 0 }}>
+          Built with love, for family, for the future. Follow the blue,
+          let HOPE teach, and remember 4444.
+        </p>
+        <p aria-live="polite" style={{ minHeight: 24 }}>
+          {revealed ? egg.reveal : `Today's hint: ${egg.hint}`}
+        </p>
+        <button
+          type="button"
+          onClick={() => setRevealed((v) => !v)}
+          aria-expanded={revealed}
+          style={{ minHeight: 44, padding: "10px 18px", borderRadius: 999 }}
+        >
+          {revealed ? "Hide today's egg" : "Reveal today's egg"}
+        </button>
+      </div>
+    </SkyCard>
+  );
+}
