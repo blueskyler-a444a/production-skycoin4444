@@ -46,6 +46,7 @@ const Originals = lazy(() => import("./pages/Originals"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Terms = lazy(() => import("./pages/Terms"));
 const ProductionScorecard = lazy(() => import("./pages/ProductionScorecard"));
+const Living = lazy(() => import("./pages/Living"));
 const AdminFinance = lazy(() => import("./pages/AdminFinance"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Profile = lazy(() => import("./pages/Profile"));
@@ -495,6 +496,7 @@ function LegacyRouter() {
         <Route path="/bounties" component={Bounties} />
         <Route path="/impact-map" component={ImpactMap} />
           <Route path="/referrals" component={Referrals} />
+          <Route path="/living" component={Living} />
           <Route path="/status" component={ProductionScorecard} />
           <Route path="/scorecard" component={ProductionScorecard} />
           <Route path="/platform-status">{() => <Redirect to="/status" />}</Route>
