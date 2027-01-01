@@ -9,7 +9,10 @@ import * as guestCasino from "./guest-casino-store";
 const tokenSchema = z.string().min(20).max(512);
 const clientSeedSchema = z.string().max(64).regex(/^[A-Za-z0-9._:-]+$/, "Client seed contains unsupported characters.");
 
-const gamblingDisabled = () => { throw new TRPCError({ code: "FORBIDDEN", message: "Legacy wagering games are disabled. Skill games live at /play." }); };
+// Dormant wagering clients still compile against legacy result shapes;
+// every mutation below fails closed before any store call.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const gamblingDisabled = (): any => { throw new TRPCError({ code: "FORBIDDEN", message: "Legacy wagering games are disabled. Skill games live at /play." }); };
 
 export const guestPlayRouter = router({
   start: publicProcedure
