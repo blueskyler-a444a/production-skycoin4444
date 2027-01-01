@@ -2,12 +2,14 @@ import { LivingLaunch } from "@/components/LivingLaunch";
 import { HopeBriefAway } from "@/components/HopeBriefAway";
 import { Wave1LiveScreens } from "@/components/Wave1LiveScreens";
 import { FoundingUsersPanel } from "@/components/FoundingUsersPanel";
+import { AsiaLegacyPanel } from "@/components/AsiaLegacyPanel";
 
 const SECTIONS = [
   { id: "living-launch", label: "Launch" },
   { id: "living-brief", label: "HOPE brief" },
   { id: "living-wave1", label: "Wave 1 rooms" },
   { id: "living-founding", label: "Founding users" },
+  { id: "living-asia-legacy", label: "Asia + legacy" },
 ] as const;
 
 export default function Living() {
@@ -81,6 +83,9 @@ export default function Living() {
       </section>
       <section id="living-founding" aria-label="Founding users" style={{ scrollMarginTop: 16 }}>
         <FoundingUsersPanel />
+      </section>
+      <section id="living-asia-legacy" aria-label="Asia language exchange and family legacy" style={{ scrollMarginTop: 16 }}>
+        <AsiaLegacyPanel />
       </section>
     </main>
   );
