@@ -166,3 +166,54 @@ describe("easier bigger more eggs", () => {
     expect(map[0].personClues.length).toBeGreaterThan(0);
   });
 });
+
+import {
+  DAD_DAILY_NOTES,
+  DAD_LEGACY_LETTER,
+  DAD_LESSONS,
+  DAD_LETTERS,
+  DAD_MILESTONES,
+  DAD_MODE_DISCLOSURE,
+  dadModeVaultExport,
+  dadNoteForDay,
+  eggCoverageAudit,
+  SAFE_DAD_MODE_CONTROLS,
+  validateDadModeControls,
+} from "./legacy-easter-eggs";
+
+describe("dad mode legacy experience", () => {
+  it("HOPE is disclosed AI, never impersonating Dad", () => {
+    expect(DAD_MODE_DISCLOSURE).toMatch(/AI guide, not Dad/);
+    expect(DAD_LEGACY_LETTER.lines.join(" ")).toMatch(/Follow the blue/);
+    expect(DAD_LEGACY_LETTER.lines.join(" ")).toMatch(/One family\. One vision\. One legacy/);
+  });
+  it("dad letters per person trail, milestones generic, daily notes rotate", () => {
+    expect(DAD_LETTERS).toHaveLength(PERSON_TRAILS.length);
+    for (const l of DAD_LETTERS) {
+      expect(l.letter).toMatch(/carried by HOPE/);
+      expect(JSON.stringify(l)).not.toMatch(/@|years old|age \d|born/i);
+    }
+    expect(DAD_MILESTONES.map((m) => m.id)).toEqual(
+      expect.arrayContaining(["first-day-school", "hard-day", "proud-moment", "birthday", "graduation", "miss-you"]),
+    );
+    expect(dadNoteForDay(0)).toBe(DAD_DAILY_NOTES[0]);
+    expect(dadNoteForDay(DAD_DAILY_NOTES.length)).toBe(DAD_DAILY_NOTES[0]);
+    expect(DAD_LESSONS.length).toBeGreaterThanOrEqual(6);
+  });
+  it("coverage audit: enough eggs for years, all tiers per person/room", () => {
+    const audit = eggCoverageAudit();
+    expect(audit.errors).toEqual([]);
+    expect(audit.totalFindable).toBeGreaterThanOrEqual(100);
+    expect(audit.byTier.starter).toBeGreaterThan(0);
+    expect(audit.byTier.guided).toBeGreaterThan(0);
+    expect(audit.byTier.deep).toBeGreaterThan(0);
+  });
+  it("guardian controls fail closed, vault export stores nothing", () => {
+    expect(validateDadModeControls(SAFE_DAD_MODE_CONTROLS)).toEqual([]);
+    expect(validateDadModeControls({ ...SAFE_DAD_MODE_CONTROLS, guardianApproved: false })).toHaveLength(1);
+    expect(validateDadModeControls({ ...SAFE_DAD_MODE_CONTROLS, publicKidProfile: true })).toHaveLength(1);
+    expect(validateDadModeControls({ ...SAFE_DAD_MODE_CONTROLS, locationSharing: true })).toHaveLength(1);
+    expect(validateDadModeControls({ ...SAFE_DAD_MODE_CONTROLS, storesDataInPreview: true })).toHaveLength(1);
+    expect(dadModeVaultExport().storesData).toBe(false);
+  });
+});

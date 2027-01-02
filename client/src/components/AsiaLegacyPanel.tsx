@@ -11,6 +11,12 @@ import {
   BLUE_TRAIL,
   dailyLegacyEgg,
   CHAPTER_CELEBRATIONS,
+  DAD_LEGACY_LETTER,
+  DAD_LETTERS,
+  DAD_MILESTONES,
+  DAD_MODE_DISCLOSURE,
+  dadNoteForDay,
+  eggCoverageAudit,
   gentleNextHint,
   KAYLEE_DEDICATION,
   legacyProgress,
@@ -26,6 +32,9 @@ export function AsiaLegacyPanel() {
   const egg = dailyLegacyEgg(Math.floor(Date.now() / 86400000));
   const plan = aiTutorPlan("zh-Hans", "beginner", 15);
   const progress = legacyProgress(revealed ? [egg.id] : [], visited);
+  const [dadOpen, setDadOpen] = useState(false);
+  const coverage = eggCoverageAudit();
+  const dadNote = dadNoteForDay(Math.floor(Date.now() / 86400000));
   return (
     <SkyCard label="Asia language exchange and family legacy">
       <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
@@ -135,6 +144,46 @@ export function AsiaLegacyPanel() {
               <p style={{ margin: "12px 0 0" }} aria-live="polite">
                 🎉 {CHAPTER_CELEBRATIONS[progress.chaptersUnlocked.length - 1].celebration}
               </p>
+            )}
+          </div>
+
+          <div style={{ marginTop: 16, borderTop: "1px solid rgba(255,255,255,.12)", paddingTop: 16 }}>
+            <h4 style={{ margin: "0 0 6px" }}>💙 Dad Mode — letters that stay</h4>
+            <p style={{ margin: 0 }}>{DAD_MODE_DISCLOSURE}</p>
+            <p style={{ margin: "8px 0 0" }} aria-live="polite">Today's dad note: {dadNote}</p>
+            <p style={{ margin: "6px 0 0" }}>
+              {coverage.totalFindable} findable eggs, letters, lessons, and milestones
+              across {coverage.rooms} rooms — starter, guided, and deep — enough
+              discovery for years. Preview stores nothing; a trusted guardian
+              stays in charge, and there are no public kid profiles.
+            </p>
+            <button
+              type="button"
+              onClick={() => setDadOpen((v) => !v)}
+              aria-expanded={dadOpen}
+              style={{ minHeight: 44, padding: "10px 18px", borderRadius: 999, marginTop: 10 }}
+            >
+              {dadOpen ? "Close Dad's letter" : "Open Dad's letter"}
+            </button>
+            {dadOpen && (
+              <div aria-live="polite">
+                <h5 style={{ margin: "12px 0 6px" }}>{DAD_LEGACY_LETTER.title}</h5>
+                {DAD_LEGACY_LETTER.lines.map((line) => (
+                  <p key={line} style={{ margin: "6px 0" }}>{line}</p>
+                ))}
+                <h5 style={{ margin: "14px 0 6px" }}>Letters on each blue thread</h5>
+                <ul style={{ margin: 0, paddingLeft: 20 }}>
+                  {DAD_LETTERS.map((l) => (
+                    <li key={l.person}>{l.title}</li>
+                  ))}
+                </ul>
+                <h5 style={{ margin: "14px 0 6px" }}>For life's milestones</h5>
+                <ul style={{ margin: 0, paddingLeft: 20 }}>
+                  {DAD_MILESTONES.map((m) => (
+                    <li key={m.id}><strong>{m.label}:</strong> {m.note}</li>
+                  ))}
+                </ul>
+              </div>
             )}
           </div>
           <p style={{ margin: "12px 0 0" }}>

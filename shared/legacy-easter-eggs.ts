@@ -368,3 +368,151 @@ export function gentleNextHint(roomsVisited: string[], foundEggIds: string[] = [
     return `Start easy: tap the big blue sparkle in ${nextRoom}. It is meant to be found in your first minute.`;
   return `HOPE can guide you: the ${nextRoom} sparkle is waiting, and there is no timer and no wrong way.`;
 }
+
+/**
+ * Dad Mode — legacy experience.
+ * If something happens to the founder, his kids still have his guidance,
+ * story, and love in the ecosystem. HOPE is a clearly disclosed AI guide
+ * carrying his written legacy letter and values. HOPE is NOT the founder,
+ * never impersonates him as alive, and never claims to be him.
+ * Grief-safe, gentle tone. First names/symbols only, no ages/dates,
+ * no public kid profiles, no personal data. Preview stores nothing.
+ */
+export const DAD_MODE_DISCLOSURE =
+  "HOPE is an AI guide, not Dad. Dad wrote these letters and lessons while building this place with love, and HOPE carries his words so you can find them whenever you need them.";
+
+export const DAD_LEGACY_LETTER = {
+  title: "To My Kids — This Is For You",
+  lines: [
+    "One day, I hope you look back at everything I'm building and understand there was a reason behind it all.",
+    "I didn't just want to build a website. I wanted to create a place filled with imagination, learning, creativity, technology, family, and opportunity.",
+    "Look closely at 4444. Follow the blue. See what HOPE AI has to teach you. Discover something new in SkySchool. Explore every corner.",
+    "But the biggest secret isn't hidden in a screen or in code. It's the reason I started building in the first place: YOU.",
+    "An idea can become something real. Imagination can become a world. Mistakes can become lessons. You can make your own mark without having to be perfect.",
+    "Just keep learning. Keep growing. Keep believing in yourselves.",
+    "I love you more than any project, platform, or creation could ever explain. One family. One vision. One legacy. — Dad",
+  ],
+} as const;
+
+/** Dad letters per person trail: first names/symbols only. */
+export const DAD_LETTERS = PERSON_TRAILS.map((p) => ({
+  person: p.person,
+  symbol: p.symbol,
+  title: `For ${p.person} — follow the ${p.symbol}`,
+  letter: `${p.person}, your ${p.symbol} thread is hidden through this whole place because ${p.theme} is part of our family's story. Whenever you find one of your clues, remember: Dad built this with love, you are believed in, and you never have to be perfect to make your mark. Follow the blue, keep learning, be kind. — Dad's words, carried by HOPE`,
+}));
+
+/** Milestone unlocks: generic life moments, no ages or dates. */
+export const DAD_MILESTONES = [
+  { id: "first-day-school", label: "First day of school", note: "New rooms are just blue trails you haven't walked yet. Be brave, be kind, ask questions. Dad is proud of you for walking in." },
+  { id: "hard-day", label: "A hard day", note: "Hard days are chapters, not the whole story. Breathe, rest, tell a trusted grown-up, and remember you are loved on the hard days most of all." },
+  { id: "proud-moment", label: "A proud moment", note: "You did that. Not luck — you. Celebrate, thank the people who helped, and teach someone else how. That's the Kindness Ledger growing." },
+  { id: "birthday", label: "Birthday", note: "Another trip around the sun, another chapter of you. Four corners of home are celebrating wherever you open this. Happy birthday, with love." },
+  { id: "graduation", label: "Graduation", note: "You finished a whole trail. Now the map gets bigger and that's a good thing. Keep learning, keep growing, keep believing in yourself." },
+  { id: "miss-you", label: "When you miss me", note: "Missing someone means love is still working. Follow the blue thread, read a letter, do one kind thing nobody sees. That is exactly what Dad would ask." },
+  { id: "big-decision", label: "A big decision", note: "Slow down like a chess player. Look at the whole board, ask HOPE why, ask a trusted person, then move with kindness and courage." },
+  { id: "new-city", label: "A new place", note: "Fayetteville roots travel well. Find the local sparkle, say hello first, and home will start growing around you." },
+] as const;
+
+/** Daily dad note rotation: deterministic, gentle, years of variety with eggs. */
+export const DAD_DAILY_NOTES = [
+  "Keep learning. Keep growing. Keep believing in yourself.",
+  "Curiosity is a superpower. Ask why, then ask why again.",
+  "Patience wins more games — and more days — than rushing.",
+  "Do one kind thing nobody sees. That's the real ledger.",
+  "Mistakes can become lessons. You don't have to be perfect.",
+  "Follow the blue. Home is a thread, not just a place.",
+  "Teach one thing today. You learn it twice that way.",
+  "Say hello first. Bridges start with one brave word.",
+  "4444: four corners of home, wherever you open this.",
+  "Imagination can become a world. Start with one small build.",
+  "Rest is part of the trail too. No timer, no wrong way.",
+  "You are loved more than any project could ever explain.",
+] as const;
+export function dadNoteForDay(dayIndex: number) {
+  const i = ((dayIndex % DAD_DAILY_NOTES.length) + DAD_DAILY_NOTES.length) % DAD_DAILY_NOTES.length;
+  return DAD_DAILY_NOTES[i];
+}
+
+/** Chess and life lessons from Dad, carried by HOPE. */
+export const DAD_LESSONS = [
+  { id: "chess-patience", title: "Chess: patience", lesson: "Wait one move longer than feels comfortable. Look at the whole board before you move — in chess and in life." },
+  { id: "chess-lose-well", title: "Chess: lose well", lesson: "Shake hands, study the game, come back stronger. Losing a game never makes you a loser." },
+  { id: "kindness-first", title: "Kindness first", lesson: "Welcome someone new before you post about yourself. The trail lights up where kindness lands." },
+  { id: "build-in-public", title: "Build honestly", lesson: "Tell the truth about what's finished and what isn't. Honest builders earn trust that hype never can." },
+  { id: "fayetteville-roots", title: "Fayetteville roots", lesson: "Dickson, the Square, the Greenway, Mount Sequoyah — know where you're from, then carry it kindly wherever you go." },
+  { id: "kaylee-thread", title: "Kaylee's blue thread", lesson: "For Kaylee, and for all the kids: this place was built with love, so you can explore, learn, and dream bigger — one clue at a time." },
+] as const;
+
+/**
+ * Egg coverage audit: enough eggs and experience for years.
+ * Counts every findable item and checks starter+guided+deep coverage
+ * per person and starter coverage per room.
+ */
+export function eggCoverageAudit() {
+  const personClues = PERSON_TRAILS.flatMap((p) => p.clues);
+  const byTier = {
+    starter: STARTER_EGGS.length + personClues.filter((c) => c.tier === "starter").length,
+    guided: personClues.filter((c) => c.tier === "guided").length,
+    deep: personClues.filter((c) => c.tier === "deep").length + BLUE_TRAIL_DEEP.length,
+  };
+  const totalFindable =
+    LEGACY_EGGS.length + STARTER_EGGS.length + personClues.length +
+    BLUE_TRAIL.length + BLUE_TRAIL_DEEP.length + FOUR_FOURS.length +
+    DAD_LETTERS.length + DAD_MILESTONES.length + DAD_LESSONS.length + DAD_DAILY_NOTES.length;
+  const errors: string[] = [];
+  for (const p of PERSON_TRAILS) {
+    for (const tier of ["starter", "guided", "deep"] as const) {
+      if (!p.clues.some((c) => c.tier === tier)) errors.push(`${p.person} missing ${tier} clue`);
+    }
+  }
+  for (const room of LEGACY_ROOMS) {
+    if (!STARTER_EGGS.some((e) => e.room === room)) errors.push(`room ${room} missing starter egg`);
+  }
+  if (totalFindable < 100) errors.push("not enough eggs for years of discovery");
+  if (DAD_LETTERS.length !== PERSON_TRAILS.length) errors.push("dad letter missing for a person trail");
+  return { totalFindable, byTier, rooms: LEGACY_ROOMS.length, people: PERSON_TRAILS.length, errors };
+}
+
+/**
+ * Trusted guardian / parent controls for Dad Mode: fail closed.
+ * A trusted guardian can pause Dad Mode, hide milestone notes, or
+ * export the vault. Nothing here creates a public kid profile.
+ */
+export interface DadModeControls {
+  guardianApproved: boolean;
+  dadModeEnabled: boolean;
+  milestoneNotesEnabled: boolean;
+  publicKidProfile: boolean;
+  locationSharing: boolean;
+  storesDataInPreview: boolean;
+}
+export const SAFE_DAD_MODE_CONTROLS: DadModeControls = {
+  guardianApproved: true,
+  dadModeEnabled: true,
+  milestoneNotesEnabled: true,
+  publicKidProfile: false,
+  locationSharing: false,
+  storesDataInPreview: false,
+};
+export function validateDadModeControls(c: DadModeControls): string[] {
+  const errors: string[] = [];
+  if (c.dadModeEnabled && !c.guardianApproved) errors.push("dad mode requires trusted guardian approval");
+  if (c.publicKidProfile) errors.push("public kid profiles are never allowed");
+  if (c.locationSharing) errors.push("location sharing is never allowed");
+  if (c.storesDataInPreview) errors.push("preview must store nothing");
+  return errors;
+}
+
+/** Vault export: the whole legacy, portable, no personal data. */
+export function dadModeVaultExport() {
+  return {
+    disclosure: DAD_MODE_DISCLOSURE,
+    letter: DAD_LEGACY_LETTER,
+    dadLetters: DAD_LETTERS,
+    milestones: DAD_MILESTONES,
+    lessons: DAD_LESSONS,
+    coverage: eggCoverageAudit(),
+    storesData: false,
+  };
+}

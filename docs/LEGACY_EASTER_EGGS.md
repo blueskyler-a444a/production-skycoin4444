@@ -18,3 +18,18 @@ Built with love. Follow the blue, HOPE teaches, SkySchool, 4444.
 - Easier/bigger/more: `EGG_TIERS` starter (big blue sparkle, first minute) → HOPE-guided → deep hidden; `STARTER_EGGS` one easy sparkle per room; `gentleNextHint()` never frustrating, no timers.
 - Per-person blue trails (`PERSON_TRAILS`): Kaylee/blue thread, Luna/moon, Summer/sun-warmth, Alexis/star-helper, Avigail/grace, Skye/sky, Isabella-Jane/promise — first names/symbols only, no full names together, ages, or personal details; 3 clues each across starter/guided/deep and living/HOPE/SkySchool/community/shop/games/live/local/charity/language.
 - Bigger payoff: `CHAPTER_CELEBRATIONS` story + 44 karma per chapter (never loot); `progressMap()` room-by-room map with starter egg and person clues. Panel shows starter sparkle, person trails, progress map, celebrations; large targets, aria-live, reduced-motion friendly, stores nothing.
+
+## Dad Mode
+
+If something happens to the founder, his kids still have his guidance,
+story, and love in the ecosystem. HOPE is a clearly disclosed AI guide
+carrying his written legacy letter and values — never impersonating him
+as alive. Includes Dad's legacy letter, per-person dad letters
+(first names/symbols only), generic milestone notes (first day of
+school, hard day, proud moment, birthday, graduation, when you miss me),
+daily dad-note rotation, chess/life lessons, kindness, Fayetteville
+roots, Kaylee's blue-thread dedication, time-capsule/vault export, and
+trusted-guardian controls that fail closed (no public kid profiles, no
+location sharing, preview stores nothing). `eggCoverageAudit()` counts
+100+ findable eggs/letters/lessons/milestones with starter+guided+deep
+coverage per person and starter coverage per room — enough for years.
