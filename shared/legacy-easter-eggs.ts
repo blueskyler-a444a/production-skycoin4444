@@ -270,3 +270,101 @@ export function legacyAudit(): string[] {
   if (validateParentControls(SAFE_PARENT_CONTROLS).length) errors.push("safe parent controls invalid");
   return errors;
 }
+
+/** Easier, bigger, more: three gentle difficulty tiers. */
+export const EGG_TIERS = [
+  { tier: "starter", label: "Blue sparkle starter", how: "Obvious blue sparkle anyone finds in the first minute — no hunting required." },
+  { tier: "guided", label: "HOPE-guided", how: "HOPE gives a warm hint and walks with you to the clue." },
+  { tier: "deep", label: "Deep hidden", how: "For explorers who love searching every corner of the blue trail." },
+] as const;
+export type EggTier = (typeof EGG_TIERS)[number]["tier"];
+
+/** Starter eggs: big, easy, first-minute wins in every main room. */
+export const STARTER_EGGS = LEGACY_ROOMS.map((room) => ({
+  id: `starter-${room}`,
+  room,
+  tier: "starter" as const,
+  hint: `Look for the big blue sparkle in ${room} — tap it, it is meant to be found.`,
+  reveal: `You found the ${room} sparkle. Every big story starts with one easy, happy find.`,
+}));
+
+/**
+ * Per-person blue trails. First names / symbols only, founder-directed.
+ * No full names together, no ages, no personal details, no profiles.
+ */
+export const PERSON_TRAILS = [
+  { person: "Kaylee", symbol: "blue thread", theme: "love that built this place", clues: [
+    { room: "living", tier: "starter", clue: "Kaylee's blue thread starts at the launch starfield sparkle." },
+    { room: "hope", tier: "guided", clue: "Ask HOPE to follow Kaylee's thread to the first lesson." },
+    { room: "charity", tier: "deep", clue: "An unseen kindness ties the last knot in Kaylee's thread." },
+  ] },
+  { person: "Luna", symbol: "moon", theme: "quiet light that guides you home", clues: [
+    { room: "living", tier: "starter", clue: "Find Luna's moon sparkle shining over the living launch." },
+    { room: "school", tier: "guided", clue: "HOPE points to Luna's moon in the SkySchool margin." },
+    { room: "live", tier: "deep", clue: "Four blue stars, then Luna's moon, on a family-safe live." },
+  ] },
+  { person: "Summer", symbol: "sun-warmth", theme: "warmth, growth, and long bright days", clues: [
+    { room: "local", tier: "starter", clue: "Summer's sun sparkle warms the Fayetteville Greenway clue." },
+    { room: "community", tier: "guided", clue: "Welcome someone warmly; Summer's sun lights the thread." },
+    { room: "games", tier: "deep", clue: "A patient, sunny move — Summer's warmth wins slowly." },
+  ] },
+  { person: "Alexis", symbol: "star-helper", theme: "the helper star who shows up for others", clues: [
+    { room: "community", tier: "starter", clue: "Alexis's helper star sparkles where newcomers are welcomed." },
+    { room: "shop", tier: "guided", clue: "HOPE finds Alexis's star beside 'built with love'." },
+    { room: "language", tier: "deep", clue: "Help someone say a first hello; Alexis's star bridges over." },
+  ] },
+  { person: "Avigail", symbol: "grace", theme: "grace in every small lesson", clues: [
+    { room: "school", tier: "starter", clue: "Avigail's grace sparkle rings with the SkySchool bell." },
+    { room: "hope", tier: "guided", clue: "Ask HOPE for a graceful second try — Avigail's clue." },
+    { room: "charity", tier: "deep", clue: "Grace given quietly is Avigail's deepest thread." },
+  ] },
+  { person: "Skye", symbol: "sky", theme: "big sky, bigger dreams", clues: [
+    { room: "living", tier: "starter", clue: "Skye's sky sparkle is the bluest corner of the launch." },
+    { room: "local", tier: "guided", clue: "Mount Sequoyah sky — HOPE guides you to Skye's clue." },
+    { room: "language", tier: "deep", clue: "One sky over Fayetteville and Asia: Skye's bridge clue." },
+  ] },
+  { person: "Isabella-Jane", symbol: "promise", theme: "a promise kept, chapter by chapter", clues: [
+    { room: "living", tier: "starter", clue: "Isabella-Jane's promise sparkle sits beside 4444." },
+    { room: "school", tier: "guided", clue: "Teach a lesson back; Isabella-Jane's promise grows." },
+    { room: "charity", tier: "deep", clue: "The Kindness Ledger keeps Isabella-Jane's promise last." },
+  ] },
+] as const;
+
+export function personTrail(person: string) {
+  return PERSON_TRAILS.find((p) => p.person === person);
+}
+export function cluesForTier(tier: EggTier) {
+  return PERSON_TRAILS.flatMap((p) =>
+    p.clues.filter((c) => c.tier === tier).map((c) => ({ person: p.person, symbol: p.symbol, ...c })),
+  );
+}
+
+/** Bigger chapter celebrations: story payoff and karma, never loot. */
+export const CHAPTER_CELEBRATIONS = STORY_CHAPTERS.map((c) => ({
+  chapter: c.chapter,
+  title: c.title,
+  celebration: `Chapter ${c.chapter} complete: ${c.title}. ${c.theme} The blue trail glows a little brighter because you walked it.`,
+  karma: 44,
+}));
+
+/** Progress map: every room, its starter sparkle, and trail state. */
+export function progressMap(roomsVisited: string[]) {
+  const visited = new Set(roomsVisited);
+  return LEGACY_ROOMS.map((room) => ({
+    room,
+    visited: visited.has(room),
+    starterEggId: `starter-${room}`,
+    personClues: PERSON_TRAILS.flatMap((p) =>
+      p.clues.filter((c) => c.room === room).map((c) => `${p.person} (${p.symbol})`),
+    ),
+  }));
+}
+
+/** Gentle next hint: always kind, never frustrating, starter first. */
+export function gentleNextHint(roomsVisited: string[], foundEggIds: string[] = []): string {
+  const nextRoom = LEGACY_ROOMS.find((r) => !roomsVisited.includes(r));
+  if (!nextRoom) return "You walked the whole blue trail. Rest, celebrate, and teach someone else the way.";
+  if (foundEggIds.length === 0)
+    return `Start easy: tap the big blue sparkle in ${nextRoom}. It is meant to be found in your first minute.`;
+  return `HOPE can guide you: the ${nextRoom} sparkle is waiting, and there is no timer and no wrong way.`;
+}

@@ -10,8 +10,13 @@ import { ASIA_LANGUAGES, aiTutorPlan, NAME_CANDIDATES } from "@shared/asia-langu
 import {
   BLUE_TRAIL,
   dailyLegacyEgg,
+  CHAPTER_CELEBRATIONS,
+  gentleNextHint,
   KAYLEE_DEDICATION,
   legacyProgress,
+  PERSON_TRAILS,
+  progressMap,
+  STARTER_EGGS,
   STORY_CHAPTERS,
 } from "@shared/legacy-easter-eggs";
 
@@ -101,6 +106,37 @@ export function AsiaLegacyPanel() {
               </li>
             ))}
           </ol>
+          <div style={{ marginTop: 16 }}>
+            <h4 style={{ margin: "0 0 6px" }}>✨ Start easy: blue sparkles</h4>
+            <p style={{ margin: 0 }} aria-live="polite">{gentleNextHint(visited, revealed ? [egg.id] : [])}</p>
+            <p style={{ margin: "6px 0 0" }}>
+              {STARTER_EGGS.length} starter sparkles, one per room — big, obvious,
+              meant to be found in your first minute. Then HOPE-guided clues,
+              then deep hidden ones for explorers.
+            </p>
+            <h4 style={{ margin: "14px 0 6px" }}>💙 Person trails</h4>
+            <ul style={{ margin: 0, paddingLeft: 20 }}>
+              {PERSON_TRAILS.map((p) => (
+                <li key={p.person}>
+                  {p.person} · {p.symbol} — {p.theme} ({p.clues.length} clues: starter, guided, deep)
+                </li>
+              ))}
+            </ul>
+            <h4 style={{ margin: "14px 0 6px" }}>🗺️ Progress map</h4>
+            <ul style={{ margin: 0, paddingLeft: 20 }}>
+              {progressMap(visited).map((m) => (
+                <li key={m.room}>
+                  {m.visited ? "💙" : "○"} {m.room} — starter sparkle
+                  {m.personClues.length ? ` · ${m.personClues.join(", ")}` : ""}
+                </li>
+              ))}
+            </ul>
+            {progress.chaptersUnlocked.length > 0 && (
+              <p style={{ margin: "12px 0 0" }} aria-live="polite">
+                🎉 {CHAPTER_CELEBRATIONS[progress.chaptersUnlocked.length - 1].celebration}
+              </p>
+            )}
+          </div>
           <p style={{ margin: "12px 0 0" }}>
             Child-safe by design: no kid personal data, no public kid profiles,
             parent controls in charge, clues are text-first (never color-only),

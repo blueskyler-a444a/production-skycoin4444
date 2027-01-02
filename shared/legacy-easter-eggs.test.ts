@@ -127,3 +127,42 @@ describe("legacy easter eggs", () => {
     expect(validateParentControls({ ...SAFE_PARENT_CONTROLS, purchasesEnabled: true })).toHaveLength(1);
   });
 });
+
+import {
+  CHAPTER_CELEBRATIONS,
+  cluesForTier,
+  EGG_TIERS,
+  gentleNextHint,
+  PERSON_TRAILS,
+  personTrail,
+  progressMap,
+  STARTER_EGGS,
+} from "./legacy-easter-eggs";
+
+describe("easier bigger more eggs", () => {
+  it("starter tier is easy and covers every room", () => {
+    expect(EGG_TIERS.map((t) => t.tier)).toEqual(["starter", "guided", "deep"]);
+    expect(STARTER_EGGS).toHaveLength(LEGACY_ROOMS.length);
+    expect(gentleNextHint([])).toMatch(/big blue sparkle/);
+    expect(gentleNextHint([...LEGACY_ROOMS])).toMatch(/whole blue trail/);
+  });
+  it("per-person trails, first names/symbols only, all tiers", () => {
+    expect(PERSON_TRAILS.length).toBeGreaterThanOrEqual(7);
+    for (const p of PERSON_TRAILS) {
+      expect(p.clues).toHaveLength(3);
+      expect(new Set(p.clues.map((c) => c.tier)).size).toBe(3);
+      expect(JSON.stringify(p)).not.toMatch(/@|\d{3}[- ]\d{3}[- ]\d{4}|years old|age \d/i);
+    }
+    expect(personTrail("Kaylee")?.symbol).toBe("blue thread");
+    expect(personTrail("Luna")?.symbol).toBe("moon");
+    expect(cluesForTier("starter").length).toBe(PERSON_TRAILS.length);
+  });
+  it("celebrations and progress map", () => {
+    expect(CHAPTER_CELEBRATIONS).toHaveLength(5);
+    expect(CHAPTER_CELEBRATIONS[0].karma).toBe(44);
+    const map = progressMap(["living"]);
+    expect(map).toHaveLength(LEGACY_ROOMS.length);
+    expect(map[0].visited).toBe(true);
+    expect(map[0].personClues.length).toBeGreaterThan(0);
+  });
+});
