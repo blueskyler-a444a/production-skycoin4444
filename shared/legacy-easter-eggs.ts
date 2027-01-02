@@ -1,6 +1,7 @@
 /**
  * Family legacy Easter eggs — tasteful, child-safe, no personal data
- * about any child, no gambling/loot mechanics, no purchasable rarity.
+ * about any child beyond a founder-directed first-name dedication
+ * (Kaylee), no gambling/loot mechanics, no purchasable rarity.
  * Theme from the founder's legacy note: built with love, follow the blue,
  * HOPE teaches, SkySchool, 4444 as a family signature.
  */
@@ -21,7 +22,20 @@ export const LEGACY_EGGS = [
   { id: "charity-unseen", hint: "Give time, not just things, and tell nobody.", reveal: "The Kindness Ledger records what cameras miss. It balances every time.", room: "charity" },
   { id: "school-teach-back", hint: "Teach one SkySchool lesson back in your own words.", reveal: "HOPE's favorite trick: you learn it twice when you teach it once.", room: "school" },
   { id: "4444-four-corners", hint: "Find 4444 hiding as four corners, four seasons, four hellos.", reveal: "4444 is a family signature, not a price tag — home in every direction.", room: "living" },
+  { id: "kaylee-blue-thread", hint: "One blue thread is tied with Kaylee's name on it.", reveal: "For Kaylee, and for all the kids this was built for: follow the blue, keep learning, and know you were loved while this world was being made.", room: "living" },
 ] as const;
+
+/**
+ * Founder-directed dedication, first name only. No other personal
+ * details, no profile, no location — child-safe guardrails unchanged.
+ */
+export const KAYLEE_DEDICATION = {
+  name: "Kaylee",
+  title: "Kaylee's Blue Thread",
+  chapter: 1,
+  message:
+    "For Kaylee, and for all the kids: this blue trail was built with love, so you can explore, learn, and dream bigger — one clue, one lesson, one kind day at a time.",
+} as const;
 
 export type LegacyEggId = (typeof LEGACY_EGGS)[number]["id"];
 
@@ -32,7 +46,7 @@ export function dailyLegacyEgg(dayIndex: number) {
 }
 
 export const LEGACY_GUARDRAILS = [
-  "No personal data about children — no names, photos, locations, or profiles",
+  "No personal data about children — first-name dedication only (Kaylee), no photos, locations, or profiles",
   "No gambling, loot boxes, paid rarity, or chance-based rewards",
   "Eggs reward curiosity and kindness with story and karma only",
   "Parent controls stay in charge of family features",

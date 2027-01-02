@@ -10,6 +10,7 @@ import { ASIA_LANGUAGES, aiTutorPlan, NAME_CANDIDATES } from "@shared/asia-langu
 import {
   BLUE_TRAIL,
   dailyLegacyEgg,
+  KAYLEE_DEDICATION,
   legacyProgress,
   STORY_CHAPTERS,
 } from "@shared/legacy-easter-eggs";
@@ -50,6 +51,9 @@ export function AsiaLegacyPanel() {
         <p style={{ margin: 0 }}>
           Built with love, for family, for the future. Follow the blue,
           let HOPE teach, and remember 4444.
+        </p>
+        <p style={{ margin: "8px 0 0" }}>
+          💙 {KAYLEE_DEDICATION.title}: {KAYLEE_DEDICATION.message}
         </p>
         <p aria-live="polite" style={{ minHeight: 24 }}>
           {revealed ? egg.reveal : `Today's hint: ${egg.hint}`}

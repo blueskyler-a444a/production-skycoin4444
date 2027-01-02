@@ -10,6 +10,7 @@ import {
   FOUR_FOURS,
   HOPE_EGG_PROMPTS,
   karmaForAchievements,
+  KAYLEE_DEDICATION,
   LEGACY_ACHIEVEMENTS,
   LEGACY_EGGS,
   LEGACY_ROOMS,
@@ -35,6 +36,9 @@ describe("legacy easter eggs", () => {
     expect(legacyAudit()).toEqual([]);
     expect(LEGACY_EGGS.map((e) => e.id)).toContain("follow-blue");
     expect(LEGACY_EGGS.map((e) => e.id)).toContain("4444");
+    expect(LEGACY_EGGS.map((e) => e.id)).toContain("kaylee-blue-thread");
+    expect(KAYLEE_DEDICATION.name).toBe("Kaylee");
+    expect(KAYLEE_DEDICATION.message).not.toMatch(/@|\d{3}[- ]\d{3}[- ]\d{4}/);
   });
 
   it("every room has eggs and both trail layers", () => {

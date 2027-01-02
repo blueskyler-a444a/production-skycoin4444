@@ -3,7 +3,8 @@
 Built with love. Follow the blue, HOPE teaches, SkySchool, 4444.
 
 - Blue trail clues across living, HOPE, school, community, shop, games, live, local Fayetteville, charity, language — now two layers: `BLUE_TRAIL` plus a deeper second clue per room in `BLUE_TRAIL_DEEP`.
-- 16 daily-rotation eggs (deterministic, same for everyone, no odds), including HOPE why-again, community welcome, shop "built with love", quiet chess move, four blue stars on family-safe live, Fayetteville Greenway/Square roots, first hello on the Asia language bridge, unseen charity, SkySchool teach-back, and 4444 four-corners.
+- Kaylee dedication (`KAYLEE_DEDICATION`, "Kaylee's Blue Thread", chapter 1) alongside the kids' legacy eggs — first name only, no other personal details, guardrails unchanged.
+- 17 daily-rotation eggs (deterministic, same for everyone, no odds), including HOPE why-again, community welcome, shop "built with love", quiet chess move, four blue stars on family-safe live, Fayetteville Greenway/Square roots, first hello on the Asia language bridge, unseen charity, SkySchool teach-back, and 4444 four-corners.
 - `FOUR_FOURS`: the four 4444 pattern clues (corners, Fayetteville seasons, four hellos, four stars). 4444 is a family signature, never a price tag or purchasable rarity.
 - `HOPE_EGG_PROMPTS`: eggs open by HOPE teaching, never by tricking.
 - Five progressive story chapters: Follow the Blue; HOPE Teaches; 4444; Home and Away; The Kindness Ledger. Chapters unlock by rooms explored (`unlockedChapters`) — progress, never timers or pressure.
