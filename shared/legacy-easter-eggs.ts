@@ -185,7 +185,7 @@ export function unlockedChapters(roomsVisited: string[]): number[] {
 }
 
 export function karmaForAchievements(achievementIds: string[]): number {
-  const known = new Map(LEGACY_ACHIEVEMENTS.map((a) => [a.id, a.karma]));
+  const known = new Map<string, number>(LEGACY_ACHIEVEMENTS.map((a) => [a.id, a.karma]));
   return [...new Set(achievementIds)].reduce((sum, id) => sum + (known.get(id) ?? 0), 0);
 }
 
@@ -292,7 +292,9 @@ export const STARTER_EGGS = LEGACY_ROOMS.map((room) => ({
  * Per-person blue trails. First names / symbols only, founder-directed.
  * No full names together, no ages, no personal details, no profiles.
  */
-export const PERSON_TRAILS = [
+export interface PersonTrailClue { room: string; tier: EggTier; clue: string }
+export interface PersonTrail { person: string; symbol: string; theme: string; clues: PersonTrailClue[] }
+export const PERSON_TRAILS: PersonTrail[] = [
   { person: "Kaylee", symbol: "blue thread", theme: "love that built this place", clues: [
     { room: "living", tier: "starter", clue: "Kaylee's blue thread starts at the launch starfield sparkle." },
     { room: "hope", tier: "guided", clue: "Ask HOPE to follow Kaylee's thread to the first lesson." },
@@ -328,7 +330,7 @@ export const PERSON_TRAILS = [
     { room: "school", tier: "guided", clue: "Teach a lesson back; Isabella-Jane's promise grows." },
     { room: "charity", tier: "deep", clue: "The Kindness Ledger keeps Isabella-Jane's promise last." },
   ] },
-] as const;
+];
 
 export function personTrail(person: string) {
   return PERSON_TRAILS.find((p) => p.person === person);
