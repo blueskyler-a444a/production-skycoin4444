@@ -11,6 +11,16 @@ export const LEGACY_EGGS = [
   { id: "sky-school-bell", hint: "Ring the SkySchool bell at sunrise.", reveal: "Every sunrise is a first day of school. Small lessons, every day, compound into a life.", room: "school" },
   { id: "kindness-ledger", hint: "Do one kind thing nobody sees.", reveal: "The most valuable ledger here is kindness. It never needs a market price.", room: "charity" },
   { id: "chess-patience", hint: "Wait one move longer than feels comfortable.", reveal: "Patience wins more games — and more days — than rushing ever will.", room: "gaming" },
+  { id: "hope-why-again", hint: "Ask HOPE one question, then ask why again.", reveal: "HOPE keeps a blue bookmark for every why. Curiosity is how a family library grows.", room: "hope" },
+  { id: "community-welcome", hint: "Welcome someone new before you post about yourself.", reveal: "The trail lights up where a newcomer feels at home. That was always the point.", room: "community" },
+  { id: "shop-built-with-love", hint: "In the shop, look for the words built with love.", reveal: "Some things are priced in credits. The best things here are priced in care.", room: "shop" },
+  { id: "games-quiet-move", hint: "Make one quiet move and let the board breathe.", reveal: "Not every win is loud. Patience, practice, and good sportsmanship travel together.", room: "games" },
+  { id: "live-four-stars", hint: "On a family-safe live, count four blue stars.", reveal: "Four stars, four corners of home — a hello from the builder to whoever finds it.", room: "live" },
+  { id: "fayetteville-greenway", hint: "Fayetteville: follow the Greenway in your mind to the Square.", reveal: "Dickson, the Square, the Greenway, Mount Sequoyah — roots matter, wherever the story travels.", room: "local" },
+  { id: "language-first-hello", hint: "Say hello in a language you are still learning.", reveal: "Every bridge between Fayetteville and Asia starts with one brave hello. 你好, hello, welcome.", room: "language" },
+  { id: "charity-unseen", hint: "Give time, not just things, and tell nobody.", reveal: "The Kindness Ledger records what cameras miss. It balances every time.", room: "charity" },
+  { id: "school-teach-back", hint: "Teach one SkySchool lesson back in your own words.", reveal: "HOPE's favorite trick: you learn it twice when you teach it once.", room: "school" },
+  { id: "4444-four-corners", hint: "Find 4444 hiding as four corners, four seasons, four hellos.", reveal: "4444 is a family signature, not a price tag — home in every direction.", room: "living" },
 ] as const;
 
 export type LegacyEggId = (typeof LEGACY_EGGS)[number]["id"];
@@ -87,9 +97,12 @@ export interface TimeCapsule {
 export function validateTimeCapsule(c: TimeCapsule, todayDay: number): string[] {
   const errors: string[] = [];
   if (!c.title.trim()) errors.push("title required");
+  if (c.title.length > 120) errors.push("title too long");
+  if (!c.message.trim()) errors.push("message required");
   if (c.message.length > 2000) errors.push("message too long");
   if (/\b\d{3}[- ]\d{2}[- ]\d{4}\b/.test(c.message)) errors.push("possible SSN pattern blocked");
   if (/[\w.]+@[\w.]+/.test(c.message)) errors.push("email blocked in capsule");
+  if (/\b\d{3}[- ]\d{3}[- ]\d{4}\b/.test(c.message)) errors.push("phone pattern blocked in capsule");
   if (c.openAfterDay < todayDay) errors.push("open date in the past");
   return errors;
 }
@@ -105,11 +118,141 @@ export const LEGACY_ACCESSIBILITY = [
   "Parent controls: family features off by default for minors, no public kid profiles, no adult-minor private contact",
 ] as const;
 
+
+/** Second layer: a deeper clue in every room, still text-first and calm. */
+export const BLUE_TRAIL_DEEP = [
+  { room: "living", clue: "Count four blue corners on the launch screen; each corner is a chapter door.", chapter: 1 },
+  { room: "hope", clue: "Ask HOPE to teach like a patient older sibling, then teach it back.", chapter: 1 },
+  { room: "school", clue: "Finish a lesson, then find the blue bell in the margin of your notes.", chapter: 2 },
+  { room: "community", clue: "Answer a newcomer's question kindly; the thread glows where help lands.", chapter: 2 },
+  { room: "shop", clue: "Read the smallest print on a listing — 'built with love' is the signature.", chapter: 3 },
+  { room: "games", clue: "Lose gracefully once, review the game, and note one patient move.", chapter: 3 },
+  { room: "live", clue: "In captions or chat, watch for four blue stars in a row.", chapter: 4 },
+  { room: "local", clue: "Name four Fayetteville places you love; roots are the first map.", chapter: 4 },
+  { room: "charity", clue: "Do an unseen kindness and log only the feeling, never the person.", chapter: 5 },
+  { room: "language", clue: "Learn hello, thank you, and friend in a new language — three bridge planks.", chapter: 5 },
+] as const;
+
+export const LEGACY_ROOMS = [
+  "living", "hope", "school", "community", "shop",
+  "games", "live", "local", "charity", "language",
+] as const;
+export type LegacyRoom = (typeof LEGACY_ROOMS)[number];
+
+/** The four 4444 pattern clues behind the 4444 achievement. */
+export const FOUR_FOURS = [
+  { id: "four-corners", pattern: "Four corners of home on the living launch.", room: "living" },
+  { id: "four-seasons", pattern: "Four seasons over Fayetteville on the local map.", room: "local" },
+  { id: "four-hellos", pattern: "Hello in four languages on the Asia bridge.", room: "language" },
+  { id: "four-stars", pattern: "Four blue stars during a family-safe live.", room: "live" },
+] as const;
+
+/** HOPE prompts that open eggs by teaching, never by tricking. */
+export const HOPE_EGG_PROMPTS = [
+  "HOPE, teach me why the blue thread matters.",
+  "HOPE, quiz me gently on today's SkySchool lesson.",
+  "HOPE, help me say hello and thank you in Mandarin.",
+  "HOPE, tell the next chapter of the Kindness Ledger.",
+] as const;
+
+export function eggsForRoom(room: string) {
+  return LEGACY_EGGS.filter((e) => e.room === room);
+}
+
+export function trailForChapter(chapter: number) {
+  return [...BLUE_TRAIL, ...BLUE_TRAIL_DEEP].filter((t) => t.chapter === chapter);
+}
+
+/** Chapters unlock by rooms explored — progress, never pressure or timers. */
+export function unlockedChapters(roomsVisited: string[]): number[] {
+  const n = new Set(roomsVisited.filter((r) => (LEGACY_ROOMS as readonly string[]).includes(r))).size;
+  const count = Math.min(5, Math.floor(n / 2) + (n > 0 ? 1 : 0));
+  return Array.from({ length: count }, (_, i) => i + 1);
+}
+
+export function karmaForAchievements(achievementIds: string[]): number {
+  const known = new Map(LEGACY_ACHIEVEMENTS.map((a) => [a.id, a.karma]));
+  return [...new Set(achievementIds)].reduce((sum, id) => sum + (known.get(id) ?? 0), 0);
+}
+
+export interface LegacyProgress {
+  eggsFound: number;
+  eggsTotal: number;
+  roomsVisited: number;
+  roomsTotal: number;
+  chaptersUnlocked: number[];
+  achievements: string[];
+  karma: number;
+  nextHint: string;
+}
+
+/** Calm progress summary: what you found, and one gentle next hint. */
+export function legacyProgress(foundEggIds: string[], roomsVisited: string[]): LegacyProgress {
+  const found = [...new Set(foundEggIds)].filter((id) =>
+    LEGACY_EGGS.some((e) => e.id === id),
+  );
+  const rooms = [...new Set(roomsVisited)].filter((r) =>
+    (LEGACY_ROOMS as readonly string[]).includes(r),
+  );
+  const achievements = achievementsFor(found, rooms);
+  const nextRoom = LEGACY_ROOMS.find((r) => !rooms.includes(r));
+  const nextTrail = nextRoom
+    ? BLUE_TRAIL.find((t) => t.room === nextRoom)
+    : undefined;
+  return {
+    eggsFound: found.length,
+    eggsTotal: LEGACY_EGGS.length,
+    roomsVisited: rooms.length,
+    roomsTotal: LEGACY_ROOMS.length,
+    chaptersUnlocked: unlockedChapters(rooms),
+    achievements,
+    karma: karmaForAchievements(achievements),
+    nextHint: nextTrail
+      ? nextTrail.clue
+      : "You walked the whole blue trail. The last secret is simple: you were loved while this was built.",
+  };
+}
+
+/** Parent controls: family features are opt-in and adult-supervised. */
+export interface ParentControls {
+  familyFeaturesEnabled: boolean;
+  publicKidProfile: boolean;
+  adultMinorPrivateContact: boolean;
+  locationSharing: boolean;
+  purchasesEnabled: boolean;
+}
+export const SAFE_PARENT_CONTROLS: ParentControls = {
+  familyFeaturesEnabled: false,
+  publicKidProfile: false,
+  adultMinorPrivateContact: false,
+  locationSharing: false,
+  purchasesEnabled: false,
+};
+export function validateParentControls(c: ParentControls): string[] {
+  const errors: string[] = [];
+  if (c.publicKidProfile) errors.push("public kid profiles are never allowed");
+  if (c.adultMinorPrivateContact) errors.push("adult-minor private contact is never allowed");
+  if (c.locationSharing) errors.push("child location sharing is never allowed");
+  if (c.purchasesEnabled) errors.push("purchases stay off in family features");
+  return errors;
+}
+
 export function legacyAudit(): string[] {
   const errors: string[] = [];
   if (LEGACY_EGGS.length < 4) errors.push("too few eggs");
   if (new Set(LEGACY_EGGS.map((e) => e.id)).size !== LEGACY_EGGS.length) errors.push("duplicate egg ids");
   if (BLUE_TRAIL.length < 8) errors.push("blue trail too short");
   if (STORY_CHAPTERS.length !== 5) errors.push("chapters must be 5");
+  for (const room of LEGACY_ROOMS) {
+    if (!BLUE_TRAIL.some((t) => t.room === room)) errors.push(`blue trail missing ${room}`);
+    if (!BLUE_TRAIL_DEEP.some((t) => t.room === room)) errors.push(`deep trail missing ${room}`);
+  }
+  if (FOUR_FOURS.length !== 4) errors.push("4444 needs four pattern clues");
+  const banned = /loot box|jackpot|wager|bet now|buy rarity|limited.time|act now/i;
+  for (const e of LEGACY_EGGS) {
+    if (banned.test(`${e.hint} ${e.reveal}`)) errors.push(`banned mechanic language in ${e.id}`);
+    if (!e.hint.trim() || !e.reveal.trim()) errors.push(`empty egg text ${e.id}`);
+  }
+  if (validateParentControls(SAFE_PARENT_CONTROLS).length) errors.push("safe parent controls invalid");
   return errors;
 }

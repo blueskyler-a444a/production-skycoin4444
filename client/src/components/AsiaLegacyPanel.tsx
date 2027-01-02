@@ -7,12 +7,19 @@ import { useState } from "react";
 import { SkyCard } from "./SkyPrimitives";
 import { TrustLabel } from "./Wave1Screens";
 import { ASIA_LANGUAGES, aiTutorPlan, NAME_CANDIDATES } from "@shared/asia-language";
-import { dailyLegacyEgg } from "@shared/legacy-easter-eggs";
+import {
+  BLUE_TRAIL,
+  dailyLegacyEgg,
+  legacyProgress,
+  STORY_CHAPTERS,
+} from "@shared/legacy-easter-eggs";
 
 export function AsiaLegacyPanel() {
   const [revealed, setRevealed] = useState(false);
+  const [visited, setVisited] = useState<string[]>([]);
   const egg = dailyLegacyEgg(Math.floor(Date.now() / 86400000));
   const plan = aiTutorPlan("zh-Hans", "beginner", 15);
+  const progress = legacyProgress(revealed ? [egg.id] : [], visited);
   return (
     <SkyCard label="Asia language exchange and family legacy">
       <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
@@ -55,6 +62,48 @@ export function AsiaLegacyPanel() {
         >
           {revealed ? "Hide today's egg" : "Reveal today's egg"}
         </button>
+
+        <div style={{ marginTop: 16 }}>
+          <h4 style={{ margin: "0 0 6px" }}>Walk the blue trail (preview, stores nothing)</h4>
+          <p style={{ margin: "0 0 8px" }} aria-live="polite">
+            {progress.roomsVisited}/{progress.roomsTotal} rooms · chapters{" "}
+            {progress.chaptersUnlocked.join(", ") || "none yet"} · {progress.karma} karma.
+            Next hint: {progress.nextHint}
+          </p>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            {BLUE_TRAIL.map((t) => {
+              const on = visited.includes(t.room);
+              return (
+                <button
+                  key={t.room}
+                  type="button"
+                  aria-pressed={on}
+                  title={t.clue}
+                  onClick={() =>
+                    setVisited((v) => (on ? v.filter((r) => r !== t.room) : [...v, t.room]))
+                  }
+                  style={{ minHeight: 44, padding: "10px 14px", borderRadius: 999 }}
+                >
+                  {on ? "💙 " : ""}{t.room}
+                </button>
+              );
+            })}
+          </div>
+          <ol aria-label="Story chapters" style={{ margin: "12px 0 0", paddingLeft: 20 }}>
+            {STORY_CHAPTERS.map((c) => (
+              <li key={c.chapter}>
+                Chapter {c.chapter}: {c.title} — {c.theme}
+                {progress.chaptersUnlocked.includes(c.chapter) ? " (unlocked)" : ""}
+              </li>
+            ))}
+          </ol>
+          <p style={{ margin: "12px 0 0" }}>
+            Child-safe by design: no kid personal data, no public kid profiles,
+            parent controls in charge, clues are text-first (never color-only),
+            and eggs reward curiosity and kindness with story and karma only —
+            no loot, gambling, timers, or dark patterns.
+          </p>
+        </div>
       </div>
     </SkyCard>
   );
